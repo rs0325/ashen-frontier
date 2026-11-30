@@ -20,6 +20,10 @@ public final class NatureProperties {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Double>> MOISTURE = COMPONENTS.registerComponentType(
             "moisture_kg", builder -> builder.persistent(Codec.doubleRange(0, Double.MAX_VALUE)).networkSynchronized(ByteBufCodecs.DOUBLE));
 
+    /** 氷アイテム1個の水相当mg。素材本体の質量へ加算する自由水/容器内容ではない。 */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Long>> ICE_WATER_MG = COMPONENTS.registerComponentType(
+            "ice_water_mg", builder -> builder.persistent(Codec.LONG.validate(v -> v >= 1 && v <= 1_000_000L ? com.mojang.serialization.DataResult.success(v) : com.mojang.serialization.DataResult.error(() -> "氷の水相当量が範囲外です"))).networkSynchronized(ByteBufCodecs.VAR_LONG));
+
     private NatureProperties() {}
 
     public static void register(IEventBus bus) {

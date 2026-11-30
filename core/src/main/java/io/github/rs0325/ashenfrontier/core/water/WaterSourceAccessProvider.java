@@ -2,6 +2,7 @@ package io.github.rs0325.ashenfrontier.core.water;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.Optional;
 
@@ -14,5 +15,10 @@ import java.util.Optional;
 public interface WaterSourceAccessProvider {
     Optional<Access> resolve(ServerLevel level, BlockPos intake, WaterSourceKey.Kind kind);
 
-    record Access(WaterSourceKey key, boolean designatedOceanSource) {}
+    /** 実際の回収イベントからだけ呼ぶ固体源の解決。通常の位置照会で搬出しない。 */
+    default Optional<Access> resolveIce(ServerLevel level, BlockPos pos, BlockState removed) { return Optional.empty(); }
+
+    record Access(WaterSourceKey key, boolean designatedOceanSource, int headY) {
+        public Access(WaterSourceKey key, boolean designatedOceanSource) { this(key, designatedOceanSource, Integer.MAX_VALUE); }
+    }
 }

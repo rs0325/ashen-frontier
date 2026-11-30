@@ -850577,5 +850577,149 @@
         "M17_decline"
       ]
     }
+  },
+  "water_sources": {
+    "schema_version": 1,
+    "catalogue": "water_sources.json",
+    "aquifers": [
+      {
+        "id": "a01_central",
+        "effective_area_B2": 626724,
+        "initial_mg": 75206880000000,
+        "capacity_mg": 112810320000000
+      },
+      {
+        "id": "a02_agriculture",
+        "effective_area_B2": 255277,
+        "initial_mg": 551398320000000,
+        "capacity_mg": 735197760000000
+      },
+      {
+        "id": "a03_mining",
+        "effective_area_B2": 485424,
+        "initial_mg": 116501760000000,
+        "capacity_mg": 155335680000000
+      },
+      {
+        "id": "a04_arid",
+        "effective_area_B2": 427494,
+        "initial_mg": 256496400000000,
+        "capacity_mg": 359094960000000
+      },
+      {
+        "id": "a05_industry",
+        "effective_area_B2": 559887,
+        "initial_mg": 806237280000000,
+        "capacity_mg": 1074983040000000
+      },
+      {
+        "id": "a06_coast",
+        "effective_area_B2": 238925,
+        "initial_mg": 38228000000000,
+        "capacity_mg": 45395750000000
+      },
+      {
+        "id": "a07_north",
+        "effective_area_B2": 288916,
+        "initial_mg": 156014640000000,
+        "capacity_mg": 225354480000000
+      }
+    ],
+    "surface": {
+      "nw05": {
+        "liquid_blocks": 5892800,
+        "ice_blocks": 0,
+        "initial_mg": 5892800000000000
+      },
+      "nw06": {
+        "liquid_blocks": 207019,
+        "ice_blocks": 0,
+        "initial_mg": 207019000000000
+      },
+      "nw16": {
+        "liquid_blocks": 42404,
+        "ice_blocks": 0,
+        "initial_mg": 42404000000000
+      }
+    },
+    "glacier_ice_blocks": 314663,
+    "initial_stock": {
+      "facility": "spawn",
+      "shared_living_clean_kg": 144,
+      "personal_clean_kg_per_uuid": 15,
+      "delivery_owner": "#60",
+      "proposed_handoff_x_y_z": [
+        -6674,
+        84,
+        -8194
+      ],
+      "not_source_ledger": true,
+      "cultivation_clean_kg": 192,
+      "existing_connection_x_y_z": [
+        -6688,
+        82,
+        -8228
+      ],
+      "delivery_status": "#60がF1シェルターを制作するときに一回配置。現在ここに収納があるという意味ではない。"
+    },
+    "beds": {
+      "initial16": {
+        "x_range": [
+          -6680,
+          -6676
+        ],
+        "z_range": [
+          -8198,
+          -8194
+        ],
+        "soil_y": 83,
+        "facility": "spawn",
+        "count": 16,
+        "support_floor_y": 82
+      },
+      "future64": {
+        "x_range": [
+          -5416,
+          -5408
+        ],
+        "z_range": [
+          -8184,
+          -8176
+        ],
+        "soil_y": null,
+        "facility": "agriculture",
+        "count": 64
+      },
+      "reserve_outline": [
+        [
+          -5528,
+          -8284
+        ],
+        [
+          -5454,
+          -8310
+        ],
+        [
+          -5330,
+          -8268
+        ],
+        [
+          -5284,
+          -8164
+        ],
+        [
+          -5322,
+          -8060
+        ],
+        [
+          -5428,
+          -8020
+        ],
+        [
+          -5510,
+          -8112
+        ]
+      ]
+    }
   }
 }

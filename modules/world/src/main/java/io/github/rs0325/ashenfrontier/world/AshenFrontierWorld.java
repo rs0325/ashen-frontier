@@ -43,6 +43,7 @@ public final class AshenFrontierWorld {
         BIOME_SOURCES.register(bus);
         BiomeAtmosphere.register(bus);
         BlockContamination.register(bus);
+        BlockWaterIce.register(bus);
         NeoForge.EVENT_BUS.addListener(AshenFrontierWorld::beforeStart);
         NeoForge.EVENT_BUS.addListener(AshenFrontierWorld::loadLevel);
         NeoForge.EVENT_BUS.addListener(AshenFrontierWorld::createSpawn);
@@ -74,12 +75,15 @@ public final class AshenFrontierWorld {
     private static void starting(ServerStartingEvent event) {
         var level = event.getServer().overworld();
         configureFixedMap(level, level.getChunkSource().getGenerator());
+        if (level.getChunkSource().getGenerator() instanceof FixedMapChunkGenerator fixed)
+            FixedWaterSources.connect(level, fixed);
     }
 
     private static void createSpawn(LevelEvent.CreateSpawnPosition event) {
         if (!(event.getLevel() instanceof ServerLevel level)
                 || !(level.getChunkSource().getGenerator() instanceof FixedMapChunkGenerator fixed)
                 || !fixed.mapVersion().mapVersion().equals("earth_002")) return;
+        FixedWaterSources.newWorld(level);
         level.setDefaultSpawnPos(initialSpawn(fixed), 0);
         event.setCanceled(true);
     }

@@ -405,6 +405,51 @@ public final class WaterSourceGameTests {
         h.succeed();
     }
 
+    @GameTest(batch = "water_sources", template = "nature_buckets", templateNamespace = AshenFrontierCore.MOD_ID)
+    public static void nonSourcesLeaveOffhandBlockPlacementAvailable(GameTestHelper h) {
+        var level = h.getLevel(); bind(level);
+        var pos = h.absolutePos(new BlockPos(1, 2, 2));
+        level.setBlock(pos, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+        var client = h.makeMockPlayer(GameType.SURVIVAL);
+        var server = FakePlayerFactory.get(level, new GameProfile(UUID.randomUUID(), "water-non-source"));
+        server.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+        for (var player : List.of(client, server)) {
+            player.setPos(pos.getX() + .5, pos.getY() + .5 - player.getEyeHeight(), pos.getZ() - 1.5);
+            player.setYRot(0); player.setYHeadRot(0); player.setXRot(0);
+        }
+        var data = WaterSources.get(level); var provider = data.provider;
+        try {
+            for (boolean bound : new boolean[]{true, false}) {
+                data.provider = bound ? provider : null;
+                h.assertTrue(WaterTransfers.inspect(level, pos, WaterSourceKey.Kind.AQUIFER).status()
+                        == (bound ? WaterTransfers.Status.NO_SOURCE : WaterTransfers.Status.NO_BINDING),
+                        "普通の壁/未接続の負例");
+                for (var player : List.of(client, server)) {
+                    player.setItemInHand(InteractionHand.MAIN_HAND, bowl(0, "clean_water"));
+                    player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(NatureContent.block("gneiss").asItem()));
+                }
+                var result = CommonHooks.onItemRightClick(client, InteractionHand.MAIN_HAND);
+                if (result == null) result = client.getMainHandItem().use(level, client, InteractionHand.MAIN_HAND).getResult();
+                h.assertTrue(!result.consumesAction(), "対象外では予測が副手への進行を止めない");
+                h.assertTrue(!server.gameMode.useItem(server, level, server.getMainHandItem(),
+                        InteractionHand.MAIN_HAND).consumesAction(), "サーバーも対象外を消費しない");
+                var target = pos.north();
+                level.setBlock(target, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                level.setBlock(target.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+                var hit = new net.minecraft.world.phys.BlockHitResult(
+                        net.minecraft.world.phys.Vec3.atCenterOf(pos).add(0, 0, -.5),
+                        net.minecraft.core.Direction.NORTH, pos, false);
+                h.assertTrue(server.gameMode.useItemOn(server, level, server.getOffhandItem(),
+                        InteractionHand.OFF_HAND, hit).consumesAction(), "次の副手で通常の設置経路へ進む");
+                h.assertTrue(level.getBlockState(target).is(NatureContent.block("gneiss"))
+                        && server.getOffhandItem().isEmpty(), "副手のブロックを実際に設置");
+                h.assertTrue(server.getMainHandItem().get(RelicProperties.CONTENT_MASS) == 0,
+                        "対象外では取水しない");
+            }
+        } finally { data.provider = provider; }
+        h.succeed();
+    }
+
     @GameTest(batch = "water_sources", template = "empty", templateNamespace = AshenFrontierCore.MOD_ID)
     public static void offhandPermissionUsesTheOperatedContainer(GameTestHelper h) {
         var level = h.getLevel(); bind(level);

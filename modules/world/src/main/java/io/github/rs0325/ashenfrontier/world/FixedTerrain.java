@@ -30,6 +30,7 @@ public final class FixedTerrain {
     private final Profile[] profiles;
     private final BlockState[] soils = new BlockState[4];
     private final FixedContamination contamination;
+    private final FixedSoil fixedSoil;
     private final BlockState[] waters = new BlockState[9];
     private final BlockState[] waterIce = new BlockState[9];
     private final FixedUnderground underground;
@@ -105,6 +106,7 @@ public final class FixedTerrain {
             anchorSurfaces.put(((long) deposit.x() << 32) ^ (deposit.z() & 0xffffffffL), surfaceY(map, deposit.x(), deposit.z()));
         this.anchorSurfaces = Map.copyOf(anchorSurfaces);
         underground = FixedUnderground.read(version, this);
+        fixedSoil = version.isPreview() ? new FixedSoil(version,map,underground) : null;
     }
 
     private static double component(JsonObject object, String name, int i) {
@@ -395,7 +397,16 @@ public final class FixedTerrain {
             var profile=geological?profiles[map.geologyProfile(x,z)]:basisProfile;
             int[] boundaries=geological?geologyBoundaries(profile,x,z):new int[0];
             var cell=underground.cell(x,z);
-            return new Column(SoilContamination.CLEAN,ground,water,material,
+            if(material==null && water==Integer.MIN_VALUE && cover.ice()==0 && cover.snow()==0 && ground<245
+                    && FixedUnderground.voxels(cell,x,z)==null && FixedUnderground.artificial(cell,x,z)==null) {
+                int soil=map.soilQuality(x,z);
+                if(soil>0) {
+                    double sx=(map.basis().baseHeight(x+8,z)-map.basis().baseHeight(x-8,z))/16;
+                    double sz=(map.basis().baseHeight(x,z+8)-map.basis().baseHeight(x,z-8))/16;
+                    if(Math.hypot(sx,sz)<.34+patches*.16)material=soils[soil];
+                }
+            }
+            return new Column(fixedSoil.surface(x,z,coast,ground),ground,water,material,
                     waters[quality],boundaries,profile,cover.ice(),cover.snow(),x,z,cell,material==null?0:2,cap,
                     ground+1,cover.powder(),null,0,0,0,1,frozen,575,false,spill,
                     FixedUnderground.artificial(cell,x,z));
@@ -762,7 +773,20 @@ public final class FixedTerrain {
             return underground == null ? rock : FixedUnderground.state(underground, x, y, z, rock);
         }
 
-        /** 土壌・水・雪氷を重ねる前の母岩。Eの母岩条件に使い、範囲外と地表より上は空気、底は岩盤を返す。 */
+        /** 制作時の帯水層検査。母岩が保持される鉱床・洞窟・人工区間と地下の覆いを除く。 */
+        boolean waterProtected(int y) {
+            if (voxels != null && voxels.state(y, 0) != null) return true;
+            if (artificial != null) {
+                if (artificial.state(y, 0) != null) return true;
+                for (int i = 0; i < artificial.runs().length; i += 3) {
+                    if (artificial.palette()[artificial.runs()[i + 2]][0].isAir()
+                            && y > artificial.runs()[i + 1] && y <= artificial.runs()[i + 1] + 12) return true;
+                }
+            }
+            return FixedUnderground.carved(passageFloors, y);
+        }
+
+        /** 土壌・水・雪氷を重ねる前の母岩。範囲外と地表上は空気、底は岩盤。 */
         public BlockState rockState(int y) {
             if (profile == null || y < -128 || y > surface) return Blocks.AIR.defaultBlockState();
             if (y == -128) return Blocks.BEDROCK.defaultBlockState();
