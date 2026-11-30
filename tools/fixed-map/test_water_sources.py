@@ -5,6 +5,7 @@ import shutil
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from generate import ROOT, MAP_RESOURCES, sha
 from generate_water import generate
@@ -26,7 +27,16 @@ class WaterSourcesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / "map"
             shutil.copytree(self.bundle, output)
-            generate(self.source, output)
+            write_text = Path.write_text
+
+            def windows_write_text(path, data, *args, **kwargs):
+                kwargs.setdefault("newline", "\r\n")
+                return write_text(path, data, *args, **kwargs)
+
+            with patch.object(Path, "write_text", windows_write_text):
+                generate(self.source, output)
+            for name in ["index.json", "water_sources.json"]:
+                self.assertEqual((output / name).read_bytes().count(b"\r"), 0, name)
             for name in ["soil.png", "index.json", "water_sources.json"]:
                 self.assertEqual(sha(output / name), sha(self.bundle / name), name)
 

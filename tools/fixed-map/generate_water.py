@@ -8,6 +8,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+from generate import write_json
+
 
 def generate(input_dir, output):
     layout = json.loads((input_dir / "water_layout.json").read_text(encoding="utf-8"))
@@ -43,7 +45,7 @@ def generate(input_dir, output):
                 portals.append([point[0], point[1], point[2]])
     data = copy.deepcopy(census)
     data["layout"]["protected_portals"] = portals
-    (output / "water_sources.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    write_json(output / "water_sources.json", data)
     region = np.array(Image.open(output / "region.png"))
     units = np.array(Image.open(output / "landform.png"))
     soil = np.array(Image.open(output / "soil.png"))
@@ -62,4 +64,4 @@ def generate(input_dir, output):
         "surface": data["surface"], "glacier_ice_blocks": data["glacier_ice_blocks"],
         "initial_stock": layout["initial_stock"], "beds": layout["beds"],
     }
-    (output / "index.json").write_text(json.dumps(index, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    write_json(output / "index.json", index)
