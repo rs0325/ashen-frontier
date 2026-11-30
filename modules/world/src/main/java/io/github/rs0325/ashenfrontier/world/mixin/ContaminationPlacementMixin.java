@@ -1,6 +1,7 @@
 package io.github.rs0325.ashenfrontier.world.mixin;
 
 import io.github.rs0325.ashenfrontier.world.BlockContamination;
+import io.github.rs0325.ashenfrontier.world.BlockWaterIce;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.server.level.ServerLevel;
@@ -18,12 +19,15 @@ public abstract class ContaminationPlacementMixin {
     private static InteractionResult placement(UseOnContext context, Operation<InteractionResult> original) {
         if (!(context.getLevel() instanceof ServerLevel level)
                 || !(context.getItemInHand().getItem() instanceof BlockItem item)
-                || !BlockContamination.isTarget(item.getBlock().defaultBlockState())) return original.call(context);
+                || !(BlockContamination.isTarget(item.getBlock().defaultBlockState())
+                    || BlockWaterIce.isIce(item.getBlock().defaultBlockState()))) return original.call(context);
         var stack = context.getItemInHand().copy();
         var pos = new BlockPlaceContext(context).getClickedPos().immutable();
         var result = original.call(context);
-        if (result.consumesAction() && level.getBlockState(pos).is(item.getBlock()))
-            BlockContamination.placed(level, pos, stack);
+        if (result.consumesAction() && level.getBlockState(pos).is(item.getBlock())) {
+            if (BlockContamination.isTarget(level.getBlockState(pos))) BlockContamination.placed(level, pos, stack);
+            BlockWaterIce.placed(level, pos, stack);
+        }
         return result;
     }
 }

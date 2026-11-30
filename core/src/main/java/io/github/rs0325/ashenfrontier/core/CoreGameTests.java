@@ -189,6 +189,27 @@ public class CoreGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "empty", templateNamespace = AshenFrontierCore.MOD_ID)
+    public static void unaccountedIceCompressionRecipesAreDisabled(GameTestHelper helper) {
+        var level = helper.getLevel();
+        for (var input : List.of(Items.ICE, Items.PACKED_ICE)) {
+            var output = input == Items.ICE ? Items.PACKED_ICE : Items.BLUE_ICE;
+            helper.assertTrue(new ItemStack(output).is(RemovedItems.RECIPE_DISABLED), "氷の圧縮出力は既存の無効製法タグ");
+            helper.assertTrue(!RemovedItems.isRemoved(new ItemStack(output)), "既存の氷は設置・回収できる");
+            var slots = new java.util.ArrayList<ItemStack>();
+            for (int i = 0; i < 9; i++) {
+                var stack = new ItemStack(input);
+                stack.set(io.github.rs0325.ashenfrontier.core.catalog.NatureProperties.ICE_WATER_MG, 1_000_000L);
+                stack.set(io.github.rs0325.ashenfrontier.core.catalog.NatureProperties.QUALITY, AshenFrontierCore.id("raw_water"));
+                slots.add(stack);
+            }
+            var grid = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, slots);
+            helper.assertTrue(level.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid, level).isEmpty(),
+                    "成分付き9kgを成分なしの1個へ変える製法が使えない");
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "empty", templateNamespace = AshenFrontierCore.MOD_ID, timeoutTicks = 40)
     public static void removedLootModifierFiltersTaggedItems(GameTestHelper helper) throws IOException {
         ResourceLocation id = AshenFrontierCore.id("removed_item_test");

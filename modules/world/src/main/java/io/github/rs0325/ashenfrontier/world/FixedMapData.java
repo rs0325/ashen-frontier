@@ -782,7 +782,7 @@ public final class FixedMapData {
     }
 
     /** 土の質3種類のID。0は露岩・未割当て・範囲外で、汚染とは独立した材料混合前の値。 */
-    public int soilQuality(int x, int z) { return category(2, x, z); }
+    public int soilQuality(int x, int z) { return basis!=null && basis.contains(x,z) ? FixedSoil.quality(this,x,z) : category(2,x,z); }
 
     /** geology_profiles.jsonを参照するID。範囲外は0なのでcontainsと併用する。 */
     public int geologyProfile(int x, int z) { return category(3, x, z); }

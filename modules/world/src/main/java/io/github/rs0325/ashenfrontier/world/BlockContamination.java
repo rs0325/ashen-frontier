@@ -88,7 +88,9 @@ public final class BlockContamination {
             if (changed != null) return changed;
         }
         if (!(level.getChunkSource().getGenerator() instanceof FixedMapChunkGenerator generator)) return SoilContamination.CLEAN;
-        if (state.is(BuiltInRegistries.BLOCK.get(AshenFrontierCore.id("fertile_soil")))
+        if (generator.mapVersion().isPreview() && FixedSoil.initialBed(pos.getX(),pos.getY(),pos.getZ()))
+            return SoilContamination.CLEAN;
+        if (!generator.mapVersion().isPreview() && state.is(BuiltInRegistries.BLOCK.get(AshenFrontierCore.id("fertile_soil")))
                 && Math.abs(pos.getX() + 8500) < 96 && Math.abs(pos.getZ() + 8192) < 96 && pos.getY() < 100)
             return SoilContamination.CLEAN;
         return generator.terrain().column(pos.getX(), pos.getZ()).contamination(pos.getY());

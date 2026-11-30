@@ -122,3 +122,10 @@ neoForge {
 sourceSets.test {
     resources.srcDir(rootDir.resolve("tools/fixed-map/fixtures"))
 }
+
+
+// worldの水源統合検査だけで、既存coreの試験容器データを有効にする。
+neoForge.runs.named("gameTestServer") {
+    systemProperty("ashen_frontier.testRecipes", "true")
+    systemProperty("neoforge.enabledGameTestNamespaces", "ashen_frontier_world,ashen_frontier_water_placement")
+}
