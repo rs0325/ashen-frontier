@@ -45,6 +45,7 @@ public final class AshenFrontierWorld {
         BlockContamination.register(bus);
         NeoForge.EVENT_BUS.addListener(AshenFrontierWorld::beforeStart);
         NeoForge.EVENT_BUS.addListener(AshenFrontierWorld::loadLevel);
+        NeoForge.EVENT_BUS.addListener(AshenFrontierWorld::createSpawn);
         NeoForge.EVENT_BUS.addListener(AshenFrontierWorld::starting);
     }
 
@@ -75,13 +76,26 @@ public final class AshenFrontierWorld {
         configureFixedMap(level, level.getChunkSource().getGenerator());
     }
 
+    private static void createSpawn(LevelEvent.CreateSpawnPosition event) {
+        if (!(event.getLevel() instanceof ServerLevel level)
+                || !(level.getChunkSource().getGenerator() instanceof FixedMapChunkGenerator fixed)
+                || !fixed.mapVersion().mapVersion().equals("earth_002")) return;
+        level.setDefaultSpawnPos(initialSpawn(fixed), 0);
+        event.setCanceled(true);
+    }
+
+    static BlockPos initialSpawn(FixedMapChunkGenerator generator) {
+        if (!generator.mapVersion().mapVersion().equals("earth_002")) return new BlockPos(-8500, 100, -8192);
+        return new BlockPos(-6672, generator.terrain().column(-6672, -8192).topY() + 1, -8192);
+    }
+
     static void configureFixedMap(ServerLevel level, ChunkGenerator generator) {
-        if (!(generator instanceof FixedMapChunkGenerator)) return;
+        if (!(generator instanceof FixedMapChunkGenerator fixed)) return;
         level.getWorldBorder().setCenter(0, 0);
         level.getWorldBorder().setSize(MapCoordinates.MAX - MapCoordinates.MIN);
         var spawn = level.getLevelData().getSpawnPos();
         if (!MapCoordinates.contains(spawn.getX(), spawn.getZ())) {
-            level.setDefaultSpawnPos(new BlockPos(-8500, 100, -8192), 0);
+            level.setDefaultSpawnPos(initialSpawn(fixed), 0);
         }
     }
 }

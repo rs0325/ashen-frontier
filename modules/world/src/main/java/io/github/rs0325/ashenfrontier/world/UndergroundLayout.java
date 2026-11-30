@@ -8,12 +8,15 @@ import java.util.List;
 
 /** マップ版に属する地下制作データ。depthは中心の地表から下へのブロック数。 */
 public record UndergroundLayout(String map_version, int format_version, long fixed_seed, String salt,
-                                List<Deposit> deposits, List<Space> spaces, D4 d4) {
+                                List<Deposit> deposits, List<Space> spaces, D4 d4, D5 d5) {
     public record Deposit(String id, String block, String host, int x, int z, int depth,
                           List<Integer> radii, String shape, boolean required, boolean lens, Boolean vanilla,
                           Integer center_y, Integer residual_blocks, String deposit_type, List<OreColumn> ore_columns) {}
     public record Space(String id, String kind, String facility, int x, int z, int end_x, int end_z,
                         int depth, int width, int height) {}
+
+    /** D5の人工空間。paletteは登録済みBlock ID、columnsは絶対Y区間。地質・残鉱はd4が所有する。 */
+    public record D5(int schema_version, List<String> palette, List<VoxelColumn> columns) {}
 
     /** 残鉱そのものの絶対座標。ysは同じX/Zに属する鉱石のY。D5が掘削から保護する。 */
     public record OreColumn(int x, int z, List<Integer> ys) {}

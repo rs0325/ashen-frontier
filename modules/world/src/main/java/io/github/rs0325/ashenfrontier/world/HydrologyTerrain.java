@@ -1,13 +1,12 @@
 package io.github.rs0325.ashenfrontier.world;
 
-import com.google.gson.JsonParser;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import javax.imageio.ImageIO;
 
 /** 制作済みの初期水列と、その近傍だけに作用する河谷・湖岸。残水量は保持しない。 */
@@ -124,8 +123,8 @@ final class HydrologyTerrain {
         sourceZ=layout.reaches().get("R05U").profile().getFirst().z();
         lakeY=layout.lakes().get("L10").surfaceY();
         String root="/data/ashen_frontier/fixed_map/"+version.mapVersion()+"/";
-        try(var stream=HydrologyTerrain.class.getResourceAsStream(root+"index.json")) {
-            var index=JsonParser.parseString(new String(stream.readAllBytes(),StandardCharsets.UTF_8)).getAsJsonObject();
+        try {
+            var index=BundledMaps.index(version,Set.of("hydrology_tiles"));
             var definition=index.getAsJsonObject("hydrology_tiles");
             if(definition==null || LayoutJson.integer(definition,"schema_version")!=1 || LayoutJson.integer(definition,"tile_size")!=128)
                 throw new IllegalStateException("D2の水列タイルが不足・不正です");

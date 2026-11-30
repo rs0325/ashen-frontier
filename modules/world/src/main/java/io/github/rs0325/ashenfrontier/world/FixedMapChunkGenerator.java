@@ -80,6 +80,7 @@ public final class FixedMapChunkGenerator extends ChunkGenerator {
                 }
             }
         }
+        terrain.underground().placeEquipment(chunk);
         Heightmap.primeHeightmaps(chunk, EnumSet.of(Heightmap.Types.OCEAN_FLOOR_WG, Heightmap.Types.WORLD_SURFACE_WG));
         return CompletableFuture.completedFuture(chunk);
     }

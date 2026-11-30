@@ -378,17 +378,21 @@ def generate_assets(input_dir, output):
     write_json(output/'underground.json',{'map_version':'earth_002','format_version':1,'fixed_seed':520026,'salt':'earth_002_basis','deposits':[],'spaces':[]})
     from generate_geology import generate as generate_geology
     generate_geology(input_dir,output)
+    from generate_infrastructure import generate as generate_infrastructure
+    generate_infrastructure(input_dir,output)
     index=json.loads((output/'index.json').read_text(encoding='utf-8'))
     layers['geology']=np.array(Image.open(output/'geology.png'))
+    layers['region']=np.array(Image.open(output/'region.png'))
     base=json.loads((background/'manifest.json').read_text(encoding='utf-8'))
     names=(*RESOURCE_FILES,'landform.png','landform.json','hydrology.json',*WATER_ASSETS)
     base.update(map_version='earth_002',landform_schema_version=1,hydrology_schema_version=1,
-                terrain_basis_schema_version=1,runtime_relief_version=1,stage='D4',geology_profile_version='geology_003',
+                terrain_basis_schema_version=1,runtime_relief_version=1,stage='D5',geology_profile_version='geology_003',
+                infrastructure_schema_version=1,
                 background_manifest_sha256=sha(background/'manifest.json'),
                 inputs={p.name:sha(p) for p in sorted(input_dir.iterdir()) if p.is_file()},
                 files={name:sha(output/name) for name in names})
-    base['tool']={'version':'2.0.0-D4','files':{f'tools/fixed-map/{name}':sha(Path(__file__).parent/name)
-        for name in ['generate_basis.py','generate_geology.py','detail_relief.py','generate_hydrology.py','generate.py','layout_contract.py']}}
+    base['tool']={'version':'2.0.0-D5','files':{f'tools/fixed-map/{name}':sha(Path(__file__).parent/name)
+        for name in ['generate_basis.py','generate_geology.py','generate_infrastructure.py','detail_relief.py','generate_hydrology.py','generate.py','layout_contract.py']}}
     sampler='modules/world/src/main/java/io/github/rs0325/ashenfrontier/world/TerrainBasis.java'
     base['tool']['files'][sampler]=sha(ROOT/sampler)
     for name in ['HydrologyTerrain.java','HydrologyNoise.java','FixedTerrain.java','FixedUnderground.java','UndergroundLayout.java','BundledMaps.java','TerrainBasis.java','TerrainDetails.java','FixedMapData.java']:

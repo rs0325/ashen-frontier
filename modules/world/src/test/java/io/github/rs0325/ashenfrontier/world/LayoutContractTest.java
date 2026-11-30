@@ -190,6 +190,29 @@ class LayoutContractTest {
                 .getMessage().contains("火山の標高"));
     }
 
+    @Test
+    void d5UndergroundHeaderKeepsSchemaAndRequiredArrayChecks() throws Exception {
+        var underground=JsonParser.parseString("""
+                {"deposits":[],"d4":{"schema_version":1,"handoffs":[]},"d5":{"schema_version":1,"columns":[{}]}}
+                """).getAsJsonObject();
+        for(int i=0;i<40;i++) {
+            underground.getAsJsonArray("deposits").add(new JsonObject());
+            underground.getAsJsonObject("d4").getAsJsonArray("handoffs").add(new JsonObject());
+        }
+        for(String failure:new String[]{"valid","empty_columns","missing_handoffs","boolean_schema"}) {
+            var doc=underground.deepCopy();
+            if(failure.equals("empty_columns"))doc.getAsJsonObject("d5").getAsJsonArray("columns").remove(0);
+            if(failure.equals("missing_handoffs"))doc.getAsJsonObject("d4").remove("handoffs");
+            if(failure.equals("boolean_schema"))doc.getAsJsonObject("d5").addProperty("schema_version",true);
+            var files=resources();
+            files.put("underground.json",doc.toString().getBytes(StandardCharsets.UTF_8));
+            var manifest=manifest(files);manifest.addProperty("stage","D5");
+            var version=version(files,manifest);
+            if(failure.equals("valid"))assertDoesNotThrow(() -> BundledMaps.verify(version,name->read(files,name)));
+            else assertThrows(IllegalStateException.class,()->BundledMaps.verify(version,name->read(files,name)),failure);
+        }
+    }
+
     private Map<String, byte[]> resources() throws Exception {
         var files = new HashMap<String, byte[]>();
         // manifestの完全性だけを検査する。PNGの寸法・画素検査は既存制作テストが担当する。
