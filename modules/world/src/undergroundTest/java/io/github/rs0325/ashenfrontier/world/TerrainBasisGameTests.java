@@ -10,6 +10,7 @@ import java.util.HexFormat;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -167,7 +168,12 @@ public final class TerrainBasisGameTests {
                     helper.assertTrue(column.surfaceY()<water,"水の下に床がある");
                     helper.assertTrue(!column.state(water).isAir(),"公開水面に実ブロックがある");
                     helper.assertTrue(map.waterInventoryId(x,z)>0 && map.waterQuality(x,z)>0,"所有・品質も同じ列");
-                    for(int y=water+1;y<=column.topY();y++) {
+                    int spill=water;
+                    for(var direction:Direction.Plane.HORIZONTAL) {
+                        int next=map.waterSurface(x+direction.getStepX(),z+direction.getStepZ());
+                        if(next!=Integer.MIN_VALUE)spill=Math.max(spill,next);
+                    }
+                    for(int y=water+1;y<=spill;y++) {
                         helper.assertTrue(column.state(y).getValue(net.minecraft.world.level.block.LiquidBlock.LEVEL)==8,"落水は非水源の表示");spills++;
                     }
                 }

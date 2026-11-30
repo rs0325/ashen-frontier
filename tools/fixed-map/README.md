@@ -440,3 +440,9 @@ generate.py --input tools/fixed-map/input/earth_002 がgenerate_geology.pyも実
 地下の確認には地表だけの透視図を使わない。地図標本化のjobへvertical_bounds: [下限Y, 上限Y（含まない）]を付けると、同じFixedTerrain.column.state(y)からname.voxを出力する。big-endian int32のVOX1、X0、Z0、step、width、height、下限Y、上限Yに続き、Z・X・Y順のuint16パレット番号を格納する。パレットは同じjobの-palette.txtを共有する。洞窟断面と地下の鉱体はこの実列で確認し、地表以下を一様な固体と仮定する旧透視図と区別する。
 
 Pythonは全40の正確なN・登録母岩・非重複・連結性・旧楕円体の負例・露出の内数・油層封止・C01天井厚を検査する。GameTestでは最終列と実チャンク、別seedと順序・並列、生成器再読み込み、標準ChunkSerializerと圧縮NBT/パレットCodecによる採取済み実チャンクのディスク往復（標準GameTestディメンションの保存範囲内の全列。D4全高の生成列一致は別途検査）、C01踏面と頭上・歩行接続を照合する。浅掘りではD3にない1B幅・2B高以上の板/針と、6Bを超える直線縁を拒否し、同じ48Bの12×4矩形が失敗することも確認する。D4の実チャンク性能は必須資源・深部鉱体・油層・洞窟の4群を東向き・逆順・固定seedの順不同で計測し、共通ThreadCpuClockによるp95上限25msとwall値・heap・区間サイズを記録する。D4+D5の進行経路とT0〜T3のBOM照合は後続の統合検査であり、未定義のBOMを合格扱いしない。
+
+## D5の地域・交通・人工地下・採掘場跡
+
+同じgenerate.py --input tools/fixed-map/input/earth_002で、D4生成の直後にgenerate_infrastructure.pyを実行する。入力はinfrastructure.jsonと、D4の実列から取得した1B地表・被覆のPNGアトラス。base_asset_sha256で地形・水系・地質の基準資産を照合するため、D1〜D4を変えた場合は元の実列から標本を取り直す。PNGを見た目だけで描き直して値を合わせない。通常のearth_001プリセットと資産は更新しない。
+
+制作時に全経路を合成して、実踏面・掃引体積・固定接面XYZ・勾配・切土後の覆い・接続・F1からの到達・側面からの残鉱回収・実空間の24B視線・残鉱数・C01・油封止を検査する。採掘室の視線は中心線だけでなく、開放室内の全1B位置にある幅2B・頭上2Bの実踏面で検査する。室のretained_spursは掘削を取り消して元の母岩を残す列で、別の石ブロックを追加するものではない。通行帯と人工地下の駅部は覆わない。実行時には生成済みのD5絶対Y区間だけを読み、経路探索や視線走査を行わない。契約の正本はdocs/fixed-map-api.mdのD5節。局所岩盤内通路はrock_passagesで地上部から分離し、同じ列に上下の実床があるときの上段の列補正はsurface_floor_columnsへ記す。合成後の覆い・実通行・視線検査は両方の面を対象にする。

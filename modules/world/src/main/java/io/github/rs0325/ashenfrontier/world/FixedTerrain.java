@@ -104,7 +104,7 @@ public final class FixedTerrain {
         for (var deposit : UndergroundLayout.read(version).deposits())
             anchorSurfaces.put(((long) deposit.x() << 32) ^ (deposit.z() & 0xffffffffL), surfaceY(map, deposit.x(), deposit.z()));
         this.anchorSurfaces = Map.copyOf(anchorSurfaces);
-        underground = new FixedUnderground(version, this);
+        underground = FixedUnderground.read(version, this);
     }
 
     private static double component(JsonObject object, String name, int i) {
@@ -364,7 +364,7 @@ public final class FixedTerrain {
 
     /** 列ごとに地層境界を一度計算する。列は呼出し元専有で、全Yの照会に再利用できる。 */
     public Column column(int x, int z) {
-        if (!MapCoordinates.contains(x, z)) return new Column(SoilContamination.CLEAN, -65, Integer.MIN_VALUE, null, null, new int[0], null, 0, 0, x, z, null, 0, null, -64, false, null, 0,0,0,1, null, 575, false, Integer.MIN_VALUE);
+        if (!MapCoordinates.contains(x, z)) return new Column(SoilContamination.CLEAN, -65, Integer.MIN_VALUE, null, null, new int[0], null, 0, 0, x, z, null, 0, null, -64, false, null, 0,0,0,1, null, 575, false, Integer.MIN_VALUE, null);
         if (basisProfile != null && (map.basis().contains(x,z) && map.coastDistance(x,z)>=0
                 || map.hydrology().water(x,z)!=Integer.MIN_VALUE)) {
             int ground=surfaceY(x,z),water=map.waterSurface(x,z),quality=map.waterQuality(x,z),spill=water;
@@ -397,9 +397,14 @@ public final class FixedTerrain {
             var cell=underground.cell(x,z);
             return new Column(SoilContamination.CLEAN,ground,water,material,
                     waters[quality],boundaries,profile,cover.ice(),cover.snow(),x,z,cell,material==null?0:2,cap,
-                    ground+1,cover.powder(),null,0,0,0,1,frozen,575,false,spill);
+                    ground+1,cover.powder(),null,0,0,0,1,frozen,575,false,spill,
+                    FixedUnderground.artificial(cell,x,z));
         }
-        if (backgroundTerrain != null) return backgroundTerrain.column(x,z);
+        if (backgroundTerrain != null) {
+            var original=backgroundTerrain.column(x,z);
+            var artificial=FixedUnderground.artificial(underground.cell(x,z),x,z);
+            return artificial==null?original:new Column(original,artificial);
+        }
         var relief = sampleSurface(map, x, z);
         int surface = relief.height;
         var profile = profiles[relief.coast >= 0 && map.mountainIsland(x,z) != null ? 3 : map.category(3, x, z)];
@@ -552,7 +557,7 @@ public final class FixedTerrain {
         return new Column(pollution, surface, relief.water, surfaceMaterial, waters[quality], boundaries, profile, ice, snow, x, z, cell,
                 soilDepth, cap, coverY, powder, surfaceMaterial==null && (slope>.35 || mountain>.1) || contactWeathered ? weathered:null,
                 (int)(regionalFold*24+patch*3),geologyWeight,tilt+regionalFold*96+(island==null?0:displacement*3),
-                18+24*TerrainMath.noise(map.seed(),"rock_band_width",x,z,192), frozen, anchor == null ? 575 : (int) anchorY - 20, contactWeathered, spill);
+                18+24*TerrainMath.noise(map.seed(),"rock_band_width",x,z,192), frozen, anchor == null ? 575 : (int) anchorY - 20, contactWeathered, spill, null);
     }
 
     private int[] geologyBoundaries(Profile profile,int x,int z) {
@@ -659,7 +664,8 @@ public final class FixedTerrain {
         private final int x, z;
         private final FixedUnderground.Cell underground;
         private final int[] passageFloors;
-        private final FixedUnderground.Voxels voxels;
+        private final FixedUnderground.Voxels voxels, artificial;
+        private final int top, naturalTop;
         private final int soilDepth;
         private final BlockState cover;
         private final int coverY;
@@ -672,7 +678,7 @@ public final class FixedTerrain {
 
         private Column(SoilContamination pollution, int surface, int waterY, BlockState soil, BlockState water, int[] boundaries, Profile profile,
                        int ice, int snow, int x, int z, FixedUnderground.Cell underground, int soilDepth, BlockState cover, int coverY, boolean powder,
-                       BlockState[] facing, int facingOffset, double geologyWeight, double fold, double bandWidth, BlockState frozenWater, int contactFloor, boolean contactWeathered, int spillY) {
+                       BlockState[] facing, int facingOffset, double geologyWeight, double fold, double bandWidth, BlockState frozenWater, int contactFloor, boolean contactWeathered, int spillY, FixedUnderground.Voxels artificial) {
             this.pollution = pollution;
             this.surface = surface;
             this.contactWeathered=contactWeathered;
@@ -689,9 +695,15 @@ public final class FixedTerrain {
             this.z = z;
             this.underground = underground;
             voxels=FixedUnderground.voxels(underground,x,z);
+            this.artificial=artificial;
+            int structureTop=Integer.MIN_VALUE;
+            if(artificial!=null) for(int i=0;i<artificial.runs().length;i+=3)
+                if(!artificial.palette()[artificial.runs()[i+2]][0].isAir()) structureTop=Math.max(structureTop,artificial.runs()[i+1]);
             passageFloors = FixedUnderground.passageFloors(underground, x, z);
             this.soilDepth = soilDepth;
             this.cover = FixedUnderground.carved(passageFloors, coverY) ? null : cover;
+            naturalTop = Math.max(this.cover == null ? surface : coverY, spillY);
+            top = artificial == null ? naturalTop : Math.max(artificial.surface(naturalTop), structureTop);
             this.coverY = coverY;
             this.powder = powder;
             this.facing=facing;
@@ -700,6 +712,14 @@ public final class FixedTerrain {
             this.fold=fold;
             this.bandWidth=bandWidth;
             this.contactFloor = contactFloor;
+        }
+
+        private Column(Column original, FixedUnderground.Voxels artificial) {
+            this(original.pollution,original.surface,original.waterY,original.soil,original.water,
+                    original.boundaries,original.profile,original.ice,original.snow,original.x,original.z,
+                    original.underground,original.soilDepth,original.cover,original.coverY,original.powder,
+                    original.facing,original.facingOffset,original.geologyWeight,original.fold,original.bandWidth,
+                    original.frozenWater,original.contactFloor,original.contactWeathered,original.spillY,artificial);
         }
 
         /** 表層から離れた地下堆積物は清浄。薄層の上面を深さ0とする。 */
@@ -711,11 +731,16 @@ public final class FixedTerrain {
 
         /** 地質・施設用の基準Y。堆積薄層はこの最上段内または直上に収まり、実際の最上ブロックはtopYで得る。 */
         public int surfaceY() { return surface; }
-        public int topY() { return Math.max(cover == null ? surface : coverY, spillY); }
+        public int topY() { return top; }
 
         public BlockState state(int y) {
             if (profile == null || y < -128 || y > 575 || y > topY()) return Blocks.AIR.defaultBlockState();
             if (y == -128) return Blocks.BEDROCK.defaultBlockState();
+            if(artificial!=null) {
+                var state=artificial.state(y,0);
+                if(state!=null)return state;
+                if(y>naturalTop)return Blocks.AIR.defaultBlockState();
+            }
             if (FixedUnderground.carved(passageFloors, y)) return Blocks.AIR.defaultBlockState();
             if(voxels!=null && y<=surface) {
                 var state=voxels.state(y,0);

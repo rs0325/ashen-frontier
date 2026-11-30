@@ -1,10 +1,17 @@
 package io.github.rs0325.ashenfrontier.world;
 
+import com.mojang.logging.LogUtils;
+
 import io.github.rs0325.ashenfrontier.core.catalog.NatureCatalog;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,8 +45,9 @@ public final class FixedUnderground {
         }
     }
 
-    record Cell(List<Body> bodies, List<Passage> passages, Voxels[] columns) {
-        Cell(List<Body> bodies, List<Passage> passages) { this(bodies, passages, null); }
+    record Cell(List<Body> bodies, List<Passage> passages, Voxels[] columns, Voxels[] artificial) {
+        Cell(List<Body> bodies, List<Passage> passages) { this(bodies, passages, null, null); }
+        Cell(List<Body> bodies, List<Passage> passages, Voxels[] columns) { this(bodies, passages, columns, null); }
     }
     record Voxels(int[] runs, BlockState[][] palette) {
         BlockState state(int y, int component) {
@@ -57,15 +65,26 @@ public final class FixedUnderground {
             return original;
         }
     }
+    private static final Map<MapVersion, FixedUnderground> LOADED = new HashMap<>();
     private static final Cell EMPTY = new Cell(List.of(), List.of());
     private static final int[] NO_PASSAGES = new int[0];
     private final Map<Long, Cell> cells;
+    private final Map<Long, Map<BlockPos, BlockState>> equipment;
     private final boolean detailed;
     private final List<Body> bodies;
     private final List<Passage> passages;
 
-    FixedUnderground(MapVersion version, FixedTerrain terrain) {
+    /** earth_002の不変な制作区間だけを版ごとに共有し、チャンクの変更状態は保持しない。 */
+    static FixedUnderground read(MapVersion version, FixedTerrain terrain) {
+        if (!version.isPreview()) return new FixedUnderground(version, terrain);
+        synchronized (LOADED) {
+            return LOADED.computeIfAbsent(version, key -> new FixedUnderground(key, terrain));
+        }
+    }
+
+    private FixedUnderground(MapVersion version, FixedTerrain terrain) {
         var layout = UndergroundLayout.read(version);
+        var equipment = new HashMap<Long, Map<BlockPos, BlockState>>();
         if (layout.fixed_seed() != terrain.map().seed()) throw new IllegalStateException("地下の固定シードが一致しません");
         detailed=layout.d4()!=null;
         if (detailed) {
@@ -91,7 +110,50 @@ public final class FixedUnderground {
                 if(cell.columns[at]!=null)throw new IllegalStateException("D4列の重複");
                 cell.columns[at]=new Voxels(runs,palette);
             }
-            cells=Map.copyOf(compiled);this.bodies=List.of();this.passages=List.of();
+            if (layout.d5()!=null) {
+                if (layout.d5().schema_version()!=1) throw new IllegalStateException("D5地下のschemaが不正です");
+                var structurePalette=new BlockState[layout.d5().palette().size()][2];
+                for(int i=0;i<structurePalette.length;i++) structurePalette[i][0]=block(layout.d5().palette().get(i));
+                var shared=new HashMap<List<Integer>,Voxels>();
+                for(var column:layout.d5().columns()) {
+                    long cellKey=key(column.x()>>4,column.z()>>4);
+                    var cell=compiled.get(cellKey);
+                    if(cell==null) cell=new Cell(List.of(),List.of(),null,new Voxels[256]);
+                    else if(cell.artificial==null) cell=new Cell(cell.bodies,cell.passages,cell.columns,new Voxels[256]);
+                    int at=(column.z()&15)*16+(column.x()&15);
+                    if(cell.artificial[at]!=null) throw new IllegalStateException("D5列の重複");
+                    var value=shared.get(column.runs());
+                    if(value==null) {
+                        int[] runs=column.runs().stream().mapToInt(Integer::intValue).toArray();
+                        if(runs.length%3!=0) throw new IllegalStateException("D5列の区間が不正です");
+                        int previous=-128;
+                        for(int i=0;i<runs.length;i+=3) {
+                            if(runs[i]<=previous || runs[i]>runs[i+1] || runs[i+1]>575 || runs[i+2]<0 || runs[i+2]>=structurePalette.length)
+                                throw new IllegalStateException("D5列の順序・範囲が不正です");
+                            previous=runs[i+1];
+                        }
+                        value=new Voxels(runs,structurePalette);
+                        shared.put(column.runs(),value);
+                    }
+                    cell.artificial[at]=value;
+                    for(int i=0;i<value.runs.length;i+=3) {
+                        var state=structurePalette[value.runs[i+2]][0];
+                        if(state.hasBlockEntity())
+                            for(int y=value.runs[i];y<=value.runs[i+1];y++)
+                                equipment.computeIfAbsent(cellKey,k->new HashMap<>())
+                                        .put(new BlockPos(column.x(),y,column.z()),state);
+                    }
+                    compiled.put(cellKey,cell);
+                }
+                LogUtils.getLogger().info(
+                        "D5_RUNTIME_MEMORY unique_intervals={} interval_int_bytes={} chunk_reference_slots={}",
+                        shared.size(),shared.values().stream().mapToLong(v->4L*v.runs.length).sum(),
+                        compiled.values().stream().filter(c->c.artificial!=null).count()*256);
+            }
+            cells=layout.d5()==null?Map.copyOf(compiled)
+                    :Collections.unmodifiableMap(new Long2ObjectOpenHashMap<>(compiled));
+            this.equipment=Map.copyOf(equipment);
+            this.bodies=List.of();this.passages=List.of();
             return;
         }
         var bodies = new ArrayList<Body>();
@@ -154,6 +216,7 @@ public final class FixedUnderground {
         for (var key : passageCells.keySet()) cells.put(key,
                 new Cell(cells.getOrDefault(key, EMPTY).bodies, List.copyOf(passageCells.get(key))));
         this.cells = Map.copyOf(cells);
+        this.equipment = Map.of();
     }
 
     private static Passage passage(FixedTerrain terrain, String id, int ax, int az, int ay,
@@ -203,8 +266,18 @@ public final class FixedUnderground {
     private static long key(int x, int z) { return ((long) x << 32) ^ (z & 0xffffffffL); }
     Cell cell(int x, int z) { return cells.getOrDefault(key(x >> 4, z >> 4), EMPTY); }
     boolean detailed() { return detailed; }
+
+    void placeEquipment(ChunkAccess chunk) {
+        var fixtures=equipment.get(key(chunk.getPos().x,chunk.getPos().z));
+        if(fixtures==null)return;
+        for(var entry:fixtures.entrySet())
+            chunk.setBlockEntity(((EntityBlock)entry.getValue().getBlock()).newBlockEntity(entry.getKey(),entry.getValue()));
+    }
     static Voxels voxels(Cell cell,int x,int z) {
         return cell==null || cell.columns==null?null:cell.columns[(z&15)*16+(x&15)];
+    }
+    static Voxels artificial(Cell cell,int x,int z) {
+        return cell==null || cell.artificial==null?null:cell.artificial[(z&15)*16+(x&15)];
     }
     int surface(int x,int z,int original) {
         var column=voxels(cell(x,z),x,z);

@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import javax.imageio.ImageIO;
 
 /** earth_002の骨格補間と、斜面方向に沿う決定的な小起伏。 */
@@ -25,17 +26,16 @@ final class TerrainBasis {
 
     TerrainBasis(MapVersion version) {
         String root = "/data/ashen_frontier/fixed_map/" + version.mapVersion() + "/";
-        try (var source = TerrainBasis.class.getResourceAsStream(root + "index.json");
-             var metadata = TerrainBasis.class.getResourceAsStream(root + "manifest.json")) {
+        try (var metadata = TerrainBasis.class.getResourceAsStream(root + "manifest.json")) {
             var manifest = JsonParser.parseString(new String(metadata.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
             if (LayoutJson.integer(manifest,"terrain_basis_schema_version") != 1
-                    || !List.of("D3", "D4").contains(manifest.get("stage").getAsString())
+                    || !List.of("D3", "D4", "D5").contains(manifest.get("stage").getAsString())
                     || !manifest.getAsJsonObject("files").has("landform.png"))
                 throw new IllegalStateException("骨格のmanifest・分類資産が不正です");
             if (LayoutJson.integer(manifest,"runtime_relief_version") != 1)
                 throw new IllegalStateException("実行時起伏の版が一致しません");
             seed=manifest.get("fixed_seed").getAsLong();
-            var index = JsonParser.parseString(new String(source.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
+            var index = BundledMaps.index(version,Set.of("terrain_basis","detail_dry_routes","detail_controls"));
             var definition = index.getAsJsonObject("terrain_basis");
             if (definition.get("schema_version").getAsInt() != 1 || !definition.get("stage").getAsString().equals("D1")
                     || LayoutJson.integer(definition,"runtime_relief_version") != 1)

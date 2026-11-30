@@ -20,6 +20,7 @@ public final class FixedMapData {
     private final short[] heights;
     private final byte[][] categories;
     private final byte[] geologyIds;
+    private final byte[] regionIds;
     private final short[] waterSurface;
     private final boolean[] protectedArea;
     private final float[] coastDistance;
@@ -101,7 +102,24 @@ public final class FixedMapData {
             terminationTransition = previous.terminationTransition;
             String root = "/data/ashen_frontier/fixed_map/" + version.mapVersion() + "/";
             try {
-                if (json(root+"manifest.json").get("stage").getAsString().equals("D4")) {
+                if(json(root+"manifest.json").get("stage").getAsString().equals("D5")) {
+                    try(var stream=FixedMapData.class.getResourceAsStream(root+"region.png")) {
+                        var image=ImageIO.read(stream);
+                        if(image==null || image.getWidth()!=SIZE || image.getHeight()!=SIZE
+                                || image.getRaster().getNumBands()!=1 || image.getSampleModel().getSampleSize(0)!=8)
+                            throw new IllegalStateException("D5の地域ラスターが不正です");
+                        regionIds=new byte[SIZE*SIZE];
+                        var raster=image.getRaster();
+                        for(int z=0;z<SIZE;z++)for(int x=0;x<SIZE;x++)regionIds[z*SIZE+x]=(byte)raster.getSample(x,z,0);
+                        image.flush();
+                    }
+                } else regionIds=null;
+            } catch(IOException error) {
+                throw new IllegalStateException("D5の地域を読めません: "+version.mapVersion(),error);
+            }
+
+            try {
+                if (Set.of("D4","D5").contains(json(root+"manifest.json").get("stage").getAsString())) {
                     geology=json(root+"geology_profiles.json");
                     geologyIds=new byte[SIZE*SIZE];
                     try(var stream=FixedMapData.class.getResourceAsStream(root+"geology.png")) {
@@ -123,6 +141,7 @@ public final class FixedMapData {
             return;
         }
         geologyIds = null;
+        regionIds = null;
         basis = null;
         details = null;
         hydrology = null;
@@ -685,7 +704,7 @@ public final class FixedMapData {
     record Boundary(int region, int soil, double dry, double cold) {}
 
     Boundary boundary(int x, int z) {
-        if (basis != null && basis.contains(x,z)) return new Boundary(255,0,0,0);
+        if (basis != null && basis.contains(x,z)) return new Boundary(regionIds==null?255:region(x,z),0,0,0);
         double weight = detailWeight(x, z);
         int wx = (int) Math.round(TerrainMath.fbm(seed, "boundary_x", x, z, 192) * 64 * weight);
         int wz = (int) Math.round(TerrainMath.fbm(seed, "boundary_z", x, z, 192) * 64 * weight);
@@ -711,6 +730,7 @@ public final class FixedMapData {
         return new Boundary(region,soil,dry,cold);
     }
     int category(int layer, int x, int z) {
+        if(layer==0 && regionIds!=null)return MapCoordinates.contains(x,z)?Byte.toUnsignedInt(regionIds[at(x,z)]):0;
         if(layer==3 && geologyIds!=null)return MapCoordinates.contains(x,z)?Byte.toUnsignedInt(geologyIds[at(x,z)]):0;
         if (basis != null && basis.contains(x,z)) return layer == 0 ? 255 : layer == 4 ? 1 : 0;
         return MapCoordinates.contains(x, z) ? Byte.toUnsignedInt(categories[layer][at(x, z)]) : 0;

@@ -4,6 +4,10 @@ import static io.github.rs0325.ashenfrontier.world.LayoutJson.integer;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.stream.JsonReader;
+import com.google.gson.stream.JsonToken;
+import java.io.ByteArrayInputStream;
+import java.io.InputStreamReader;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -70,12 +74,9 @@ public final class BundledMaps {
                 if (!hash(resource.apply(entry.getKey())).equals(entry.getValue().getAsString()))
                     throw new IllegalStateException("資産ハッシュ不一致 " + entry.getKey());
             }
-            if (preview && manifest.has("stage") && manifest.get("stage").getAsString().equals("D4")) {
-                var underground=json(resource.apply("underground.json"));
-                if (!underground.has("d4") || integer(underground.getAsJsonObject("d4").get("schema_version"))!=1
-                        || underground.getAsJsonArray("deposits").size()!=40
-                        || underground.getAsJsonObject("d4").getAsJsonArray("handoffs").size()!=40)
-                    throw new IllegalStateException("D4の地質・残鉱・引継ぎ契約が不足しています");
+            if (preview && manifest.has("stage") && Set.of("D4","D5").contains(manifest.get("stage").getAsString())) {
+                verifyUnderground(resource.apply("underground.json"),
+                        manifest.get("stage").getAsString().equals("D5"));
             }
             return preview ? new Definitions(
                     LandformLayout.parse(json(resource.apply("landform.json")), version.mapVersion()),
@@ -84,6 +85,67 @@ public final class BundledMaps {
         } catch (RuntimeException e) {
             throw new IllegalStateException("固定マップ版 " + version.mapVersion() + ": " + e.getMessage(), e);
         }
+    }
+
+    /** manifest照合後に、必要な索引欄だけを保持する。D5の全歩行点を地形補間側へ複製しない。 */
+    static JsonObject index(MapVersion version, Set<String> fields) {
+        String root="/data/ashen_frontier/fixed_map/"+version.mapVersion()+"/";
+        try(var stream=BundledMaps.class.getResourceAsStream(root+"index.json");
+            var reader=new JsonReader(new InputStreamReader(stream,StandardCharsets.UTF_8))) {
+            var result=new JsonObject();
+            reader.beginObject();
+            while(reader.hasNext()) {
+                String name=reader.nextName();
+                if(fields.contains(name))result.add(name,JsonParser.parseReader(reader));
+                else reader.skipValue();
+            }
+            reader.endObject();
+            if(reader.peek()!=JsonToken.END_DOCUMENT)throw new IllegalStateException("索引の末尾が不正です");
+            return result;
+        } catch(IOException error) {
+            throw new IllegalStateException("固定マップ版 "+version.mapVersion()+": 索引を読めません",error);
+        }
+    }
+
+    private static void verifyUnderground(byte[] bytes, boolean d5) {
+        int deposits=0, handoffs=0, columns=0, d4Schema=0, d5Schema=0;
+        try (var reader=new JsonReader(new InputStreamReader(new ByteArrayInputStream(bytes),StandardCharsets.UTF_8))) {
+            reader.beginObject();
+            while(reader.hasNext()) {
+                String name=reader.nextName();
+                if(name.equals("deposits")) deposits=countEntries(reader);
+                else if(name.equals("d4") || name.equals("d5")) {
+                    boolean fourth=name.equals("d4");
+                    reader.beginObject();
+                    while(reader.hasNext()) {
+                        String field=reader.nextName();
+                        if(field.equals("schema_version")) {
+                            int schema=integer(JsonParser.parseReader(reader));
+                            if(fourth)d4Schema=schema; else d5Schema=schema;
+                        } else if(fourth && field.equals("handoffs")) handoffs=countEntries(reader);
+                        else if(!fourth && field.equals("columns")) columns=countEntries(reader);
+                        else reader.skipValue();
+                    }
+                    reader.endObject();
+                } else reader.skipValue();
+            }
+            reader.endObject();
+            if(reader.peek()!=JsonToken.END_DOCUMENT)throw new IllegalStateException("地下資産の末尾が不正です");
+        } catch(IOException error) {
+            throw new IllegalStateException("地下資産の契約を読めません",error);
+        }
+        if(d4Schema!=1 || deposits!=40 || handoffs!=40)
+            throw new IllegalStateException("D4の地質・残鉱・引継ぎ契約が不足しています");
+        if(d5 && (d5Schema!=1 || columns==0))
+            throw new IllegalStateException("D5の人工地下の固定列が不足しています");
+    }
+
+    private static int countEntries(JsonReader reader) throws IOException {
+        int count=0;
+        reader.beginArray();
+        while(reader.hasNext()) {reader.skipValue();count++;}
+        reader.endArray();
+        return count;
     }
 
     private static JsonObject json(byte[] bytes) {

@@ -40,7 +40,7 @@ import net.minecraft.world.level.levelgen.RandomState;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** D4の制作マスクを、最終列・実チャンクと照合する。人工採掘跡は生成しない。 */
+/** D4の地質と残鉱を、D5の掘削後も最終列・実チャンクで照合する。 */
 @GameTestHolder(AshenFrontierWorld.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class GeologyGameTests {
@@ -320,12 +320,30 @@ public final class GeologyGameTests {
             if(c.x()>=-8460 && c.x()<-7800 && c.z()>=-9020 && c.z()<-8500)
                 groups.computeIfAbsent("cave",k->new LinkedHashSet<>()).add(new ChunkPos(c.x()>>4,c.z()>>4));
         }
+        if (layout.d5()!=null) {
+            int[][] bounds={{-8110,-9400,-7450,-9000},{-7000,-10050,-6200,-9200},
+                    {-12630,-11150,-12050,-10750},{-12580,-11200,-11700,-10580},
+                    {-6870,-8350,-6410,-8060},{-5360,-11320,-5340,-11280}};
+            String[] names={"mine_m01","mine_m03","mine_m14","decline_m17","city_underground","c4_bridge"};
+            for(int i=0;i<bounds.length;i++) {
+                var positions=groups.computeIfAbsent("d5_"+names[i],k->new LinkedHashSet<>());
+                int[] box=bounds[i];
+                for(var column:layout.d5().columns())
+                    if(column.x()>=box[0] && column.x()<box[2] && column.z()>=box[1] && column.z()<box[3])
+                        positions.add(new ChunkPos(column.x()>>4,column.z()>>4));
+                helper.assertTrue(!positions.isEmpty(),"D5性能群の制作列が存在する "+names[i]);
+            }
+            long d5Bytes=layout.d5().columns().stream().mapToLong(c->4L*c.runs().size()).sum();
+            LogUtils.getLogger().info("D5_MEMORY interval_int_bytes={} voxel_columns={}",d5Bytes,layout.d5().columns().size());
+        }
         var threads=(ThreadMXBean)ManagementFactory.getThreadMXBean();threads.setThreadAllocatedMemoryEnabled(true);
         long arrayBytes=layout.d4().columns().stream().mapToLong(c->4L*c.runs().size()).sum();
         LogUtils.getLogger().info("D4_MEMORY interval_int_bytes={} voxel_columns={} heap_before={} heap_after={} os={} processors={}",
                 arrayBytes,layout.d4().columns().size(),before,ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed(),
                 System.getProperty("os.name"),Runtime.getRuntime().availableProcessors());
-        for(String group:List.of("required","deep_ore","oil","cave")) {
+        var measuredGroups=new ArrayList<>(groups.keySet());
+        Collections.sort(measuredGroups);
+        for(String group:measuredGroups) {
             var original=new ArrayList<>(groups.get(group));
             original.sort(Comparator.<ChunkPos>comparingInt(p->p.x).thenComparingInt(p->p.z));
             for(String order:List.of("east","reverse","shuffled")) {
