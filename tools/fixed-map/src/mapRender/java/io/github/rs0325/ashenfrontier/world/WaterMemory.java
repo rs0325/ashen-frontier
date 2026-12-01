@@ -16,7 +16,7 @@ public final class WaterMemory {
         // ModLauncherの名前付きモジュールへ、計測に必要なJDK内部の参照だけを開く。
         var target=WaterMemory.class.getModule();
         instrumentation.redefineModule(Object.class.getModule(),Set.of(),Map.of(),
-                Map.of("java.util",Set.of(target),"java.lang",Set.of(target),"java.math",Set.of(target)),Set.of(),Map.of());
+                Map.of("java.util",Set.of(target),"java.lang",Set.of(target),"java.math",Set.of(target),"java.util.concurrent",Set.of(target)),Set.of(),Map.of());
         var seen=Collections.newSetFromMap(new IdentityHashMap<>());
         seen.addAll(Arrays.asList(shared));
         var pending=new ArrayDeque<Object>();pending.add(root);long bytes=0;

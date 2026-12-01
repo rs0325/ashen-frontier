@@ -15,5 +15,7 @@ public final class StructureTool {
         if (!config.isBlank()) new StructureConverter(event.getLookupProvider().join()).convert(Path.of(config));
         String fixtures = System.getProperty("ashen_frontier.structureFixtures", "");
         if (!fixtures.isBlank()) FixtureWriter.write(Path.of(fixtures));
+        String major = System.getProperty("ashen_frontier.majorFacilities", "");
+        if (!major.isBlank()) MajorFacilityAuthor.write(Path.of(major), event.getLookupProvider().join());
     }
 }

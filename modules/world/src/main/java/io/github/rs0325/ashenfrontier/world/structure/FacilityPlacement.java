@@ -121,7 +121,7 @@ public final class FacilityPlacement {
             super(facility.decay().stream().map(rule -> new ProcessorRule(
                     new RandomBlockMatchTest(rule.inputState().getBlock(), rule.probability()), AlwaysTrueTest.INSTANCE,
                     rule.outputState())).toList());
-            protectedPaths = facility.protectedPaths().stream().map(facility::box).toList();
+            protectedPaths = facility.decay().isEmpty() ? List.of() : facility.protectedPaths().stream().map(facility::box).toList();
         }
 
         @Override

@@ -2,3 +2,9 @@
 *.bat text eol=crlf
 *.jar binary
 *.png binary
+
+# 許諾本文と採用元OBJは原文の空白を保つ。改行属性は変更しない。
+/modules/world/src/main/resources/META-INF/licenses/major-facilities/*-LICENSE.txt -whitespace
+/tools/structures/major-facilities/sources/kenney/LICENSE.txt -whitespace
+/tools/structures/major-facilities/sources/lostcities/LICENSE.txt -whitespace
+/tools/structures/major-facilities/sources/kenney/*.obj -whitespace

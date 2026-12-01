@@ -49,6 +49,7 @@ def generate(input_dir, output):
     region = np.array(Image.open(output / "region.png"))
     units = np.array(Image.open(output / "landform.png"))
     soil = np.array(Image.open(output / "soil.png"))
+    original_soil = soil.copy()
     nw = (region >= 1) & (region <= 7) & (units != 0)
     # これは材料混合前の分類。実列の急斜面・露頭・人工物はJavaで保持する。
     soil[nw] = 3
@@ -56,7 +57,8 @@ def generate(input_dir, output):
     soil[nw & np.isin(region, [3, 7])] = 2
     soil[nw & np.isin(region, [1, 2]) & (units == 3)] = 2
     soil[nw & np.isin(units, [1, 2, 32, 37, 39, 40])] = 0
-    Image.fromarray(soil).save(output / "soil.png")
+    if not np.array_equal(soil, original_soil):
+        Image.fromarray(soil).save(output / "soil.png")
     index = json.loads((output / "index.json").read_text(encoding="utf-8"))
     index["water_sources"] = {
         "schema_version": 1, "catalogue": "water_sources.json",
