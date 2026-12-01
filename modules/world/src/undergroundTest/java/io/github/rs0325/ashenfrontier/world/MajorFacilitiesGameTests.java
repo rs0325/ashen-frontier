@@ -60,7 +60,7 @@ public final class MajorFacilitiesGameTests {
         return all.stream().filter(m->ids.stream().anyMatch(id->m.id().equals("ashen_frontier:facilities/"+id))).toList();
     }
 
-    private static Map<BlockPos,BlockState> cells(GameTestHelper helper,FacilityManifest manifest) throws Exception {
+    static Map<BlockPos,BlockState> cells(GameTestHelper helper,FacilityManifest manifest) throws Exception {
         var result=new LinkedHashMap<BlockPos,BlockState>();
         for(var piece:manifest.pieces()) {
             var id=ResourceLocation.parse(piece.template());
@@ -74,6 +74,8 @@ public final class MajorFacilitiesGameTests {
                     var block=(CompoundTag)value;var xyz=block.getList("pos",Tag.TAG_INT);
                     var pos=new BlockPos(xyz.getInt(0),xyz.getInt(1),xyz.getInt(2)).offset(FacilityManifest.pos(piece.offset()));
                     var state=NbtUtils.readBlockState(helper.getLevel().holderLookup(Registries.BLOCK),palette.getCompound(block.getInt("state")));
+                    state=state.mirror(net.minecraft.world.level.block.Mirror.valueOf(manifest.mirror()))
+                            .rotate(net.minecraft.world.level.block.Rotation.valueOf(manifest.rotation()));
                     helper.assertTrue(result.put(manifest.transform(pos),state)==null,"断片が実セルを重複配置しない");
                 }
             }
@@ -82,7 +84,7 @@ public final class MajorFacilitiesGameTests {
     }
 
     /** WorldGenRegionと同じく、書込みと参照を現在のProtoChunkに限定する。 */
-    private static WorldGenLevel region(GameTestHelper helper,ProtoChunk chunk,long seed) {
+    static WorldGenLevel region(GameTestHelper helper,ProtoChunk chunk,long seed) {
         return (WorldGenLevel)Proxy.newProxyInstance(WorldGenLevel.class.getClassLoader(),new Class<?>[]{WorldGenLevel.class},(proxy,method,args)-> {
             if(args!=null)for(var arg:args)if(arg instanceof BlockPos p&&!new ChunkPos(p).equals(chunk.getPos()))
                 throw new AssertionError("隣接チャンクへアクセス: "+method.getName()+" "+p);

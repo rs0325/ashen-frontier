@@ -108,7 +108,13 @@ neoForge {
     runs.register("structureConvert") {
         data()
         systemProperty("ashen_frontier.structureConfig", providers.gradleProperty("structureConfig").orElse("").get())
+        systemProperty("ashen_frontier.ruinAuthoring", providers.gradleProperty("ruinAuthoring")
+            .map { rootDir.resolve(it).absolutePath }.orElse("").get())
+        systemProperty("ashen_frontier.ruinOutput", providers.gradleProperty("ruinOutput")
+            .map { rootDir.resolve(it).absolutePath }.orElse("").get())
         systemProperty("ashen_frontier.majorFacilities", providers.gradleProperty("majorFacilities").orElse("").get())
+        systemProperty("ashen_frontier.ruinPlacement", providers.gradleProperty("ruinPlacement")
+            .map { rootDir.resolve(it).absolutePath }.orElse("").get())
         programArguments.addAll("--mod", "ashen_frontier_world", "--all",
                 "--output", layout.buildDirectory.dir("structure-datagen").get().asFile.absolutePath)
     }
@@ -127,8 +133,10 @@ sourceSets.test {
 
 // worldの水源統合検査だけで、既存coreの試験容器データを有効にする。
 neoForge.runs.named("gameTestServer") {
+    systemProperty("ashen_frontier.ruinRestartFile", rootDir.resolve("build/ruin-restart/collected.nbt").absolutePath)
+    systemProperty("ashen_frontier.generalRuinPerformance", providers.gradleProperty("generalRuinPerformance").orElse("false").get())
     systemProperty("ashen_frontier.testRecipes", "true")
-    systemProperty("neoforge.enabledGameTestNamespaces", "ashen_frontier_world,ashen_frontier_water_placement,ashen_frontier_major_facilities")
+    systemProperty("neoforge.enabledGameTestNamespaces", "ashen_frontier_world,ashen_frontier_water_placement,ashen_frontier_major_facilities,ashen_frontier_general_ruins")
 }
 
 neoForge.runs.register("majorFacilityCheck") {
@@ -136,3 +144,18 @@ neoForge.runs.register("majorFacilityCheck") {
     gameDirectory.set(layout.buildDirectory.dir("major-facility-check"))
     systemProperty("neoforge.enabledGameTestNamespaces", "ashen_frontier_major_facilities")
 }
+
+neoForge.runs.register("generalRuinCheck") {
+    type = "gameTestServer"
+    gameDirectory.set(layout.buildDirectory.dir("general-ruin-check"))
+    systemProperty("neoforge.enabledGameTestNamespaces", "ashen_frontier_general_ruins")
+    systemProperty("ashen_frontier.ruinRestartFile", rootDir.resolve("build/ruin-restart/collected.nbt").absolutePath)
+}
+
+neoForge.runs.register("generalRuinRestartCheck") {
+    type = "gameTestServer"
+    gameDirectory.set(layout.buildDirectory.dir("general-ruin-restart-check"))
+    systemProperty("neoforge.enabledGameTestNamespaces", "ashen_frontier_ruin_restart")
+    systemProperty("ashen_frontier.ruinRestartFile", rootDir.resolve("build/ruin-restart/collected.nbt").absolutePath)
+}
+tasks.named("runGeneralRuinRestartCheck") { mustRunAfter("runGeneralRuinCheck", "runGameTestServer") }

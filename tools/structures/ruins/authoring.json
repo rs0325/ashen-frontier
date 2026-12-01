@@ -1,0 +1,2440 @@
+{
+  "status": "確定（ユーザー承認 2026-11-27）の外殻制作。配置は確定保護入力へ別途照合する。",
+  "data_version": 3955,
+  "author": "Ashen Frontier contributors",
+  "upstream": "rights.json",
+  "basis": "LostCitiesの床/外周壁・窓割りを縮尺対応で利用し、室内設備を除く。切欠き・入口・損傷輪郭・直下がれきは手指定。",
+  "bases": [
+    {
+      "id": "row_house",
+      "group": "residential",
+      "part": "building1_1.json",
+      "width": 14,
+      "depth": 12,
+      "floors": 1,
+      "wall": "weathered_brickwork",
+      "broken": "spalled_brickwork",
+      "rubble": "brick_rubble",
+      "roof": "cracked_concrete_slab",
+      "cut_corner": [
+        11,
+        9
+      ],
+      "entrance": [
+        3,
+        0
+      ],
+      "damages": [
+        {
+          "id": "side_collapse",
+          "polygon_xz": [
+            [
+              9,
+              2
+            ],
+            [
+              14,
+              1
+            ],
+            [
+              14,
+              11
+            ],
+            [
+              11,
+              12
+            ],
+            [
+              8,
+              8
+            ]
+          ],
+          "from_y": 3,
+          "floor_hole_xz": [
+            [
+              8,
+              7
+            ],
+            [
+              12,
+              6
+            ],
+            [
+              13,
+              10
+            ],
+            [
+              9,
+              11
+            ]
+          ],
+          "rubble_xz": [
+            [
+              10,
+              3
+            ],
+            [
+              11,
+              3
+            ],
+            [
+              11,
+              4
+            ],
+            [
+              12,
+              4
+            ],
+            [
+              11,
+              5
+            ],
+            [
+              12,
+              5
+            ],
+            [
+              13,
+              5
+            ],
+            [
+              12,
+              6
+            ]
+          ]
+        },
+        {
+          "id": "roof_floor_break",
+          "polygon_xz": [
+            [
+              3,
+              3
+            ],
+            [
+              7,
+              2
+            ],
+            [
+              10,
+              4
+            ],
+            [
+              9,
+              8
+            ],
+            [
+              6,
+              10
+            ],
+            [
+              3,
+              7
+            ]
+          ],
+          "from_y": 6,
+          "floor_hole_xz": [
+            [
+              4,
+              4
+            ],
+            [
+              8,
+              3
+            ],
+            [
+              9,
+              6
+            ],
+            [
+              7,
+              8
+            ],
+            [
+              4,
+              7
+            ]
+          ],
+          "rubble_xz": [
+            [
+              4,
+              4
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              5,
+              5
+            ],
+            [
+              6,
+              5
+            ],
+            [
+              5,
+              6
+            ],
+            [
+              6,
+              6
+            ],
+            [
+              7,
+              6
+            ],
+            [
+              6,
+              7
+            ]
+          ]
+        }
+      ],
+      "cladding": null
+    },
+    {
+      "id": "apartment",
+      "group": "residential",
+      "part": "building1_2.json",
+      "width": 16,
+      "depth": 16,
+      "floors": 2,
+      "wall": "weathered_reinforced_concrete",
+      "broken": "spalled_reinforced_concrete",
+      "rubble": "reinforced_concrete_rubble",
+      "roof": "cracked_reinforced_concrete_slab",
+      "cut_corner": [
+        12,
+        12
+      ],
+      "entrance": [
+        4,
+        0
+      ],
+      "damages": [
+        {
+          "id": "side_collapse",
+          "polygon_xz": [
+            [
+              11,
+              2
+            ],
+            [
+              16,
+              1
+            ],
+            [
+              16,
+              15
+            ],
+            [
+              13,
+              16
+            ],
+            [
+              10,
+              12
+            ]
+          ],
+          "from_y": 3,
+          "floor_hole_xz": [
+            [
+              10,
+              11
+            ],
+            [
+              14,
+              10
+            ],
+            [
+              15,
+              14
+            ],
+            [
+              11,
+              15
+            ]
+          ],
+          "rubble_xz": [
+            [
+              12,
+              3
+            ],
+            [
+              13,
+              3
+            ],
+            [
+              13,
+              4
+            ],
+            [
+              14,
+              4
+            ],
+            [
+              13,
+              5
+            ],
+            [
+              14,
+              5
+            ],
+            [
+              15,
+              5
+            ],
+            [
+              14,
+              6
+            ]
+          ]
+        },
+        {
+          "id": "roof_floor_break",
+          "polygon_xz": [
+            [
+              3,
+              3
+            ],
+            [
+              7,
+              2
+            ],
+            [
+              10,
+              4
+            ],
+            [
+              9,
+              8
+            ],
+            [
+              6,
+              10
+            ],
+            [
+              3,
+              7
+            ]
+          ],
+          "from_y": 6,
+          "floor_hole_xz": [
+            [
+              4,
+              4
+            ],
+            [
+              8,
+              3
+            ],
+            [
+              9,
+              6
+            ],
+            [
+              7,
+              8
+            ],
+            [
+              4,
+              7
+            ]
+          ],
+          "rubble_xz": [
+            [
+              4,
+              4
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              5,
+              5
+            ],
+            [
+              6,
+              5
+            ],
+            [
+              5,
+              6
+            ],
+            [
+              6,
+              6
+            ],
+            [
+              7,
+              6
+            ],
+            [
+              6,
+              7
+            ]
+          ]
+        }
+      ],
+      "cladding": null
+    },
+    {
+      "id": "repair_shop",
+      "group": "residential",
+      "part": "building1_3.json",
+      "width": 12,
+      "depth": 10,
+      "floors": 1,
+      "wall": "weathered_concrete",
+      "broken": "broken_concrete",
+      "rubble": "concrete_rubble",
+      "roof": "cracked_concrete_slab",
+      "cut_corner": [
+        9,
+        5
+      ],
+      "entrance": [
+        5,
+        0
+      ],
+      "damages": [
+        {
+          "id": "side_collapse",
+          "polygon_xz": [
+            [
+              7,
+              2
+            ],
+            [
+              12,
+              1
+            ],
+            [
+              12,
+              9
+            ],
+            [
+              9,
+              10
+            ],
+            [
+              6,
+              6
+            ]
+          ],
+          "from_y": 3,
+          "floor_hole_xz": [
+            [
+              6,
+              5
+            ],
+            [
+              10,
+              4
+            ],
+            [
+              11,
+              8
+            ],
+            [
+              7,
+              9
+            ]
+          ],
+          "rubble_xz": [
+            [
+              8,
+              3
+            ],
+            [
+              9,
+              3
+            ],
+            [
+              9,
+              4
+            ],
+            [
+              10,
+              4
+            ],
+            [
+              9,
+              5
+            ],
+            [
+              10,
+              5
+            ],
+            [
+              11,
+              5
+            ],
+            [
+              10,
+              6
+            ]
+          ]
+        },
+        {
+          "id": "roof_floor_break",
+          "polygon_xz": [
+            [
+              3,
+              3
+            ],
+            [
+              7,
+              2
+            ],
+            [
+              10,
+              4
+            ],
+            [
+              9,
+              8
+            ],
+            [
+              6,
+              10
+            ],
+            [
+              3,
+              7
+            ]
+          ],
+          "from_y": 6,
+          "floor_hole_xz": [
+            [
+              4,
+              4
+            ],
+            [
+              8,
+              3
+            ],
+            [
+              9,
+              6
+            ],
+            [
+              7,
+              8
+            ],
+            [
+              4,
+              7
+            ]
+          ],
+          "rubble_xz": [
+            [
+              4,
+              4
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              5,
+              5
+            ],
+            [
+              6,
+              5
+            ],
+            [
+              5,
+              6
+            ],
+            [
+              6,
+              6
+            ],
+            [
+              7,
+              6
+            ],
+            [
+              6,
+              7
+            ]
+          ]
+        }
+      ],
+      "cladding": "rusted_corrugated_steel_sheet"
+    },
+    {
+      "id": "farmhouse",
+      "group": "agriculture",
+      "part": "building2_1.json",
+      "width": 14,
+      "depth": 12,
+      "floors": 1,
+      "wall": "weathered_brickwork",
+      "broken": "spalled_brickwork",
+      "rubble": "brick_rubble",
+      "roof": "weathered_timber",
+      "cut_corner": [
+        10,
+        9
+      ],
+      "entrance": [
+        6,
+        0
+      ],
+      "damages": [
+        {
+          "id": "side_collapse",
+          "polygon_xz": [
+            [
+              9,
+              2
+            ],
+            [
+              14,
+              1
+            ],
+            [
+              14,
+              11
+            ],
+            [
+              11,
+              12
+            ],
+            [
+              8,
+              8
+            ]
+          ],
+          "from_y": 3,
+          "floor_hole_xz": [
+            [
+              8,
+              7
+            ],
+            [
+              12,
+              6
+            ],
+            [
+              13,
+              10
+            ],
+            [
+              9,
+              11
+            ]
+          ],
+          "rubble_xz": [
+            [
+              10,
+              3
+            ],
+            [
+              11,
+              3
+            ],
+            [
+              11,
+              4
+            ],
+            [
+              12,
+              4
+            ],
+            [
+              11,
+              5
+            ],
+            [
+              12,
+              5
+            ],
+            [
+              13,
+              5
+            ],
+            [
+              12,
+              6
+            ]
+          ]
+        },
+        {
+          "id": "roof_floor_break",
+          "polygon_xz": [
+            [
+              3,
+              3
+            ],
+            [
+              7,
+              2
+            ],
+            [
+              10,
+              4
+            ],
+            [
+              9,
+              8
+            ],
+            [
+              6,
+              10
+            ],
+            [
+              3,
+              7
+            ]
+          ],
+          "from_y": 6,
+          "floor_hole_xz": [
+            [
+              4,
+              4
+            ],
+            [
+              8,
+              3
+            ],
+            [
+              9,
+              6
+            ],
+            [
+              7,
+              8
+            ],
+            [
+              4,
+              7
+            ]
+          ],
+          "rubble_xz": [
+            [
+              4,
+              4
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              5,
+              5
+            ],
+            [
+              6,
+              5
+            ],
+            [
+              5,
+              6
+            ],
+            [
+              6,
+              6
+            ],
+            [
+              7,
+              6
+            ],
+            [
+              6,
+              7
+            ]
+          ]
+        }
+      ],
+      "cladding": null
+    },
+    {
+      "id": "barn",
+      "group": "agriculture",
+      "part": "building2_2.json",
+      "width": 16,
+      "depth": 12,
+      "floors": 1,
+      "wall": "weathered_timber",
+      "broken": "split_timber",
+      "rubble": "timber_rubble",
+      "roof": "weathered_timber",
+      "cut_corner": [
+        13,
+        8
+      ],
+      "entrance": [
+        3,
+        0
+      ],
+      "damages": [
+        {
+          "id": "side_collapse",
+          "polygon_xz": [
+            [
+              11,
+              2
+            ],
+            [
+              16,
+              1
+            ],
+            [
+              16,
+              11
+            ],
+            [
+              13,
+              12
+            ],
+            [
+              10,
+              8
+            ]
+          ],
+          "from_y": 3,
+          "floor_hole_xz": [
+            [
+              10,
+              7
+            ],
+            [
+              14,
+              6
+            ],
+            [
+              15,
+              10
+            ],
+            [
+              11,
+              11
+            ]
+          ],
+          "rubble_xz": [
+            [
+              12,
+              3
+            ],
+            [
+              13,
+              3
+            ],
+            [
+              13,
+              4
+            ],
+            [
+              14,
+              4
+            ],
+            [
+              13,
+              5
+            ],
+            [
+              14,
+              5
+            ],
+            [
+              15,
+              5
+            ],
+            [
+              14,
+              6
+            ]
+          ]
+        },
+        {
+          "id": "roof_floor_break",
+          "polygon_xz": [
+            [
+              3,
+              3
+            ],
+            [
+              7,
+              2
+            ],
+            [
+              10,
+              4
+            ],
+            [
+              9,
+              8
+            ],
+            [
+              6,
+              10
+            ],
+            [
+              3,
+              7
+            ]
+          ],
+          "from_y": 6,
+          "floor_hole_xz": [
+            [
+              4,
+              4
+            ],
+            [
+              8,
+              3
+            ],
+            [
+              9,
+              6
+            ],
+            [
+              7,
+              8
+            ],
+            [
+              4,
+              7
+            ]
+          ],
+          "rubble_xz": [
+            [
+              4,
+              4
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              5,
+              5
+            ],
+            [
+              6,
+              5
+            ],
+            [
+              5,
+              6
+            ],
+            [
+              6,
+              6
+            ],
+            [
+              7,
+              6
+            ],
+            [
+              6,
+              7
+            ]
+          ]
+        }
+      ],
+      "cladding": "rusted_corrugated_steel_sheet"
+    },
+    {
+      "id": "greenhouse_annex",
+      "group": "agriculture",
+      "part": "building3_1.json",
+      "width": 12,
+      "depth": 10,
+      "floors": 1,
+      "wall": "weathered_concrete",
+      "broken": "broken_concrete",
+      "rubble": "concrete_rubble",
+      "roof": "weathered_timber",
+      "cut_corner": [
+        8,
+        5
+      ],
+      "entrance": [
+        4,
+        0
+      ],
+      "damages": [
+        {
+          "id": "side_collapse",
+          "polygon_xz": [
+            [
+              7,
+              2
+            ],
+            [
+              12,
+              1
+            ],
+            [
+              12,
+              9
+            ],
+            [
+              9,
+              10
+            ],
+            [
+              6,
+              6
+            ]
+          ],
+          "from_y": 3,
+          "floor_hole_xz": [
+            [
+              6,
+              5
+            ],
+            [
+              10,
+              4
+            ],
+            [
+              11,
+              8
+            ],
+            [
+              7,
+              9
+            ]
+          ],
+          "rubble_xz": [
+            [
+              8,
+              3
+            ],
+            [
+              9,
+              3
+            ],
+            [
+              9,
+              4
+            ],
+            [
+              10,
+              4
+            ],
+            [
+              9,
+              5
+            ],
+            [
+              10,
+              5
+            ],
+            [
+              11,
+              5
+            ],
+            [
+              10,
+              6
+            ]
+          ]
+        },
+        {
+          "id": "roof_floor_break",
+          "polygon_xz": [
+            [
+              3,
+              3
+            ],
+            [
+              7,
+              2
+            ],
+            [
+              10,
+              4
+            ],
+            [
+              9,
+              8
+            ],
+            [
+              6,
+              10
+            ],
+            [
+              3,
+              7
+            ]
+          ],
+          "from_y": 6,
+          "floor_hole_xz": [
+            [
+              4,
+              4
+            ],
+            [
+              8,
+              3
+            ],
+            [
+              9,
+              6
+            ],
+            [
+              7,
+              8
+            ],
+            [
+              4,
+              7
+            ]
+          ],
+          "rubble_xz": [
+            [
+              4,
+              4
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              5,
+              5
+            ],
+            [
+              6,
+              5
+            ],
+            [
+              5,
+              6
+            ],
+            [
+              6,
+              6
+            ],
+            [
+              7,
+              6
+            ],
+            [
+              6,
+              7
+            ]
+          ]
+        }
+      ],
+      "cladding": null
+    },
+    {
+      "id": "mine_office",
+      "group": "mining",
+      "part": "building3_2.json",
+      "width": 14,
+      "depth": 14,
+      "floors": 1,
+      "wall": "weathered_concrete",
+      "broken": "broken_hollow_concrete",
+      "rubble": "concrete_rubble",
+      "roof": "cracked_concrete_slab",
+      "cut_corner": [
+        11,
+        11
+      ],
+      "entrance": [
+        5,
+        0
+      ],
+      "damages": [
+        {
+          "id": "side_collapse",
+          "polygon_xz": [
+            [
+              9,
+              2
+            ],
+            [
+              14,
+              1
+            ],
+            [
+              14,
+              13
+            ],
+            [
+              11,
+              14
+            ],
+            [
+              8,
+              10
+            ]
+          ],
+          "from_y": 3,
+          "floor_hole_xz": [
+            [
+              8,
+              9
+            ],
+            [
+              12,
+              8
+            ],
+            [
+              13,
+              12
+            ],
+            [
+              9,
+              13
+            ]
+          ],
+          "rubble_xz": [
+            [
+              10,
+              3
+            ],
+            [
+              11,
+              3
+            ],
+            [
+              11,
+              4
+            ],
+            [
+              12,
+              4
+            ],
+            [
+              11,
+              5
+            ],
+            [
+              12,
+              5
+            ],
+            [
+              13,
+              5
+            ],
+            [
+              12,
+              6
+            ]
+          ]
+        },
+        {
+          "id": "roof_floor_break",
+          "polygon_xz": [
+            [
+              3,
+              3
+            ],
+            [
+              7,
+              2
+            ],
+            [
+              10,
+              4
+            ],
+            [
+              9,
+              8
+            ],
+            [
+              6,
+              10
+            ],
+            [
+              3,
+              7
+            ]
+          ],
+          "from_y": 6,
+          "floor_hole_xz": [
+            [
+              4,
+              4
+            ],
+            [
+              8,
+              3
+            ],
+            [
+              9,
+              6
+            ],
+            [
+              7,
+              8
+            ],
+            [
+              4,
+              7
+            ]
+          ],
+          "rubble_xz": [
+            [
+              4,
+              4
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              5,
+              5
+            ],
+            [
+              6,
+              5
+            ],
+            [
+              5,
+              6
+            ],
+            [
+              6,
+              6
+            ],
+            [
+              7,
+              6
+            ],
+            [
+              6,
+              7
+            ]
+          ]
+        }
+      ],
+      "cladding": null
+    },
+    {
+      "id": "worker_dormitory",
+      "group": "mining",
+      "part": "building4_1.json",
+      "width": 16,
+      "depth": 12,
+      "floors": 2,
+      "wall": "weathered_brickwork",
+      "broken": "spalled_brickwork",
+      "rubble": "brick_rubble",
+      "roof": "cracked_concrete_slab",
+      "cut_corner": [
+        12,
+        8
+      ],
+      "entrance": [
+        6,
+        0
+      ],
+      "damages": [
+        {
+          "id": "side_collapse",
+          "polygon_xz": [
+            [
+              11,
+              2
+            ],
+            [
+              16,
+              1
+            ],
+            [
+              16,
+              11
+            ],
+            [
+              13,
+              12
+            ],
+            [
+              10,
+              8
+            ]
+          ],
+          "from_y": 3,
+          "floor_hole_xz": [
+            [
+              10,
+              7
+            ],
+            [
+              14,
+              6
+            ],
+            [
+              15,
+              10
+            ],
+            [
+              11,
+              11
+            ]
+          ],
+          "rubble_xz": [
+            [
+              12,
+              3
+            ],
+            [
+              13,
+              3
+            ],
+            [
+              13,
+              4
+            ],
+            [
+              14,
+              4
+            ],
+            [
+              13,
+              5
+            ],
+            [
+              14,
+              5
+            ],
+            [
+              15,
+              5
+            ],
+            [
+              14,
+              6
+            ]
+          ]
+        },
+        {
+          "id": "roof_floor_break",
+          "polygon_xz": [
+            [
+              3,
+              3
+            ],
+            [
+              7,
+              2
+            ],
+            [
+              10,
+              4
+            ],
+            [
+              9,
+              8
+            ],
+            [
+              6,
+              10
+            ],
+            [
+              3,
+              7
+            ]
+          ],
+          "from_y": 6,
+          "floor_hole_xz": [
+            [
+              4,
+              4
+            ],
+            [
+              8,
+              3
+            ],
+            [
+              9,
+              6
+            ],
+            [
+              7,
+              8
+            ],
+            [
+              4,
+              7
+            ]
+          ],
+          "rubble_xz": [
+            [
+              4,
+              4
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              5,
+              5
+            ],
+            [
+              6,
+              5
+            ],
+            [
+              5,
+              6
+            ],
+            [
+              6,
+              6
+            ],
+            [
+              7,
+              6
+            ],
+            [
+              6,
+              7
+            ]
+          ]
+        }
+      ],
+      "cladding": null
+    },
+    {
+      "id": "workshop",
+      "group": "mining",
+      "part": "building4_2.json",
+      "width": 16,
+      "depth": 14,
+      "floors": 1,
+      "wall": "weathered_reinforced_concrete",
+      "broken": "severely_spalled_reinforced_concrete",
+      "rubble": "reinforced_concrete_rubble",
+      "roof": "cracked_concrete_slab",
+      "cut_corner": [
+        13,
+        9
+      ],
+      "entrance": [
+        3,
+        0
+      ],
+      "damages": [
+        {
+          "id": "side_collapse",
+          "polygon_xz": [
+            [
+              11,
+              2
+            ],
+            [
+              16,
+              1
+            ],
+            [
+              16,
+              13
+            ],
+            [
+              13,
+              14
+            ],
+            [
+              10,
+              10
+            ]
+          ],
+          "from_y": 3,
+          "floor_hole_xz": [
+            [
+              10,
+              9
+            ],
+            [
+              14,
+              8
+            ],
+            [
+              15,
+              12
+            ],
+            [
+              11,
+              13
+            ]
+          ],
+          "rubble_xz": [
+            [
+              12,
+              3
+            ],
+            [
+              13,
+              3
+            ],
+            [
+              13,
+              4
+            ],
+            [
+              14,
+              4
+            ],
+            [
+              13,
+              5
+            ],
+            [
+              14,
+              5
+            ],
+            [
+              15,
+              5
+            ],
+            [
+              14,
+              6
+            ]
+          ]
+        },
+        {
+          "id": "roof_floor_break",
+          "polygon_xz": [
+            [
+              3,
+              3
+            ],
+            [
+              7,
+              2
+            ],
+            [
+              10,
+              4
+            ],
+            [
+              9,
+              8
+            ],
+            [
+              6,
+              10
+            ],
+            [
+              3,
+              7
+            ]
+          ],
+          "from_y": 6,
+          "floor_hole_xz": [
+            [
+              4,
+              4
+            ],
+            [
+              8,
+              3
+            ],
+            [
+              9,
+              6
+            ],
+            [
+              7,
+              8
+            ],
+            [
+              4,
+              7
+            ]
+          ],
+          "rubble_xz": [
+            [
+              4,
+              4
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              5,
+              5
+            ],
+            [
+              6,
+              5
+            ],
+            [
+              5,
+              6
+            ],
+            [
+              6,
+              6
+            ],
+            [
+              7,
+              6
+            ],
+            [
+              6,
+              7
+            ]
+          ]
+        }
+      ],
+      "cladding": "rusted_corrugated_steel_sheet"
+    },
+    {
+      "id": "small_factory",
+      "group": "industrial",
+      "part": "building5_1.json",
+      "width": 16,
+      "depth": 16,
+      "floors": 2,
+      "wall": "weathered_reinforced_concrete",
+      "broken": "severely_spalled_reinforced_concrete",
+      "rubble": "reinforced_concrete_rubble",
+      "roof": "cracked_concrete_slab",
+      "cut_corner": [
+        12,
+        13
+      ],
+      "entrance": [
+        4,
+        0
+      ],
+      "damages": [
+        {
+          "id": "side_collapse",
+          "polygon_xz": [
+            [
+              11,
+              2
+            ],
+            [
+              16,
+              1
+            ],
+            [
+              16,
+              15
+            ],
+            [
+              13,
+              16
+            ],
+            [
+              10,
+              12
+            ]
+          ],
+          "from_y": 3,
+          "floor_hole_xz": [
+            [
+              10,
+              11
+            ],
+            [
+              14,
+              10
+            ],
+            [
+              15,
+              14
+            ],
+            [
+              11,
+              15
+            ]
+          ],
+          "rubble_xz": [
+            [
+              12,
+              3
+            ],
+            [
+              13,
+              3
+            ],
+            [
+              13,
+              4
+            ],
+            [
+              14,
+              4
+            ],
+            [
+              13,
+              5
+            ],
+            [
+              14,
+              5
+            ],
+            [
+              15,
+              5
+            ],
+            [
+              14,
+              6
+            ]
+          ]
+        },
+        {
+          "id": "roof_floor_break",
+          "polygon_xz": [
+            [
+              3,
+              3
+            ],
+            [
+              7,
+              2
+            ],
+            [
+              10,
+              4
+            ],
+            [
+              9,
+              8
+            ],
+            [
+              6,
+              10
+            ],
+            [
+              3,
+              7
+            ]
+          ],
+          "from_y": 6,
+          "floor_hole_xz": [
+            [
+              4,
+              4
+            ],
+            [
+              8,
+              3
+            ],
+            [
+              9,
+              6
+            ],
+            [
+              7,
+              8
+            ],
+            [
+              4,
+              7
+            ]
+          ],
+          "rubble_xz": [
+            [
+              4,
+              4
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              5,
+              5
+            ],
+            [
+              6,
+              5
+            ],
+            [
+              5,
+              6
+            ],
+            [
+              6,
+              6
+            ],
+            [
+              7,
+              6
+            ],
+            [
+              6,
+              7
+            ]
+          ]
+        }
+      ],
+      "cladding": "rusted_corrugated_steel_sheet"
+    },
+    {
+      "id": "warehouse",
+      "group": "industrial",
+      "part": "building5_2.json",
+      "width": 16,
+      "depth": 14,
+      "floors": 1,
+      "wall": "weathered_concrete",
+      "broken": "broken_concrete",
+      "rubble": "concrete_rubble",
+      "roof": "cracked_concrete_slab",
+      "cut_corner": [
+        13,
+        10
+      ],
+      "entrance": [
+        5,
+        0
+      ],
+      "damages": [
+        {
+          "id": "side_collapse",
+          "polygon_xz": [
+            [
+              11,
+              2
+            ],
+            [
+              16,
+              1
+            ],
+            [
+              16,
+              13
+            ],
+            [
+              13,
+              14
+            ],
+            [
+              10,
+              10
+            ]
+          ],
+          "from_y": 3,
+          "floor_hole_xz": [
+            [
+              10,
+              9
+            ],
+            [
+              14,
+              8
+            ],
+            [
+              15,
+              12
+            ],
+            [
+              11,
+              13
+            ]
+          ],
+          "rubble_xz": [
+            [
+              12,
+              3
+            ],
+            [
+              13,
+              3
+            ],
+            [
+              13,
+              4
+            ],
+            [
+              14,
+              4
+            ],
+            [
+              13,
+              5
+            ],
+            [
+              14,
+              5
+            ],
+            [
+              15,
+              5
+            ],
+            [
+              14,
+              6
+            ]
+          ]
+        },
+        {
+          "id": "roof_floor_break",
+          "polygon_xz": [
+            [
+              3,
+              3
+            ],
+            [
+              7,
+              2
+            ],
+            [
+              10,
+              4
+            ],
+            [
+              9,
+              8
+            ],
+            [
+              6,
+              10
+            ],
+            [
+              3,
+              7
+            ]
+          ],
+          "from_y": 6,
+          "floor_hole_xz": [
+            [
+              4,
+              4
+            ],
+            [
+              8,
+              3
+            ],
+            [
+              9,
+              6
+            ],
+            [
+              7,
+              8
+            ],
+            [
+              4,
+              7
+            ]
+          ],
+          "rubble_xz": [
+            [
+              4,
+              4
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              5,
+              5
+            ],
+            [
+              6,
+              5
+            ],
+            [
+              5,
+              6
+            ],
+            [
+              6,
+              6
+            ],
+            [
+              7,
+              6
+            ],
+            [
+              6,
+              7
+            ]
+          ]
+        }
+      ],
+      "cladding": "rusted_corrugated_steel_sheet"
+    },
+    {
+      "id": "cold_dormitory",
+      "group": "cold",
+      "part": "building5_3.json",
+      "width": 12,
+      "depth": 12,
+      "floors": 1,
+      "wall": "weathered_timber",
+      "broken": "rotten_timber",
+      "rubble": "timber_rubble",
+      "roof": "weathered_timber",
+      "cut_corner": [
+        8,
+        7
+      ],
+      "entrance": [
+        6,
+        0
+      ],
+      "damages": [
+        {
+          "id": "side_collapse",
+          "polygon_xz": [
+            [
+              7,
+              2
+            ],
+            [
+              12,
+              1
+            ],
+            [
+              12,
+              11
+            ],
+            [
+              9,
+              12
+            ],
+            [
+              6,
+              8
+            ]
+          ],
+          "from_y": 3,
+          "floor_hole_xz": [
+            [
+              6,
+              7
+            ],
+            [
+              10,
+              6
+            ],
+            [
+              11,
+              10
+            ],
+            [
+              7,
+              11
+            ]
+          ],
+          "rubble_xz": [
+            [
+              8,
+              3
+            ],
+            [
+              9,
+              3
+            ],
+            [
+              9,
+              4
+            ],
+            [
+              10,
+              4
+            ],
+            [
+              9,
+              5
+            ],
+            [
+              10,
+              5
+            ],
+            [
+              11,
+              5
+            ],
+            [
+              10,
+              6
+            ]
+          ]
+        },
+        {
+          "id": "roof_floor_break",
+          "polygon_xz": [
+            [
+              3,
+              3
+            ],
+            [
+              7,
+              2
+            ],
+            [
+              10,
+              4
+            ],
+            [
+              9,
+              8
+            ],
+            [
+              6,
+              10
+            ],
+            [
+              3,
+              7
+            ]
+          ],
+          "from_y": 6,
+          "floor_hole_xz": [
+            [
+              4,
+              4
+            ],
+            [
+              8,
+              3
+            ],
+            [
+              9,
+              6
+            ],
+            [
+              7,
+              8
+            ],
+            [
+              4,
+              7
+            ]
+          ],
+          "rubble_xz": [
+            [
+              4,
+              4
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              5,
+              5
+            ],
+            [
+              6,
+              5
+            ],
+            [
+              5,
+              6
+            ],
+            [
+              6,
+              6
+            ],
+            [
+              7,
+              6
+            ],
+            [
+              6,
+              7
+            ]
+          ]
+        }
+      ],
+      "cladding": null
+    },
+    {
+      "id": "cold_store",
+      "group": "cold",
+      "part": "building3_1.json",
+      "width": 12,
+      "depth": 10,
+      "floors": 1,
+      "wall": "weathered_concrete",
+      "broken": "broken_concrete",
+      "rubble": "concrete_rubble",
+      "roof": "cracked_concrete_slab",
+      "cut_corner": [
+        9,
+        7
+      ],
+      "entrance": [
+        3,
+        0
+      ],
+      "damages": [
+        {
+          "id": "side_collapse",
+          "polygon_xz": [
+            [
+              7,
+              2
+            ],
+            [
+              12,
+              1
+            ],
+            [
+              12,
+              9
+            ],
+            [
+              9,
+              10
+            ],
+            [
+              6,
+              6
+            ]
+          ],
+          "from_y": 3,
+          "floor_hole_xz": [
+            [
+              6,
+              5
+            ],
+            [
+              10,
+              4
+            ],
+            [
+              11,
+              8
+            ],
+            [
+              7,
+              9
+            ]
+          ],
+          "rubble_xz": [
+            [
+              8,
+              3
+            ],
+            [
+              9,
+              3
+            ],
+            [
+              9,
+              4
+            ],
+            [
+              10,
+              4
+            ],
+            [
+              9,
+              5
+            ],
+            [
+              10,
+              5
+            ],
+            [
+              11,
+              5
+            ],
+            [
+              10,
+              6
+            ]
+          ]
+        },
+        {
+          "id": "roof_floor_break",
+          "polygon_xz": [
+            [
+              3,
+              3
+            ],
+            [
+              7,
+              2
+            ],
+            [
+              10,
+              4
+            ],
+            [
+              9,
+              8
+            ],
+            [
+              6,
+              10
+            ],
+            [
+              3,
+              7
+            ]
+          ],
+          "from_y": 6,
+          "floor_hole_xz": [
+            [
+              4,
+              4
+            ],
+            [
+              8,
+              3
+            ],
+            [
+              9,
+              6
+            ],
+            [
+              7,
+              8
+            ],
+            [
+              4,
+              7
+            ]
+          ],
+          "rubble_xz": [
+            [
+              4,
+              4
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              5,
+              5
+            ],
+            [
+              6,
+              5
+            ],
+            [
+              5,
+              6
+            ],
+            [
+              6,
+              6
+            ],
+            [
+              7,
+              6
+            ],
+            [
+              6,
+              7
+            ]
+          ]
+        }
+      ],
+      "cladding": null
+    }
+  ]
+}

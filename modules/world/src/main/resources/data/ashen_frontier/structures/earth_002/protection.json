@@ -22086,7 +22086,7 @@
       ]
     }
   ],
-  "structures_index_sha256": "97b0255f51196a81d7862337bdf508cd59ebd114269c7decc6fde9ad9898cdb9",
+  "structures_index_sha256": "d19c6884c9342f533c69d8da9c7af323dd633cc7584e538f371b8f8040c80308",
   "templates_sha256": {
     "ashen_frontier/structure/facilities/agriculture/0_0_0.nbt": "2514f100900e7e24c99d3b3b1123d1f8668a867c957c922b14f779dcbd31223a",
     "ashen_frontier/structure/facilities/agriculture/48_0_0.nbt": "85d5cce23573e705da89502a7dae7f33b08f598f670b5e4fb72cba3e61ef8422",
@@ -22103,6 +22103,24 @@
     "ashen_frontier/structure/facilities/industry/48_0_48.nbt": "d377dc344c3a08b7ba08a5b1075afa0b35d7f385928e1996ae574734ab0b21d2",
     "ashen_frontier/structure/facilities/mining/0_0_0.nbt": "8d429c8944703e139a2da643a0a75ece9ea0a4cb4ca70246026ad3bdd42b65c6",
     "ashen_frontier/structure/facilities/mining/48_0_0.nbt": "963d53f8d61cb15c04979a5040a810227c310251e86cc022a334491182a1c1c5",
-    "ashen_frontier/structure/facilities/spawn/0_0_0.nbt": "5b0c0896fb4ac54dfc47d674d47d2972fbc89724327633c54843b91fae7949e0"
+    "ashen_frontier/structure/facilities/spawn/0_0_0.nbt": "5b0c0896fb4ac54dfc47d674d47d2972fbc89724327633c54843b91fae7949e0",
+    "ashen_frontier_world/structure/ruins/row_house/side_collapse/0_0_0.nbt": "3179d1905d4301f6577c429262b9c70c044e4fe9bf50c63c3891c56afcdd5b02",
+    "ashen_frontier_world/structure/ruins/row_house/roof_floor_break/0_0_0.nbt": "464ea3b7e7b29d2b0bded5902802f1ad612e6a56cc22ab5b8e66b891c228cac2",
+    "ashen_frontier_world/structure/ruins/apartment/side_collapse/0_0_0.nbt": "352367bf5e6f4177657a2a72d6cfa1ec5557da8c20e5d2b9024e186b35a4aaa4",
+    "ashen_frontier_world/structure/ruins/repair_shop/roof_floor_break/0_0_0.nbt": "5dd2d9fb32f588e4f697d8dd2165e05e1be53aa0e2dc0f01d0e88296b0c576c7",
+    "ashen_frontier_world/structure/ruins/farmhouse/side_collapse/0_0_0.nbt": "966f573f498a4c3c2151ada88b0da1695d9db23ea7adf2c1419e8b35b43264e5",
+    "ashen_frontier_world/structure/ruins/barn/side_collapse/0_0_0.nbt": "cba1a81b367d53303b7e6335fa36c1b55adc717fb0d9165773e61cd12377ac70",
+    "ashen_frontier_world/structure/ruins/barn/roof_floor_break/0_0_0.nbt": "21bde6b6a232f850c3bef63a0556aef4f79ec41a365a27d2638c4413bc74320b",
+    "ashen_frontier_world/structure/ruins/greenhouse_annex/roof_floor_break/0_0_0.nbt": "59df297cdb0915f6dcb6630c9f831b78157f751cea7cb97b2fccc3077cb43cea",
+    "ashen_frontier_world/structure/ruins/mine_office/side_collapse/0_0_0.nbt": "0f843f6aa0d7864a3b3e64e5ffc5d26e04807404486ef79df88cb79a0ef887b0",
+    "ashen_frontier_world/structure/ruins/mine_office/roof_floor_break/0_0_0.nbt": "b143096b0d01c1a3a647eb468e146201d46d38f9807b0f492579d1bd2ac6e20d",
+    "ashen_frontier_world/structure/ruins/worker_dormitory/side_collapse/0_0_0.nbt": "b96839aced879b5d5e663f469fc6ec9f249670390749e93bd5644ffccf449b18",
+    "ashen_frontier_world/structure/ruins/worker_dormitory/roof_floor_break/0_0_0.nbt": "485a3358fef3b1b8f20312f7b11b25790ce89206a8430d2ff3cd5073eb34b8b4",
+    "ashen_frontier_world/structure/ruins/workshop/side_collapse/0_0_0.nbt": "a4d5e9ce609125c1fc33cfa7ac5f1e42ca124e1d1a5c39a999759a53ef748d22",
+    "ashen_frontier_world/structure/ruins/small_factory/side_collapse/0_0_0.nbt": "49bde8552d0e17079b0b92a7b3409694b3154a8752e99bae7bb8301f5634491c",
+    "ashen_frontier_world/structure/ruins/warehouse/side_collapse/0_0_0.nbt": "38dc451c8ad8257bcb5683b838b19d5a7fed2ea4183d13a22bee8ee33788590d",
+    "ashen_frontier_world/structure/ruins/warehouse/roof_floor_break/0_0_0.nbt": "a293dfb359394caa0a12a0b9ff8f67582eb8f304eae25de827d168ce89061792",
+    "ashen_frontier_world/structure/ruins/cold_dormitory/side_collapse/0_0_0.nbt": "980ab014ab25824741fe369319acda67c3e81766267d5d2dff753bb96c20e3d8",
+    "ashen_frontier_world/structure/ruins/cold_store/roof_floor_break/0_0_0.nbt": "bb9fcce84642e8853c7d27adb1f25e44000a52d390fdc4ae5095a03cf1a691bc"
   }
 }
