@@ -1,0 +1,84 @@
+{
+  "author": "McJty / LostCities contributors",
+  "repository": "https://github.com/McJtyMods/LostCities",
+  "commit": "57714fc033958017276c77270e161488a2c47a52",
+  "input_version": "LostCities 1.20 branch JSON parts, fixed commit 57714fc033958017276c77270e161488a2c47a52",
+  "license": "MIT",
+  "license_file": "upstream/lostcities/LICENSE",
+  "redistribution": true,
+  "modification": true,
+  "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+  "files": [
+    {
+      "file": "LICENSE",
+      "source": "https://github.com/McJtyMods/LostCities/blob/57714fc033958017276c77270e161488a2c47a52/LICENSE",
+      "sha256": "afb11426e09da40a1ae4f8fa17ddcc6b6a52d14df04c29bc5bcd06eb8730624d"
+    },
+    {
+      "file": "building1_1.json",
+      "source": "https://github.com/McJtyMods/LostCities/blob/57714fc033958017276c77270e161488a2c47a52/src/main/resources/data/lostcities/lostcities/parts/building1_1.json",
+      "sha256": "225b8507ac51cc0aa1ceaf53b30aaa72fdb010a73dbff52fc9d49b834b309f9d"
+    },
+    {
+      "file": "building1_2.json",
+      "source": "https://github.com/McJtyMods/LostCities/blob/57714fc033958017276c77270e161488a2c47a52/src/main/resources/data/lostcities/lostcities/parts/building1_2.json",
+      "sha256": "b2130f36f887c90c4b1602f04e3d70bcff0835ac5b176b070ca78e94ff264f74"
+    },
+    {
+      "file": "building1_3.json",
+      "source": "https://github.com/McJtyMods/LostCities/blob/57714fc033958017276c77270e161488a2c47a52/src/main/resources/data/lostcities/lostcities/parts/building1_3.json",
+      "sha256": "93cd0a5bac82a1e54b838f70a2e5366db4d4e54f33f087271426050f26ef9974"
+    },
+    {
+      "file": "building2_1.json",
+      "source": "https://github.com/McJtyMods/LostCities/blob/57714fc033958017276c77270e161488a2c47a52/src/main/resources/data/lostcities/lostcities/parts/building2_1.json",
+      "sha256": "6756bbfcea51a544045261814c103eb01ef4cfd87a9e2afc650408bffebc0393"
+    },
+    {
+      "file": "building2_2.json",
+      "source": "https://github.com/McJtyMods/LostCities/blob/57714fc033958017276c77270e161488a2c47a52/src/main/resources/data/lostcities/lostcities/parts/building2_2.json",
+      "sha256": "2a9651eb393c17e38a60c6d11652657e92b52da4bc4cdc6fe3c32be99da0ebb3"
+    },
+    {
+      "file": "building3_1.json",
+      "source": "https://github.com/McJtyMods/LostCities/blob/57714fc033958017276c77270e161488a2c47a52/src/main/resources/data/lostcities/lostcities/parts/building3_1.json",
+      "sha256": "9237b1e0642e016f9d8e004229af41e2508ee56759c1f0e4dba5fa6db4c09b26"
+    },
+    {
+      "file": "building3_2.json",
+      "source": "https://github.com/McJtyMods/LostCities/blob/57714fc033958017276c77270e161488a2c47a52/src/main/resources/data/lostcities/lostcities/parts/building3_2.json",
+      "sha256": "ca2d07e3b71ad6bfb605ed1e37b94c79ade0d1207de6a2af0a2d3f308579b40d"
+    },
+    {
+      "file": "building4_1.json",
+      "source": "https://github.com/McJtyMods/LostCities/blob/57714fc033958017276c77270e161488a2c47a52/src/main/resources/data/lostcities/lostcities/parts/building4_1.json",
+      "sha256": "71ae1ecc48f5ac29993896b513627d705789a69fbdb17de023985b3ce097ed40"
+    },
+    {
+      "file": "building4_2.json",
+      "source": "https://github.com/McJtyMods/LostCities/blob/57714fc033958017276c77270e161488a2c47a52/src/main/resources/data/lostcities/lostcities/parts/building4_2.json",
+      "sha256": "4ad3449e3a9e06c8fab3ecde422ef9c6c2e1b482ed31d9c226d8bc8112577b8c"
+    },
+    {
+      "file": "building5_1.json",
+      "source": "https://github.com/McJtyMods/LostCities/blob/57714fc033958017276c77270e161488a2c47a52/src/main/resources/data/lostcities/lostcities/parts/building5_1.json",
+      "sha256": "3d6162b34b2643c44967e9cd6938fad8b99248087ddb50e4f7d58fab00512198"
+    },
+    {
+      "file": "building5_2.json",
+      "source": "https://github.com/McJtyMods/LostCities/blob/57714fc033958017276c77270e161488a2c47a52/src/main/resources/data/lostcities/lostcities/parts/building5_2.json",
+      "sha256": "17b1e0050b5d1cbad21704bb1cd2a20d5182100c88663f8a592847e8afcbd2bc"
+    },
+    {
+      "file": "building5_3.json",
+      "source": "https://github.com/McJtyMods/LostCities/blob/57714fc033958017276c77270e161488a2c47a52/src/main/resources/data/lostcities/lostcities/parts/building5_3.json",
+      "sha256": "8978ef22ec4e745c5c032752a15fa129983c0dfe555c847a87133f3b893bb4c2"
+    }
+  ],
+  "modifications": [
+    "外殻の床・壁だけを抽出し、室内設備・コンテナ・マーカーを使わない",
+    "登録済みAshen Frontier建材へ置換する",
+    "手指定の連続した屋根/側壁/床の損傷と直下のがれきを制作する",
+    "1.21.1標準NBTを経由し既存StructureConverterで安全化・索引化する"
+  ]
+}

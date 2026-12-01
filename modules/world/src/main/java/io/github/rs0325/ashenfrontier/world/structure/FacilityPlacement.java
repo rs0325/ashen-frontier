@@ -58,13 +58,27 @@ public final class FacilityPlacement {
         }
     }
 
-    /** リソースの索引は施設manifestの配列。Iが版ごとに制作し、存在しない版は施設なし。 */
+    /** リソースの版別manifestを標準密度で読む。索引のない旧版は施設なし。 */
     public static FacilityPlacement load(WorldGenLevel level, String mapVersion) {
+        return load(level, mapVersion, 2);
+    }
+
+    /** 一般棟だけを選別し、主要施設・loot保証は密度設定から除外する。 */
+    public static List<FacilityManifest> selectDensity(List<FacilityManifest> facilities, int density) {
+        if (density < 0 || density > 2) throw new IllegalArgumentException("一般棟密度は0/1/2です");
+        return facilities.stream().filter(f -> !isRuin(f) || density == 2 || density == 1
+                && Integer.parseInt(f.id().substring(f.id().lastIndexOf('/') + 1)) % 2 == 0).toList();
+    }
+
+    public static boolean isRuin(FacilityManifest facility) { return facility.id().startsWith("ashen_frontier_world:ruins/"); }
+
+    /** 保存済み密度0/1/2で一般棟を選別する。読込み・manifest不整合は生成前に失敗させる。 */
+    public static FacilityPlacement load(WorldGenLevel level, String mapVersion, int density) {
         var id = ResourceLocation.fromNamespaceAndPath("ashen_frontier", "structures/" + mapVersion + "/index.json");
         var resource = level.getLevel().getServer().getResourceManager().getResource(id);
         if (resource.isEmpty()) return new FacilityPlacement(List.of());
         try (var reader = resource.get().openAsReader()) {
-            return new FacilityPlacement(List.of(new Gson().fromJson(reader, FacilityManifest[].class)));
+            return new FacilityPlacement(selectDensity(List.of(new Gson().fromJson(reader, FacilityManifest[].class)), density));
         } catch (IOException | RuntimeException e) {
             throw new IllegalStateException("施設索引を読めません: " + id, e);
         }

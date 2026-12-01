@@ -6840,5 +6840,4757 @@
         1
       ]
     }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/u1/000",
+    "origin": [
+      -7267,
+      129,
+      -8431
+    ],
+    "rotation": "NONE",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "fd1499f1d901f43c0fae6b6db8603646ed7085651748320f4e67e8b03f794cc4",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/row_house/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          13,
+          7,
+          11
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-455,-527": [
+        0
+      ],
+      "-454,-527": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/u1/001",
+    "origin": [
+      -7260,
+      127,
+      -8390
+    ],
+    "rotation": "CLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "1a90ced93ad9c4e24e9154eb50726fd8a3938dcb3c6629204775ed4d79f0e2b4",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/row_house/roof_floor_break/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          13,
+          7,
+          11
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-455,-525": [
+        0
+      ],
+      "-455,-524": [
+        0
+      ],
+      "-454,-525": [
+        0
+      ],
+      "-454,-524": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/u1/002",
+    "origin": [
+      -7300,
+      124,
+      -8340
+    ],
+    "rotation": "COUNTERCLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "44d6fa076206db6493be30ca0ea2af167b2b9a01c3c0373bc1de4b2a63e9e022",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/apartment/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          15,
+          12,
+          15
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-457,-523": [
+        0
+      ],
+      "-457,-522": [
+        0
+      ],
+      "-456,-523": [
+        0
+      ],
+      "-456,-522": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/u1/003",
+    "origin": [
+      -7219,
+      132,
+      -8446
+    ],
+    "rotation": "CLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "56ca55034b0c049197cce381a24d194547a57243aa05c891cdb0388ed9a832d1",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/repair_shop/roof_floor_break/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          11,
+          7,
+          9
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-452,-528": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/u1/004",
+    "origin": [
+      -7256,
+      126,
+      -8342
+    ],
+    "rotation": "CLOCKWISE_180",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "fd1499f1d901f43c0fae6b6db8603646ed7085651748320f4e67e8b03f794cc4",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/row_house/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          13,
+          7,
+          11
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-455,-523": [
+        0
+      ],
+      "-455,-522": [
+        0
+      ],
+      "-454,-523": [
+        0
+      ],
+      "-454,-522": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/u1/005",
+    "origin": [
+      -7125,
+      124,
+      -8122
+    ],
+    "rotation": "CLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "1a90ced93ad9c4e24e9154eb50726fd8a3938dcb3c6629204775ed4d79f0e2b4",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/row_house/roof_floor_break/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          13,
+          7,
+          11
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-446,-508": [
+        0
+      ],
+      "-446,-507": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/u1/006",
+    "origin": [
+      -7129,
+      116,
+      -8063
+    ],
+    "rotation": "COUNTERCLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "44d6fa076206db6493be30ca0ea2af167b2b9a01c3c0373bc1de4b2a63e9e022",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/apartment/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          15,
+          12,
+          15
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-446,-505": [
+        0
+      ],
+      "-446,-504": [
+        0
+      ],
+      "-445,-505": [
+        0
+      ],
+      "-445,-504": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/u1/007",
+    "origin": [
+      -7166,
+      117,
+      -8094
+    ],
+    "rotation": "NONE",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "56ca55034b0c049197cce381a24d194547a57243aa05c891cdb0388ed9a832d1",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/repair_shop/roof_floor_break/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          11,
+          7,
+          9
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-448,-506": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/u1/008",
+    "origin": [
+      -7152,
+      115,
+      -8054
+    ],
+    "rotation": "CLOCKWISE_180",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "fd1499f1d901f43c0fae6b6db8603646ed7085651748320f4e67e8b03f794cc4",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/row_house/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          13,
+          7,
+          11
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-448,-505": [
+        0
+      ],
+      "-448,-504": [
+        0
+      ],
+      "-447,-505": [
+        0
+      ],
+      "-447,-504": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/u1/009",
+    "origin": [
+      -7080,
+      116,
+      -8084
+    ],
+    "rotation": "NONE",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "1a90ced93ad9c4e24e9154eb50726fd8a3938dcb3c6629204775ed4d79f0e2b4",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/row_house/roof_floor_break/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          13,
+          7,
+          11
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-443,-506": [
+        0
+      ],
+      "-443,-505": [
+        0
+      ],
+      "-442,-506": [
+        0
+      ],
+      "-442,-505": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/u1/010",
+    "origin": [
+      -6767,
+      100,
+      -8107
+    ],
+    "rotation": "NONE",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "44d6fa076206db6493be30ca0ea2af167b2b9a01c3c0373bc1de4b2a63e9e022",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/apartment/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          15,
+          12,
+          15
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-423,-507": [
+        0
+      ],
+      "-423,-506": [
+        0
+      ],
+      "-422,-507": [
+        0
+      ],
+      "-422,-506": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/u1/011",
+    "origin": [
+      -6723,
+      101,
+      -8108
+    ],
+    "rotation": "CLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "56ca55034b0c049197cce381a24d194547a57243aa05c891cdb0388ed9a832d1",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/repair_shop/roof_floor_break/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          11,
+          7,
+          9
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-421,-507": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/u1/012",
+    "origin": [
+      -6736,
+      101,
+      -8074
+    ],
+    "rotation": "CLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "fd1499f1d901f43c0fae6b6db8603646ed7085651748320f4e67e8b03f794cc4",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/row_house/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          13,
+          7,
+          11
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-422,-505": [
+        0
+      ],
+      "-422,-504": [
+        0
+      ],
+      "-421,-505": [
+        0
+      ],
+      "-421,-504": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/u1/013",
+    "origin": [
+      -6771,
+      100,
+      -8055
+    ],
+    "rotation": "CLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "1a90ced93ad9c4e24e9154eb50726fd8a3938dcb3c6629204775ed4d79f0e2b4",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/row_house/roof_floor_break/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          13,
+          7,
+          11
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-424,-504": [
+        0
+      ],
+      "-424,-503": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/u2/000",
+    "origin": [
+      -7557,
+      111,
+      -8163
+    ],
+    "rotation": "COUNTERCLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "fd1499f1d901f43c0fae6b6db8603646ed7085651748320f4e67e8b03f794cc4",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/row_house/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          13,
+          7,
+          11
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-473,-511": [
+        0
+      ],
+      "-472,-511": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/u2/001",
+    "origin": [
+      -7568,
+      114,
+      -8131
+    ],
+    "rotation": "NONE",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "1a90ced93ad9c4e24e9154eb50726fd8a3938dcb3c6629204775ed4d79f0e2b4",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/row_house/roof_floor_break/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          13,
+          7,
+          11
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-473,-509": [
+        0
+      ],
+      "-473,-508": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/u2/002",
+    "origin": [
+      -7521,
+      111,
+      -8132
+    ],
+    "rotation": "COUNTERCLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "44d6fa076206db6493be30ca0ea2af167b2b9a01c3c0373bc1de4b2a63e9e022",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/apartment/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          15,
+          12,
+          15
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-471,-510": [
+        0
+      ],
+      "-471,-509": [
+        0
+      ],
+      "-470,-510": [
+        0
+      ],
+      "-470,-509": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/u2/003",
+    "origin": [
+      -7592,
+      116,
+      -8137
+    ],
+    "rotation": "CLOCKWISE_180",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "56ca55034b0c049197cce381a24d194547a57243aa05c891cdb0388ed9a832d1",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/repair_shop/roof_floor_break/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          11,
+          7,
+          9
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-476,-510": [
+        0
+      ],
+      "-476,-509": [
+        0
+      ],
+      "-475,-510": [
+        0
+      ],
+      "-475,-509": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/u2/004",
+    "origin": [
+      -7552,
+      115,
+      -8086
+    ],
+    "rotation": "CLOCKWISE_180",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "fd1499f1d901f43c0fae6b6db8603646ed7085651748320f4e67e8b03f794cc4",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/row_house/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          13,
+          7,
+          11
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-473,-507": [
+        0
+      ],
+      "-473,-506": [
+        0
+      ],
+      "-472,-507": [
+        0
+      ],
+      "-472,-506": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/u2/005",
+    "origin": [
+      -7402,
+      111,
+      -8154
+    ],
+    "rotation": "COUNTERCLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "1a90ced93ad9c4e24e9154eb50726fd8a3938dcb3c6629204775ed4d79f0e2b4",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/row_house/roof_floor_break/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          13,
+          7,
+          11
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-463,-511": [
+        0
+      ],
+      "-463,-510": [
+        0
+      ],
+      "-462,-511": [
+        0
+      ],
+      "-462,-510": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/u2/006",
+    "origin": [
+      -7408,
+      111,
+      -8139
+    ],
+    "rotation": "NONE",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "44d6fa076206db6493be30ca0ea2af167b2b9a01c3c0373bc1de4b2a63e9e022",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/apartment/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          15,
+          12,
+          15
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-463,-509": [
+        0
+      ],
+      "-463,-508": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/u2/007",
+    "origin": [
+      -7366,
+      111,
+      -8136
+    ],
+    "rotation": "COUNTERCLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "56ca55034b0c049197cce381a24d194547a57243aa05c891cdb0388ed9a832d1",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/repair_shop/roof_floor_break/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          11,
+          7,
+          9
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-461,-510": [
+        0
+      ],
+      "-461,-509": [
+        0
+      ],
+      "-460,-510": [
+        0
+      ],
+      "-460,-509": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/u2/008",
+    "origin": [
+      -7382,
+      113,
+      -8184
+    ],
+    "rotation": "CLOCKWISE_180",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "fd1499f1d901f43c0fae6b6db8603646ed7085651748320f4e67e8b03f794cc4",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/row_house/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          13,
+          7,
+          11
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-463,-513": [
+        0
+      ],
+      "-463,-512": [
+        0
+      ],
+      "-462,-513": [
+        0
+      ],
+      "-462,-512": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/u2/009",
+    "origin": [
+      -7427,
+      113,
+      -8213
+    ],
+    "rotation": "NONE",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "1a90ced93ad9c4e24e9154eb50726fd8a3938dcb3c6629204775ed4d79f0e2b4",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/row_house/roof_floor_break/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          13,
+          7,
+          11
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-465,-514": [
+        0
+      ],
+      "-465,-513": [
+        0
+      ],
+      "-464,-514": [
+        0
+      ],
+      "-464,-513": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/a1/000",
+    "origin": [
+      -5366,
+      137,
+      -8847
+    ],
+    "rotation": "CLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "0f973948cad7e6f5e4eddfb93691bec322216055d37fbaa17598a6961f6ea8d2",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/farmhouse/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          13,
+          7,
+          11
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-337,-553": [
+        0
+      ],
+      "-336,-553": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/a1/001",
+    "origin": [
+      -5322,
+      134,
+      -8819
+    ],
+    "rotation": "COUNTERCLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "763b4178ed74971131a2d4daa05ecea506b7e14125868df4aaa59256a684bfae",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/barn/roof_floor_break/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          15,
+          7,
+          11
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-333,-553": [
+        0
+      ],
+      "-333,-552": [
+        0
+      ],
+      "-332,-553": [
+        0
+      ],
+      "-332,-552": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/a1/002",
+    "origin": [
+      -5287,
+      133,
+      -8795
+    ],
+    "rotation": "NONE",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "bc61fc64d975b6adf6c680e78e8cc6daf95cb7c029b2b085615a2911c24388bb",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/barn/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          15,
+          7,
+          11
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-331,-550": [
+        0
+      ],
+      "-331,-549": [
+        0
+      ],
+      "-330,-550": [
+        0
+      ],
+      "-330,-549": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/a1/003",
+    "origin": [
+      -5293,
+      134,
+      -8744
+    ],
+    "rotation": "CLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "8fa76847f8d27d17e902ebd728842a8c0de44c14f17d998e325215a7d175996e",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/greenhouse_annex/roof_floor_break/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          11,
+          7,
+          9
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-332,-547": [
+        0
+      ],
+      "-332,-546": [
+        0
+      ],
+      "-331,-547": [
+        0
+      ],
+      "-331,-546": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/a1/004",
+    "origin": [
+      -5433,
+      137,
+      -8851
+    ],
+    "rotation": "CLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "0f973948cad7e6f5e4eddfb93691bec322216055d37fbaa17598a6961f6ea8d2",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/farmhouse/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          13,
+          7,
+          11
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-341,-554": [
+        0
+      ],
+      "-341,-553": [
+        0
+      ],
+      "-340,-554": [
+        0
+      ],
+      "-340,-553": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/a1/005",
+    "origin": [
+      -5486,
+      138,
+      -8780
+    ],
+    "rotation": "COUNTERCLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "763b4178ed74971131a2d4daa05ecea506b7e14125868df4aaa59256a684bfae",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/barn/roof_floor_break/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          15,
+          7,
+          11
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-343,-550": [
+        0
+      ],
+      "-343,-549": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/a1/006",
+    "origin": [
+      -5481,
+      137,
+      -8879
+    ],
+    "rotation": "CLOCKWISE_180",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "bc61fc64d975b6adf6c680e78e8cc6daf95cb7c029b2b085615a2911c24388bb",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/barn/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          15,
+          7,
+          11
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-344,-556": [
+        0
+      ],
+      "-344,-555": [
+        0
+      ],
+      "-343,-556": [
+        0
+      ],
+      "-343,-555": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/a1/007",
+    "origin": [
+      -5201,
+      133,
+      -8718
+    ],
+    "rotation": "CLOCKWISE_180",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "8fa76847f8d27d17e902ebd728842a8c0de44c14f17d998e325215a7d175996e",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/greenhouse_annex/roof_floor_break/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          11,
+          7,
+          9
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-326,-546": [
+        0
+      ],
+      "-326,-545": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/a2/000",
+    "origin": [
+      -5638,
+      104,
+      -8001
+    ],
+    "rotation": "CLOCKWISE_180",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "0f973948cad7e6f5e4eddfb93691bec322216055d37fbaa17598a6961f6ea8d2",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/farmhouse/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          13,
+          7,
+          11
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-354,-501": [
+        0
+      ],
+      "-353,-501": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/a2/001",
+    "origin": [
+      -5559,
+      108,
+      -7938
+    ],
+    "rotation": "CLOCKWISE_180",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "763b4178ed74971131a2d4daa05ecea506b7e14125868df4aaa59256a684bfae",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/barn/roof_floor_break/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          15,
+          7,
+          11
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-349,-497": [
+        0
+      ],
+      "-348,-497": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/a2/002",
+    "origin": [
+      -5470,
+      109,
+      -7956
+    ],
+    "rotation": "COUNTERCLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "bc61fc64d975b6adf6c680e78e8cc6daf95cb7c029b2b085615a2911c24388bb",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/barn/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          15,
+          7,
+          11
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-342,-499": [
+        0
+      ],
+      "-342,-498": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/a2/003",
+    "origin": [
+      -5639,
+      106,
+      -7926
+    ],
+    "rotation": "NONE",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "8fa76847f8d27d17e902ebd728842a8c0de44c14f17d998e325215a7d175996e",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/greenhouse_annex/roof_floor_break/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          11,
+          7,
+          9
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-353,-496": [
+        0
+      ],
+      "-353,-495": [
+        0
+      ],
+      "-352,-496": [
+        0
+      ],
+      "-352,-495": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/a2/004",
+    "origin": [
+      -5591,
+      110,
+      -7885
+    ],
+    "rotation": "NONE",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "0f973948cad7e6f5e4eddfb93691bec322216055d37fbaa17598a6961f6ea8d2",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/farmhouse/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          13,
+          7,
+          11
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-350,-493": [
+        0
+      ],
+      "-349,-493": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/a2/005",
+    "origin": [
+      -5536,
+      111,
+      -7800
+    ],
+    "rotation": "NONE",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "763b4178ed74971131a2d4daa05ecea506b7e14125868df4aaa59256a684bfae",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/barn/roof_floor_break/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          15,
+          7,
+          11
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-346,-488": [
+        0
+      ],
+      "-346,-487": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/m1/000",
+    "origin": [
+      -8249,
+      389,
+      -9471
+    ],
+    "rotation": "CLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "f593f83a94f12773fb104fa43fa0d9f0812d5accb5ebbb6b15f621a03a3b1280",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/mine_office/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          13,
+          6,
+          13
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-517,-592": [
+        0
+      ],
+      "-516,-592": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/m1/003",
+    "origin": [
+      -8195,
+      363,
+      -9504
+    ],
+    "rotation": "NONE",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "7879c4004885faee96530f5942c5cc2c00bdd840d6ea0d74c9bd4d7f48511265",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/mine_office/roof_floor_break/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          13,
+          6,
+          13
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-513,-594": [
+        0
+      ],
+      "-512,-594": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/m2/000",
+    "origin": [
+      -11471,
+      112,
+      -11151
+    ],
+    "rotation": "NONE",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "f593f83a94f12773fb104fa43fa0d9f0812d5accb5ebbb6b15f621a03a3b1280",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/mine_office/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          13,
+          6,
+          13
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-717,-697": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/m2/001",
+    "origin": [
+      -11510,
+      108,
+      -11132
+    ],
+    "rotation": "CLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "cc14a50fc3f1c56a23636fcde34233764219e5c6873629d942f89641940a285b",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/worker_dormitory/roof_floor_break/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          15,
+          10,
+          11
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-721,-696": [
+        0
+      ],
+      "-721,-695": [
+        0
+      ],
+      "-720,-696": [
+        0
+      ],
+      "-720,-695": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/m2/002",
+    "origin": [
+      -11475,
+      109,
+      -11087
+    ],
+    "rotation": "CLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "506198c71960fc01e41f636da78d0bef87a30e3822fb89e29926ddffe77aed4e",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/workshop/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          15,
+          6,
+          13
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-718,-693": [
+        0
+      ],
+      "-718,-692": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/m2/003",
+    "origin": [
+      -11457,
+      106,
+      -11014
+    ],
+    "rotation": "CLOCKWISE_180",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "7879c4004885faee96530f5942c5cc2c00bdd840d6ea0d74c9bd4d7f48511265",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/mine_office/roof_floor_break/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          13,
+          6,
+          13
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-717,-690": [
+        0
+      ],
+      "-717,-689": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/m2/004",
+    "origin": [
+      -11591,
+      110,
+      -11145
+    ],
+    "rotation": "CLOCKWISE_180",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "7300dd9b86ce370a4b1b9b8443e24fb62a89ba2f73b2cc95fb3b38b514b9c292",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/worker_dormitory/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          15,
+          10,
+          11
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-726,-698": [
+        0
+      ],
+      "-726,-697": [
+        0
+      ],
+      "-725,-698": [
+        0
+      ],
+      "-725,-697": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/d1/000",
+    "origin": [
+      -8052,
+      143,
+      -5896
+    ],
+    "rotation": "COUNTERCLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "f593f83a94f12773fb104fa43fa0d9f0812d5accb5ebbb6b15f621a03a3b1280",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/mine_office/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          13,
+          6,
+          13
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-504,-370": [
+        0
+      ],
+      "-504,-369": [
+        0
+      ],
+      "-503,-370": [
+        0
+      ],
+      "-503,-369": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/d1/001",
+    "origin": [
+      -8049,
+      144,
+      -5778
+    ],
+    "rotation": "CLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "52fafaa820203dbf06b5f5bf2b893d68f5e3762fc945100c405d05ac160cad20",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/warehouse/roof_floor_break/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          15,
+          7,
+          13
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-504,-362": [
+        0
+      ],
+      "-504,-361": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/d1/002",
+    "origin": [
+      -8216,
+      138,
+      -5770
+    ],
+    "rotation": "COUNTERCLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "fd1499f1d901f43c0fae6b6db8603646ed7085651748320f4e67e8b03f794cc4",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/row_house/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          13,
+          7,
+          11
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-514,-362": [
+        0
+      ],
+      "-514,-361": [
+        0
+      ],
+      "-513,-362": [
+        0
+      ],
+      "-513,-361": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/d2/000",
+    "origin": [
+      -8551,
+      150,
+      -6873
+    ],
+    "rotation": "CLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "f593f83a94f12773fb104fa43fa0d9f0812d5accb5ebbb6b15f621a03a3b1280",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/mine_office/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          13,
+          6,
+          13
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-536,-430": [
+        0
+      ],
+      "-536,-429": [
+        0
+      ],
+      "-535,-430": [
+        0
+      ],
+      "-535,-429": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/d2/001",
+    "origin": [
+      -8502,
+      140,
+      -6714
+    ],
+    "rotation": "CLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "52fafaa820203dbf06b5f5bf2b893d68f5e3762fc945100c405d05ac160cad20",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/warehouse/roof_floor_break/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          15,
+          7,
+          13
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-533,-420": [
+        0
+      ],
+      "-533,-419": [
+        0
+      ],
+      "-532,-420": [
+        0
+      ],
+      "-532,-419": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/i1/000",
+    "origin": [
+      -5994,
+      107,
+      -6270
+    ],
+    "rotation": "CLOCKWISE_180",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "c8c71f6d125b5d472fb29d1ff754122fa7ce04a80166bbaf6a13a6838c1d12ee",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/small_factory/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          15,
+          12,
+          15
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-376,-393": [
+        0
+      ],
+      "-376,-392": [
+        0
+      ],
+      "-375,-393": [
+        0
+      ],
+      "-375,-392": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/i1/001",
+    "origin": [
+      -6057,
+      108,
+      -6346
+    ],
+    "rotation": "NONE",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "52fafaa820203dbf06b5f5bf2b893d68f5e3762fc945100c405d05ac160cad20",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/warehouse/roof_floor_break/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          15,
+          7,
+          13
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-379,-397": [
+        0
+      ],
+      "-379,-396": [
+        0
+      ],
+      "-378,-397": [
+        0
+      ],
+      "-378,-396": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/i1/002",
+    "origin": [
+      -6073,
+      110,
+      -6305
+    ],
+    "rotation": "CLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "29c807669b8a3ac3e48585f5d3b594c6f1e760c7f55b82535a952ae6c65e7e71",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/warehouse/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          15,
+          7,
+          13
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-381,-395": [
+        0
+      ],
+      "-381,-394": [
+        0
+      ],
+      "-380,-395": [
+        0
+      ],
+      "-380,-394": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/i1/003",
+    "origin": [
+      -6066,
+      109,
+      -6405
+    ],
+    "rotation": "CLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "7879c4004885faee96530f5942c5cc2c00bdd840d6ea0d74c9bd4d7f48511265",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/mine_office/roof_floor_break/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          13,
+          6,
+          13
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-380,-401": [
+        0
+      ],
+      "-380,-400": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/i1/004",
+    "origin": [
+      -6033,
+      108,
+      -6391
+    ],
+    "rotation": "NONE",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "c8c71f6d125b5d472fb29d1ff754122fa7ce04a80166bbaf6a13a6838c1d12ee",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/small_factory/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          15,
+          12,
+          15
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-378,-400": [
+        0
+      ],
+      "-378,-399": [
+        0
+      ],
+      "-377,-400": [
+        0
+      ],
+      "-377,-399": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/i1/005",
+    "origin": [
+      -6051,
+      109,
+      -6235
+    ],
+    "rotation": "NONE",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "52fafaa820203dbf06b5f5bf2b893d68f5e3762fc945100c405d05ac160cad20",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/warehouse/roof_floor_break/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          15,
+          7,
+          13
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-379,-390": [
+        0
+      ],
+      "-379,-389": [
+        0
+      ],
+      "-378,-390": [
+        0
+      ],
+      "-378,-389": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/i1/006",
+    "origin": [
+      -6092,
+      109,
+      -6265
+    ],
+    "rotation": "NONE",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "29c807669b8a3ac3e48585f5d3b594c6f1e760c7f55b82535a952ae6c65e7e71",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/warehouse/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          15,
+          7,
+          13
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-381,-392": [
+        0
+      ],
+      "-381,-391": [
+        0
+      ],
+      "-380,-392": [
+        0
+      ],
+      "-380,-391": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/i1/007",
+    "origin": [
+      -5986,
+      107,
+      -6376
+    ],
+    "rotation": "COUNTERCLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "7879c4004885faee96530f5942c5cc2c00bdd840d6ea0d74c9bd4d7f48511265",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/mine_office/roof_floor_break/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          13,
+          6,
+          13
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-375,-400": [
+        0
+      ],
+      "-375,-399": [
+        0
+      ],
+      "-374,-400": [
+        0
+      ],
+      "-374,-399": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/i1/008",
+    "origin": [
+      -5948,
+      106,
+      -6435
+    ],
+    "rotation": "CLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "c8c71f6d125b5d472fb29d1ff754122fa7ce04a80166bbaf6a13a6838c1d12ee",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/small_factory/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          15,
+          12,
+          15
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-373,-403": [
+        0
+      ],
+      "-373,-402": [
+        0
+      ],
+      "-372,-403": [
+        0
+      ],
+      "-372,-402": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/i2/000",
+    "origin": [
+      -5460,
+      100,
+      -6898
+    ],
+    "rotation": "COUNTERCLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "c8c71f6d125b5d472fb29d1ff754122fa7ce04a80166bbaf6a13a6838c1d12ee",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/small_factory/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          15,
+          12,
+          15
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-342,-433": [
+        0
+      ],
+      "-342,-432": [
+        0
+      ],
+      "-341,-433": [
+        0
+      ],
+      "-341,-432": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/i2/001",
+    "origin": [
+      -5404,
+      95,
+      -6846
+    ],
+    "rotation": "CLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "52fafaa820203dbf06b5f5bf2b893d68f5e3762fc945100c405d05ac160cad20",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/warehouse/roof_floor_break/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          15,
+          7,
+          13
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-339,-428": [
+        0
+      ],
+      "-339,-427": [
+        0
+      ],
+      "-338,-428": [
+        0
+      ],
+      "-338,-427": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/i2/002",
+    "origin": [
+      -5398,
+      102,
+      -6913
+    ],
+    "rotation": "CLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "29c807669b8a3ac3e48585f5d3b594c6f1e760c7f55b82535a952ae6c65e7e71",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/warehouse/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          15,
+          7,
+          13
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-339,-433": [
+        0
+      ],
+      "-339,-432": [
+        0
+      ],
+      "-338,-433": [
+        0
+      ],
+      "-338,-432": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/i2/003",
+    "origin": [
+      -5356,
+      94,
+      -6801
+    ],
+    "rotation": "CLOCKWISE_180",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "7879c4004885faee96530f5942c5cc2c00bdd840d6ea0d74c9bd4d7f48511265",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/mine_office/roof_floor_break/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          13,
+          6,
+          13
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-336,-426": [
+        0
+      ],
+      "-335,-426": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/i2/004",
+    "origin": [
+      -5435,
+      104,
+      -6985
+    ],
+    "rotation": "NONE",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "c8c71f6d125b5d472fb29d1ff754122fa7ce04a80166bbaf6a13a6838c1d12ee",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/small_factory/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          15,
+          12,
+          15
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-340,-437": [
+        0
+      ],
+      "-340,-436": [
+        0
+      ],
+      "-339,-437": [
+        0
+      ],
+      "-339,-436": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/i2/005",
+    "origin": [
+      -5469,
+      96,
+      -6861
+    ],
+    "rotation": "NONE",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "52fafaa820203dbf06b5f5bf2b893d68f5e3762fc945100c405d05ac160cad20",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/warehouse/roof_floor_break/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          15,
+          7,
+          13
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-342,-429": [
+        0
+      ],
+      "-342,-428": [
+        0
+      ],
+      "-341,-429": [
+        0
+      ],
+      "-341,-428": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/i2/006",
+    "origin": [
+      -5511,
+      97,
+      -6852
+    ],
+    "rotation": "COUNTERCLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "29c807669b8a3ac3e48585f5d3b594c6f1e760c7f55b82535a952ae6c65e7e71",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/warehouse/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          15,
+          7,
+          13
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-345,-430": [
+        0
+      ],
+      "-345,-429": [
+        0
+      ],
+      "-344,-430": [
+        0
+      ],
+      "-344,-429": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/p1/000",
+    "origin": [
+      -4387,
+      107,
+      -5054
+    ],
+    "rotation": "CLOCKWISE_180",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "29c807669b8a3ac3e48585f5d3b594c6f1e760c7f55b82535a952ae6c65e7e71",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/warehouse/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          15,
+          7,
+          13
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-276,-317": [
+        0
+      ],
+      "-276,-316": [
+        0
+      ],
+      "-275,-317": [
+        0
+      ],
+      "-275,-316": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/p1/001",
+    "origin": [
+      -4421,
+      106,
+      -5111
+    ],
+    "rotation": "CLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "52fafaa820203dbf06b5f5bf2b893d68f5e3762fc945100c405d05ac160cad20",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/warehouse/roof_floor_break/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          15,
+          7,
+          13
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-278,-320": [
+        0
+      ],
+      "-278,-319": [
+        0
+      ],
+      "-277,-320": [
+        0
+      ],
+      "-277,-319": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/p1/002",
+    "origin": [
+      -4341,
+      100,
+      -5134
+    ],
+    "rotation": "CLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "fd1499f1d901f43c0fae6b6db8603646ed7085651748320f4e67e8b03f794cc4",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/row_house/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          13,
+          7,
+          11
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-272,-321": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/p1/003",
+    "origin": [
+      -4309,
+      104,
+      -5199
+    ],
+    "rotation": "COUNTERCLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "7879c4004885faee96530f5942c5cc2c00bdd840d6ea0d74c9bd4d7f48511265",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/mine_office/roof_floor_break/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          13,
+          6,
+          13
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-270,-326": [
+        0
+      ],
+      "-270,-325": [
+        0
+      ],
+      "-269,-326": [
+        0
+      ],
+      "-269,-325": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/p1/004",
+    "origin": [
+      -4230,
+      102,
+      -5188
+    ],
+    "rotation": "COUNTERCLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "29c807669b8a3ac3e48585f5d3b594c6f1e760c7f55b82535a952ae6c65e7e71",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/warehouse/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          15,
+          7,
+          13
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-265,-326": [
+        0
+      ],
+      "-265,-325": [
+        0
+      ],
+      "-264,-326": [
+        0
+      ],
+      "-264,-325": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/p1/005",
+    "origin": [
+      -4304,
+      103,
+      -5071
+    ],
+    "rotation": "CLOCKWISE_180",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "52fafaa820203dbf06b5f5bf2b893d68f5e3762fc945100c405d05ac160cad20",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/warehouse/roof_floor_break/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          15,
+          7,
+          13
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-270,-318": [
+        0
+      ],
+      "-270,-317": [
+        0
+      ],
+      "-269,-318": [
+        0
+      ],
+      "-269,-317": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/p1/006",
+    "origin": [
+      -4399,
+      100,
+      -5165
+    ],
+    "rotation": "CLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "fd1499f1d901f43c0fae6b6db8603646ed7085651748320f4e67e8b03f794cc4",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/row_house/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          13,
+          7,
+          11
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-276,-323": [
+        0
+      ],
+      "-276,-322": [
+        0
+      ],
+      "-275,-323": [
+        0
+      ],
+      "-275,-322": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/p2/000",
+    "origin": [
+      -4363,
+      98,
+      -5664
+    ],
+    "rotation": "CLOCKWISE_180",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "29c807669b8a3ac3e48585f5d3b594c6f1e760c7f55b82535a952ae6c65e7e71",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/warehouse/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          15,
+          7,
+          13
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-274,-355": [
+        0
+      ],
+      "-274,-354": [
+        0
+      ],
+      "-273,-355": [
+        0
+      ],
+      "-273,-354": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/p2/001",
+    "origin": [
+      -4300,
+      96,
+      -5715
+    ],
+    "rotation": "NONE",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "52fafaa820203dbf06b5f5bf2b893d68f5e3762fc945100c405d05ac160cad20",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/warehouse/roof_floor_break/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          15,
+          7,
+          13
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-269,-358": [
+        0
+      ],
+      "-269,-357": [
+        0
+      ],
+      "-268,-358": [
+        0
+      ],
+      "-268,-357": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/p2/002",
+    "origin": [
+      -4234,
+      99,
+      -5692
+    ],
+    "rotation": "CLOCKWISE_180",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "fd1499f1d901f43c0fae6b6db8603646ed7085651748320f4e67e8b03f794cc4",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/row_house/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          13,
+          7,
+          11
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-266,-357": [
+        0
+      ],
+      "-266,-356": [
+        0
+      ],
+      "-265,-357": [
+        0
+      ],
+      "-265,-356": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/p2/003",
+    "origin": [
+      -4408,
+      98,
+      -5673
+    ],
+    "rotation": "CLOCKWISE_180",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "7879c4004885faee96530f5942c5cc2c00bdd840d6ea0d74c9bd4d7f48511265",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/mine_office/roof_floor_break/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          13,
+          6,
+          13
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-277,-356": [
+        0
+      ],
+      "-277,-355": [
+        0
+      ],
+      "-276,-356": [
+        0
+      ],
+      "-276,-355": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/p2/004",
+    "origin": [
+      -4218,
+      101,
+      -5639
+    ],
+    "rotation": "COUNTERCLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "29c807669b8a3ac3e48585f5d3b594c6f1e760c7f55b82535a952ae6c65e7e71",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/warehouse/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          15,
+          7,
+          13
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-264,-354": [
+        0
+      ],
+      "-264,-353": [
+        0
+      ],
+      "-263,-354": [
+        0
+      ],
+      "-263,-353": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/n1/000",
+    "origin": [
+      -6764,
+      108,
+      -13998
+    ],
+    "rotation": "CLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "2bb105eca21e3b0443141f6d1682df4064dc07c3ff3e1ddfb8f4b7fa4f8055c9",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/cold_dormitory/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          11,
+          7,
+          11
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-424,-875": [
+        0
+      ],
+      "-423,-875": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/n1/001",
+    "origin": [
+      -6894,
+      106,
+      -13968
+    ],
+    "rotation": "COUNTERCLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "c22c22377dc7a39970d8424dd2123e4ec9a4a326b942e4a55578e6c164115a66",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/cold_store/roof_floor_break/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          11,
+          7,
+          9
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-431,-874": [
+        0
+      ],
+      "-431,-873": [
+        0
+      ]
+    }
+  },
+  {
+    "format": 1,
+    "id": "ashen_frontier_world:ruins/n2/000",
+    "origin": [
+      -6012,
+      178,
+      -13401
+    ],
+    "rotation": "COUNTERCLOCKWISE_90",
+    "mirror": "NONE",
+    "sourceOffset": [
+      0,
+      0,
+      0
+    ],
+    "rights": {
+      "author": "McJty / LostCities contributors",
+      "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+      "license": "MIT",
+      "redistribution": true,
+      "modification": true,
+      "attribution": "LostCities by McJty and contributors. Copyright (c) 2017. MIT License. Upstream notice retained verbatim.",
+      "inputSha256": "2bb105eca21e3b0443141f6d1682df4064dc07c3ff3e1ddfb8f4b7fa4f8055c9",
+      "inputVersion": "nbt:1.21.1/3955"
+    },
+    "pieces": [
+      {
+        "template": "ashen_frontier_world:ruins/cold_dormitory/side_collapse/0_0_0",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "bounds": [
+          0,
+          0,
+          0,
+          11,
+          7,
+          11
+        ]
+      }
+    ],
+    "protectedPaths": [],
+    "loot": [],
+    "decay": [],
+    "chunks": {
+      "-376,-839": [
+        0
+      ],
+      "-376,-838": [
+        0
+      ]
+    }
   }
 ]

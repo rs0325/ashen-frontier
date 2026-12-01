@@ -1,0 +1,1980 @@
+{
+  "terrain_manifest_sha256": "322f5760e8da7e94b8d2aa3d38534529929d17b7e8b34687f76cc93f65be04a0",
+  "protection_source": "data/ashen_frontier/structures/earth_002/protection.json (objectsを変更せず保持)",
+  "protection_contract": "確定（ユーザー承認2026-12-01、Aで進める）",
+  "underground_exclusion": "D4/D5実施工列・歩行列の水平12Bを全高度で保留する保守的な候補除外。実保護を縮小しない。",
+  "windows": [
+    {
+      "id": "U1",
+      "region": 1,
+      "approved_max": 28,
+      "target": 14,
+      "placed": 14,
+      "excluded": {
+        "d4_d5": 8,
+        "facility_or_reserved": 1,
+        "relief": 54,
+        "spacing": 27,
+        "window": 5
+      }
+    },
+    {
+      "id": "U2",
+      "region": 1,
+      "approved_max": 20,
+      "target": 10,
+      "placed": 10,
+      "excluded": {
+        "relief": 1,
+        "spacing": 5,
+        "window": 1
+      }
+    },
+    {
+      "id": "A1",
+      "region": 2,
+      "approved_max": 16,
+      "target": 8,
+      "placed": 8,
+      "excluded": {
+        "spacing": 5,
+        "window": 2
+      }
+    },
+    {
+      "id": "A2",
+      "region": 2,
+      "approved_max": 12,
+      "target": 6,
+      "placed": 6,
+      "excluded": {
+        "facility_or_reserved": 3,
+        "relief": 2,
+        "spacing": 6,
+        "window": 7
+      }
+    },
+    {
+      "id": "M1",
+      "region": 3,
+      "approved_max": 14,
+      "target": 7,
+      "placed": 2,
+      "excluded": {
+        "d4_d5": 6,
+        "relief": 30698,
+        "spacing": 4124,
+        "unfilled_target": 5,
+        "window": 3657
+      }
+    },
+    {
+      "id": "M2",
+      "region": 3,
+      "approved_max": 10,
+      "target": 5,
+      "placed": 5,
+      "excluded": {
+        "relief": 1,
+        "spacing": 1
+      }
+    },
+    {
+      "id": "D1",
+      "region": 4,
+      "approved_max": 7,
+      "target": 3,
+      "placed": 3,
+      "excluded": {
+        "d4_d5": 2,
+        "relief": 5,
+        "window": 6
+      }
+    },
+    {
+      "id": "D2",
+      "region": 4,
+      "approved_max": 5,
+      "target": 2,
+      "placed": 2,
+      "excluded": {
+        "relief": 53,
+        "spacing": 1
+      }
+    },
+    {
+      "id": "I1",
+      "region": 5,
+      "approved_max": 18,
+      "target": 9,
+      "placed": 9,
+      "excluded": {
+        "relief": 3,
+        "spacing": 10,
+        "window": 8
+      }
+    },
+    {
+      "id": "I2",
+      "region": 5,
+      "approved_max": 14,
+      "target": 7,
+      "placed": 7,
+      "excluded": {
+        "relief": 2
+      }
+    },
+    {
+      "id": "P1",
+      "region": 6,
+      "approved_max": 14,
+      "target": 7,
+      "placed": 7,
+      "excluded": {
+        "d4_d5": 3,
+        "region": 4,
+        "relief": 7,
+        "spacing": 10,
+        "window": 10
+      }
+    },
+    {
+      "id": "P2",
+      "region": 6,
+      "approved_max": 10,
+      "target": 5,
+      "placed": 5,
+      "excluded": {
+        "spacing": 1
+      }
+    },
+    {
+      "id": "N1",
+      "region": 7,
+      "approved_max": 5,
+      "target": 2,
+      "placed": 2,
+      "excluded": {
+        "glacier_or_snow_valley": 72,
+        "region": 82,
+        "relief": 396,
+        "spacing": 9,
+        "window": 374
+      }
+    },
+    {
+      "id": "N2",
+      "region": 7,
+      "approved_max": 3,
+      "target": 1,
+      "placed": 1,
+      "excluded": {
+        "relief": 177
+      }
+    }
+  ],
+  "buildings": [
+    {
+      "id": "ashen_frontier_world:ruins/u1/000",
+      "window": "U1",
+      "region": 1,
+      "type": "row_house",
+      "damage": "side_collapse",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -7267,
+        129,
+        -8431,
+        -7254,
+        136,
+        -8420
+      ],
+      "entrance_local": [
+        3,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u1/001",
+      "window": "U1",
+      "region": 1,
+      "type": "row_house",
+      "damage": "roof_floor_break",
+      "rotation": "CLOCKWISE_90",
+      "cluster": 0,
+      "bounds": [
+        -7271,
+        127,
+        -8390,
+        -7260,
+        134,
+        -8377
+      ],
+      "entrance_local": [
+        3,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u1/002",
+      "window": "U1",
+      "region": 1,
+      "type": "apartment",
+      "damage": "side_collapse",
+      "rotation": "COUNTERCLOCKWISE_90",
+      "cluster": 0,
+      "bounds": [
+        -7300,
+        124,
+        -8355,
+        -7285,
+        136,
+        -8340
+      ],
+      "entrance_local": [
+        4,
+        3,
+        0
+      ],
+      "entrance_previous_rotation": "CLOCKWISE_90"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u1/003",
+      "window": "U1",
+      "region": 1,
+      "type": "repair_shop",
+      "damage": "roof_floor_break",
+      "rotation": "CLOCKWISE_90",
+      "cluster": 0,
+      "bounds": [
+        -7228,
+        132,
+        -8446,
+        -7219,
+        139,
+        -8435
+      ],
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u1/004",
+      "window": "U1",
+      "region": 1,
+      "type": "row_house",
+      "damage": "side_collapse",
+      "rotation": "CLOCKWISE_180",
+      "cluster": 0,
+      "bounds": [
+        -7269,
+        126,
+        -8353,
+        -7256,
+        133,
+        -8342
+      ],
+      "entrance_local": [
+        3,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u1/005",
+      "window": "U1",
+      "region": 1,
+      "type": "row_house",
+      "damage": "roof_floor_break",
+      "rotation": "CLOCKWISE_90",
+      "cluster": 1,
+      "bounds": [
+        -7136,
+        124,
+        -8122,
+        -7125,
+        131,
+        -8109
+      ],
+      "entrance_local": [
+        3,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u1/006",
+      "window": "U1",
+      "region": 1,
+      "type": "apartment",
+      "damage": "side_collapse",
+      "rotation": "COUNTERCLOCKWISE_90",
+      "cluster": 1,
+      "bounds": [
+        -7129,
+        116,
+        -8078,
+        -7114,
+        128,
+        -8063
+      ],
+      "entrance_local": [
+        4,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u1/007",
+      "window": "U1",
+      "region": 1,
+      "type": "repair_shop",
+      "damage": "roof_floor_break",
+      "rotation": "NONE",
+      "cluster": 1,
+      "bounds": [
+        -7166,
+        117,
+        -8094,
+        -7155,
+        124,
+        -8085
+      ],
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u1/008",
+      "window": "U1",
+      "region": 1,
+      "type": "row_house",
+      "damage": "side_collapse",
+      "rotation": "CLOCKWISE_180",
+      "cluster": 1,
+      "bounds": [
+        -7165,
+        115,
+        -8065,
+        -7152,
+        122,
+        -8054
+      ],
+      "entrance_local": [
+        3,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u1/009",
+      "window": "U1",
+      "region": 1,
+      "type": "row_house",
+      "damage": "roof_floor_break",
+      "rotation": "NONE",
+      "cluster": 1,
+      "bounds": [
+        -7080,
+        116,
+        -8084,
+        -7067,
+        123,
+        -8073
+      ],
+      "entrance_local": [
+        3,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u1/010",
+      "window": "U1",
+      "region": 1,
+      "type": "apartment",
+      "damage": "side_collapse",
+      "rotation": "NONE",
+      "cluster": 2,
+      "bounds": [
+        -6767,
+        100,
+        -8107,
+        -6752,
+        112,
+        -8092
+      ],
+      "entrance_local": [
+        4,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u1/011",
+      "window": "U1",
+      "region": 1,
+      "type": "repair_shop",
+      "damage": "roof_floor_break",
+      "rotation": "CLOCKWISE_90",
+      "cluster": 2,
+      "bounds": [
+        -6732,
+        101,
+        -8108,
+        -6723,
+        108,
+        -8097
+      ],
+      "entrance_local": [
+        5,
+        3,
+        0
+      ],
+      "entrance_previous_rotation": "COUNTERCLOCKWISE_90"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u1/012",
+      "window": "U1",
+      "region": 1,
+      "type": "row_house",
+      "damage": "side_collapse",
+      "rotation": "CLOCKWISE_90",
+      "cluster": 2,
+      "bounds": [
+        -6747,
+        101,
+        -8074,
+        -6736,
+        108,
+        -8061
+      ],
+      "entrance_local": [
+        3,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u1/013",
+      "window": "U1",
+      "region": 1,
+      "type": "row_house",
+      "damage": "roof_floor_break",
+      "rotation": "CLOCKWISE_90",
+      "cluster": 2,
+      "bounds": [
+        -6782,
+        100,
+        -8055,
+        -6771,
+        107,
+        -8042
+      ],
+      "entrance_local": [
+        3,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u2/000",
+      "window": "U2",
+      "region": 1,
+      "type": "row_house",
+      "damage": "side_collapse",
+      "rotation": "COUNTERCLOCKWISE_90",
+      "cluster": 0,
+      "bounds": [
+        -7557,
+        111,
+        -8176,
+        -7546,
+        118,
+        -8163
+      ],
+      "entrance_local": [
+        3,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u2/001",
+      "window": "U2",
+      "region": 1,
+      "type": "row_house",
+      "damage": "roof_floor_break",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -7568,
+        114,
+        -8131,
+        -7555,
+        121,
+        -8120
+      ],
+      "entrance_local": [
+        3,
+        3,
+        0
+      ],
+      "entrance_previous_rotation": "CLOCKWISE_180"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u2/002",
+      "window": "U2",
+      "region": 1,
+      "type": "apartment",
+      "damage": "side_collapse",
+      "rotation": "COUNTERCLOCKWISE_90",
+      "cluster": 0,
+      "bounds": [
+        -7521,
+        111,
+        -8147,
+        -7506,
+        123,
+        -8132
+      ],
+      "entrance_local": [
+        4,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u2/003",
+      "window": "U2",
+      "region": 1,
+      "type": "repair_shop",
+      "damage": "roof_floor_break",
+      "rotation": "CLOCKWISE_180",
+      "cluster": 0,
+      "bounds": [
+        -7603,
+        116,
+        -8146,
+        -7592,
+        123,
+        -8137
+      ],
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u2/004",
+      "window": "U2",
+      "region": 1,
+      "type": "row_house",
+      "damage": "side_collapse",
+      "rotation": "CLOCKWISE_180",
+      "cluster": 0,
+      "bounds": [
+        -7565,
+        115,
+        -8097,
+        -7552,
+        122,
+        -8086
+      ],
+      "entrance_local": [
+        3,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u2/005",
+      "window": "U2",
+      "region": 1,
+      "type": "row_house",
+      "damage": "roof_floor_break",
+      "rotation": "COUNTERCLOCKWISE_90",
+      "cluster": 1,
+      "bounds": [
+        -7402,
+        111,
+        -8167,
+        -7391,
+        118,
+        -8154
+      ],
+      "entrance_local": [
+        3,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u2/006",
+      "window": "U2",
+      "region": 1,
+      "type": "apartment",
+      "damage": "side_collapse",
+      "rotation": "NONE",
+      "cluster": 1,
+      "bounds": [
+        -7408,
+        111,
+        -8139,
+        -7393,
+        123,
+        -8124
+      ],
+      "entrance_local": [
+        4,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u2/007",
+      "window": "U2",
+      "region": 1,
+      "type": "repair_shop",
+      "damage": "roof_floor_break",
+      "rotation": "COUNTERCLOCKWISE_90",
+      "cluster": 1,
+      "bounds": [
+        -7366,
+        111,
+        -8147,
+        -7357,
+        118,
+        -8136
+      ],
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u2/008",
+      "window": "U2",
+      "region": 1,
+      "type": "row_house",
+      "damage": "side_collapse",
+      "rotation": "CLOCKWISE_180",
+      "cluster": 1,
+      "bounds": [
+        -7395,
+        113,
+        -8195,
+        -7382,
+        120,
+        -8184
+      ],
+      "entrance_local": [
+        3,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u2/009",
+      "window": "U2",
+      "region": 1,
+      "type": "row_house",
+      "damage": "roof_floor_break",
+      "rotation": "NONE",
+      "cluster": 1,
+      "bounds": [
+        -7427,
+        113,
+        -8213,
+        -7414,
+        120,
+        -8202
+      ],
+      "entrance_local": [
+        3,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/a1/000",
+      "window": "A1",
+      "region": 2,
+      "type": "farmhouse",
+      "damage": "side_collapse",
+      "rotation": "CLOCKWISE_90",
+      "cluster": 0,
+      "bounds": [
+        -5377,
+        137,
+        -8847,
+        -5366,
+        144,
+        -8834
+      ],
+      "entrance_local": [
+        6,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/a1/001",
+      "window": "A1",
+      "region": 2,
+      "type": "barn",
+      "damage": "roof_floor_break",
+      "rotation": "COUNTERCLOCKWISE_90",
+      "cluster": 0,
+      "bounds": [
+        -5322,
+        134,
+        -8834,
+        -5311,
+        141,
+        -8819
+      ],
+      "entrance_local": [
+        3,
+        3,
+        0
+      ],
+      "entrance_previous_rotation": "CLOCKWISE_90"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/a1/002",
+      "window": "A1",
+      "region": 2,
+      "type": "barn",
+      "damage": "side_collapse",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -5287,
+        133,
+        -8795,
+        -5272,
+        140,
+        -8784
+      ],
+      "entrance_local": [
+        3,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/a1/003",
+      "window": "A1",
+      "region": 2,
+      "type": "greenhouse_annex",
+      "damage": "roof_floor_break",
+      "rotation": "CLOCKWISE_90",
+      "cluster": 0,
+      "bounds": [
+        -5302,
+        134,
+        -8744,
+        -5293,
+        141,
+        -8733
+      ],
+      "entrance_local": [
+        4,
+        3,
+        0
+      ],
+      "entrance_previous_rotation": "COUNTERCLOCKWISE_90"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/a1/004",
+      "window": "A1",
+      "region": 2,
+      "type": "farmhouse",
+      "damage": "side_collapse",
+      "rotation": "CLOCKWISE_90",
+      "cluster": 0,
+      "bounds": [
+        -5444,
+        137,
+        -8851,
+        -5433,
+        144,
+        -8838
+      ],
+      "entrance_local": [
+        6,
+        3,
+        0
+      ],
+      "entrance_previous_rotation": "COUNTERCLOCKWISE_90"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/a1/005",
+      "window": "A1",
+      "region": 2,
+      "type": "barn",
+      "damage": "roof_floor_break",
+      "rotation": "COUNTERCLOCKWISE_90",
+      "cluster": 0,
+      "bounds": [
+        -5486,
+        138,
+        -8795,
+        -5475,
+        145,
+        -8780
+      ],
+      "entrance_local": [
+        3,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/a1/006",
+      "window": "A1",
+      "region": 2,
+      "type": "barn",
+      "damage": "side_collapse",
+      "rotation": "CLOCKWISE_180",
+      "cluster": 0,
+      "bounds": [
+        -5496,
+        137,
+        -8890,
+        -5481,
+        144,
+        -8879
+      ],
+      "entrance_local": [
+        3,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/a1/007",
+      "window": "A1",
+      "region": 2,
+      "type": "greenhouse_annex",
+      "damage": "roof_floor_break",
+      "rotation": "CLOCKWISE_180",
+      "cluster": 0,
+      "bounds": [
+        -5212,
+        133,
+        -8727,
+        -5201,
+        140,
+        -8718
+      ],
+      "entrance_local": [
+        4,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/a2/000",
+      "window": "A2",
+      "region": 2,
+      "type": "farmhouse",
+      "damage": "side_collapse",
+      "rotation": "CLOCKWISE_180",
+      "cluster": 0,
+      "bounds": [
+        -5651,
+        104,
+        -8012,
+        -5638,
+        111,
+        -8001
+      ],
+      "entrance_local": [
+        6,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/a2/001",
+      "window": "A2",
+      "region": 2,
+      "type": "barn",
+      "damage": "roof_floor_break",
+      "rotation": "CLOCKWISE_180",
+      "cluster": 0,
+      "bounds": [
+        -5574,
+        108,
+        -7949,
+        -5559,
+        115,
+        -7938
+      ],
+      "entrance_local": [
+        3,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/a2/002",
+      "window": "A2",
+      "region": 2,
+      "type": "barn",
+      "damage": "side_collapse",
+      "rotation": "COUNTERCLOCKWISE_90",
+      "cluster": 0,
+      "bounds": [
+        -5470,
+        109,
+        -7971,
+        -5459,
+        116,
+        -7956
+      ],
+      "entrance_local": [
+        3,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/a2/003",
+      "window": "A2",
+      "region": 2,
+      "type": "greenhouse_annex",
+      "damage": "roof_floor_break",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -5639,
+        106,
+        -7926,
+        -5628,
+        113,
+        -7917
+      ],
+      "entrance_local": [
+        4,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/a2/004",
+      "window": "A2",
+      "region": 2,
+      "type": "farmhouse",
+      "damage": "side_collapse",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -5591,
+        110,
+        -7885,
+        -5578,
+        117,
+        -7874
+      ],
+      "entrance_local": [
+        6,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/a2/005",
+      "window": "A2",
+      "region": 2,
+      "type": "barn",
+      "damage": "roof_floor_break",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -5536,
+        111,
+        -7800,
+        -5521,
+        118,
+        -7789
+      ],
+      "entrance_local": [
+        3,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/m1/000",
+      "window": "M1",
+      "region": 3,
+      "type": "mine_office",
+      "damage": "side_collapse",
+      "rotation": "CLOCKWISE_90",
+      "cluster": 0,
+      "bounds": [
+        -8262,
+        389,
+        -9471,
+        -8249,
+        395,
+        -9458
+      ],
+      "entrance_local": [
+        5,
+        3,
+        0
+      ],
+      "entrance_previous_rotation": "COUNTERCLOCKWISE_90"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/m1/003",
+      "window": "M1",
+      "region": 3,
+      "type": "mine_office",
+      "damage": "roof_floor_break",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -8195,
+        363,
+        -9504,
+        -8182,
+        369,
+        -9491
+      ],
+      "entrance_local": [
+        5,
+        3,
+        0
+      ],
+      "entrance_previous_rotation": "CLOCKWISE_90"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/m2/000",
+      "window": "M2",
+      "region": 3,
+      "type": "mine_office",
+      "damage": "side_collapse",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -11471,
+        112,
+        -11151,
+        -11458,
+        118,
+        -11138
+      ],
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/m2/001",
+      "window": "M2",
+      "region": 3,
+      "type": "worker_dormitory",
+      "damage": "roof_floor_break",
+      "rotation": "CLOCKWISE_90",
+      "cluster": 0,
+      "bounds": [
+        -11521,
+        108,
+        -11132,
+        -11510,
+        118,
+        -11117
+      ],
+      "entrance_local": [
+        6,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/m2/002",
+      "window": "M2",
+      "region": 3,
+      "type": "workshop",
+      "damage": "side_collapse",
+      "rotation": "CLOCKWISE_90",
+      "cluster": 0,
+      "bounds": [
+        -11488,
+        109,
+        -11087,
+        -11475,
+        115,
+        -11072
+      ],
+      "entrance_local": [
+        3,
+        3,
+        0
+      ],
+      "entrance_previous_rotation": "COUNTERCLOCKWISE_90"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/m2/003",
+      "window": "M2",
+      "region": 3,
+      "type": "mine_office",
+      "damage": "roof_floor_break",
+      "rotation": "CLOCKWISE_180",
+      "cluster": 0,
+      "bounds": [
+        -11470,
+        106,
+        -11027,
+        -11457,
+        112,
+        -11014
+      ],
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/m2/004",
+      "window": "M2",
+      "region": 3,
+      "type": "worker_dormitory",
+      "damage": "side_collapse",
+      "rotation": "CLOCKWISE_180",
+      "cluster": 0,
+      "bounds": [
+        -11606,
+        110,
+        -11156,
+        -11591,
+        120,
+        -11145
+      ],
+      "entrance_local": [
+        6,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/d1/000",
+      "window": "D1",
+      "region": 4,
+      "type": "mine_office",
+      "damage": "side_collapse",
+      "rotation": "COUNTERCLOCKWISE_90",
+      "cluster": 0,
+      "bounds": [
+        -8052,
+        143,
+        -5909,
+        -8039,
+        149,
+        -5896
+      ],
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/d1/001",
+      "window": "D1",
+      "region": 4,
+      "type": "warehouse",
+      "damage": "roof_floor_break",
+      "rotation": "CLOCKWISE_90",
+      "cluster": 0,
+      "bounds": [
+        -8062,
+        144,
+        -5778,
+        -8049,
+        151,
+        -5763
+      ],
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/d1/002",
+      "window": "D1",
+      "region": 4,
+      "type": "row_house",
+      "damage": "side_collapse",
+      "rotation": "COUNTERCLOCKWISE_90",
+      "cluster": 0,
+      "bounds": [
+        -8216,
+        138,
+        -5783,
+        -8205,
+        145,
+        -5770
+      ],
+      "entrance_local": [
+        3,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/d2/000",
+      "window": "D2",
+      "region": 4,
+      "type": "mine_office",
+      "damage": "side_collapse",
+      "rotation": "CLOCKWISE_90",
+      "cluster": 0,
+      "bounds": [
+        -8564,
+        150,
+        -6873,
+        -8551,
+        156,
+        -6860
+      ],
+      "entrance_local": [
+        5,
+        3,
+        0
+      ],
+      "entrance_previous_rotation": "NONE"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/d2/001",
+      "window": "D2",
+      "region": 4,
+      "type": "warehouse",
+      "damage": "roof_floor_break",
+      "rotation": "CLOCKWISE_90",
+      "cluster": 0,
+      "bounds": [
+        -8515,
+        140,
+        -6714,
+        -8502,
+        147,
+        -6699
+      ],
+      "entrance_local": [
+        5,
+        3,
+        0
+      ],
+      "entrance_previous_rotation": "COUNTERCLOCKWISE_90"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/i1/000",
+      "window": "I1",
+      "region": 5,
+      "type": "small_factory",
+      "damage": "side_collapse",
+      "rotation": "CLOCKWISE_180",
+      "cluster": 0,
+      "bounds": [
+        -6009,
+        107,
+        -6285,
+        -5994,
+        119,
+        -6270
+      ],
+      "entrance_local": [
+        4,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/i1/001",
+      "window": "I1",
+      "region": 5,
+      "type": "warehouse",
+      "damage": "roof_floor_break",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -6057,
+        108,
+        -6346,
+        -6042,
+        115,
+        -6333
+      ],
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/i1/002",
+      "window": "I1",
+      "region": 5,
+      "type": "warehouse",
+      "damage": "side_collapse",
+      "rotation": "CLOCKWISE_90",
+      "cluster": 0,
+      "bounds": [
+        -6086,
+        110,
+        -6305,
+        -6073,
+        117,
+        -6290
+      ],
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/i1/003",
+      "window": "I1",
+      "region": 5,
+      "type": "mine_office",
+      "damage": "roof_floor_break",
+      "rotation": "CLOCKWISE_90",
+      "cluster": 0,
+      "bounds": [
+        -6079,
+        109,
+        -6405,
+        -6066,
+        115,
+        -6392
+      ],
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/i1/004",
+      "window": "I1",
+      "region": 5,
+      "type": "small_factory",
+      "damage": "side_collapse",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -6033,
+        108,
+        -6391,
+        -6018,
+        120,
+        -6376
+      ],
+      "entrance_local": [
+        4,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/i1/005",
+      "window": "I1",
+      "region": 5,
+      "type": "warehouse",
+      "damage": "roof_floor_break",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -6051,
+        109,
+        -6235,
+        -6036,
+        116,
+        -6222
+      ],
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/i1/006",
+      "window": "I1",
+      "region": 5,
+      "type": "warehouse",
+      "damage": "side_collapse",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -6092,
+        109,
+        -6265,
+        -6077,
+        116,
+        -6252
+      ],
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/i1/007",
+      "window": "I1",
+      "region": 5,
+      "type": "mine_office",
+      "damage": "roof_floor_break",
+      "rotation": "COUNTERCLOCKWISE_90",
+      "cluster": 0,
+      "bounds": [
+        -5986,
+        107,
+        -6389,
+        -5973,
+        113,
+        -6376
+      ],
+      "entrance_local": [
+        5,
+        3,
+        0
+      ],
+      "entrance_previous_rotation": "CLOCKWISE_90"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/i1/008",
+      "window": "I1",
+      "region": 5,
+      "type": "small_factory",
+      "damage": "side_collapse",
+      "rotation": "CLOCKWISE_90",
+      "cluster": 0,
+      "bounds": [
+        -5963,
+        106,
+        -6435,
+        -5948,
+        118,
+        -6420
+      ],
+      "entrance_local": [
+        4,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/i2/000",
+      "window": "I2",
+      "region": 5,
+      "type": "small_factory",
+      "damage": "side_collapse",
+      "rotation": "COUNTERCLOCKWISE_90",
+      "cluster": 0,
+      "bounds": [
+        -5460,
+        100,
+        -6913,
+        -5445,
+        112,
+        -6898
+      ],
+      "entrance_local": [
+        4,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/i2/001",
+      "window": "I2",
+      "region": 5,
+      "type": "warehouse",
+      "damage": "roof_floor_break",
+      "rotation": "CLOCKWISE_90",
+      "cluster": 0,
+      "bounds": [
+        -5417,
+        95,
+        -6846,
+        -5404,
+        102,
+        -6831
+      ],
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/i2/002",
+      "window": "I2",
+      "region": 5,
+      "type": "warehouse",
+      "damage": "side_collapse",
+      "rotation": "CLOCKWISE_90",
+      "cluster": 0,
+      "bounds": [
+        -5411,
+        102,
+        -6913,
+        -5398,
+        109,
+        -6898
+      ],
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/i2/003",
+      "window": "I2",
+      "region": 5,
+      "type": "mine_office",
+      "damage": "roof_floor_break",
+      "rotation": "CLOCKWISE_180",
+      "cluster": 0,
+      "bounds": [
+        -5369,
+        94,
+        -6814,
+        -5356,
+        100,
+        -6801
+      ],
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/i2/004",
+      "window": "I2",
+      "region": 5,
+      "type": "small_factory",
+      "damage": "side_collapse",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -5435,
+        104,
+        -6985,
+        -5420,
+        116,
+        -6970
+      ],
+      "entrance_local": [
+        4,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/i2/005",
+      "window": "I2",
+      "region": 5,
+      "type": "warehouse",
+      "damage": "roof_floor_break",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -5469,
+        96,
+        -6861,
+        -5454,
+        103,
+        -6848
+      ],
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/i2/006",
+      "window": "I2",
+      "region": 5,
+      "type": "warehouse",
+      "damage": "side_collapse",
+      "rotation": "COUNTERCLOCKWISE_90",
+      "cluster": 0,
+      "bounds": [
+        -5511,
+        97,
+        -6867,
+        -5498,
+        104,
+        -6852
+      ],
+      "entrance_local": [
+        5,
+        3,
+        0
+      ],
+      "entrance_previous_rotation": "CLOCKWISE_90"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/p1/000",
+      "window": "P1",
+      "region": 6,
+      "type": "warehouse",
+      "damage": "side_collapse",
+      "rotation": "CLOCKWISE_180",
+      "cluster": 0,
+      "bounds": [
+        -4402,
+        107,
+        -5067,
+        -4387,
+        114,
+        -5054
+      ],
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/p1/001",
+      "window": "P1",
+      "region": 6,
+      "type": "warehouse",
+      "damage": "roof_floor_break",
+      "rotation": "CLOCKWISE_90",
+      "cluster": 0,
+      "bounds": [
+        -4434,
+        106,
+        -5111,
+        -4421,
+        113,
+        -5096
+      ],
+      "entrance_local": [
+        5,
+        3,
+        0
+      ],
+      "entrance_previous_rotation": "COUNTERCLOCKWISE_90"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/p1/002",
+      "window": "P1",
+      "region": 6,
+      "type": "row_house",
+      "damage": "side_collapse",
+      "rotation": "CLOCKWISE_90",
+      "cluster": 0,
+      "bounds": [
+        -4352,
+        100,
+        -5134,
+        -4341,
+        107,
+        -5121
+      ],
+      "entrance_local": [
+        3,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/p1/003",
+      "window": "P1",
+      "region": 6,
+      "type": "mine_office",
+      "damage": "roof_floor_break",
+      "rotation": "COUNTERCLOCKWISE_90",
+      "cluster": 0,
+      "bounds": [
+        -4309,
+        104,
+        -5212,
+        -4296,
+        110,
+        -5199
+      ],
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/p1/004",
+      "window": "P1",
+      "region": 6,
+      "type": "warehouse",
+      "damage": "side_collapse",
+      "rotation": "COUNTERCLOCKWISE_90",
+      "cluster": 0,
+      "bounds": [
+        -4230,
+        102,
+        -5203,
+        -4217,
+        109,
+        -5188
+      ],
+      "entrance_local": [
+        5,
+        3,
+        0
+      ],
+      "entrance_previous_rotation": "CLOCKWISE_90"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/p1/005",
+      "window": "P1",
+      "region": 6,
+      "type": "warehouse",
+      "damage": "roof_floor_break",
+      "rotation": "CLOCKWISE_180",
+      "cluster": 0,
+      "bounds": [
+        -4319,
+        103,
+        -5084,
+        -4304,
+        110,
+        -5071
+      ],
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/p1/006",
+      "window": "P1",
+      "region": 6,
+      "type": "row_house",
+      "damage": "side_collapse",
+      "rotation": "CLOCKWISE_90",
+      "cluster": 0,
+      "bounds": [
+        -4410,
+        100,
+        -5165,
+        -4399,
+        107,
+        -5152
+      ],
+      "entrance_local": [
+        3,
+        3,
+        0
+      ],
+      "entrance_previous_rotation": "COUNTERCLOCKWISE_90"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/p2/000",
+      "window": "P2",
+      "region": 6,
+      "type": "warehouse",
+      "damage": "side_collapse",
+      "rotation": "CLOCKWISE_180",
+      "cluster": 0,
+      "bounds": [
+        -4378,
+        98,
+        -5677,
+        -4363,
+        105,
+        -5664
+      ],
+      "entrance_local": [
+        5,
+        3,
+        0
+      ],
+      "entrance_previous_rotation": "NONE"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/p2/001",
+      "window": "P2",
+      "region": 6,
+      "type": "warehouse",
+      "damage": "roof_floor_break",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -4300,
+        96,
+        -5715,
+        -4285,
+        103,
+        -5702
+      ],
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/p2/002",
+      "window": "P2",
+      "region": 6,
+      "type": "row_house",
+      "damage": "side_collapse",
+      "rotation": "CLOCKWISE_180",
+      "cluster": 0,
+      "bounds": [
+        -4247,
+        99,
+        -5703,
+        -4234,
+        106,
+        -5692
+      ],
+      "entrance_local": [
+        3,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/p2/003",
+      "window": "P2",
+      "region": 6,
+      "type": "mine_office",
+      "damage": "roof_floor_break",
+      "rotation": "CLOCKWISE_180",
+      "cluster": 0,
+      "bounds": [
+        -4421,
+        98,
+        -5686,
+        -4408,
+        104,
+        -5673
+      ],
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/p2/004",
+      "window": "P2",
+      "region": 6,
+      "type": "warehouse",
+      "damage": "side_collapse",
+      "rotation": "COUNTERCLOCKWISE_90",
+      "cluster": 0,
+      "bounds": [
+        -4218,
+        101,
+        -5654,
+        -4205,
+        108,
+        -5639
+      ],
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/n1/000",
+      "window": "N1",
+      "region": 7,
+      "type": "cold_dormitory",
+      "damage": "side_collapse",
+      "rotation": "CLOCKWISE_90",
+      "cluster": 0,
+      "bounds": [
+        -6775,
+        108,
+        -13998,
+        -6764,
+        115,
+        -13987
+      ],
+      "entrance_local": [
+        6,
+        3,
+        0
+      ],
+      "entrance_previous_rotation": "CLOCKWISE_180"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/n1/001",
+      "window": "N1",
+      "region": 7,
+      "type": "cold_store",
+      "damage": "roof_floor_break",
+      "rotation": "COUNTERCLOCKWISE_90",
+      "cluster": 0,
+      "bounds": [
+        -6894,
+        106,
+        -13979,
+        -6885,
+        113,
+        -13968
+      ],
+      "entrance_local": [
+        3,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/n2/000",
+      "window": "N2",
+      "region": 7,
+      "type": "cold_dormitory",
+      "damage": "side_collapse",
+      "rotation": "COUNTERCLOCKWISE_90",
+      "cluster": 0,
+      "bounds": [
+        -6012,
+        178,
+        -13412,
+        -6001,
+        185,
+        -13401
+      ],
+      "entrance_local": [
+        6,
+        3,
+        0
+      ]
+    }
+  ],
+  "standard_count": 81,
+  "structures_index_sha256": "d19c6884c9342f533c69d8da9c7af323dd633cc7584e538f371b8f8040c80308"
+}

@@ -1,0 +1,7 @@
+{
+  "status": "確定（ユーザー承認2026-12-01、共有上限A）",
+  "map_version": "earth_002",
+  "terrain_manifest_sha256": "322f5760e8da7e94b8d2aa3d38534529929d17b7e8b34687f76cc93f65be04a0",
+  "windows": "../../../docs/design/ruins-distribution.json",
+  "output": "../../../build/general-ruins"
+}

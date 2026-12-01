@@ -11,3 +11,4 @@
 /tools/structures/major-facilities/sources/kenney/LICENSE.txt -whitespace
 /tools/structures/major-facilities/sources/lostcities/LICENSE.txt -whitespace
 /tools/structures/major-facilities/sources/kenney/*.obj -whitespace
+/modules/world/src/main/resources/META-INF/licenses/general-ruins/LICENSE -whitespace

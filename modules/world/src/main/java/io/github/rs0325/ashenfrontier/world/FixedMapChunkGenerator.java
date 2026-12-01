@@ -1,6 +1,7 @@
 package io.github.rs0325.ashenfrontier.world;
 
 import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -30,15 +31,24 @@ import java.util.stream.Stream;
 public final class FixedMapChunkGenerator extends ChunkGenerator {
     public static final MapCodec<FixedMapChunkGenerator> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             FixedMapBiomeSource.CODEC.fieldOf("biome_source").forGetter(g -> (FixedMapBiomeSource) g.biomeSource),
-            MapVersion.CODEC.fieldOf("map").forGetter(FixedMapChunkGenerator::mapVersion)
+            MapVersion.CODEC.fieldOf("map").forGetter(FixedMapChunkGenerator::mapVersion),
+            Codec.intRange(0, 2).optionalFieldOf("ruin_density", 0).forGetter(FixedMapChunkGenerator::ruinDensity)
     ).apply(i, FixedMapChunkGenerator::new));
     private final MapVersion mapVersion;
     private final FixedTerrain terrain;
+    private final int ruinDensity;
     private volatile FacilityPlacement facilities;
 
     /** 同梱版との一致を検証する。不足・不一致なら生成開始前に例外で停止する。 */
     public FixedMapChunkGenerator(FixedMapBiomeSource biomeSource, MapVersion mapVersion) {
+        this(biomeSource, mapVersion, 2);
+    }
+
+    /** 0=なし、1=半分、2=標準。旧Codecに欄がない場合は0として旧未生成部を維持する。 */
+    public FixedMapChunkGenerator(FixedMapBiomeSource biomeSource, MapVersion mapVersion, int ruinDensity) {
         super(biomeSource);
+        if (ruinDensity < 0 || ruinDensity > 2) throw new IllegalArgumentException("一般棟密度は0/1/2です");
+        this.ruinDensity = ruinDensity;
         BundledMaps.require(mapVersion);
         if (!biomeSource.mapVersion().equals(mapVersion)) throw new IllegalStateException("地形とバイオームの版が一致しません");
         this.mapVersion = mapVersion;
@@ -47,6 +57,7 @@ public final class FixedMapChunkGenerator extends ChunkGenerator {
 
     /** このワールドが選択した不変の版。最新同梱版への自動更新はしない。 */
     public MapVersion mapVersion() { return mapVersion; }
+    public int ruinDensity() { return ruinDensity; }
 
     /** E/Fの配置判定にも使う不変サンプラー。生成済みチャンクの変更は反映しない。 */
     public FixedTerrain terrain() { return terrain; }
@@ -111,7 +122,7 @@ public final class FixedMapChunkGenerator extends ChunkGenerator {
     public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structures) {
         if (facilities == null) {
             synchronized (this) {
-                if (facilities == null) facilities = FacilityPlacement.load(level, mapVersion.mapVersion());
+                if (facilities == null) facilities = FacilityPlacement.load(level, mapVersion.mapVersion(), ruinDensity);
             }
         }
         facilities.placeChunk(level, chunk);
