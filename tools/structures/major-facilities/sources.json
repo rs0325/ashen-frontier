@@ -1,0 +1,130 @@
+{
+  "format": 1,
+  "approval": "ユーザー承認 2026-11-30 Q1-A",
+  "lost_cities_commit": "57714fc033958017276c77270e161488a2c47a52",
+  "lost_cities_source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52",
+  "kenney_source": "https://kenney.nl/assets/city-kit-industrial",
+  "kenney_version": "2.0",
+  "kenney_archive_sha256": "5b381164e5760f3830a2dbee43b972deee38b2a695d091b56e238ab2910c96d2",
+  "changes": [
+    "文字グリッド/OBJの採用部品だけを制作時にブロック化",
+    "縮尺・既存core建材への置換・分棟・欠損・入口・基礎・限定した派生部品",
+    "OBJのテクスチャ・ロゴ・元Modの機械やEntityは不使用",
+    "制作入力はLF正規化。標準NBTから既存のStructureConverterで分割"
+  ],
+  "sources": [
+    {
+      "path": "sources/kenney/building-a.obj",
+      "sha256": "64fe22b3d287ff6d4667e19ddbc00a84301807d1c52cb5cccbb0c2bcdbc30392",
+      "source_sha256": "68416536c00c523126ef94f6dec3ce194d1154f95b82f8b1a5f68b89214e4cad",
+      "license": "CC0-1.0",
+      "archive_path": "Models/OBJ format/building-a.obj",
+      "source_url": "https://kenney.nl/assets/city-kit-industrial"
+    },
+    {
+      "path": "sources/kenney/building-b.obj",
+      "sha256": "fb04990bc0932dfe00459ba5e321bb992eb63d230893b3d8ba7d40fb375f9b26",
+      "source_sha256": "71a6cce56a8c5dffe8f5a9b5313394cf045261c7196ea40c3c8a43c8cef0e1bf",
+      "license": "CC0-1.0",
+      "archive_path": "Models/OBJ format/building-b.obj",
+      "source_url": "https://kenney.nl/assets/city-kit-industrial"
+    },
+    {
+      "path": "sources/kenney/building-c.obj",
+      "sha256": "3775f2c7ee5ff4ed5208bf9a5aca7cd7190ebc3a0a6b197c4b64ac9ce9883010",
+      "source_sha256": "9f5d1490becbfb66c420376a893422745be669be1b5102872d0d02cc8882b745",
+      "license": "CC0-1.0",
+      "archive_path": "Models/OBJ format/building-c.obj",
+      "source_url": "https://kenney.nl/assets/city-kit-industrial"
+    },
+    {
+      "path": "sources/kenney/chimney-medium.obj",
+      "sha256": "9009a515ca4d3f104ef9c3d0e45ea8bf9e52c3663518c0378dc8f2792eec27c0",
+      "source_sha256": "c0f8ee8cb544b9e8e71db254cf0bd09aa3636181ec5a2d78c30a18cfbba6abf7",
+      "license": "CC0-1.0",
+      "archive_path": "Models/OBJ format/chimney-medium.obj",
+      "source_url": "https://kenney.nl/assets/city-kit-industrial"
+    },
+    {
+      "path": "sources/kenney/detail-tank.obj",
+      "sha256": "a563ccf9987b39c431a8e20acbf870ab0580756023f8cc175f214148e8fb6e93",
+      "source_sha256": "ac1b6ca7121c18e6aed4c3788cc85026cc3ae13e2b56726b0fc8b0c4ba795d06",
+      "license": "CC0-1.0",
+      "archive_path": "Models/OBJ format/detail-tank.obj",
+      "source_url": "https://kenney.nl/assets/city-kit-industrial"
+    },
+    {
+      "path": "sources/kenney/LICENSE.txt",
+      "sha256": "9f9f6bbbec13eb15d1c2d71637f1d8d77524733e0ff4039b387590c16080ee4d",
+      "source_sha256": "60a8c5c31191256ec9779dc18745dea6d69c46f4b29703459ce064c1765a59ea",
+      "license": "CC0-1.0",
+      "archive_path": "License.txt",
+      "source_url": "https://kenney.nl/assets/city-kit-industrial"
+    },
+    {
+      "path": "sources/kenney/shipping-container-a.obj",
+      "sha256": "69e30e5b794fddb5489718fa45203840d1f78e6a7f7a0687e2fc655cc87ba879",
+      "source_sha256": "fe32a721945859cbaf4719075c70d42de4190b55e28513b4b4ded14a33bff8b5",
+      "license": "CC0-1.0",
+      "archive_path": "Models/OBJ format/shipping-container-a.obj",
+      "source_url": "https://kenney.nl/assets/city-kit-industrial"
+    },
+    {
+      "path": "sources/kenney/solar-panel-landscape.obj",
+      "sha256": "b52cb56055f6dd46e96e489ffcffd6c5854dd894bbbf3d6944c5392d6ac09131",
+      "source_sha256": "511428d8c214352a14f5ef1cbde4cd7c54d9557a9b594f7e715df15dfd11b706",
+      "license": "CC0-1.0",
+      "archive_path": "Models/OBJ format/solar-panel-landscape.obj",
+      "source_url": "https://kenney.nl/assets/city-kit-industrial"
+    },
+    {
+      "path": "sources/lostcities/building1_1.json",
+      "sha256": "225b8507ac51cc0aa1ceaf53b30aaa72fdb010a73dbff52fc9d49b834b309f9d",
+      "source_sha256": "225b8507ac51cc0aa1ceaf53b30aaa72fdb010a73dbff52fc9d49b834b309f9d",
+      "license": "MIT",
+      "source_url": "https://github.com/McJtyMods/LostCities/blob/57714fc033958017276c77270e161488a2c47a52/src/main/resources/data/lostcities/lostcities/parts/building1_1.json"
+    },
+    {
+      "path": "sources/lostcities/building1_2.json",
+      "sha256": "b2130f36f887c90c4b1602f04e3d70bcff0835ac5b176b070ca78e94ff264f74",
+      "source_sha256": "b2130f36f887c90c4b1602f04e3d70bcff0835ac5b176b070ca78e94ff264f74",
+      "license": "MIT",
+      "source_url": "https://github.com/McJtyMods/LostCities/blob/57714fc033958017276c77270e161488a2c47a52/src/main/resources/data/lostcities/lostcities/parts/building1_2.json"
+    },
+    {
+      "path": "sources/lostcities/library00_1.json",
+      "sha256": "68c356bbe0bacc1b9ab80ce3e5cdb529ef7f8f12dd19f5b3e64acaffa4633e07",
+      "source_sha256": "68c356bbe0bacc1b9ab80ce3e5cdb529ef7f8f12dd19f5b3e64acaffa4633e07",
+      "license": "MIT",
+      "source_url": "https://github.com/McJtyMods/LostCities/blob/57714fc033958017276c77270e161488a2c47a52/src/main/resources/data/lostcities/lostcities/parts/library00_1.json"
+    },
+    {
+      "path": "sources/lostcities/LICENSE.txt",
+      "sha256": "afb11426e09da40a1ae4f8fa17ddcc6b6a52d14df04c29bc5bcd06eb8730624d",
+      "source_sha256": "afb11426e09da40a1ae4f8fa17ddcc6b6a52d14df04c29bc5bcd06eb8730624d",
+      "license": "MIT",
+      "source_url": "https://github.com/McJtyMods/LostCities/blob/57714fc033958017276c77270e161488a2c47a52/LICENSE"
+    },
+    {
+      "path": "sources/lostcities/radiotower.json",
+      "sha256": "e61720d5e974837c5a4ca3c3aae1c2ea7bbddb762c8606685d0091fa9f555130",
+      "source_sha256": "e61720d5e974837c5a4ca3c3aae1c2ea7bbddb762c8606685d0091fa9f555130",
+      "license": "MIT",
+      "source_url": "https://github.com/McJtyMods/LostCities/blob/57714fc033958017276c77270e161488a2c47a52/src/main/resources/data/lostcities/lostcities/parts/radiotower.json"
+    },
+    {
+      "path": "sources/lostcities/station_openroof.json",
+      "sha256": "2624072f895b8a785401e869c4c52750a710fa8bc24ba953070d8b077d64882f",
+      "source_sha256": "2624072f895b8a785401e869c4c52750a710fa8bc24ba953070d8b077d64882f",
+      "license": "MIT",
+      "source_url": "https://github.com/McJtyMods/LostCities/blob/57714fc033958017276c77270e161488a2c47a52/src/main/resources/data/lostcities/lostcities/parts/station_openroof.json"
+    },
+    {
+      "path": "sources/lostcities/station_underground.json",
+      "sha256": "434c5be8c2347a02bd160df18954cc21df471954b1f008242c5daffe50a9a2f4",
+      "source_sha256": "434c5be8c2347a02bd160df18954cc21df471954b1f008242c5daffe50a9a2f4",
+      "license": "MIT",
+      "source_url": "https://github.com/McJtyMods/LostCities/blob/57714fc033958017276c77270e161488a2c47a52/src/main/resources/data/lostcities/lostcities/parts/station_underground.json"
+    }
+  ]
+}

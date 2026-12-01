@@ -402,9 +402,10 @@
           -8184,
           -8176
         ],
-        "soil_y": null,
+        "soil_y": 101,
         "facility": "agriculture",
-        "count": 64
+        "count": 64,
+        "support_floor_y": 100
       },
       "reserve_outline": [
         [
