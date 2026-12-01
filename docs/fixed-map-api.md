@@ -621,3 +621,19 @@ FixedMapChunkGeneratorの保存欄ruin_densityは0（一般棟なし）/1（固�
 MapVersion/地形hash・earth_001既定プリセットは変更しない。既存worldの未生成部へ新一般棟を足さず、FEATURES完了後は回収セルを補充しない。D6前の制作版earth_002について共有索引を確定するもので、リリース後の索引差替えを許す契約ではない。
 
 #157の保護形式と入口の検査はRuinProtection/RuinEntranceを制作とGameTestから共有する。最終索引が参照するNBT18個だけを配布/署名し、制作原稿26種は制作側に残す。入口の直外/床の支持面差は1B以下（半段0.5B）、頭上2Bを両入口列で検査する。指定入口の床以下から支持面を選び、直外はその床から±1Bに限定する。天井上端を床へ読み替えず、支持面から上2Bの衝突体積を検査する。
+
+## #60 初期シェルター・個別配布【確定】
+
+`structures/earth_002/shelter.json`は`tools/structures/shelter/controls.json`とMajorFacilityAuthorから制作する。`spawn_xyz`・`supplies_xyz`・`documents_xyz`・`shared_water_xyz`は整数の[X,Y,Z]、`routes_x_z_support_y`の各点は[X,Z,支持の基準Y]。足位置は原則Y+1、半段床はceil(Y)+0.5。F1の予約を変えず、P1北側通路を隣室の共有壁まで確保する。D5の端点・踏面、P1の16面、P2/A1、材料56セルと採取物67セルは保持する。既存の予約/引継ぎの内側へ収め、#157の保護余裕を外へ拡張しない。
+
+worldのFixedShelterが`Shelter.locations(Function<ServerLevel, Location>)`へ対応する生成器の位置だけを渡す。非対応dimension/版はnull。coreはworldへ依存しない。位置に加えてmapVersion/manifestを根由来へ引き渡す。初回と既定復活の床・体の空間、救済移動を同じ位置で照合する。有効な個人ベッドは優先し、破壊された床へ無条件に転送しない。
+
+coreの`data/ashen_frontier/shelter/starter-package.json`は固定の配布版と品目キー/既存ID/数量/種別/資料ID。`StarterLedger`（ashen_frontier_starter_packages）はUUID×版×キーの受領数量をSavedDataに保存する。定義との差分だけを未受領欄へ表示し、アイテムとして未発行の枠を地面へ置かない。`Shelter.claim`はサーバースレッドだけで、実際の収納数を同じ呼出しで確定する。メニューの表示スタックは引出し用の実在庫にせず、クリック/shift-clickから同じ受領処理を使い、swap/throw/dragで直接持ち出させない。自分の所持欄の通常整理は可能だが、カーソルに実物を持ったままの受領は拒否し、返却先を受領品で埋めない。死亡/移籍は台帳を触らない。通常のSavedDataとinventory保存を使い、電源断をまたぐ独自トランザクションは追加しない。読めない保存記録は起動前に拒否し、受領数ゼロに置き換えない。
+
+初回の食品実体化時に既存ROT/ORIGIN/EVIDENCEを付け、受領済み食品の時計を再初期化しない。量は15kg水と50.8MJ食品/UUIDで、建物lootとGLMを通さない。共有水336kgの一回配置はworldが所有し、自然水源台帳/個人配布に加算しない。`ShelterSoil`（ashen_frontier_shelter）は共有水の初期化済みフラグと位置別の初期床根由来を保存する。再訪で容器を再充填しない。
+
+`ShelterSoil.origin(level,pos)`は現在の土壌のM2根由来を返し、不明ならnull。汚染の清浄性は別にBlockContaminationの6指標で照合し、由来だけで栽培を承認しない。既存の土壌の回収/設置・ピストン・落下・エンダーマンのフックへ同じORIGIN成分を付け、移動元を消す。未知の交換土へ座標由来の確認を再発行しない。栽培・灌漑・生育は#111の責務。
+
+初期資料は受領時と固定地点の非消費の閲覧時にM1のreportKnowledgeへ渡す。`ashenfrontier rescue shelter <player>`と`rescue documents <player>`は既存の権限2/実行ログへ接続し、資料救済から食品/水を増やさない。再発行した初回資料は同じ受領履歴へ確定する。収納できない場合も固定の知識閲覧は利用できる。
+
+再生成はMajorFacilityAuthor→`tools/structures/major-facilities/assemble.py <生成先>`。7主要施設を既存81一般棟と合成し、index/protection/ruins-reportの索引ハッシュと採用した派生native NBTを同期する。JSONはLF、第三者の元ファイル/許諾は改変しない。確認用のrunShelterCheckは本番FEATURES後の列で経路・栽培床・共有水を検査する。runStarterRestartCheckは先行するcoreのGameTestが標準保存した受領履歴を別JVMで読み、受領済み物資を再配布しないことを検査する。外観と操作感の実画面確認は#103後にまとめる。

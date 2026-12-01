@@ -140,3 +140,7 @@ climateの依存はcoreとworld。固定気候・太陽・日長履歴の公開A
 気象セル・イベント・保存カーソルと計測方法は[気象API](weather-api.md)を参照。#134の計算は単体テスト、保存/同期/仕事量はWeatherGameTestsで検証する。
 
 #124のsurvivalモジュールはcore/world/climateへ依存する。primitiveは統合GameTestのfixtureのみで、配布時の必須依存ではない。
+
+## M2初期シェルターの確認環境
+
+earth_002の制作中資産を更新した場合は、新規ワールドで確認する。既にFEATURESを配置済みのチャンクへ、シェルターや共有在庫を後付け・再補充しない。専用サーバーでOPを登録する場合は、通常の初期地点保護が非OPの初期採取や栽培を遮らないよう、運用側で`server.properties`の`spawn-protection=0`を設定する。Modから保護権限を迂回しない。非OPの受領・採取・栽培床への操作は#103後の実画面確認にも含める。

@@ -97,7 +97,14 @@ public final class MajorMaterialGameTests {
             level=new ServerLevel(server,Util.backgroundExecutor(),access,data,Level.OVERWORLD,new LevelStem(type,generator),
                     LoggerChunkProgressListener.createCompleted(),false,59,List.of(),false,null);
         }
-        @Override public void close() throws Exception {level.close();access.close();}
+        @Override public void close() throws Exception {
+            var drained=new java.util.concurrent.atomic.AtomicBoolean();
+            var server=level.getServer();
+            // 寝台のPOI登録を、保存先のI/Oを閉じる前に処理する。
+            server.tell(new net.minecraft.server.TickTask(server.getTickCount(),()->drained.set(true)));
+            server.managedBlock(drained::get);
+            level.close();access.close();
+        }
     }
 
     @GameTest(template="empty",templateNamespace="ashen_frontier_major_materials",timeoutTicks=2400)

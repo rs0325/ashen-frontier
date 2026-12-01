@@ -40,10 +40,9 @@ public final class InfrastructureGameTests {
     public static void initialEarth002SpawnUsesTheApprovedF1(GameTestHelper helper) throws Exception {
         var generator=TerrainBasisGameTests.generator(helper);
         var spawn=AshenFrontierWorld.initialSpawn(generator);
-        helper.assertTrue(spawn.getX()==-6672 && spawn.getZ()==-8192,"earth_002の初期F1");
-        var column=generator.terrain().column(spawn.getX(),spawn.getZ());
-        helper.assertTrue(!column.state(spawn.getY()-1).isAir()
-                && column.state(spawn.getY()).isAir() && column.state(spawn.getY()+1).isAir(),"F1の実支持面と頭上");
+        helper.assertTrue(spawn.equals(FixedShelter.spawn())&&spawn.getX()>=-6696&&spawn.getX()< -6648
+                &&spawn.getZ()>=-8212&&spawn.getZ()< -8172,"earth_002の初期位置はF1内のシェルター契約を使います");
+        // 支持と頭上は、施設を配置するFEATURES後のShelterGameTestsで検査する。
         helper.succeed();
     }
 

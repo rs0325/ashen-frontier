@@ -68,6 +68,7 @@ public final class AshenFrontierCore {
         modEventBus.addListener(MaterialDataProvider::gatherData);
         modEventBus.addListener(AshenFrontierCore::addGameTestDataPack);
         TeamData.register();
+        io.github.rs0325.ashenfrontier.core.shelter.Shelter.register();
         ResearchManager.register(modEventBus);
         if (gameTestEnabled() || Boolean.getBoolean("ashen_frontier.testRecipes")) {
             RecipeTypeRegistry.register(modEventBus, id("game_test"));

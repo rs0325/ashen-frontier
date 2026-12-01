@@ -1,0 +1,73 @@
+package io.github.rs0325.ashenfrontier.world;
+
+import io.github.rs0325.ashenfrontier.core.SoilContamination;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import io.github.rs0325.ashenfrontier.core.shelter.Shelter;
+import io.github.rs0325.ashenfrontier.core.shelter.StarterPackage;
+import io.github.rs0325.ashenfrontier.core.catalog.NatureContent;
+import io.github.rs0325.ashenfrontier.core.food.FoodOrigin;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Container;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
+
+/** earth_002のシェルター。配置・共有在庫と、coreへの位置の引渡しだけを扱う。 */
+public final class FixedShelter {
+    private FixedShelter() {}
+    private static final class Data { static final JsonObject VALUE=read(); }
+    static JsonObject data() { return Data.VALUE; }
+    private static JsonObject read() {
+        try (var stream = FixedShelter.class.getResourceAsStream("/data/ashen_frontier/structures/earth_002/shelter.json")) {
+            if (stream == null) throw new IllegalStateException("シェルターの配置がありません");
+            return JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonObject();
+        } catch (java.io.IOException e) { throw new IllegalStateException("シェルターの配置を読めません", e); }
+    }
+    static BlockPos position(JsonObject data, String key) {
+        var p = data.getAsJsonArray(key);
+        return new BlockPos(p.get(0).getAsInt(), p.get(1).getAsInt(), p.get(2).getAsInt());
+    }
+    public static Shelter.Location location(ServerLevel level) {
+        if (!(level.getChunkSource().getGenerator() instanceof FixedMapChunkGenerator fixed)
+                || !fixed.mapVersion().isPreview()) return null;
+        var doc = data();
+        return new Shelter.Location(fixed.mapVersion().mapVersion(), fixed.mapVersion().manifestHash(),
+                position(doc,"spawn_xyz"),position(doc,"supplies_xyz"),position(doc,"documents_xyz"));
+    }
+    static BlockPos spawn() { return position(data(),"spawn_xyz"); }
+
+    static void initialize(ServerLevel level) {
+        var location = location(level);
+        if (location == null) return;
+        var saved = ShelterSoil.get(level);
+        if (saved.initialized()) return;
+        var doc = data();
+        var at = position(doc,"shared_water_xyz");
+        level.getChunkAt(at);
+        if (!(level.getBlockEntity(at) instanceof Container chest) || !chest.isEmpty())
+            throw new IllegalStateException("共有水の未初期化容器が配置と一致しません: " + at);
+        var water = StarterPackage.data().items().stream().filter(e -> e.key().equals("water")).findFirst().orElseThrow();
+        int remaining = doc.get("shared_water_kg").getAsInt();
+        for (int slot = 0; remaining > 0 && slot < chest.getContainerSize(); slot++) {
+            var stack = StarterPackage.issue(water, location, new UUID(0,0), level.getGameTime());
+            int count = Math.min(remaining,stack.getMaxStackSize());
+            stack.setCount(count);chest.setItem(slot,stack);remaining-=count;
+        }
+        if (remaining != 0) throw new IllegalStateException("共有水が収納できません");
+        chest.setChanged();
+        for (int x=-6680;x< -6676;x++)for(int z=-8198;z< -8194;z++) {
+            var soil = new BlockPos(x,83,z);
+            level.getChunkAt(soil);
+            if (!level.getBlockState(soil).is(NatureContent.block("fertile_soil")))
+                throw new IllegalStateException("初期栽培床が不一致です: " + soil);
+            var value = BlockContamination.get(level,soil).orElseThrow();
+            if (!value.stages().equals(SoilContamination.Stages.CLEAN))
+                throw new IllegalStateException("初期栽培床の汚染を確認できません: " + soil);
+            saved.put(soil,new FoodOrigin(location.mapVersion(),location.manifest(),"shelter_food_soil",
+                    UUID.nameUUIDFromBytes((location.mapVersion()+"/shelter_food_soil").getBytes(StandardCharsets.UTF_8)),FoodOrigin.State.CONFIRMED));
+        }
+        saved.initialize();
+    }
+}

@@ -131,5 +131,13 @@
   "intake.ashen_frontier.nonfood": "A nonfood origin cannot certify food use",
   "tooltip.ashen_frontier.ice_water_mass": "Water equivalent in ice: %s kg",
   "water.ashen_frontier.current": "%s: remaining %s",
-  "water.ashen_frontier.infinite": "Infinite (ocean)"
+  "water.ashen_frontier.infinite": "Infinite (ocean)",
+  "shelter.ashen_frontier.pending": "Personal supplies (click to receive)",
+  "shelter.ashen_frontier.welcome": "Initial supplies: 15 kg water and 50.8 MJ food. Any undelivered items remain in your personal supply chest.",
+  "shelter.ashen_frontier.instructions": "Shelter guide: receive personal supplies at the marked chest. Shared water is finite: 144 kg for living and 192 kg for work/crops. The 16 soil beds, surface stairs and backup D5 passage are marked. Follow the established paths to recovery materials, freshwater and the mine. Records remain available here after loss or a team change.",
+  "shelter.ashen_frontier.documents": "Initial document knowledge restored. Documents delivered: %s. The reading point remains available.",
+  "shelter.ashen_frontier.unavailable": "No shelter is registered in this world.",
+  "shelter.ashen_frontier.unsafe": "The shelter floor is obstructed or unsupported. No teleport was performed.",
+  "shelter.ashen_frontier.cursor": "Put the cursor item back before receiving supplies.",
+  "shelter.ashen_frontier.no_room": "Make room in your inventory. Undelivered supplies remain reserved for you."
 }

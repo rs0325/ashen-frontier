@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "map_version": "earth_002",
+  "spawn_xyz": [-6676,84,-8205],
+  "supplies_xyz": [-6670,84,-8202],
+  "documents_xyz": [-6672,84,-8202],
+  "surface_entrance_xyz": [-6686,114,-8206],
+  "shared_water_xyz": [-6674,84,-8194],
+  "shared_water_kg": 336,
+  "living_water_kg": 144,
+  "work_water_kg": 192,
+  "crop_soil_bounds": [-6680,83,-8198,-6677,83,-8195],
+  "beds": 4,
+  "d5_contact_xyz": [-6688,82,-8228]
+}

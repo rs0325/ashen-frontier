@@ -131,5 +131,13 @@
   "intake.ashen_frontier.nonfood": "非食用の由来は食用へ転用できません",
   "tooltip.ashen_frontier.ice_water_mass": "氷の水相当量: %s kg",
   "water.ashen_frontier.current": "%s：現在量 %s",
-  "water.ashen_frontier.infinite": "無限（海）"
+  "water.ashen_frontier.infinite": "無限（海）",
+  "shelter.ashen_frontier.pending": "個人用の未受領品（クリックで受領）",
+  "shelter.ashen_frontier.welcome": "初期物資は水15kg・食品50.8MJです。入りきらない物は個人用の未受領欄に保留します。",
+  "shelter.ashen_frontier.instructions": "シェルター案内：標識付きの受取箱から個人用の未受領品を受け取れます。共有水は有限で、生活用144kg・作業／栽培用192kgです。16面の栽培床、地表への階段、D5側の予備経路を使えます。既存経路から回収材料・淡水・鉱業入口へ進んでください。資料は紛失・移籍後もここで再閲覧できます。",
+  "shelter.ashen_frontier.documents": "初期資料の知識を回復しました。収納数：%s。固定の閲覧場所も利用できます。",
+  "shelter.ashen_frontier.unavailable": "このワールドにはシェルターが登録されていません。",
+  "shelter.ashen_frontier.unsafe": "シェルターの床が閉塞または支持を失っているため、移動しませんでした。",
+  "shelter.ashen_frontier.cursor": "カーソルの品物を戻してから受領してください。",
+  "shelter.ashen_frontier.no_room": "所持品を整理してください。受け取れない分は保留のままです。"
 }

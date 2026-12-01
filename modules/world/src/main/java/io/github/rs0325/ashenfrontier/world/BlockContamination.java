@@ -113,11 +113,17 @@ public final class BlockContamination {
     private static void record(ServerLevel level, BlockPos pos, SoilContamination value) {
         var chunk = level.getChunkAt(pos);
         chunk.getData(CHANGES).put(pos.asLong(), value);
+        ShelterSoil.contaminated(level,pos,value);
         chunk.setUnsaved(true);NeoForge.EVENT_BUS.post(new Changed(level,pos));
     }
 
     /** 空いた位置の上書き記録を除去する。未改変チャンクには添付を作らない。 */
     public static void clear(ServerLevel level, BlockPos pos) {
+        ShelterSoil.clear(level,pos);
+        clearContamination(level,pos);
+    }
+
+    private static void clearContamination(ServerLevel level, BlockPos pos) {
         var chunk = level.getChunkAt(pos);
         if (chunk.hasData(CHANGES) && chunk.getData(CHANGES).remove(pos.asLong()) != null) {
                 if (chunk.getData(CHANGES).isEmpty()) chunk.removeData(CHANGES);
@@ -127,9 +133,10 @@ public final class BlockContamination {
 
     /** ピストンの実移動が成功した後、すべての元位置を消してから移動先へ同時に転写する。 */
     public static void moved(ServerLevel level, List<BlockPos> positions, Map<BlockPos, SoilContamination> values, Direction direction) {
+        ShelterSoil.moved(level,positions,direction);
         for (var pos : positions) {
-            clear(level, pos);
-            clear(level, pos.relative(direction));
+            clearContamination(level, pos);
+            clearContamination(level, pos.relative(direction));
         }
         values.forEach((pos, value) -> record(level, pos.relative(direction), value));
     }
@@ -156,7 +163,14 @@ public final class BlockContamination {
             var pos = BlockPos.containing(params.getParameter(LootContextParams.ORIGIN));
             value = sample(params.getLevel(), pos, state);
         }
-        for (var stack : stacks) writeItem(stack, value);
+        var carrier=params.getOptionalParameter(LootContextParams.THIS_ENTITY);
+        boolean carried=carrier instanceof EnderMan enderman&&state.equals(enderman.getCarriedBlock());
+        var origin=carried?null:ShelterSoil.stored(params.getLevel(),BlockPos.containing(params.getParameter(LootContextParams.ORIGIN)));
+        for (var stack : stacks) {
+            writeItem(stack, value);
+            if(origin!=null)stack.set(io.github.rs0325.ashenfrontier.core.food.FoodProperties.ORIGIN,origin);
+            if(carried)ShelterSoil.drop((EnderMan)carrier,stack);
+        }
     }
 
     private static void drops(BlockDropsEvent event) {
@@ -167,6 +181,7 @@ public final class BlockContamination {
     public static void placed(ServerLevel level, BlockPos pos, ItemStack stack) {
         if (isTarget(level.getBlockState(pos))) {
             var value = readItem(stack);
+            ShelterSoil.placed(level,pos,stack);
             set(level, pos, value);
             ContaminationDisplay.wither(level, pos, value);
         }
@@ -175,23 +190,28 @@ public final class BlockContamination {
     /** 落下する砂・砂利にも保存可能な値を移し、空いた元位置の記録を除去する。 */
     public static void falling(ServerLevel level, BlockPos pos, FallingBlockEntity entity, SoilContamination value) {
         entity.setData(FALLING, value);
+        ShelterSoil.carried(level,pos,entity);
         clear(level, pos);
     }
 
     public static void landed(ServerLevel level, BlockPos pos, FallingBlockEntity entity) {
+        ShelterSoil.landed(level,pos,entity);
         if (entity.hasData(FALLING) && isTarget(level.getBlockState(pos))) set(level, pos, entity.getData(FALLING));
     }
 
     public static void fallingDrop(FallingBlockEntity entity, ItemEntity drop) {
         if (drop != null && entity.hasData(FALLING)) writeItem(drop.getItem(), entity.getData(FALLING));
+        if(drop!=null)ShelterSoil.drop(entity,drop.getItem());
     }
 
     public static void carried(ServerLevel level, BlockPos pos, EnderMan entity, SoilContamination value) {
         entity.setData(CARRIED, value);
+        ShelterSoil.carried(level,pos,entity);
         clear(level, pos);
     }
 
     public static void placedCarried(ServerLevel level, BlockPos pos, EnderMan entity) {
+        ShelterSoil.landed(level,pos,entity);
         set(level, pos, entity.hasData(CARRIED) ? entity.getData(CARRIED) : SoilContamination.CLEAN);
         entity.removeData(CARRIED);
     }
