@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import math
 from pathlib import Path
 import sys
 
@@ -41,9 +42,12 @@ def check(root):
     protection = json.loads((root / "work/geometry-input.json").read_text(encoding="utf-8"))
     results, failures = [], []
     for row in protection["objects"]:
+        shelter = row["id"] == "shelter_initial"
+        if shelter:
+            row = dict(row, access_x_z_support_y=[point for route in row["routes_x_z_support_y"].values() for point in route])
         if "access_x_z_support_y" not in row:
             continue
-        work = root / "work" / row["id"]
+        work = root / "work" / ("spawn" if shelter else row["id"])
         source = json.loads((work / "before.json").read_text(encoding="utf-8"))
         raw = json.loads((work / "cells.json").read_text(encoding="utf-8"))
         def collision(value):
@@ -67,9 +71,27 @@ def check(root):
         for x, y, z in source["retained"]:
             cells[x, y, z] = state_at(original, palette, x, y, z)[0]
         cells.update({(x, y, z): collision(state) for x, y, z, state in raw})
-        _, standing, _, _ = _walking_collision(underground, cells, ground)
+        _, standing, edge_clear, _ = _walking_collision(underground, cells, ground)
         points = []
         errors = []
+        if shelter:
+            for name, route in row["routes_x_z_support_y"].items():
+                rest = 4.
+                previous = None
+                for x, z, floor in route:
+                    facts = standing(int(x), int(z), floor+1)
+                    if facts is None:
+                        continue
+                    current = (int(x), int(z), facts[0])
+                    if previous is not None:
+                        distance = math.dist(previous[:2], current[:2])
+                        delta = abs(current[2]-previous[2])
+                        if distance > 1.5 or not edge_clear(*previous, *current):
+                            errors.append(f"実踏面の接続がない: {name} {previous} -> {current}")
+                        if delta > .5+1e-7 or delta > 1e-7 and rest+distance < 4-1e-7:
+                            errors.append(f"半段の間隔4Bを満たさない: {name} {previous} -> {current}")
+                        rest = 0. if delta > 1e-7 else min(4., rest+distance)
+                    previous = current
         for x, z, h in row["access_x_z_support_y"] + source["existing_walk_points"]:
             actual = standing(int(x), int(z), h + 1)
             if actual is None:

@@ -5,6 +5,7 @@ import io.github.rs0325.ashenfrontier.core.research.ResearchProgress;
 import io.github.rs0325.ashenfrontier.core.team.TeamData;
 import io.github.rs0325.ashenfrontier.core.team.TeamCommands;
 import io.github.rs0325.ashenfrontier.core.AshenFrontierCore;
+import io.github.rs0325.ashenfrontier.core.shelter.Shelter;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
@@ -26,6 +27,10 @@ public final class RescueCommands {
 
     public static void register(RegisterCommandsEvent event) {
         TeamCommands.addSubcommand(event, Commands.literal("rescue").requires(source -> source.hasPermission(2))
+                .then(Commands.literal("shelter").then(Commands.argument("player", EntityArgument.player())
+                        .executes(context -> shelter(context.getSource(), EntityArgument.getPlayer(context, "player")))))
+                .then(Commands.literal("documents").then(Commands.argument("player", EntityArgument.player())
+                        .executes(context -> documents(context.getSource(), EntityArgument.getPlayer(context, "player")))))
                 .then(Commands.literal("repair").then(Commands.argument("player", EntityArgument.player())
                         .executes(context -> repair(context.getSource(),
                                 EntityArgument.getPlayer(context, "player")))))
@@ -34,6 +39,32 @@ public final class RescueCommands {
                                 .executes(context -> teleport(context.getSource(),
                                         EntityArgument.getPlayer(context, "player"),
                                         Vec3Argument.getVec3(context, "position")))))));
+    }
+
+    private static int shelter(CommandSourceStack source, ServerPlayer target) {
+        var place = Shelter.location(source.getServer().overworld());
+        if (place == null) {
+            source.sendFailure(Component.translatable("shelter.ashen_frontier.unavailable"));
+            return 0;
+        }
+        var pos = place.spawn();
+        if(!Shelter.teleport(target)) {
+            source.sendFailure(Component.translatable("shelter.ashen_frontier.unsafe"));
+            return 0;
+        }
+        log(source, target, "shelter map=" + place.mapVersion() + " position=" + pos.toShortString());
+        return 1;
+    }
+
+    private static int documents(CommandSourceStack source, ServerPlayer target) {
+        if(Shelter.location(source.getServer().overworld())==null) {
+            source.sendFailure(Component.translatable("shelter.ashen_frontier.unavailable"));
+            return 0;
+        }
+        int count = Shelter.reissueDocuments(target);
+        log(source, target, "documents issued=" + count + " (full inventory: fixed reading point remains available)");
+        source.sendSuccess(() -> Component.translatable("shelter.ashen_frontier.documents",count), true);
+        return 1;
     }
 
     private static int repair(CommandSourceStack source, ServerPlayer target) {

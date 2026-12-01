@@ -333,10 +333,11 @@ public final class MajorFacilityAuthor {
         }
 
         void put(int x,int y,int z,String block) {
-            if(!inside(x,z,1,1))throw new IllegalArgumentException(id+": 予約外 "+x+","+z);
+            boolean connection=id.equals("spawn")&&x>=-6690&&x<=-6677&&z>=-8229&&z<-8212&&y>=81&&y<=87;
+            if(!inside(x,z,1,1)&&!connection)throw new IllegalArgumentException(id+": 予約外 "+x+","+z);
             var pos=new BlockPos(x,y,z);
             if(retained.contains(pos))return;
-            var before=original.get(key(x,z)).state(y);
+            var before=original.computeIfAbsent(key(x,z),k->terrain.column(x,z)).state(y);
             if(!before.getFluidState().isEmpty())throw new IllegalArgumentException(id+": 水柱へ干渉 "+pos);
             if(PRESERVED.contains(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(before.getBlock()).toString()))
                 throw new IllegalArgumentException(id+": 鉱床/氷の保護対象へ干渉 "+pos);
@@ -408,7 +409,7 @@ public final class MajorFacilityAuthor {
             var record=new JsonObject();record.addProperty("source",part.get("source").getAsString());
             record.add("origin",StructureConverter.JSON.toJsonTree(new int[]{plot.x,plot.y,plot.z}));site.parts.add(record);
         }
-        if(site.id.equals("spawn")) initialBed(site);
+        if(site.id.equals("spawn")) { initialBed(site); shelter(site); }
         if(definition.has("retain_terrain"))for(var value:definition.getAsJsonArray("retain_terrain")) {
             var box=value.getAsJsonArray();
             for(int x=box.get(0).getAsInt();x<=box.get(3).getAsInt();x++)for(int y=box.get(1).getAsInt();y<=box.get(4).getAsInt();y++)for(int z=box.get(2).getAsInt();z<=box.get(5).getAsInt();z++) {
@@ -615,6 +616,133 @@ public final class MajorFacilityAuthor {
         record.addProperty("soil_y",83);record.addProperty("count",16);records.add(record);
     }
 
+    private void shelter(Site site) throws IOException {
+        var controls=JsonParser.parseString(Files.readString(source.resolve("../shelter/controls.json"))).getAsJsonObject();
+        var routes=new JsonObject();
+        // P1の16面・支持・開口を保持し、北側の通路を共有壁まで2B幅にする。
+        for(int x=-6684;x<=-6668;x++)for(int z=-8211;z<=-8201;z++) {
+            site.put(x,83,z,"concrete_floor");
+            for(int y=84;y<=87;y++)site.put(x,y,z,x==-6684||x==-6668||z==-8211||z==-8201?"reinforced_concrete_wall":"minecraft:air");
+            site.put(x,88,z,"reinforced_concrete_floor");
+        }
+        for(int x=-6678;x<=-6677;x++)for(int y=84;y<=86;y++)site.put(x,y,-8201,"minecraft:air");
+        for(int x=-6681;x<=-6674;x++) {
+            site.put(x,83,-8200,"concrete_floor");
+            for(int y=84;y<=87;y++)site.put(x,y,-8200,"minecraft:air");
+        }
+        var cultivation=new ArrayList<double[]>();
+        for(int x=-6676;x>=-6678;x--)cultivation.add(new double[]{x,-8205,83});
+        for(int z=-8204;z<=-8200;z++)cultivation.add(new double[]{-6678,z,83});
+        for(int x=-6677;x<=-6676;x++)cultivation.add(new double[]{x,-8200,83});
+        for(int z=-8199;z<=-8194;z++)cultivation.add(new double[]{-6676,z,83});
+        routes.add("cultivation_and_shared_water",StructureConverter.JSON.toJsonTree(cultivation));
+        for(int x=-6681;x<=-6680;x++)for(int z=-8209;z<=-8205;z++)for(int y=84;y<=87;y++)site.put(x,y,z,"reinforced_concrete_wall");
+        var entry=new ArrayList<double[]>();
+        for(int z=-8205;z<=-8203;z++)entry.add(new double[]{-6676,z,83});
+        for(int x=-6677;x>=-6683;x--)entry.add(new double[]{x,-8203,83});
+        for(int z=-8204;z>=-8206;z--)entry.add(new double[]{-6683,z,83});
+        routes.add("shelter_to_stairs",StructureConverter.JSON.toJsonTree(entry));
+        var stairs=new ArrayList<double[]>();
+        for(int xx=-6683;xx> -6686;xx--)stairs.add(new double[]{xx,-8206,83});
+        int x=-6686,z=-8206,step=0;
+        for(int lap=0;lap<6;lap++)for(var end:List.of(new int[]{-6694,-8206},new int[]{-6694,-8194},new int[]{-6686,-8194},new int[]{-6686,-8206})) {
+            while(x!=end[0]||z!=end[1]) {
+                stairs.add(new double[]{x,z,83+Math.floor(step/4.)*.5});
+                x+=Integer.signum(end[0]-x);z+=Integer.signum(end[1]-z);step++;
+            }
+        }
+        stairs.add(new double[]{x,z,113});
+        for(var p:stairs)shelterTread(site,(int)p[0],(int)p[1],p[2]);
+        // 地表の終端は既存の地面へ接続する。材料露出と既存施設のセルは避ける。
+        routes.add("surface_stairs",StructureConverter.JSON.toJsonTree(stairs));
+        var backup=new ArrayList<double[]>();
+        for(int xx=-6678;xx>=-6685;xx--)backup.add(new double[]{xx,-8203,83});
+        for(int zz=-8204;zz>=-8212;zz--)backup.add(new double[]{-6685,zz,83});
+        for(int xx=-6686;xx>=-6689;xx--)backup.add(new double[]{xx,-8212,83});
+        for(int zz=-8213;zz>=-8229;zz--)backup.add(new double[]{-6689,zz,83-Math.min(4,Math.ceil((-8212-zz)/4.))*.5});
+        for(var p:backup)shelterTread(site,(int)p[0],(int)p[1],p[2]);
+        for(var p:backup)if(p[1]>=-8212)for(int dx=0;dx<2;dx++)for(int dz=0;dz<2;dz++)
+            site.put((int)p[0]+dx,(int)Math.ceil(p[2]+3.5),(int)p[1]+dz,"reinforced_concrete_floor");
+        for(var p:stairs)for(int dx=0;dx<2;dx++)for(int dz=0;dz<2;dz++)
+            site.put((int)p[0]+dx,(int)Math.ceil(p[2]+3.5),(int)p[1]+dz,"reinforced_concrete_floor");
+        for(int i=0;i<stairs.size();i++) {
+            var p=stairs.get(i);int floor=(int)Math.ceil(p[2]);
+            for(int dx=0;dx<2;dx++)for(int dz=0;dz<2;dz++)for(var direction:net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                var edge=new BlockPos((int)p[0]+dx,floor,(int)p[1]+dz).relative(direction);
+                boolean barrier=false;
+                for(int y=floor-1;y<=floor+1;y++) {
+                    var at=new BlockPos(edge.getX(),y,edge.getZ());
+                    var block=site.cells.getOrDefault(at,site.original.computeIfAbsent(site.key(at.getX(),at.getZ()),k->terrain.column(at.getX(),at.getZ())).state(y));
+                    barrier|=!block.getCollisionShape(EmptyBlockGetter.INSTANCE,at).isEmpty();
+                }
+                if(!barrier)site.put(edge.getX(),floor+1,edge.getZ(),"weathered_steel_beam");
+            }
+            if(i%13==0) {
+                int light=floor+3;
+                while(light<floor+4&&site.cells.getOrDefault(new BlockPos((int)p[0],light,(int)p[1]),state("minecraft:air")).getCollisionShape(EmptyBlockGetter.INSTANCE,BlockPos.ZERO).isEmpty())light++;
+                var roof=new BlockPos((int)p[0],light+1,(int)p[1]);
+                var support=site.cells.getOrDefault(roof,site.original.get(site.key(roof.getX(),roof.getZ())).state(roof.getY()));
+                if(support.getCollisionShape(EmptyBlockGetter.INSTANCE,roof).isEmpty())site.put(roof.getX(),roof.getY(),roof.getZ(),"weathered_steel_beam");
+                site.put((int)p[0],light,(int)p[1],"minecraft:lantern[hanging=true]");
+            }
+        }
+        routes.add("d5_exit",StructureConverter.JSON.toJsonTree(backup));
+        for(int xx=-6685;xx<=-6684;xx++)for(int zz=-8206;zz<=-8205;zz++)
+            site.put(xx,86,zz,"reinforced_concrete_floor");
+        for(int xx:new int[]{-6682,-6679,-6673,-6670}) {
+            site.put(xx,84,-8210,"minecraft:white_bed[facing=south,part=foot]");
+            site.put(xx,84,-8209,"minecraft:white_bed[facing=south,part=head]");
+        }
+        for(var p:List.of(new int[]{-6682,87,-8203},new int[]{-6670,87,-8203},new int[]{-6681,87,-8199},new int[]{-6674,87,-8192},
+                new int[]{-6679,87,-8197},new int[]{-6677,87,-8195}))
+            site.put(p[0],p[1],p[2],"minecraft:lantern[hanging=true]");
+        var supplies=controls.getAsJsonArray("supplies_xyz");
+        site.put(supplies.get(0).getAsInt(),supplies.get(1).getAsInt(),supplies.get(2).getAsInt(),"minecraft:chest[facing=south]");
+        site.put(-6674,84,-8194,"minecraft:chest[facing=west]");
+        site.put(-6669,84,-8203,"minecraft:chest[facing=west]");
+        var docs=controls.getAsJsonArray("documents_xyz");
+        site.put(docs.get(0).getAsInt(),docs.get(1).getAsInt(),docs.get(2).getAsInt(),"minecraft:oak_sign[rotation=8]");
+        shelterSign(site,new BlockPos(docs.get(0).getAsInt(),docs.get(1).getAsInt(),docs.get(2).getAsInt()),
+                List.of("資料 / Guide","右クリックで閲覧","Read: right click","階段 / D5 出口"));
+        site.put(-6670,85,-8202,"minecraft:oak_wall_sign[facing=north]");
+        shelterSign(site,new BlockPos(-6670,85,-8202),List.of("個人配布 / Supplies","未受領分のみ","Pending items only","水15kg・食50.8MJ"));
+        site.put(-6674,85,-8194,"minecraft:oak_wall_sign[facing=west]");
+        // 共有箱の看板を支える柱はP1の空き隅へ置き、16面には入れない。
+        site.put(-6673,85,-8194,"reinforced_concrete_wall");
+        shelterSign(site,new BlockPos(-6674,85,-8194),List.of("共有水 / Shared","有限336kg / finite","生活144・作業192","自動補充なし"));
+        site.put(-6682,85,-8205,"minecraft:oak_wall_sign[facing=west]");
+        shelterSign(site,new BlockPos(-6682,85,-8205),List.of("地表階段 / Surface","上へ / Go up","常設階段 / Stairs","F1"));
+        site.put(-6685,85,-8201,"reinforced_concrete_wall");
+        site.put(-6685,85,-8202,"minecraft:oak_wall_sign[facing=north]");
+        shelterSign(site,new BlockPos(-6685,85,-8202),List.of("予備出口 / Backup","D5へ / To D5","北へ / North","淡水・鉱業への道"));
+        site.put(-6676,85,-8202,"minecraft:oak_wall_sign[facing=north]");
+        shelterSign(site,new BlockPos(-6676,85,-8202),List.of("栽培室 / Crops","16面 / 16 plots","共有水 / Shared","有限 / finite"));
+        site.put(-6686,114,-8206,"minecraft:oak_sign[rotation=8]");
+        shelterSign(site,new BlockPos(-6686,114,-8206),List.of("初期拠点 / Shelter","下へ / Downstairs","常設階段 / Stairs","D5側に予備出口"));
+        var data=controls.deepCopy();data.add("routes_x_z_support_y",routes);
+        json(output.resolve("data/ashen_frontier/structures/earth_002/shelter.json"),data);
+        var record=new JsonObject();record.addProperty("id","shelter_initial");record.addProperty("owner","#60");
+        record.addProperty("horizontal_margin_B",0);
+        record.add("bounds",StructureConverter.JSON.toJsonTree(new int[]{-6695,81,-8229,-6668,118,-8191}));
+        record.add("routes_x_z_support_y",routes);record.add("controls",controls);records.add(record);
+    }
+
+    private void shelterSign(Site site,BlockPos pos,List<String> text) {
+        var tag=new CompoundTag();tag.putString("id","minecraft:sign");
+        var front=new CompoundTag();var messages=new ListTag();
+        for(var line:text)messages.add(StringTag.valueOf("{\"text\":"+StructureConverter.JSON.toJson(line)+"}"));
+        front.put("messages",messages);tag.put("front_text",front);site.tags.put(pos,tag);
+    }
+
+    private void shelterTread(Site site,int x,int z,double h) {
+        int y=(int)Math.ceil(h);
+        for(int dx=0;dx<2;dx++)for(int dz=0;dz<2;dz++) {
+            site.put(x+dx,y,z+dz,h==Math.rint(h)?"concrete_floor":"weathered_concrete_slab[type=bottom]");
+            for(int air=y+1;air<=y+3;air++)site.put(x+dx,air,z+dz,"minecraft:air");
+            site.paths.add(new int[]{x+dx,y+1,z+dz,x+dx,y+3,z+dz});
+        }
+    }
+
     private record Vertex(double x,double y,double z) {
         Vertex mix(Vertex b,double t){return new Vertex(x+(b.x-x)*t,y+(b.y-y)*t,z+(b.z-z)*t);}
         double distance(Vertex b){return Math.sqrt(Math.pow(x-b.x,2)+Math.pow(y-b.y,2)+Math.pow(z-b.z,2));}
@@ -685,16 +813,20 @@ public final class MajorFacilityAuthor {
         if(site.id.equals("spawn"))materialApproaches.addAll(site.gatheringApproaches);
         int low=site.cells.keySet().stream().mapToInt(BlockPos::getY).min().orElseThrow();
         int high=site.cells.keySet().stream().mapToInt(BlockPos::getY).max().orElseThrow();
-        var origin=new BlockPos(site.x0,low,site.z0);
+        int minX=site.x0;
+        int minZ=Math.min(site.z0,site.cells.keySet().stream().mapToInt(BlockPos::getZ).min().orElseThrow());
+        int maxX=site.x0+site.width-1;
+        int maxZ=site.z0+site.depth-1;
+        var origin=new BlockPos(minX,low,minZ);
         var cells=site.cells.entrySet().stream().map(e->new StructureInput.Cell(e.getKey().subtract(origin),e.getValue(),site.tags.get(e.getKey()))).toList();
         var work=output.resolve("work/"+site.id);Files.createDirectories(work);
-        NbtIo.writeCompressed(StructureConverter.templateTag(new BlockPos(site.width,high-low+1,site.depth),cells),work.resolve("source.nbt"));
+        NbtIo.writeCompressed(StructureConverter.templateTag(new BlockPos(maxX-minX+1,high-low+1,maxZ-minZ+1),cells),work.resolve("source.nbt"));
         json(work.resolve("cells.json"),site.cells.entrySet().stream().map(e->List.of(e.getKey().getX(),e.getKey().getY(),e.getKey().getZ(),BlockStateParser.serialize(e.getValue()))).toList());
         var palette=new LinkedHashMap<BlockState,Integer>();
         var before=new JsonArray();var heights=new JsonArray();
         int sourceLow=Math.min(low,site.retained.stream().mapToInt(BlockPos::getY).min().orElse(low))-4;
         int sourceHigh=Math.max(high,site.retained.stream().mapToInt(BlockPos::getY).max().orElse(high))+9;
-        for(int z=site.z0-4;z<site.z0+site.depth+4;z++)for(int x=site.x0-4;x<site.x0+site.width+4;x++) {
+        for(int z=minZ-4;z<=maxZ+4;z++)for(int x=minX-4;x<=maxX+4;x++) {
             var column=site.original.get(site.key(x,z));
             if(column==null)column=terrain.column(x,z);
             var runs=new ArrayList<Integer>();
@@ -744,6 +876,8 @@ public final class MajorFacilityAuthor {
         record.add("access_x_z_support_y",StructureConverter.JSON.toJsonTree(site.walkPoints));
         var columns=new ArrayList<int[]>();
         for(var p:site.cells.keySet().stream().sorted(Comparator.<BlockPos>comparingInt(at->at.getX()).thenComparingInt(at->at.getZ()).thenComparingInt(at->at.getY())).toList()) {
+            // F1外の接続セルは#60の引継ぎ包絡で記録し、#59の32B余裕を外へ拡張しない。
+            if(site.id.equals("spawn")&&!site.inside(p.getX(),p.getZ(),1,1))continue;
             var last=columns.isEmpty()?null:columns.getLast();
             if(last!=null&&last[0]==p.getX()&&last[1]==p.getZ()&&last[3]+1==p.getY())last[3]=p.getY();
             else columns.add(new int[]{p.getX(),p.getZ(),p.getY(),p.getY()});

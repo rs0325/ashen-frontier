@@ -44,6 +44,7 @@ public final class AshenFrontierWorld {
         BiomeAtmosphere.register(bus);
         BlockContamination.register(bus);
         BlockWaterIce.register(bus);
+        io.github.rs0325.ashenfrontier.core.shelter.Shelter.locations(FixedShelter::location);
         NeoForge.EVENT_BUS.addListener(AshenFrontierWorld::beforeStart);
         NeoForge.EVENT_BUS.addListener(AshenFrontierWorld::loadLevel);
         NeoForge.EVENT_BUS.addListener(AshenFrontierWorld::createSpawn);
@@ -55,6 +56,10 @@ public final class AshenFrontierWorld {
         var stems = server.registryAccess().registryOrThrow(Registries.LEVEL_STEM);
         if (!(stems.get(LevelStem.OVERWORLD).generator() instanceof FixedMapChunkGenerator generator)) return;
         BundledMaps.require(generator.mapVersion());
+        var shelterPath=server.getWorldPath(LevelResource.ROOT).resolve("data/"+ShelterSoil.ID+".dat");
+        if(Files.exists(shelterPath))try {
+            ShelterSoil.load(NbtIo.readCompressed(shelterPath,NbtAccounter.unlimitedHeap()).getCompound("data"),server.registryAccess());
+        } catch(IOException|RuntimeException e) {throw new IllegalStateException("共有物資と栽培床の発行記録を読めません",e);}
         var path = server.getWorldPath(LevelResource.ROOT).resolve("data/" + MapSavedData.ID + ".dat");
         if (!Files.exists(path)) return;
         // 標準SavedData読込みは破損時に新規作成へ進むため、その前に照合する。
@@ -77,6 +82,7 @@ public final class AshenFrontierWorld {
         configureFixedMap(level, level.getChunkSource().getGenerator());
         if (level.getChunkSource().getGenerator() instanceof FixedMapChunkGenerator fixed)
             FixedWaterSources.connect(level, fixed);
+        FixedShelter.initialize(level);
     }
 
     private static void createSpawn(LevelEvent.CreateSpawnPosition event) {
@@ -90,11 +96,12 @@ public final class AshenFrontierWorld {
 
     static BlockPos initialSpawn(FixedMapChunkGenerator generator) {
         if (!generator.mapVersion().mapVersion().equals("earth_002")) return new BlockPos(-8500, 100, -8192);
-        return new BlockPos(-6672, generator.terrain().column(-6672, -8192).topY() + 1, -8192);
+        return FixedShelter.spawn();
     }
 
     static void configureFixedMap(ServerLevel level, ChunkGenerator generator) {
         if (!(generator instanceof FixedMapChunkGenerator fixed)) return;
+        if (fixed.mapVersion().isPreview()) level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_SPAWN_RADIUS).set(0,level.getServer());
         level.getWorldBorder().setCenter(0, 0);
         level.getWorldBorder().setSize(MapCoordinates.MAX - MapCoordinates.MIN);
         var spawn = level.getLevelData().getSpawnPos();

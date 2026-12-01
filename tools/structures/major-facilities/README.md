@@ -55,3 +55,17 @@ Q1-A（ユーザー承認 2026-11-30）の採用部品だけを収録する。�
 施設の配置候補はD5の制作中心線から求めるが、非破壊対象と実通行検査は固定マップindexの完成済み`walkways[].points_x_z_y`を使う。中心線からの1Bのずれや半段を保つ。初期採取物60セルと倒木7セルの採取順・目と狙いの位置は`protection.json.gathering_access`、材料露出56セルは`resource_access`へ記録する。最終合成後のOUTLINE形状でrayを検査し、GameTestでは同じ位置から通常採掘する。
 
 メモリ計測は既存の `map-render.init.gradle` と `check-memory.json`、`-PwaterMemory=true` を使う。計測専用Agent/ソースは配布jarの実行時依存ではない。
+
+## #60のシェルター完成と合成
+
+`../shelter/controls.json`を同じ制作入口で読み、F1の予約内に寝台・標識・照明・2B幅の地表階段、P1/既存D5側の接続を加える。P1は16面・支持・開口を保持し、北の通路だけ共有壁まで広げる。入力地形の丸めや新しい自然地形を制作しない。既存の素材原文・許諾は一切変更しない。
+
+正規の制作後、次で一般棟81棟を保持したまま共有索引へ合成する。
+
+```text
+python tools/structures/major-facilities/assemble.py build/major-facilities
+```
+
+`native/*.nbt`、本番の標準NBT、index/protection/ruins-reportの索引SHA-256、shelter.jsonを合わせる。JSONはLF。未参照の旧主要施設断片だけを除去し、一般棟のNBT/manifestを作り直さない。D5接続の実セルは既存F1/引継ぎ保護に収め、#59の32B余裕を接続の外へ足さない。
+
+`check.py`は新しいシェルター経路もD5と同じ完成列・残岩・24B見通し検査へ渡す。ubuntu-0のrunShelterCheckでFEATURES後の支持・頭上・水没・P1照明・共有水と根由来を確認し、coreのGameTestで受領と保存/救済を検査する。実画面の確認は#103後の一覧へ残す。

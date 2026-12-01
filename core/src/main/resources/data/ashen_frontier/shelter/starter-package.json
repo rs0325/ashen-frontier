@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "items": [
+    {"key":"water","item":"sealed_water_container","count":15},
+    {"key":"cans","item":"canned_food","count":4},
+    {"key":"rations","item":"preserved_rations","count":10},
+    {"key":"barley","item":"preserved_seed","count":8,"species":"barley"},
+    {"key":"soybean","item":"preserved_seed","count":4,"species":"soybean"},
+    {"key":"greens","item":"preserved_seed","count":4,"species":"leafy_greens"},
+    {"key":"fungus","item":"preserved_fungus","count":1,"species":"oyster_mushroom"},
+    {"key":"cloth","item":"salvaged_cloth","count":4},
+    {"key":"hammer","item":"stone_hammer","count":1},
+    {"key":"wrench","item":"simple_wrench","count":1},
+    {"key":"manual","item":"archive_document","count":1,"document":"field_manual"},
+    {"key":"shelter","item":"archive_document","count":1,"document":"shelter_operations"}
+  ]
+}

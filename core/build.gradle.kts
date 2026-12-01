@@ -12,3 +12,16 @@ dependencies {
         "emi" -> runtimeOnly("dev.emi:emi-neoforge:1.1.24+1.21.1")
     }
 }
+
+neoForge.runs.named("gameTestServer") {
+    systemProperty("ashen_frontier.starterRestartFile", rootDir.resolve("build/starter-restart/claim.txt").absolutePath)
+}
+neoForge.runs.register("starterRestartCheck") {
+    type = "gameTestServer"
+    gameDirectory.set(layout.buildDirectory.dir("starter-restart-check"))
+    systemProperty("neoforge.enabledGameTestNamespaces", "ashen_frontier_starter_restart")
+    systemProperty("ashen_frontier.starterRestartFile", rootDir.resolve("build/starter-restart/claim.txt").absolutePath)
+}
+tasks.named("runStarterRestartCheck") {
+    dependsOn("runGameTestServer")
+}
