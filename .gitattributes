@@ -1,3 +1,6 @@
+# 外部素材の許諾本文は原文の空白を保つ。
+/tools/structures/ruins/upstream/lostcities/LICENSE -whitespace
+
 * text=auto eol=lf
 *.bat text eol=crlf
 *.jar binary

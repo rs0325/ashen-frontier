@@ -108,6 +108,10 @@ neoForge {
     runs.register("structureConvert") {
         data()
         systemProperty("ashen_frontier.structureConfig", providers.gradleProperty("structureConfig").orElse("").get())
+        systemProperty("ashen_frontier.ruinAuthoring", providers.gradleProperty("ruinAuthoring")
+            .map { rootDir.resolve(it).absolutePath }.orElse("").get())
+        systemProperty("ashen_frontier.ruinOutput", providers.gradleProperty("ruinOutput")
+            .map { rootDir.resolve(it).absolutePath }.orElse("").get())
         programArguments.addAll("--mod", "ashen_frontier_world", "--all",
                 "--output", layout.buildDirectory.dir("structure-datagen").get().asFile.absolutePath)
     }
