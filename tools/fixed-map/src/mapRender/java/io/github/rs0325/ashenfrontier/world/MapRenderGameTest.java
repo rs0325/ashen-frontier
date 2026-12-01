@@ -35,6 +35,7 @@ public final class MapRenderGameTest {
         final boolean basisOnly;
         final DataOutputStream stream;
         final DataOutputStream volume;
+        final DataOutputStream soil;
         final int lowY, highY;
         final Map<Block, Integer> ids = new HashMap<>();
         final List<String> palette = new ArrayList<>();
@@ -59,6 +60,8 @@ public final class MapRenderGameTest {
             stream.writeInt(height);
             lowY = job.has("vertical_bounds") ? job.getAsJsonArray("vertical_bounds").get(0).getAsInt() : 0;
             highY = job.has("vertical_bounds") ? job.getAsJsonArray("vertical_bounds").get(1).getAsInt() : 0;
+            soil = new DataOutputStream(new BufferedOutputStream(Files.newOutputStream(out.resolve(name + ".soil")), 1 << 20));
+            for (int value : new int[]{0x534f4931,x0,z0,step,width,height}) soil.writeInt(value);
             volume = highY > lowY ? new DataOutputStream(new BufferedOutputStream(
                     Files.newOutputStream(out.resolve(name + ".vox")), 1 << 20)) : null;
             if (volume != null) {
@@ -89,6 +92,7 @@ public final class MapRenderGameTest {
                     stream.writeShort(id(Blocks.STONE));
                     stream.writeShort(id(Blocks.STONE));
                     stream.writeByte(map.coastDistance(x,z)<0?1:0);
+                    for (int i=0;i<7;i++) soil.writeByte(0);
                     continue;
                 }
                 var column = terrain.column(x, z);
@@ -97,6 +101,12 @@ public final class MapRenderGameTest {
                 }
                 int ground = column.surfaceY(), top = column.topY();
                 var surface = column.state(ground);
+                boolean soilTarget = BlockContamination.isTarget(surface);
+                soil.writeByte(soilTarget ? terrain.map().soilQuality(x,z) : 0);
+                var contamination = soilTarget ? column.contamination(ground)
+                        : io.github.rs0325.ashenfrontier.core.SoilContamination.CLEAN;
+                for (var kind : io.github.rs0325.ashenfrontier.core.SoilContamination.Kind.values())
+                    soil.writeByte(contamination.stage(kind));
                 var cap = column.state(top);
                 boolean frozen = top > ground
                         && BuiltInRegistries.BLOCK.getKey(cap.getBlock()).getPath().endsWith("_ice");
@@ -121,6 +131,7 @@ public final class MapRenderGameTest {
         public void close() throws IOException {
             stream.close();
             if (volume != null) volume.close();
+            soil.close();
         }
     }
 
@@ -129,6 +140,10 @@ public final class MapRenderGameTest {
         var requestPath = Path.of(System.getProperty("ashen.fixedMapRenderRequest"));
         var request = JsonParser.parseString(Files.readString(requestPath, StandardCharsets.UTF_8)).getAsJsonObject();
         var out = requestPath.getParent();
+        if (request.has("water_memory_only") && request.get("water_memory_only").getAsBoolean()) {
+            helper.succeed();
+            return;
+        }
         var key = ResourceKey.create(Registries.WORLD_PRESET, AshenFrontierCore.id("fixed_map"));
         var generator = (FixedMapChunkGenerator) helper.getLevel().registryAccess()
                 .registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(key)

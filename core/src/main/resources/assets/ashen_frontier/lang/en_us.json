@@ -128,5 +128,8 @@
   "intake.ashen_frontier.state.invalidated": "Invalidated",
   "intake.ashen_frontier.history_pending": "Storage history is being evaluated; try again after it completes",
   "intake.ashen_frontier.origin_profile": "Origin profile is unconfirmed",
-  "intake.ashen_frontier.nonfood": "A nonfood origin cannot certify food use"
+  "intake.ashen_frontier.nonfood": "A nonfood origin cannot certify food use",
+  "tooltip.ashen_frontier.ice_water_mass": "Water equivalent in ice: %s kg",
+  "water.ashen_frontier.current": "%s: remaining %s",
+  "water.ashen_frontier.infinite": "Infinite (ocean)"
 }

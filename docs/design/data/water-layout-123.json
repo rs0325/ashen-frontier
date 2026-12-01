@@ -1,0 +1,614 @@
+{
+  "state": "確定（ユーザー承認 2026-11-30、回答「推奨で」）",
+  "base_commit": "45c8db0e6061d3da363629c6b64553548c9e208e",
+  "map_version": "earth_002",
+  "aquifers": [
+    {
+      "id": "a01_central",
+      "name": "G08基盤の局所割れ目系",
+      "label_xz": [
+        -6650,
+        -8150
+      ],
+      "envelope_xz": [
+        [
+          -7060,
+          -8510
+        ],
+        [
+          -6820,
+          -8730
+        ],
+        [
+          -6500,
+          -8600
+        ],
+        [
+          -6160,
+          -8300
+        ],
+        [
+          -6230,
+          -7920
+        ],
+        [
+          -6550,
+          -7700
+        ],
+        [
+          -6930,
+          -7850
+        ]
+      ],
+      "allowed_geology": [
+        "G08"
+      ],
+      "minimum_head_y": 60,
+      "initial_head_y": 72,
+      "maximum_head_y": 78,
+      "specific_yield": 0.01,
+      "quality_id": 3,
+      "envelope_area_B2": 629800.0,
+      "upper_initial_kg": 75576000,
+      "upper_capacity_kg": 113364000,
+      "approved_correction": "2026-11-30 A：既存の露出片麻岩へ仮想透水属性。無掘削、同じ水頭・包絡。"
+    },
+    {
+      "id": "a02_agriculture",
+      "name": "大河中流の沖積・段丘",
+      "label_xz": [
+        -5350,
+        -8200
+      ],
+      "envelope_xz": [
+        [
+          -5930,
+          -8450
+        ],
+        [
+          -5610,
+          -8680
+        ],
+        [
+          -5230,
+          -8510
+        ],
+        [
+          -4760,
+          -8250
+        ],
+        [
+          -4850,
+          -7840
+        ],
+        [
+          -5280,
+          -7650
+        ],
+        [
+          -5710,
+          -7830
+        ]
+      ],
+      "allowed_geology": [
+        "G08",
+        "G09"
+      ],
+      "minimum_head_y": 64,
+      "initial_head_y": 82,
+      "maximum_head_y": 88,
+      "specific_yield": 0.12,
+      "quality_id": 4,
+      "envelope_area_B2": 772100.0,
+      "upper_initial_kg": 1667736000,
+      "upper_capacity_kg": 2223648000
+    },
+    {
+      "id": "a03_mining",
+      "name": "鉱業域の風化・割れ目",
+      "label_xz": [
+        -7850,
+        -9450
+      ],
+      "envelope_xz": [
+        [
+          -8310,
+          -9620
+        ],
+        [
+          -7990,
+          -9910
+        ],
+        [
+          -7650,
+          -9730
+        ],
+        [
+          -7400,
+          -9380
+        ],
+        [
+          -7560,
+          -9010
+        ],
+        [
+          -7930,
+          -9130
+        ],
+        [
+          -8210,
+          -9360
+        ]
+      ],
+      "allowed_geology": [
+        "G01",
+        "G03",
+        "G04",
+        "G05",
+        "G06",
+        "G07",
+        "G08"
+      ],
+      "minimum_head_y": 140,
+      "initial_head_y": 164,
+      "maximum_head_y": 172,
+      "specific_yield": 0.01,
+      "quality_id": 6,
+      "envelope_area_B2": 487650.0,
+      "upper_initial_kg": 117036000,
+      "upper_capacity_kg": 156048000
+    },
+    {
+      "id": "a04_arid",
+      "name": "乾燥盆地の塩類地下水",
+      "label_xz": [
+        -8170,
+        -5480
+      ],
+      "envelope_xz": [
+        [
+          -8630,
+          -5610
+        ],
+        [
+          -8350,
+          -5960
+        ],
+        [
+          -8010,
+          -5770
+        ],
+        [
+          -7660,
+          -5500
+        ],
+        [
+          -7810,
+          -5130
+        ],
+        [
+          -8200,
+          -5010
+        ],
+        [
+          -8520,
+          -5270
+        ]
+      ],
+      "allowed_geology": [
+        "G10"
+      ],
+      "minimum_head_y": 68,
+      "initial_head_y": 88,
+      "maximum_head_y": 96,
+      "specific_yield": 0.03,
+      "quality_id": 8,
+      "envelope_area_B2": 568400.0,
+      "upper_initial_kg": 341040000,
+      "upper_capacity_kg": 477456000
+    },
+    {
+      "id": "a05_industry",
+      "name": "工業低地・下流段丘",
+      "label_xz": [
+        -5580,
+        -6130
+      ],
+      "envelope_xz": [
+        [
+          -6040,
+          -6360
+        ],
+        [
+          -5720,
+          -6660
+        ],
+        [
+          -5370,
+          -6440
+        ],
+        [
+          -5050,
+          -6010
+        ],
+        [
+          -5290,
+          -5680
+        ],
+        [
+          -5690,
+          -5790
+        ],
+        [
+          -5910,
+          -6050
+        ]
+      ],
+      "allowed_geology": [
+        "G06",
+        "G08",
+        "G09"
+      ],
+      "minimum_head_y": 52,
+      "initial_head_y": 70,
+      "maximum_head_y": 76,
+      "specific_yield": 0.08,
+      "quality_id": 6,
+      "envelope_area_B2": 561850.0,
+      "upper_initial_kg": 809064000,
+      "upper_capacity_kg": 1078752000
+    },
+    {
+      "id": "a06_coast",
+      "name": "沿岸堆積層下の割れ目・汽水地下水",
+      "label_xz": [
+        -4060,
+        -5000
+      ],
+      "envelope_xz": [
+        [
+          -4500,
+          -5170
+        ],
+        [
+          -4250,
+          -5480
+        ],
+        [
+          -3900,
+          -5320
+        ],
+        [
+          -3530,
+          -5010
+        ],
+        [
+          -3720,
+          -4640
+        ],
+        [
+          -4120,
+          -4700
+        ],
+        [
+          -4390,
+          -4890
+        ]
+      ],
+      "allowed_geology": [
+        "G09"
+      ],
+      "minimum_head_y": 44,
+      "initial_head_y": 60,
+      "maximum_head_y": 63,
+      "specific_yield": 0.01,
+      "quality_id": 8,
+      "envelope_area_B2": 499600.0,
+      "upper_initial_kg": 79936000,
+      "upper_capacity_kg": 94924000
+    },
+    {
+      "id": "a07_north",
+      "name": "北部氷河性被覆・砂岩",
+      "label_xz": [
+        -6580,
+        -13830
+      ],
+      "envelope_xz": [
+        [
+          -7100,
+          -14000
+        ],
+        [
+          -6810,
+          -14350
+        ],
+        [
+          -6410,
+          -14170
+        ],
+        [
+          -6130,
+          -13760
+        ],
+        [
+          -6320,
+          -13320
+        ],
+        [
+          -6730,
+          -13480
+        ],
+        [
+          -6990,
+          -13700
+        ]
+      ],
+      "allowed_geology": [
+        "G11"
+      ],
+      "minimum_head_y": 94,
+      "initial_head_y": 112,
+      "maximum_head_y": 120,
+      "specific_yield": 0.03,
+      "quality_id": 4,
+      "envelope_area_B2": 601450.0,
+      "upper_initial_kg": 324783000,
+      "upper_capacity_kg": 469131000
+    }
+  ],
+  "initial_stock": {
+    "facility": "spawn",
+    "shared_living_clean_kg": 144,
+    "personal_clean_kg_per_uuid": 15,
+    "delivery_owner": "#60",
+    "proposed_handoff_x_y_z": [
+      -6674,
+      84,
+      -8194
+    ],
+    "not_source_ledger": true,
+    "cultivation_clean_kg": 192,
+    "existing_connection_x_y_z": [
+      -6688,
+      82,
+      -8228
+    ],
+    "delivery_status": "#60がF1シェルターを制作するときに一回配置。現在ここに収納があるという意味ではない。"
+  },
+  "beds": {
+    "initial16": {
+      "x_range": [
+        -6680,
+        -6676
+      ],
+      "z_range": [
+        -8198,
+        -8194
+      ],
+      "soil_y": 83,
+      "facility": "spawn",
+      "count": 16,
+      "support_floor_y": 82
+    },
+    "future64": {
+      "x_range": [
+        -5416,
+        -5408
+      ],
+      "z_range": [
+        -8184,
+        -8176
+      ],
+      "soil_y": null,
+      "facility": "agriculture",
+      "count": 64
+    },
+    "reserve_outline": [
+      [
+        -5528,
+        -8284
+      ],
+      [
+        -5454,
+        -8310
+      ],
+      [
+        -5330,
+        -8268
+      ],
+      [
+        -5284,
+        -8164
+      ],
+      [
+        -5322,
+        -8060
+      ],
+      [
+        -5428,
+        -8020
+      ],
+      [
+        -5510,
+        -8112
+      ]
+    ]
+  },
+  "pollution_sources": [
+    {
+      "id": "M1/A1",
+      "xz": [
+        -7900,
+        -9400
+      ],
+      "kinds": [
+        "M",
+        "A"
+      ],
+      "reference_facility": "mining",
+      "radii": {
+        "M": [
+          64,
+          160,
+          480,
+          1000
+        ],
+        "A": [
+          48,
+          128,
+          384,
+          768
+        ]
+      }
+    },
+    {
+      "id": "M2/O1/B2",
+      "xz": [
+        -5572,
+        -6100
+      ],
+      "kinds": [
+        "M",
+        "O",
+        "B"
+      ],
+      "reference_facility": "industry",
+      "radii": {
+        "M": [
+          48,
+          128,
+          320,
+          800
+        ],
+        "O": [
+          64,
+          160,
+          480,
+          1000
+        ],
+        "B": [
+          32,
+          96,
+          256,
+          640
+        ]
+      }
+    },
+    {
+      "id": "M3/O2",
+      "xz": [
+        -4050,
+        -4950
+      ],
+      "kinds": [
+        "M",
+        "O"
+      ],
+      "reference_facility": "coastal_industry",
+      "radii": {
+        "M": [
+          32,
+          96,
+          240,
+          640
+        ],
+        "O": [
+          48,
+          128,
+          320,
+          800
+        ]
+      }
+    },
+    {
+      "id": "S1",
+      "xz": [
+        -8152,
+        -5416
+      ],
+      "kinds": [
+        "S"
+      ],
+      "reference_facility": "arid",
+      "radii": {
+        "S": [
+          64,
+          160,
+          480,
+          1000
+        ]
+      }
+    },
+    {
+      "id": "B1",
+      "xz": [
+        -6816,
+        -8464
+      ],
+      "kinds": [
+        "B"
+      ],
+      "reference_facility": "spawn",
+      "radii": {
+        "B": [
+          32,
+          96,
+          256,
+          512
+        ]
+      }
+    },
+    {
+      "id": "R1",
+      "xz": [
+        -7000,
+        -6200
+      ],
+      "kinds": [
+        "R"
+      ],
+      "reference_facility": null,
+      "radii": {
+        "R": [
+          48,
+          128,
+          320,
+          640
+        ]
+      },
+      "plume_end_xz": [
+        -6151,
+        -7049
+      ],
+      "note": "旧沈着地点を保持。原子力施設は配置しない。"
+    }
+  ],
+  "notes": [
+    "配置図の帯水層外形は検索包絡で、水域や掘削域を作らない。",
+    "量は有効な1B地質列の数Aと比産出率・水頭差から承認後に正規算定。全岩盤体積ではない。"
+  ],
+  "aquifer_contacts": [
+    {
+      "aquifer": "a01_central",
+      "path": "city_metro",
+      "walk_x_z_floor_y": [
+        -6461,
+        -8171,
+        70
+      ],
+      "candidate_radius_B": 8,
+      "intake_y_range": [
+        71,
+        72
+      ],
+      "status": "実列とGameTestで自然片麻岩・床70・足71・容器71.75・水頭72・無掘削の取水を確認。"
+    }
+  ],
+  "approval_notes": "確定（ユーザー承認 2026-11-30）。Q1〜Q4 A、A1訂正A。G08局所割れ目・Sy0.01。実面積を算定済み。検索包絡・水頭・自然岩を変更しない。",
+  "a1_intake_x_y_z": [
+    -6460,
+    71,
+    -8175
+  ]
+}

@@ -1,0 +1,817 @@
+{
+  "state": "確定（Q1-A 2026-11-30 / Q2-A 2026-12-01）",
+  "terrain_manifest_sha256": "322f5760e8da7e94b8d2aa3d38534529929d17b7e8b34687f76cc93f65be04a0",
+  "output": "../../../build/major-facilities",
+  "sites": [
+    {
+      "id": "spawn",
+      "anchor_xz": [
+        -6672,
+        -8192
+      ],
+      "bounds": [
+        -6696,
+        -8212,
+        -6648,
+        -8172
+      ],
+      "parts": [
+        {
+          "source": "building1_1",
+          "width": 12,
+          "depth": 12,
+          "kind": "lostcities"
+        },
+        {
+          "source": "building1_2",
+          "width": 10,
+          "depth": 10,
+          "kind": "lostcities"
+        }
+      ],
+      "wall_returns": [
+        [
+          -6664,
+          104,
+          -8193,
+          -6663,
+          106,
+          -8193
+        ]
+      ],
+      "initial_gathering": [
+        {
+          "id": "spawn_natural_timber",
+          "block": "ashen_frontier:fallen_log",
+          "count": 7,
+          "positions": [
+            [
+              -6690,
+              104,
+              -8182
+            ],
+            [
+              -6689,
+              104,
+              -8182
+            ],
+            [
+              -6690,
+              104,
+              -8181
+            ],
+            [
+              -6689,
+              104,
+              -8181
+            ],
+            [
+              -6688,
+              104,
+              -8181
+            ],
+            [
+              -6689,
+              104,
+              -8180
+            ],
+            [
+              -6688,
+              104,
+              -8180
+            ]
+          ]
+        },
+        {
+          "id": "spawn_initial_materials",
+          "placements": [
+            {
+              "block": "ashen_frontier:loose_pebble",
+              "xyz": [
+                -6669,
+                105,
+                -8192
+              ]
+            },
+            {
+              "block": "ashen_frontier:loose_pebble",
+              "xyz": [
+                -6667,
+                104,
+                -8189
+              ]
+            },
+            {
+              "block": "ashen_frontier:loose_pebble",
+              "xyz": [
+                -6692,
+                105,
+                -8182
+              ]
+            },
+            {
+              "block": "ashen_frontier:loose_pebble",
+              "xyz": [
+                -6662,
+                103,
+                -8189
+              ]
+            },
+            {
+              "block": "ashen_frontier:loose_pebble",
+              "xyz": [
+                -6693,
+                105,
+                -8182
+              ]
+            },
+            {
+              "block": "ashen_frontier:loose_pebble",
+              "xyz": [
+                -6691,
+                105,
+                -8182
+              ]
+            },
+            {
+              "block": "ashen_frontier:loose_pebble",
+              "xyz": [
+                -6675,
+                105,
+                -8189
+              ]
+            },
+            {
+              "block": "ashen_frontier:loose_pebble",
+              "xyz": [
+                -6663,
+                104,
+                -8190
+              ]
+            },
+            {
+              "block": "ashen_frontier:loose_pebble",
+              "xyz": [
+                -6695,
+                105,
+                -8182
+              ]
+            },
+            {
+              "block": "ashen_frontier:loose_pebble",
+              "xyz": [
+                -6662,
+                104,
+                -8190
+              ]
+            },
+            {
+              "block": "ashen_frontier:loose_pebble",
+              "xyz": [
+                -6674,
+                105,
+                -8189
+              ]
+            },
+            {
+              "block": "ashen_frontier:loose_pebble",
+              "xyz": [
+                -6667,
+                104,
+                -8188
+              ]
+            },
+            {
+              "block": "ashen_frontier:loose_pebble",
+              "xyz": [
+                -6669,
+                105,
+                -8191
+              ]
+            },
+            {
+              "block": "ashen_frontier:loose_pebble",
+              "xyz": [
+                -6656,
+                102,
+                -8191
+              ]
+            },
+            {
+              "block": "ashen_frontier:loose_pebble",
+              "xyz": [
+                -6675,
+                106,
+                -8207
+              ]
+            },
+            {
+              "block": "ashen_frontier:loose_pebble",
+              "xyz": [
+                -6666,
+                103,
+                -8186
+              ]
+            },
+            {
+              "block": "ashen_frontier:loose_flint",
+              "xyz": [
+                -6661,
+                103,
+                -8189
+              ]
+            },
+            {
+              "block": "ashen_frontier:loose_flint",
+              "xyz": [
+                -6662,
+                104,
+                -8191
+              ]
+            },
+            {
+              "block": "ashen_frontier:loose_flint",
+              "xyz": [
+                -6666,
+                103,
+                -8187
+              ]
+            },
+            {
+              "block": "ashen_frontier:loose_flint",
+              "xyz": [
+                -6653,
+                101,
+                -8183
+              ]
+            },
+            {
+              "block": "ashen_frontier:loose_flint",
+              "xyz": [
+                -6666,
+                104,
+                -8189
+              ]
+            },
+            {
+              "block": "ashen_frontier:loose_flint",
+              "xyz": [
+                -6660,
+                103,
+                -8190
+              ]
+            },
+            {
+              "block": "ashen_frontier:loose_flint",
+              "xyz": [
+                -6676,
+                105,
+                -8188
+              ]
+            },
+            {
+              "block": "ashen_frontier:loose_flint",
+              "xyz": [
+                -6691,
+                104,
+                -8183
+              ]
+            },
+            {
+              "block": "ashen_frontier:fallen_branch",
+              "xyz": [
+                -6667,
+                104,
+                -8187
+              ]
+            },
+            {
+              "block": "ashen_frontier:fallen_branch",
+              "xyz": [
+                -6666,
+                104,
+                -8188
+              ]
+            },
+            {
+              "block": "ashen_frontier:fallen_branch",
+              "xyz": [
+                -6651,
+                101,
+                -8181
+              ]
+            },
+            {
+              "block": "ashen_frontier:fallen_branch",
+              "xyz": [
+                -6667,
+                104,
+                -8194
+              ]
+            },
+            {
+              "block": "ashen_frontier:fallen_branch",
+              "xyz": [
+                -6650,
+                101,
+                -8182
+              ]
+            },
+            {
+              "block": "ashen_frontier:fallen_branch",
+              "xyz": [
+                -6692,
+                104,
+                -8183
+              ]
+            },
+            {
+              "block": "ashen_frontier:fallen_branch",
+              "xyz": [
+                -6669,
+                105,
+                -8190
+              ]
+            },
+            {
+              "block": "ashen_frontier:fallen_branch",
+              "xyz": [
+                -6659,
+                103,
+                -8185
+              ]
+            },
+            {
+              "block": "ashen_frontier:fallen_branch",
+              "xyz": [
+                -6694,
+                105,
+                -8182
+              ]
+            },
+            {
+              "block": "ashen_frontier:fallen_branch",
+              "xyz": [
+                -6669,
+                104,
+                -8197
+              ]
+            },
+            {
+              "block": "ashen_frontier:fallen_branch",
+              "xyz": [
+                -6665,
+                103,
+                -8187
+              ]
+            },
+            {
+              "block": "ashen_frontier:fallen_branch",
+              "xyz": [
+                -6652,
+                101,
+                -8181
+              ]
+            },
+            {
+              "block": "ashen_frontier:fallen_branch",
+              "xyz": [
+                -6655,
+                102,
+                -8191
+              ]
+            },
+            {
+              "block": "ashen_frontier:fallen_branch",
+              "xyz": [
+                -6670,
+                104,
+                -8191
+              ]
+            },
+            {
+              "block": "ashen_frontier:fallen_branch",
+              "xyz": [
+                -6662,
+                103,
+                -8188
+              ]
+            },
+            {
+              "block": "ashen_frontier:fallen_branch",
+              "xyz": [
+                -6668,
+                105,
+                -8191
+              ]
+            },
+            {
+              "block": "ashen_frontier:fiber_bundle",
+              "xyz": [
+                -6670,
+                104,
+                -8190
+              ]
+            },
+            {
+              "block": "ashen_frontier:fiber_bundle",
+              "xyz": [
+                -6657,
+                102,
+                -8191
+              ]
+            },
+            {
+              "block": "ashen_frontier:fiber_bundle",
+              "xyz": [
+                -6651,
+                101,
+                -8187
+              ]
+            },
+            {
+              "block": "ashen_frontier:fiber_bundle",
+              "xyz": [
+                -6688,
+                105,
+                -8184
+              ]
+            },
+            {
+              "block": "ashen_frontier:fiber_bundle",
+              "xyz": [
+                -6688,
+                105,
+                -8185
+              ]
+            },
+            {
+              "block": "ashen_frontier:fiber_bundle",
+              "xyz": [
+                -6669,
+                104,
+                -8194
+              ]
+            },
+            {
+              "block": "ashen_frontier:fiber_bundle",
+              "xyz": [
+                -6668,
+                104,
+                -8194
+              ]
+            },
+            {
+              "block": "ashen_frontier:fiber_bundle",
+              "xyz": [
+                -6667,
+                105,
+                -8192
+              ]
+            },
+            {
+              "block": "ashen_frontier:fiber_bundle",
+              "xyz": [
+                -6694,
+                105,
+                -8183
+              ]
+            },
+            {
+              "block": "ashen_frontier:fiber_bundle",
+              "xyz": [
+                -6690,
+                105,
+                -8183
+              ]
+            },
+            {
+              "block": "ashen_frontier:fiber_bundle",
+              "xyz": [
+                -6689,
+                105,
+                -8184
+              ]
+            },
+            {
+              "block": "ashen_frontier:fiber_bundle",
+              "xyz": [
+                -6675,
+                105,
+                -8188
+              ]
+            },
+            {
+              "block": "ashen_frontier:fiber_bundle",
+              "xyz": [
+                -6668,
+                105,
+                -8192
+              ]
+            },
+            {
+              "block": "ashen_frontier:fiber_bundle",
+              "xyz": [
+                -6695,
+                105,
+                -8183
+              ]
+            },
+            {
+              "block": "ashen_frontier:fiber_bundle",
+              "xyz": [
+                -6667,
+                105,
+                -8191
+              ]
+            },
+            {
+              "block": "ashen_frontier:fiber_bundle",
+              "xyz": [
+                -6650,
+                101,
+                -8181
+              ]
+            },
+            {
+              "block": "ashen_frontier:fiber_bundle",
+              "xyz": [
+                -6668,
+                104,
+                -8189
+              ]
+            },
+            {
+              "block": "ashen_frontier:fiber_bundle",
+              "xyz": [
+                -6687,
+                105,
+                -8185
+              ]
+            },
+            {
+              "block": "ashen_frontier:fiber_bundle",
+              "xyz": [
+                -6695,
+                104,
+                -8190
+              ]
+            },
+            {
+              "block": "ashen_frontier:fiber_bundle",
+              "xyz": [
+                -6690,
+                105,
+                -8182
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "agriculture",
+      "anchor_xz": [
+        -5400,
+        -8168
+      ],
+      "bounds": [
+        -5448,
+        -8200,
+        -5352,
+        -8136
+      ],
+      "parts": [
+        {
+          "kind": "greenhouse",
+          "source": "derived/greenhouse",
+          "width": 12,
+          "depth": 12
+        },
+        {
+          "source": "library00_1",
+          "width": 12,
+          "depth": 12,
+          "kind": "lostcities"
+        }
+      ],
+      "wall_returns": [
+        [
+          -5407,
+          102,
+          -8180,
+          -5407,
+          104,
+          -8178
+        ]
+      ]
+    },
+    {
+      "id": "mining",
+      "anchor_xz": [
+        -7800,
+        -9400
+      ],
+      "bounds": [
+        -7840,
+        -9424,
+        -7760,
+        -9376
+      ],
+      "parts": [
+        {
+          "source": "station_openroof",
+          "width": 12,
+          "depth": 12,
+          "kind": "lostcities"
+        },
+        {
+          "kind": "kenney",
+          "source": "building-c",
+          "width": 8,
+          "depth": 10,
+          "height": 7
+        }
+      ],
+      "wall_returns": [
+        [
+          -7803,
+          198,
+          -9404,
+          -7802,
+          200,
+          -9404
+        ]
+      ]
+    },
+    {
+      "id": "arid",
+      "anchor_xz": [
+        -8152,
+        -5416
+      ],
+      "bounds": [
+        -8184,
+        -5440,
+        -8120,
+        -5392
+      ],
+      "parts": [
+        {
+          "source": "building1_1",
+          "width": 10,
+          "depth": 10,
+          "kind": "lostcities"
+        },
+        {
+          "kind": "kenney",
+          "source": "solar-panel-landscape",
+          "width": 5,
+          "depth": 3,
+          "height": 2
+        },
+        {
+          "kind": "kenney",
+          "source": "solar-panel-landscape",
+          "width": 4,
+          "depth": 3,
+          "height": 2
+        },
+        {
+          "kind": "salt_pan",
+          "source": "derived/salt_pan",
+          "width": 7,
+          "depth": 9
+        }
+      ]
+    },
+    {
+      "id": "industry",
+      "anchor_xz": [
+        -5572,
+        -6100
+      ],
+      "bounds": [
+        -5620,
+        -6132,
+        -5524,
+        -6068
+      ],
+      "parts": [
+        {
+          "source": "building1_2",
+          "width": 12,
+          "depth": 12,
+          "kind": "lostcities"
+        },
+        {
+          "kind": "kenney",
+          "source": "building-a",
+          "width": 12,
+          "depth": 12,
+          "height": 10
+        },
+        {
+          "kind": "kenney",
+          "source": "chimney-medium",
+          "width": 3,
+          "depth": 3,
+          "height": 11
+        },
+        {
+          "kind": "kenney",
+          "source": "detail-tank",
+          "width": 5,
+          "depth": 3,
+          "height": 4
+        }
+      ]
+    },
+    {
+      "id": "coastal_industry",
+      "anchor_xz": [
+        -4050,
+        -4950
+      ],
+      "bounds": [
+        -4098,
+        -4982,
+        -4002,
+        -4918
+      ],
+      "parts": [
+        {
+          "source": "building1_1",
+          "width": 10,
+          "depth": 10,
+          "kind": "lostcities"
+        },
+        {
+          "kind": "kenney",
+          "source": "building-b",
+          "width": 10,
+          "depth": 10,
+          "height": 7
+        },
+        {
+          "kind": "kenney",
+          "source": "shipping-container-a",
+          "width": 4,
+          "depth": 8,
+          "height": 3
+        },
+        {
+          "kind": "ship_cradle",
+          "source": "derived/ship_cradle",
+          "width": 6,
+          "depth": 8
+        }
+      ],
+      "retain_terrain": [
+        [
+          -4033,
+          84,
+          -4961,
+          -4031,
+          85,
+          -4960
+        ],
+        [
+          -4035,
+          83,
+          -4961,
+          -4034,
+          85,
+          -4960
+        ]
+      ]
+    },
+    {
+      "id": "cold_north",
+      "anchor_xz": [
+        -6580,
+        -13832
+      ],
+      "bounds": [
+        -6612,
+        -13856,
+        -6548,
+        -13808
+      ],
+      "parts": [
+        {
+          "source": "radiotower",
+          "width": 12,
+          "depth": 12,
+          "kind": "lostcities"
+        },
+        {
+          "source": "station_underground",
+          "width": 10,
+          "depth": 10,
+          "kind": "lostcities"
+        }
+      ]
+    }
+  ]
+}

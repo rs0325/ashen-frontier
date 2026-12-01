@@ -128,5 +128,8 @@
   "intake.ashen_frontier.state.invalidated": "無効",
   "intake.ashen_frontier.history_pending": "保管履歴を確認中です。完了後にもう一度使用してください",
   "intake.ashen_frontier.origin_profile": "由来の対象が未確認です",
-  "intake.ashen_frontier.nonfood": "非食用の由来は食用へ転用できません"
+  "intake.ashen_frontier.nonfood": "非食用の由来は食用へ転用できません",
+  "tooltip.ashen_frontier.ice_water_mass": "氷の水相当量: %s kg",
+  "water.ashen_frontier.current": "%s：現在量 %s",
+  "water.ashen_frontier.infinite": "無限（海）"
 }

@@ -88,10 +88,20 @@ public final class BlockContamination {
             if (changed != null) return changed;
         }
         if (!(level.getChunkSource().getGenerator() instanceof FixedMapChunkGenerator generator)) return SoilContamination.CLEAN;
-        if (state.is(BuiltInRegistries.BLOCK.get(AshenFrontierCore.id("fertile_soil")))
+        return sampleFixed(generator,pos,state);
+    }
+
+    static SoilContamination sampleFixed(FixedMapChunkGenerator generator,BlockPos pos,BlockState state) {
+        if (generator.mapVersion().isPreview() && FixedSoil.initialBed(pos.getX(),pos.getY(),pos.getZ()))
+            return SoilContamination.CLEAN;
+        if (!generator.mapVersion().isPreview() && state.is(BuiltInRegistries.BLOCK.get(AshenFrontierCore.id("fertile_soil")))
                 && Math.abs(pos.getX() + 8500) < 96 && Math.abs(pos.getZ() + 8192) < 96 && pos.getY() < 100)
             return SoilContamination.CLEAN;
-        return generator.terrain().column(pos.getX(), pos.getZ()).contamination(pos.getY());
+        var column = generator.terrain().column(pos.getX(), pos.getZ());
+        if (generator.mapVersion().isPreview() && pos.getY() == 101
+                && pos.getX() >= -5416 && pos.getX() < -5408 && pos.getZ() >= -8184 && pos.getZ() < -8176)
+            return column.contamination(Math.min(pos.getY(), column.surfaceY()));
+        return column.contamination(pos.getY());
     }
 
     /** 対象位置の値を明示保存する。清浄値も削除せず、チャンクを保存対象にする。対象外は例外。 */
@@ -137,6 +147,7 @@ public final class BlockContamination {
     /** 爆発・押し壊し・流体破壊を含む共通lootと、エンダーマンの運搬ブロックの回収に適用する。 */
     public static void loot(BlockState state, LootParams.Builder params, List<ItemStack> stacks) {
         if (!isTarget(state)) return;
+        FixedInitialMaterials.recover(state,params,stacks);
         SoilContamination value;
         if (params.getOptionalParameter(LootContextParams.THIS_ENTITY) instanceof EnderMan enderman
                 && state.equals(enderman.getCarriedBlock())) {

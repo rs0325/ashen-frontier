@@ -151,6 +151,12 @@ public final class WaterSources extends SavedData {
         return data;
     }
 
+    /** 接続済み位置解決器の読み取り。初期化・補給は行わない。 */
+    public static Optional<WaterSourceAccessProvider> accessProvider(ServerLevel level) {
+        var data = get(level);
+        return data == null ? Optional.empty() : Optional.ofNullable(data.provider);
+    }
+
     static void requireThread(ServerLevel level) {
         if (!level.getServer().isSameThread()) throw new IllegalStateException("水源操作はサーバースレッド専用です");
     }

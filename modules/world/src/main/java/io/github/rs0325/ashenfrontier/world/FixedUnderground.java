@@ -267,6 +267,19 @@ public final class FixedUnderground {
     Cell cell(int x, int z) { return cells.getOrDefault(key(x >> 4, z >> 4), EMPTY); }
     boolean detailed() { return detailed; }
 
+    boolean surfaceWalkNear(int x,int z,int ground,int radius) {
+        for(int dz=-radius;dz<=radius;dz++)for(int dx=-radius;dx<=radius;dx++) {
+            var v=artificial(cell(x+dx,z+dz),x+dx,z+dz);
+            if(v==null)continue;
+            for(int i=0;i<v.runs.length;i+=3) {
+                int low=v.runs[i],high=v.runs[i+1];
+                if(Math.abs(low-1-ground)<=4 && high-low>=1 && v.palette[v.runs[i+2]][0].isAir())return true;
+            }
+        }
+        return false;
+    }
+
+
     void placeEquipment(ChunkAccess chunk) {
         var fixtures=equipment.get(key(chunk.getPos().x,chunk.getPos().z));
         if(fixtures==null)return;

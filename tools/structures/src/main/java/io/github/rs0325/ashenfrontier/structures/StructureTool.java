@@ -18,5 +18,7 @@ public final class StructureTool {
         String ruins = System.getProperty("ashen_frontier.ruinAuthoring", "");
         if (!ruins.isBlank()) RuinSourceWriter.write(Path.of(ruins),
                 Path.of(System.getProperty("ashen_frontier.ruinOutput")), event.getLookupProvider().join());
+        String major = System.getProperty("ashen_frontier.majorFacilities", "");
+        if (!major.isBlank()) MajorFacilityAuthor.write(Path.of(major), event.getLookupProvider().join());
     }
 }

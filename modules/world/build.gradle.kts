@@ -112,6 +112,7 @@ neoForge {
             .map { rootDir.resolve(it).absolutePath }.orElse("").get())
         systemProperty("ashen_frontier.ruinOutput", providers.gradleProperty("ruinOutput")
             .map { rootDir.resolve(it).absolutePath }.orElse("").get())
+        systemProperty("ashen_frontier.majorFacilities", providers.gradleProperty("majorFacilities").orElse("").get())
         programArguments.addAll("--mod", "ashen_frontier_world", "--all",
                 "--output", layout.buildDirectory.dir("structure-datagen").get().asFile.absolutePath)
     }
@@ -125,4 +126,17 @@ neoForge {
 
 sourceSets.test {
     resources.srcDir(rootDir.resolve("tools/fixed-map/fixtures"))
+}
+
+
+// worldの水源統合検査だけで、既存coreの試験容器データを有効にする。
+neoForge.runs.named("gameTestServer") {
+    systemProperty("ashen_frontier.testRecipes", "true")
+    systemProperty("neoforge.enabledGameTestNamespaces", "ashen_frontier_world,ashen_frontier_water_placement,ashen_frontier_major_facilities")
+}
+
+neoForge.runs.register("majorFacilityCheck") {
+    type = "gameTestServer"
+    gameDirectory.set(layout.buildDirectory.dir("major-facility-check"))
+    systemProperty("neoforge.enabledGameTestNamespaces", "ashen_frontier_major_facilities")
 }

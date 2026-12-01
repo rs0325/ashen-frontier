@@ -15,11 +15,29 @@ gradle.beforeProject { world ->
         }
         world.tasks.named(samples.processResourcesTaskName).configure { dependsOn(template) }
         world.neoForge.mods.named('ashen_frontier_world') { sourceSet(samples) }
+        def memoryAgent = world.tasks.register('waterMemoryAgent', Jar) {
+            dependsOn(world.tasks.named(samples.classesTaskName))
+            from(samples.output.classesDirs)
+            include('**/WaterMemory.class')
+            archiveFileName = 'water-memory-agent.jar'
+            destinationDirectory = world.layout.buildDirectory.dir('water-memory')
+            manifest.attributes('Premain-Class': 'io.github.rs0325.ashenfrontier.world.WaterMemory')
+        }
         world.neoForge.runs.register('fixedMapRender') {
             type = 'gameTestServer'
-            gameDirectory = world.layout.buildDirectory.dir('map-render-run')
-            systemProperty('neoforge.enabledGameTestNamespaces', 'ashen_frontier_map_render')
+            gameDirectory = world.layout.buildDirectory.dir(world.providers.gradleProperty('fixedMapRunDirectory').orElse('map-render-run').get())
+            def placementTests = world.providers.gradleProperty('waterPlacementTests').orElse('false').get() == 'true'
+            systemProperty('neoforge.enabledGameTestNamespaces', placementTests ? 'ashen_frontier_water_placement' : 'ashen_frontier_map_render')
+            if (placementTests) systemProperty('ashen_frontier.testRecipes', 'true')
             systemProperty('ashen.fixedMapRenderRequest', request)
+            if (world.providers.gradleProperty('waterMemory').orElse('false').get() == 'true') {
+                jvmArguments.add('-javaagent:' + world.layout.buildDirectory.file('water-memory/water-memory-agent.jar').get().asFile.absolutePath)
+                jvmArguments.add('--add-opens=java.base/java.lang=ALL-UNNAMED')
+                jvmArguments.add('--add-opens=java.base/java.util=ALL-UNNAMED')
+            }
+        }
+        world.tasks.matching { it.name == 'runFixedMapRender' }.configureEach {
+            if (world.providers.gradleProperty('waterMemory').orElse('false').get() == 'true') dependsOn(memoryAgent)
         }
     }
 }

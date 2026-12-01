@@ -14,6 +14,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.Optional;
 import java.util.OptionalLong;
@@ -52,14 +53,38 @@ public final class WaterTransfers {
                 Optional.of(definition), budget == null ? OptionalLong.empty() : OptionalLong.of(budget.remaining()));
     }
 
+    /** 未搬出の自然氷の現在量を読む。回収済み位置やタグなし設置氷からは解決しない。 */
+    public static Snapshot inspectIce(ServerLevel level, BlockPos pos, BlockState original) {
+        var data = WaterSources.get(level);
+        if (data == null || data.provider == null) return snapshot(Status.NO_BINDING);
+        if (!level.hasChunkAt(pos)) return snapshot(Status.UNLOADED);
+        var access = data.provider.resolveIce(level, pos, original);
+        if (access.isEmpty() || access.get().key().kind() != WaterSourceKey.Kind.SURFACE) return snapshot(Status.NO_SOURCE);
+        var definition = data.definition(access.get().key());
+        if (definition.stock().isEmpty() && !access.get().designatedOceanSource()) return snapshot(Status.NO_SOURCE);
+        var budget = data.budget(definition.key());
+        return new Snapshot(budget != null && budget.remaining() == 0 ? Status.DEPLETED : Status.SUCCESS,
+                Optional.of(definition), budget == null ? OptionalLong.empty() : OptionalLong.of(budget.remaining()));
+    }
+
     /** 手の登録補給容器1個へ移す。空なら旧品質によらず受入、非空なら同品質のみ。 */
     public static Result sourceToContainer(ServerPlayer player, BlockPos intake, InteractionHand hand, double requestedKg) {
+        return sourceToContainer(player, intake, WaterSourceKey.Kind.SURFACE, hand, requestedKg);
+    }
+
+    /** 自然露出面の地下水も同じ移送で扱う。容器受入位置より低い水頭は拒否する。 */
+    public static Result sourceToContainer(ServerPlayer player, BlockPos intake, WaterSourceKey.Kind kind,
+                                          InteractionHand hand, double requestedKg) {
         long requested = positive(requestedKg);
         ServerLevel level = player.serverLevel();
         WaterSources.requireThread(level);
         if (!allowed(player, intake, hand)) return result(Status.ACCESS_DENIED);
-        Snapshot source = inspect(level, intake, WaterSourceKey.Kind.SURFACE);
+        Snapshot source = inspect(level, intake, kind);
         if (source.status() != Status.SUCCESS) return result(source.status());
+        if (kind == WaterSourceKey.Kind.AQUIFER) {
+            var access = WaterSources.get(level).provider.resolve(level, intake, kind);
+            if (access.isEmpty() || player.getY() + .75 > access.get().headY()) return result(Status.ACCESS_DENIED);
+        }
         ItemStack held = player.getItemInHand(hand);
         Double capacityKg = WaterContainerData.capacity(held);
         Double stored = held.get(RelicProperties.CONTENT_MASS);
@@ -143,6 +168,31 @@ public final class WaterTransfers {
         if (actual == 0) return result(Status.FULL);
         owner.setChanged();
         return moved(request, actual, quality.orElseThrow());
+    }
+
+    /**
+     * 自然氷の実回収で1kgを搬出する。emptyはlootのない破壊による損失。
+     * 通常のアイテム生成や位置照会では呼ばない。失敗時は台帳/回収物を変更しない。
+     */
+    public static Result sourceToIce(ServerLevel level, BlockPos pos, BlockState removed, ItemStack recovery) {
+        WaterSources.requireThread(level);
+        var data = WaterSources.get(level);
+        if (data == null || data.provider == null) return result(Status.NO_BINDING);
+        if (!level.hasChunkAt(pos)) return result(Status.UNLOADED);
+        var access = data.provider.resolveIce(level, pos, removed);
+        if (access.isEmpty()) return result(Status.NO_SOURCE);
+        var definition = data.definition(access.get().key());
+        var budget = data.budget(definition.key());
+        if (budget == null && !access.get().designatedOceanSource()) return result(Status.NO_SOURCE);
+        if (budget != null && budget.remaining() < 1_000_000L) return result(Status.DEPLETED);
+        if (!recovery.isEmpty() && (recovery.getCount() != 1 || !recovery.is(removed.getBlock().asItem())))
+            return result(Status.INVALID_CONTAINER);
+        debit(level, definition, 1_000_000L);
+        if (!recovery.isEmpty()) {
+            recovery.set(NatureProperties.ICE_WATER_MG, 1_000_000L);
+            recovery.set(NatureProperties.QUALITY, definition.quality());
+        }
+        return moved(1_000_000L, 1_000_000L, definition.quality());
     }
 
     private static boolean validOwner(ServerPlayer player, BlockEntity owner, InteractionHand hand) {

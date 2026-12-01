@@ -23,6 +23,13 @@ public final class NatureTooltips {
     @SubscribeEvent
     public static void tooltip(ItemTooltipEvent event) {
         appendContamination(event.getItemStack(), event.getToolTip());
+        var iceMg = event.getItemStack().get(NatureProperties.ICE_WATER_MG);
+        if (iceMg != null) {
+            event.getToolTip().add(Component.translatable("tooltip.ashen_frontier.ice_water_mass", iceMg / 1_000_000.0));
+            var iceQuality = event.getItemStack().get(NatureProperties.QUALITY);
+            if (iceQuality != null) event.getToolTip().add(Component.translatable("tooltip.ashen_frontier.quality",
+                    Component.translatable("fluid_type." + iceQuality.getNamespace() + "." + iceQuality.getPath())));
+        }
         var id = BuiltInRegistries.ITEM.getKey(event.getItemStack().getItem());
         if (!id.getNamespace().equals(AshenFrontierCore.NAMESPACE)) return;
         var stack = event.getItemStack();
