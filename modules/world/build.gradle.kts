@@ -133,10 +133,17 @@ sourceSets.test {
 
 // worldの水源統合検査だけで、既存coreの試験容器データを有効にする。
 neoForge.runs.named("gameTestServer") {
+    systemProperty("ashen_frontier.mapRestartFile", rootDir.resolve("build/map-restart/pinned.nbt").absolutePath)
     systemProperty("ashen_frontier.ruinRestartFile", rootDir.resolve("build/ruin-restart/collected.nbt").absolutePath)
     systemProperty("ashen_frontier.generalRuinPerformance", providers.gradleProperty("generalRuinPerformance").orElse("false").get())
     systemProperty("ashen_frontier.testRecipes", "true")
-    systemProperty("neoforge.enabledGameTestNamespaces", "ashen_frontier_world,ashen_frontier_water_placement,ashen_frontier_major_facilities,ashen_frontier_general_ruins,ashen_frontier_shelter")
+    systemProperty("neoforge.enabledGameTestNamespaces", "ashen_frontier_world,ashen_frontier_water_placement,ashen_frontier_major_facilities,ashen_frontier_general_ruins,ashen_frontier_shelter,ashen_frontier_soil_surface")
+}
+
+neoForge.runs.register("soilSurfaceCheck") {
+    type = "gameTestServer"
+    gameDirectory.set(layout.buildDirectory.dir("soil-surface-check"))
+    systemProperty("neoforge.enabledGameTestNamespaces", "ashen_frontier_soil_surface")
 }
 
 neoForge.runs.register("shelterCheck") {
@@ -152,6 +159,7 @@ neoForge.runs.register("majorFacilityCheck") {
 }
 
 neoForge.runs.register("generalRuinCheck") {
+    systemProperty("ashen_frontier.generalRuinPerformance", providers.gradleProperty("generalRuinPerformance").orElse("false").get())
     type = "gameTestServer"
     gameDirectory.set(layout.buildDirectory.dir("general-ruin-check"))
     systemProperty("neoforge.enabledGameTestNamespaces", "ashen_frontier_general_ruins")
@@ -165,3 +173,11 @@ neoForge.runs.register("generalRuinRestartCheck") {
     systemProperty("ashen_frontier.ruinRestartFile", rootDir.resolve("build/ruin-restart/collected.nbt").absolutePath)
 }
 tasks.named("runGeneralRuinRestartCheck") { mustRunAfter("runGeneralRuinCheck", "runGameTestServer") }
+
+neoForge.runs.register("mapRestartCheck") {
+    type = "gameTestServer"
+    gameDirectory.set(layout.buildDirectory.dir("map-restart-check"))
+    systemProperty("neoforge.enabledGameTestNamespaces", "ashen_frontier_map_restart")
+    systemProperty("ashen_frontier.mapRestartFile", rootDir.resolve("build/map-restart/pinned.nbt").absolutePath)
+}
+tasks.named("runMapRestartCheck") { mustRunAfter("runGameTestServer") }

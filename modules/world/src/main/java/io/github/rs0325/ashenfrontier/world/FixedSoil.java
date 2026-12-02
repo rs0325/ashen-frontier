@@ -46,6 +46,17 @@ final class FixedSoil {
         if(region<1 || region>7 || unit==1 || unit==2 || unit==37 || unit==39 || unit==40 || unit==32)return 0;
         return switch(region) {case 1,2->unit==3?2:1;case 3,7->2;default->3;};
     }
+    static int surfaceQuality(FixedMapData map,int x,int z,double patch) {
+        double shift=(patch-.5)*24,px=x+shift-16,pz=z-shift*.75-16;
+        int x0=(int)Math.floor(px/32)*32,z0=(int)Math.floor(pz/32)*32;
+        double tx=(px-x0)/32,tz=(pz-z0)/32;
+        int a=quality(map,x0+16,z0+16),b=quality(map,x0+48,z0+16);
+        int c=quality(map,x0+16,z0+48),d=quality(map,x0+48,z0+48);
+        double value=TerrainMath.bilinear(a,b,c,d,TerrainMath.smooth(tx),TerrainMath.smooth(tz));
+        // 鞍部が分類閾値に一致し、1Bの接触になることを避ける。
+        return (int)Math.floor(value+.5625);
+    }
+
     static boolean initialBed(int x,int y,int z) {return x>=-6680&&x< -6676&&z>=-8198&&z< -8194&&y==83;}
 
     private SoilContamination reserve(int x,int z) {

@@ -275,6 +275,14 @@ public final class GeneralRuinsGameTests {
             }
         }
         var majors=all().stream().filter(m->!FacilityPlacement.isRuin(m)).toList();
+        for(var major:majors) {
+            var positions=new ArrayList<ChunkPos>();
+            for(var key:major.index().keySet()) {
+                String[] xz=key.split(",");
+                positions.add(new ChunkPos(Integer.parseInt(xz[0]),Integer.parseInt(xz[1])));
+            }
+            groups.put("major_"+major.id().substring(major.id().lastIndexOf('/')+1),positions);
+        }
         var boundaryRows=new ArrayList<JsonObject>();report.getAsJsonArray("buildings").forEach(v->boundaryRows.add(v.getAsJsonObject()));
         boundaryRows.sort(java.util.Comparator.comparingDouble(row->{
             int[] b=ints(row.get("bounds"));return majors.stream().mapToDouble(m->Math.hypot(b[0]-m.origin()[0],b[2]-m.origin()[2])).min().orElseThrow();

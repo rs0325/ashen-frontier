@@ -86,8 +86,9 @@ public final class MajorMaterialGameTests {
             var preset=registry.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(
                     ResourceKey.create(Registries.WORLD_PRESET,AshenFrontierCore.id("fixed_map"))).value();
             var generator=(FixedMapChunkGenerator)preset.createWorldDimensions().overworld();
-            if(preview)try(var stream=server.getResourceManager().getResource(AshenFrontierCore.id("fixed_map/earth_002/manifest.json")).orElseThrow().open()) {
-                var version=new MapVersion("earth_002",1,HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(stream.readAllBytes())));
+            String selectedVersion=preview?"earth_002":"earth_001";
+            try(var stream=server.getResourceManager().getResource(AshenFrontierCore.id("fixed_map/"+selectedVersion+"/manifest.json")).orElseThrow().open()) {
+                var version=new MapVersion(selectedVersion,1,HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(stream.readAllBytes())));
                 generator=new FixedMapChunkGenerator(((FixedMapBiomeSource)generator.getBiomeSource()).withMapVersion(version),version);
             }
             var type=registry.registryOrThrow(Registries.DIMENSION_TYPE).getHolderOrThrow(

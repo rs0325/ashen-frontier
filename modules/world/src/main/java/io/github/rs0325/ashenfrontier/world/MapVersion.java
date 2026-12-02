@@ -5,7 +5,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 /** ワールドが固定する版。manifestHashは同梱manifestの生バイト列のSHA-256（小文字hex）。 */
 public record MapVersion(String mapVersion, int formatVersion, String manifestHash) {
-    /** 通常プリセットへ公開する前の検査・描画用版。Codecの保存形式は変更しない。 */
+    /** r20以降の地形・水系契約を持つ版。名称は旧検査版の呼出し元と共通で、公開状態の判定には使わない。 */
     public boolean isPreview() { return mapVersion.equals("earth_002"); }
 
     public static final Codec<MapVersion> CODEC = RecordCodecBuilder.create(i -> i.group(

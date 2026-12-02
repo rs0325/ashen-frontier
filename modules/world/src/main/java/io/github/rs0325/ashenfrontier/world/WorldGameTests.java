@@ -10,6 +10,11 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.NbtIo;
+import java.nio.file.Path;
+import java.nio.file.Files;
+
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ChunkPos;
@@ -41,12 +46,45 @@ import javax.imageio.ImageIO;
 @GameTestHolder(AshenFrontierWorld.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class WorldGameTests {
-    private static FixedMapChunkGenerator generator(GameTestHelper helper) {
+    static FixedMapChunkGenerator generator(GameTestHelper helper) {
         var key = ResourceKey.create(Registries.WORLD_PRESET, AshenFrontierCore.id("fixed_map"));
         var dimensions = helper.getLevel().registryAccess().registryOrThrow(Registries.WORLD_PRESET)
                 .getHolderOrThrow(key).value().createWorldDimensions();
         helper.assertTrue(dimensions.dimensions().keySet().equals(Set.of(LevelStem.OVERWORLD)), "overworldだけのプリセット");
-        return (FixedMapChunkGenerator) dimensions.overworld();
+        var current = (FixedMapChunkGenerator) dimensions.overworld();
+        var legacy = new MapVersion("earth_001", 1, "e0323c7aa41ada44a0eab9b07ddd98aa2bbd8b31c65d9a485f47f92b844b43a6");
+        return new FixedMapChunkGenerator(((FixedMapBiomeSource) current.getBiomeSource()).withMapVersion(legacy), legacy, 0);
+    }
+
+    @GameTest(template = "empty", templateNamespace = AshenFrontierWorld.MOD_ID, timeoutTicks = 1200)
+    public static void newDefaultAndPinnedGenerators(GameTestHelper helper) throws Exception {
+        var key = ResourceKey.create(Registries.WORLD_PRESET, AshenFrontierCore.id("fixed_map"));
+        var current = (FixedMapChunkGenerator) helper.getLevel().registryAccess().registryOrThrow(Registries.WORLD_PRESET)
+                .getHolderOrThrow(key).value().createWorldDimensions().overworld();
+        helper.assertTrue(current.mapVersion().mapVersion().equals("earth_002") && current.ruinDensity() == 2,
+                "新規プリセットはearth_002・標準密度");
+        var ops = helper.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
+        var saved = new CompoundTag();
+        for (var original : List.of(generator(helper), current)) {
+            var encoded = ChunkGenerator.CODEC.encodeStart(ops, original).getOrThrow();
+            var restored = (FixedMapChunkGenerator) ChunkGenerator.CODEC.parse(ops, encoded).getOrThrow();
+            helper.assertTrue(restored.mapVersion().equals(original.mapVersion())
+                    && restored.ruinDensity() == original.ruinDensity(), "保存済み版・ハッシュ・密度を保持");
+            var record = (CompoundTag) MapVersion.CODEC.encodeStart(NbtOps.INSTANCE, original.mapVersion()).getOrThrow();
+            MapSavedData.requireMatch(MapSavedData.decode(record), restored.mapVersion());
+            var entry = new CompoundTag();
+            entry.put("generator", encoded); entry.put("record", record);
+            var pos = new ChunkPos(-418, -514);
+            long expected = hash(chunk(helper, original, pos, helper.getLevel().getChunkSource().randomState()));
+            entry.putLong("chunk_hash", expected);
+            helper.assertTrue(hash(chunk(helper, restored, pos, helper.getLevel().getChunkSource().randomState())) == expected,
+                    "保存済み生成器から未生成部分も同じ版で生成");
+            saved.put(original.mapVersion().mapVersion(), entry);
+        }
+        var file = Path.of(System.getProperty("ashen_frontier.mapRestartFile"));
+        Files.createDirectories(file.getParent());
+        NbtIo.writeCompressed(saved, file);
+        helper.succeed();
     }
 
     @GameTest(template = "empty", templateNamespace = AshenFrontierWorld.MOD_ID)

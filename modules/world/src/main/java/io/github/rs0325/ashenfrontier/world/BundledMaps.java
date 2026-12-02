@@ -30,7 +30,36 @@ public final class BundledMaps {
     public static synchronized void require(MapVersion version) {
         if (VERIFIED.containsKey(version)) return;
         String root = "/data/ashen_frontier/fixed_map/" + version.mapVersion() + "/";
-        VERIFIED.put(version, verify(version, name -> read(root + name, version.mapVersion())));
+        var definitions = verify(version, name -> read(root + name, version.mapVersion()));
+        if (version.isPreview()) verifyFacilities(version, name -> read("/data/" + name, version.mapVersion()));
+        VERIFIED.put(version, definitions);
+    }
+
+    // #59/#60の保護署名をそのまま照合し、必須施設の欠落をチャンク生成前に止める。
+    static void verifyFacilities(MapVersion version, Function<String, byte[]> resource) {
+        try {
+            String root = "ashen_frontier/structures/" + version.mapVersion() + "/";
+            var protection = json(resource.apply(root + "protection.json"));
+            if (!protection.get("map_version").getAsString().equals(version.mapVersion())
+                    || !protection.get("terrain_manifest_sha256").getAsString().equals(version.manifestHash()))
+                throw new IllegalStateException("施設保護と地形の版・署名が一致しません");
+            byte[] index = resource.apply(root + "index.json");
+            if (!hash(index).equals(protection.get("structures_index_sha256").getAsString()))
+                throw new IllegalStateException("施設索引のハッシュが一致しません");
+            var templates = protection.getAsJsonObject("templates_sha256");
+            for (var facility : JsonParser.parseString(new String(index, StandardCharsets.UTF_8)).getAsJsonArray())
+                for (var piece : facility.getAsJsonObject().getAsJsonArray("pieces")) {
+                    String[] id = piece.getAsJsonObject().get("template").getAsString().split(":", 2);
+                    String name = id[0] + "/structure/" + id[1] + ".nbt";
+                    if (!templates.has(name)) throw new IllegalStateException("施設断片の署名が不足しています " + name);
+                }
+            for (var entry : templates.entrySet())
+                if (!hash(resource.apply(entry.getKey())).equals(entry.getValue().getAsString()))
+                    throw new IllegalStateException("施設断片のハッシュが一致しません " + entry.getKey());
+            resource.apply(root + "shelter.json");
+        } catch (RuntimeException error) {
+            throw new IllegalStateException("固定マップ版 " + version.mapVersion() + ": " + error.getMessage(), error);
+        }
     }
 
     /** earth_002の地形制作定義。未同梱・旧版には旧地形からの代替を作らない。 */
