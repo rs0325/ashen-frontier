@@ -1,0 +1,2826 @@
+{
+  "exposed_rebar": {
+    "elements": [
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          3,
+          0,
+          7
+        ],
+        "to": [
+          5,
+          16,
+          9
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          11,
+          0,
+          7
+        ],
+        "to": [
+          13,
+          16,
+          9
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          0,
+          3,
+          8
+        ],
+        "to": [
+          16,
+          5,
+          10
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          0,
+          11,
+          8
+        ],
+        "to": [
+          16,
+          13,
+          10
+        ]
+      }
+    ],
+    "textures": {
+      "all": "ashen_frontier:block/exposed_rebar",
+      "particle": "ashen_frontier:block/exposed_rebar"
+    }
+  },
+  "exposed_rebar_east": {
+    "elements": [
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          7,
+          0,
+          3
+        ],
+        "to": [
+          9,
+          16,
+          5
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          7,
+          0,
+          11
+        ],
+        "to": [
+          9,
+          16,
+          13
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          6,
+          3,
+          0
+        ],
+        "to": [
+          8,
+          5,
+          16
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          6,
+          11,
+          0
+        ],
+        "to": [
+          8,
+          13,
+          16
+        ]
+      }
+    ],
+    "textures": {
+      "all": "ashen_frontier:block/exposed_rebar",
+      "particle": "ashen_frontier:block/exposed_rebar"
+    }
+  },
+  "exposed_rebar_south": {
+    "elements": [
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          11,
+          0,
+          7
+        ],
+        "to": [
+          13,
+          16,
+          9
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          3,
+          0,
+          7
+        ],
+        "to": [
+          5,
+          16,
+          9
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          0,
+          3,
+          6
+        ],
+        "to": [
+          16,
+          5,
+          8
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          0,
+          11,
+          6
+        ],
+        "to": [
+          16,
+          13,
+          8
+        ]
+      }
+    ],
+    "textures": {
+      "all": "ashen_frontier:block/exposed_rebar",
+      "particle": "ashen_frontier:block/exposed_rebar"
+    }
+  },
+  "exposed_rebar_west": {
+    "elements": [
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          7,
+          0,
+          11
+        ],
+        "to": [
+          9,
+          16,
+          13
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          7,
+          0,
+          3
+        ],
+        "to": [
+          9,
+          16,
+          5
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          8,
+          3,
+          0
+        ],
+        "to": [
+          10,
+          5,
+          16
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          8,
+          11,
+          0
+        ],
+        "to": [
+          10,
+          13,
+          16
+        ]
+      }
+    ],
+    "textures": {
+      "all": "ashen_frontier:block/exposed_rebar",
+      "particle": "ashen_frontier:block/exposed_rebar"
+    }
+  },
+  "corroded_exposed_rebar": {
+    "elements": [
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          3,
+          0,
+          7
+        ],
+        "to": [
+          5,
+          9,
+          9
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          3,
+          12,
+          7
+        ],
+        "to": [
+          5,
+          16,
+          9
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          11,
+          0,
+          7
+        ],
+        "to": [
+          14,
+          14,
+          9
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          0,
+          3,
+          8
+        ],
+        "to": [
+          13,
+          5,
+          10
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          5,
+          11,
+          8
+        ],
+        "to": [
+          16,
+          13,
+          10
+        ]
+      }
+    ],
+    "textures": {
+      "all": "ashen_frontier:block/corroded_exposed_rebar",
+      "particle": "ashen_frontier:block/corroded_exposed_rebar"
+    }
+  },
+  "corroded_exposed_rebar_east": {
+    "elements": [
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          7,
+          0,
+          3
+        ],
+        "to": [
+          9,
+          9,
+          5
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          7,
+          12,
+          3
+        ],
+        "to": [
+          9,
+          16,
+          5
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          7,
+          0,
+          11
+        ],
+        "to": [
+          9,
+          14,
+          14
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          6,
+          3,
+          0
+        ],
+        "to": [
+          8,
+          5,
+          13
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          6,
+          11,
+          5
+        ],
+        "to": [
+          8,
+          13,
+          16
+        ]
+      }
+    ],
+    "textures": {
+      "all": "ashen_frontier:block/corroded_exposed_rebar",
+      "particle": "ashen_frontier:block/corroded_exposed_rebar"
+    }
+  },
+  "corroded_exposed_rebar_south": {
+    "elements": [
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          11,
+          0,
+          7
+        ],
+        "to": [
+          13,
+          9,
+          9
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          11,
+          12,
+          7
+        ],
+        "to": [
+          13,
+          16,
+          9
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          2,
+          0,
+          7
+        ],
+        "to": [
+          5,
+          14,
+          9
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          3,
+          3,
+          6
+        ],
+        "to": [
+          16,
+          5,
+          8
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          0,
+          11,
+          6
+        ],
+        "to": [
+          11,
+          13,
+          8
+        ]
+      }
+    ],
+    "textures": {
+      "all": "ashen_frontier:block/corroded_exposed_rebar",
+      "particle": "ashen_frontier:block/corroded_exposed_rebar"
+    }
+  },
+  "corroded_exposed_rebar_west": {
+    "elements": [
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          7,
+          0,
+          11
+        ],
+        "to": [
+          9,
+          9,
+          13
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          7,
+          12,
+          11
+        ],
+        "to": [
+          9,
+          16,
+          13
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          7,
+          0,
+          2
+        ],
+        "to": [
+          9,
+          14,
+          5
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          8,
+          3,
+          3
+        ],
+        "to": [
+          10,
+          5,
+          16
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          8,
+          11,
+          0
+        ],
+        "to": [
+          10,
+          13,
+          11
+        ]
+      }
+    ],
+    "textures": {
+      "all": "ashen_frontier:block/corroded_exposed_rebar",
+      "particle": "ashen_frontier:block/corroded_exposed_rebar"
+    }
+  },
+  "spalled_reinforced_concrete": {
+    "elements": [
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          0,
+          0,
+          5
+        ],
+        "to": [
+          16,
+          16,
+          16
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          0,
+          0,
+          0
+        ],
+        "to": [
+          6,
+          10,
+          5
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#rebar"
+          },
+          "east": {
+            "texture": "#rebar"
+          },
+          "north": {
+            "texture": "#rebar"
+          },
+          "south": {
+            "texture": "#rebar"
+          },
+          "up": {
+            "texture": "#rebar"
+          },
+          "west": {
+            "texture": "#rebar"
+          }
+        },
+        "from": [
+          3,
+          1,
+          2
+        ],
+        "to": [
+          5,
+          16,
+          4
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#rebar"
+          },
+          "east": {
+            "texture": "#rebar"
+          },
+          "north": {
+            "texture": "#rebar"
+          },
+          "south": {
+            "texture": "#rebar"
+          },
+          "up": {
+            "texture": "#rebar"
+          },
+          "west": {
+            "texture": "#rebar"
+          }
+        },
+        "from": [
+          11,
+          0,
+          2
+        ],
+        "to": [
+          13,
+          16,
+          4
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#rebar"
+          },
+          "east": {
+            "texture": "#rebar"
+          },
+          "north": {
+            "texture": "#rebar"
+          },
+          "south": {
+            "texture": "#rebar"
+          },
+          "up": {
+            "texture": "#rebar"
+          },
+          "west": {
+            "texture": "#rebar"
+          }
+        },
+        "from": [
+          1,
+          4,
+          1
+        ],
+        "to": [
+          15,
+          6,
+          3
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#rebar"
+          },
+          "east": {
+            "texture": "#rebar"
+          },
+          "north": {
+            "texture": "#rebar"
+          },
+          "south": {
+            "texture": "#rebar"
+          },
+          "up": {
+            "texture": "#rebar"
+          },
+          "west": {
+            "texture": "#rebar"
+          }
+        },
+        "from": [
+          1,
+          12,
+          1
+        ],
+        "to": [
+          15,
+          14,
+          3
+        ]
+      }
+    ],
+    "textures": {
+      "all": "ashen_frontier:block/spalled_reinforced_concrete",
+      "particle": "ashen_frontier:block/spalled_reinforced_concrete",
+      "rebar": "ashen_frontier:block/exposed_rebar"
+    }
+  },
+  "spalled_reinforced_concrete_east": {
+    "elements": [
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          0,
+          0,
+          0
+        ],
+        "to": [
+          11,
+          16,
+          16
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          11,
+          0,
+          0
+        ],
+        "to": [
+          16,
+          10,
+          6
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#rebar"
+          },
+          "east": {
+            "texture": "#rebar"
+          },
+          "north": {
+            "texture": "#rebar"
+          },
+          "south": {
+            "texture": "#rebar"
+          },
+          "up": {
+            "texture": "#rebar"
+          },
+          "west": {
+            "texture": "#rebar"
+          }
+        },
+        "from": [
+          12,
+          1,
+          3
+        ],
+        "to": [
+          14,
+          16,
+          5
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#rebar"
+          },
+          "east": {
+            "texture": "#rebar"
+          },
+          "north": {
+            "texture": "#rebar"
+          },
+          "south": {
+            "texture": "#rebar"
+          },
+          "up": {
+            "texture": "#rebar"
+          },
+          "west": {
+            "texture": "#rebar"
+          }
+        },
+        "from": [
+          12,
+          0,
+          11
+        ],
+        "to": [
+          14,
+          16,
+          13
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#rebar"
+          },
+          "east": {
+            "texture": "#rebar"
+          },
+          "north": {
+            "texture": "#rebar"
+          },
+          "south": {
+            "texture": "#rebar"
+          },
+          "up": {
+            "texture": "#rebar"
+          },
+          "west": {
+            "texture": "#rebar"
+          }
+        },
+        "from": [
+          13,
+          4,
+          1
+        ],
+        "to": [
+          15,
+          6,
+          15
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#rebar"
+          },
+          "east": {
+            "texture": "#rebar"
+          },
+          "north": {
+            "texture": "#rebar"
+          },
+          "south": {
+            "texture": "#rebar"
+          },
+          "up": {
+            "texture": "#rebar"
+          },
+          "west": {
+            "texture": "#rebar"
+          }
+        },
+        "from": [
+          13,
+          12,
+          1
+        ],
+        "to": [
+          15,
+          14,
+          15
+        ]
+      }
+    ],
+    "textures": {
+      "all": "ashen_frontier:block/spalled_reinforced_concrete",
+      "particle": "ashen_frontier:block/spalled_reinforced_concrete",
+      "rebar": "ashen_frontier:block/exposed_rebar"
+    }
+  },
+  "spalled_reinforced_concrete_south": {
+    "elements": [
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          0,
+          0,
+          0
+        ],
+        "to": [
+          16,
+          16,
+          11
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          10,
+          0,
+          11
+        ],
+        "to": [
+          16,
+          10,
+          16
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#rebar"
+          },
+          "east": {
+            "texture": "#rebar"
+          },
+          "north": {
+            "texture": "#rebar"
+          },
+          "south": {
+            "texture": "#rebar"
+          },
+          "up": {
+            "texture": "#rebar"
+          },
+          "west": {
+            "texture": "#rebar"
+          }
+        },
+        "from": [
+          11,
+          1,
+          12
+        ],
+        "to": [
+          13,
+          16,
+          14
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#rebar"
+          },
+          "east": {
+            "texture": "#rebar"
+          },
+          "north": {
+            "texture": "#rebar"
+          },
+          "south": {
+            "texture": "#rebar"
+          },
+          "up": {
+            "texture": "#rebar"
+          },
+          "west": {
+            "texture": "#rebar"
+          }
+        },
+        "from": [
+          3,
+          0,
+          12
+        ],
+        "to": [
+          5,
+          16,
+          14
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#rebar"
+          },
+          "east": {
+            "texture": "#rebar"
+          },
+          "north": {
+            "texture": "#rebar"
+          },
+          "south": {
+            "texture": "#rebar"
+          },
+          "up": {
+            "texture": "#rebar"
+          },
+          "west": {
+            "texture": "#rebar"
+          }
+        },
+        "from": [
+          1,
+          4,
+          13
+        ],
+        "to": [
+          15,
+          6,
+          15
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#rebar"
+          },
+          "east": {
+            "texture": "#rebar"
+          },
+          "north": {
+            "texture": "#rebar"
+          },
+          "south": {
+            "texture": "#rebar"
+          },
+          "up": {
+            "texture": "#rebar"
+          },
+          "west": {
+            "texture": "#rebar"
+          }
+        },
+        "from": [
+          1,
+          12,
+          13
+        ],
+        "to": [
+          15,
+          14,
+          15
+        ]
+      }
+    ],
+    "textures": {
+      "all": "ashen_frontier:block/spalled_reinforced_concrete",
+      "particle": "ashen_frontier:block/spalled_reinforced_concrete",
+      "rebar": "ashen_frontier:block/exposed_rebar"
+    }
+  },
+  "spalled_reinforced_concrete_west": {
+    "elements": [
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          5,
+          0,
+          0
+        ],
+        "to": [
+          16,
+          16,
+          16
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          0,
+          0,
+          10
+        ],
+        "to": [
+          5,
+          10,
+          16
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#rebar"
+          },
+          "east": {
+            "texture": "#rebar"
+          },
+          "north": {
+            "texture": "#rebar"
+          },
+          "south": {
+            "texture": "#rebar"
+          },
+          "up": {
+            "texture": "#rebar"
+          },
+          "west": {
+            "texture": "#rebar"
+          }
+        },
+        "from": [
+          2,
+          1,
+          11
+        ],
+        "to": [
+          4,
+          16,
+          13
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#rebar"
+          },
+          "east": {
+            "texture": "#rebar"
+          },
+          "north": {
+            "texture": "#rebar"
+          },
+          "south": {
+            "texture": "#rebar"
+          },
+          "up": {
+            "texture": "#rebar"
+          },
+          "west": {
+            "texture": "#rebar"
+          }
+        },
+        "from": [
+          2,
+          0,
+          3
+        ],
+        "to": [
+          4,
+          16,
+          5
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#rebar"
+          },
+          "east": {
+            "texture": "#rebar"
+          },
+          "north": {
+            "texture": "#rebar"
+          },
+          "south": {
+            "texture": "#rebar"
+          },
+          "up": {
+            "texture": "#rebar"
+          },
+          "west": {
+            "texture": "#rebar"
+          }
+        },
+        "from": [
+          1,
+          4,
+          1
+        ],
+        "to": [
+          3,
+          6,
+          15
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#rebar"
+          },
+          "east": {
+            "texture": "#rebar"
+          },
+          "north": {
+            "texture": "#rebar"
+          },
+          "south": {
+            "texture": "#rebar"
+          },
+          "up": {
+            "texture": "#rebar"
+          },
+          "west": {
+            "texture": "#rebar"
+          }
+        },
+        "from": [
+          1,
+          12,
+          1
+        ],
+        "to": [
+          3,
+          14,
+          15
+        ]
+      }
+    ],
+    "textures": {
+      "all": "ashen_frontier:block/spalled_reinforced_concrete",
+      "particle": "ashen_frontier:block/spalled_reinforced_concrete",
+      "rebar": "ashen_frontier:block/exposed_rebar"
+    }
+  },
+  "severely_spalled_reinforced_concrete": {
+    "elements": [
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          0,
+          0,
+          7
+        ],
+        "to": [
+          7,
+          11,
+          16
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          0,
+          0,
+          0
+        ],
+        "to": [
+          5,
+          7,
+          7
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#rebar"
+          },
+          "east": {
+            "texture": "#rebar"
+          },
+          "north": {
+            "texture": "#rebar"
+          },
+          "south": {
+            "texture": "#rebar"
+          },
+          "up": {
+            "texture": "#rebar"
+          },
+          "west": {
+            "texture": "#rebar"
+          }
+        },
+        "from": [
+          3,
+          2,
+          2
+        ],
+        "to": [
+          6,
+          15,
+          4
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#rebar"
+          },
+          "east": {
+            "texture": "#rebar"
+          },
+          "north": {
+            "texture": "#rebar"
+          },
+          "south": {
+            "texture": "#rebar"
+          },
+          "up": {
+            "texture": "#rebar"
+          },
+          "west": {
+            "texture": "#rebar"
+          }
+        },
+        "from": [
+          11,
+          0,
+          2
+        ],
+        "to": [
+          13,
+          8,
+          4
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#rebar"
+          },
+          "east": {
+            "texture": "#rebar"
+          },
+          "north": {
+            "texture": "#rebar"
+          },
+          "south": {
+            "texture": "#rebar"
+          },
+          "up": {
+            "texture": "#rebar"
+          },
+          "west": {
+            "texture": "#rebar"
+          }
+        },
+        "from": [
+          2,
+          4,
+          1
+        ],
+        "to": [
+          15,
+          6,
+          3
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#rebar"
+          },
+          "east": {
+            "texture": "#rebar"
+          },
+          "north": {
+            "texture": "#rebar"
+          },
+          "south": {
+            "texture": "#rebar"
+          },
+          "up": {
+            "texture": "#rebar"
+          },
+          "west": {
+            "texture": "#rebar"
+          }
+        },
+        "from": [
+          2,
+          12,
+          1
+        ],
+        "to": [
+          8,
+          14,
+          3
+        ]
+      }
+    ],
+    "textures": {
+      "all": "ashen_frontier:block/severely_spalled_reinforced_concrete",
+      "particle": "ashen_frontier:block/severely_spalled_reinforced_concrete",
+      "rebar": "ashen_frontier:block/corroded_exposed_rebar"
+    }
+  },
+  "severely_spalled_reinforced_concrete_east": {
+    "elements": [
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          0,
+          0,
+          0
+        ],
+        "to": [
+          9,
+          11,
+          7
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          9,
+          0,
+          0
+        ],
+        "to": [
+          16,
+          7,
+          5
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#rebar"
+          },
+          "east": {
+            "texture": "#rebar"
+          },
+          "north": {
+            "texture": "#rebar"
+          },
+          "south": {
+            "texture": "#rebar"
+          },
+          "up": {
+            "texture": "#rebar"
+          },
+          "west": {
+            "texture": "#rebar"
+          }
+        },
+        "from": [
+          12,
+          2,
+          3
+        ],
+        "to": [
+          14,
+          15,
+          6
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#rebar"
+          },
+          "east": {
+            "texture": "#rebar"
+          },
+          "north": {
+            "texture": "#rebar"
+          },
+          "south": {
+            "texture": "#rebar"
+          },
+          "up": {
+            "texture": "#rebar"
+          },
+          "west": {
+            "texture": "#rebar"
+          }
+        },
+        "from": [
+          12,
+          0,
+          11
+        ],
+        "to": [
+          14,
+          8,
+          13
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#rebar"
+          },
+          "east": {
+            "texture": "#rebar"
+          },
+          "north": {
+            "texture": "#rebar"
+          },
+          "south": {
+            "texture": "#rebar"
+          },
+          "up": {
+            "texture": "#rebar"
+          },
+          "west": {
+            "texture": "#rebar"
+          }
+        },
+        "from": [
+          13,
+          4,
+          2
+        ],
+        "to": [
+          15,
+          6,
+          15
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#rebar"
+          },
+          "east": {
+            "texture": "#rebar"
+          },
+          "north": {
+            "texture": "#rebar"
+          },
+          "south": {
+            "texture": "#rebar"
+          },
+          "up": {
+            "texture": "#rebar"
+          },
+          "west": {
+            "texture": "#rebar"
+          }
+        },
+        "from": [
+          13,
+          12,
+          2
+        ],
+        "to": [
+          15,
+          14,
+          8
+        ]
+      }
+    ],
+    "textures": {
+      "all": "ashen_frontier:block/severely_spalled_reinforced_concrete",
+      "particle": "ashen_frontier:block/severely_spalled_reinforced_concrete",
+      "rebar": "ashen_frontier:block/corroded_exposed_rebar"
+    }
+  },
+  "severely_spalled_reinforced_concrete_south": {
+    "elements": [
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          9,
+          0,
+          0
+        ],
+        "to": [
+          16,
+          11,
+          9
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          11,
+          0,
+          9
+        ],
+        "to": [
+          16,
+          7,
+          16
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#rebar"
+          },
+          "east": {
+            "texture": "#rebar"
+          },
+          "north": {
+            "texture": "#rebar"
+          },
+          "south": {
+            "texture": "#rebar"
+          },
+          "up": {
+            "texture": "#rebar"
+          },
+          "west": {
+            "texture": "#rebar"
+          }
+        },
+        "from": [
+          10,
+          2,
+          12
+        ],
+        "to": [
+          13,
+          15,
+          14
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#rebar"
+          },
+          "east": {
+            "texture": "#rebar"
+          },
+          "north": {
+            "texture": "#rebar"
+          },
+          "south": {
+            "texture": "#rebar"
+          },
+          "up": {
+            "texture": "#rebar"
+          },
+          "west": {
+            "texture": "#rebar"
+          }
+        },
+        "from": [
+          3,
+          0,
+          12
+        ],
+        "to": [
+          5,
+          8,
+          14
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#rebar"
+          },
+          "east": {
+            "texture": "#rebar"
+          },
+          "north": {
+            "texture": "#rebar"
+          },
+          "south": {
+            "texture": "#rebar"
+          },
+          "up": {
+            "texture": "#rebar"
+          },
+          "west": {
+            "texture": "#rebar"
+          }
+        },
+        "from": [
+          1,
+          4,
+          13
+        ],
+        "to": [
+          14,
+          6,
+          15
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#rebar"
+          },
+          "east": {
+            "texture": "#rebar"
+          },
+          "north": {
+            "texture": "#rebar"
+          },
+          "south": {
+            "texture": "#rebar"
+          },
+          "up": {
+            "texture": "#rebar"
+          },
+          "west": {
+            "texture": "#rebar"
+          }
+        },
+        "from": [
+          8,
+          12,
+          13
+        ],
+        "to": [
+          14,
+          14,
+          15
+        ]
+      }
+    ],
+    "textures": {
+      "all": "ashen_frontier:block/severely_spalled_reinforced_concrete",
+      "particle": "ashen_frontier:block/severely_spalled_reinforced_concrete",
+      "rebar": "ashen_frontier:block/corroded_exposed_rebar"
+    }
+  },
+  "severely_spalled_reinforced_concrete_west": {
+    "elements": [
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          7,
+          0,
+          9
+        ],
+        "to": [
+          16,
+          11,
+          16
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#all"
+          },
+          "east": {
+            "texture": "#all"
+          },
+          "north": {
+            "texture": "#all"
+          },
+          "south": {
+            "texture": "#all"
+          },
+          "up": {
+            "texture": "#all"
+          },
+          "west": {
+            "texture": "#all"
+          }
+        },
+        "from": [
+          0,
+          0,
+          11
+        ],
+        "to": [
+          7,
+          7,
+          16
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#rebar"
+          },
+          "east": {
+            "texture": "#rebar"
+          },
+          "north": {
+            "texture": "#rebar"
+          },
+          "south": {
+            "texture": "#rebar"
+          },
+          "up": {
+            "texture": "#rebar"
+          },
+          "west": {
+            "texture": "#rebar"
+          }
+        },
+        "from": [
+          2,
+          2,
+          10
+        ],
+        "to": [
+          4,
+          15,
+          13
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#rebar"
+          },
+          "east": {
+            "texture": "#rebar"
+          },
+          "north": {
+            "texture": "#rebar"
+          },
+          "south": {
+            "texture": "#rebar"
+          },
+          "up": {
+            "texture": "#rebar"
+          },
+          "west": {
+            "texture": "#rebar"
+          }
+        },
+        "from": [
+          2,
+          0,
+          3
+        ],
+        "to": [
+          4,
+          8,
+          5
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#rebar"
+          },
+          "east": {
+            "texture": "#rebar"
+          },
+          "north": {
+            "texture": "#rebar"
+          },
+          "south": {
+            "texture": "#rebar"
+          },
+          "up": {
+            "texture": "#rebar"
+          },
+          "west": {
+            "texture": "#rebar"
+          }
+        },
+        "from": [
+          1,
+          4,
+          1
+        ],
+        "to": [
+          3,
+          6,
+          14
+        ]
+      },
+      {
+        "faces": {
+          "down": {
+            "texture": "#rebar"
+          },
+          "east": {
+            "texture": "#rebar"
+          },
+          "north": {
+            "texture": "#rebar"
+          },
+          "south": {
+            "texture": "#rebar"
+          },
+          "up": {
+            "texture": "#rebar"
+          },
+          "west": {
+            "texture": "#rebar"
+          }
+        },
+        "from": [
+          1,
+          12,
+          8
+        ],
+        "to": [
+          3,
+          14,
+          14
+        ]
+      }
+    ],
+    "textures": {
+      "all": "ashen_frontier:block/severely_spalled_reinforced_concrete",
+      "particle": "ashen_frontier:block/severely_spalled_reinforced_concrete",
+      "rebar": "ashen_frontier:block/corroded_exposed_rebar"
+    }
+  }
+}

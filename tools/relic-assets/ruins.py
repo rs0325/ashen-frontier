@@ -3,6 +3,17 @@ from PIL import Image, ImageDraw, ImageEnhance
 
 def ruin_tile(entry, atlas):
     index = entry["sprite"]
+    if entry["id"].endswith("_mesh"):
+        x, y = index % 8, index // 8
+        w, h = atlas.size
+        # RCの鉄筋は立体boxだけに描き、原稿に写った鉄筋をコンクリート面へ混ぜない。
+        if "rc_mesh" in entry["shape"]:
+            x, y = 3, 0
+            bounds = ((x+.05)*w/8, (y+.15)*h/5, (x+.40)*w/8, (y+.75)*h/5)
+        else:
+            bounds = ((x+.12)*w/8, (y+.12)*h/5, (x+.88)*w/8, (y+.88)*h/5)
+        return ImageEnhance.Color(atlas.crop(tuple(round(v) for v in bounds)).convert("RGB")
+                .resize((16,16),Image.Resampling.BOX)).enhance(.72).convert("RGBA")
     x, y = index % 8, index // 8
     w, h = atlas.size
     # セルの罫線がタイル端に残らないよう、各辺の内側3%だけを切り取る。

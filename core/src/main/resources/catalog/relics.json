@@ -2614,6 +2614,62 @@
       "mass_kg": 1.0,
       "sprite": 23,
       "shape": "remnant_corrugated"
+    },
+    {
+      "id": "exposed_rebar_mesh",
+      "en": "Exposed Rebar Cage",
+      "ja": "露出鉄筋かご",
+      "kind": "structure",
+      "material": "steel",
+      "hardness": 2.0,
+      "recovery": "exposed_rebar_mesh",
+      "behavior": "decoration",
+      "domain": "core",
+      "mass_kg": 1.0,
+      "sprite": 14,
+      "shape": "rebar_mesh"
+    },
+    {
+      "id": "corroded_rebar_mesh",
+      "en": "Corroded Rebar Cage",
+      "ja": "腐食した露出鉄筋かご",
+      "kind": "structure",
+      "material": "steel",
+      "hardness": 2.0,
+      "recovery": "corroded_rebar_mesh",
+      "behavior": "decoration",
+      "domain": "core",
+      "mass_kg": 1.0,
+      "sprite": 15,
+      "shape": "corroded_rebar_mesh"
+    },
+    {
+      "id": "spalled_reinforced_concrete_mesh",
+      "en": "Spalled Reinforced Concrete Cage",
+      "ja": "鉄筋かごが露出した剥離RC",
+      "kind": "structure",
+      "material": "reinforced_concrete",
+      "hardness": 2.0,
+      "recovery": "spalled_reinforced_concrete_mesh",
+      "behavior": "decoration",
+      "domain": "core",
+      "mass_kg": 1.0,
+      "sprite": 3,
+      "shape": "spalled_rc_mesh"
+    },
+    {
+      "id": "severely_spalled_reinforced_concrete_mesh",
+      "en": "Severely Spalled Reinforced Concrete Cage",
+      "ja": "鉄筋かごが露出した重度剥離RC",
+      "kind": "structure",
+      "material": "reinforced_concrete",
+      "hardness": 2.0,
+      "recovery": "severely_spalled_reinforced_concrete_mesh",
+      "behavior": "decoration",
+      "domain": "core",
+      "mass_kg": 1.0,
+      "sprite": 4,
+      "shape": "severe_rc_mesh"
     }
   ]
 }

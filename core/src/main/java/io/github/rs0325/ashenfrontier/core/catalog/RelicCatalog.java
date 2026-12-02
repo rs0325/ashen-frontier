@@ -22,6 +22,15 @@ public final class RelicCatalog {
     /** 旧保存用に登録を維持し、新しい一覧・制作から除く壁IDかを返す。名前空間なしのIDを渡す。 */
     public static boolean isLegacyWall(String id) { return LEGACY_WALLS.contains(id); }
 
+    /** 新しい一覧・制作から除く旧ID。登録・回収・保存用のentries/requireからは除かない。 */
+    public static boolean isLegacy(String id) {
+        return isLegacyWall(id) || switch (id) {
+            case "exposed_rebar", "corroded_exposed_rebar", "spalled_reinforced_concrete",
+                    "severely_spalled_reinforced_concrete" -> true;
+            default -> false;
+        };
+    }
+
     /** 同じ劣化段階の鉄骨・鋼板・波板に共通の材質画像IDを返す。登録IDは変更しない。 */
     static String textureId(String id) {
         return switch (id) {

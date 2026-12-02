@@ -116,7 +116,7 @@ def main():
     equipment_sheet = Image.new("RGB", (8*184, 4*190), "#282828")
     equipment_draw = ImageDraw.Draw(equipment_sheet)
     ruins = Image.open(HERE / "ruins-source-atlas.png").convert("RGBA")
-    ruins_sheet = Image.new("RGB", (8*184, 8*140), "#282828")
+    ruins_sheet = Image.new("RGB", (8*184, math.ceil(sum(e.get("shape") is not None for e in ENTRIES)/8)*140), "#282828")
     ruins_draw = ImageDraw.Draw(ruins_sheet)
     ruin_index = 0
     hashes = {}
@@ -193,7 +193,7 @@ def main():
         draw.text((px+2, py+68), id[:29], fill="white")
         draw.text((px+2, py+82), id[29:], fill="white")
     rows = ["# 劣化建材の登録・画像・回収対応表", "",
-            "確定（ユーザー承認 2026-11-27、#156）。relics.jsonからgenerate.pyで再生成する。既存IDは変更せず、以下64件を追加する。外観38分類と既存品の再利用は[設計16](design/16-m2-ruins.md)を参照。", "",
+            "確定（ユーザー承認 2026-11-27、#156）。relics.jsonからgenerate.pyで再生成する。既存IDは変更せず、旧64件を保持し、#170で鉄筋かご4件を追加する。外観38分類と既存品の再利用は[設計16](design/16-m2-ruins.md)を参照。", "",
             "| ID（ashen_frontier:） | 日本語名 | shape | 原稿セル | 回収先（同名前空間） | 工具 | 画像 |",
             "|---|---|---|---:|---|---|---|"]
     for entry in ENTRIES:
@@ -209,6 +209,15 @@ def main():
     for name, entry in materials.items():
         rows.append(f'| {entry["id"]} | {name}_wall | {entry["ja"]} / {entry["en"]} | 1 |')
     rows += ["", "8組は硬さ2.0・pickaxe適性・暫定素材会計1 kg。階段/半段のIDは独立のまま、上下/側面画像のみ共有する。二重半段の回収数は2個。旧wall用PNGも代表材上面と同じ原稿から再生成する。"]
+    rows += ["", "## 鉄筋かごの新旧対応（#170）", "",
+             "Issueの4仮IDをそのまま採用。mesh接尾辞は旧平面形状と区別でき、既存の材質・損傷接頭辞を維持するため。旧4IDの形状・衝突・保存・自身回収は変更せず、新規一覧/003制作から除外する。", "",
+             "| 旧ID | 新ID（仮IDから変更なし） | 英名 / 日名 | box上限 |", "|---|---|---|---:|"]
+    for old, new in [("exposed_rebar", "exposed_rebar_mesh"), ("corroded_exposed_rebar", "corroded_rebar_mesh"),
+                     ("spalled_reinforced_concrete", "spalled_reinforced_concrete_mesh"),
+                     ("severely_spalled_reinforced_concrete", "severely_spalled_reinforced_concrete_mesh")]:
+        entry = next(e for e in ENTRIES if e["id"] == new)
+        rows.append(f'| {old} | {new} | {entry["en"]} / {entry["ja"]} | {14 if "rc_mesh" in entry["shape"] else 12} |')
+    rows += ["", "新4種は硬さ2.0、pickaxe適性、暫定会計1 kg、自身のBlockItemを1個回収。被りは2/16B。格子セルは制作側で1棟原則64個以内とし、既存earth_002の原稿・NBT・索引・署名は変更しない。"]
     (ROOT / "docs/ruin-materials.md").write_text("\n".join(rows)+"\n", encoding="utf-8", newline="\n")
     sheet.save(HERE / "preview.png")
     equipment_sheet.save(HERE / "equipment-preview.png")

@@ -38,7 +38,7 @@ class RuinCatalogTest {
             }
             count++;
         }
-        assertEquals(64, count);
+        assertEquals(68, count);
     }
 
     private HashSet<String> values(String path) throws Exception {

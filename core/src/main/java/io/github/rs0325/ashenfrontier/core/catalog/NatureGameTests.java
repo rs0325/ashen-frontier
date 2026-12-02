@@ -52,11 +52,11 @@ public final class NatureGameTests {
         var displayed = tab.getDisplayItems().stream().map(ItemStack::getItem).toList();
         var expected = BuiltInRegistries.ITEM.stream()
                 .filter(item -> BuiltInRegistries.ITEM.getKey(item).getNamespace().equals(AshenFrontierCore.NAMESPACE))
-                .filter(item -> !RelicCatalog.isLegacyWall(BuiltInRegistries.ITEM.getKey(item).getPath())).toList();
+                .filter(item -> !RelicCatalog.isLegacy(BuiltInRegistries.ITEM.getKey(item).getPath())).toList();
         helper.assertTrue(displayed.size() == expected.size() && new java.util.HashSet<>(displayed).containsAll(expected),
-                "旧壁を除くcoreアイテムを重複・欠落なく専用タブへ表示");
+                "旧壁・旧鉄筋/RCを除くcoreアイテムを重複・欠落なく専用タブへ表示");
         helper.assertTrue(displayed.stream().noneMatch(item ->
-                RelicCatalog.isLegacyWall(BuiltInRegistries.ITEM.getKey(item).getPath())), "旧壁が新一覧へ表示された");
+                RelicCatalog.isLegacy(BuiltInRegistries.ITEM.getKey(item).getPath())), "旧壁・旧鉄筋/RCが新一覧へ表示された");
         helper.assertTrue(displayed.stream().noneMatch(item -> item.getDefaultInstance().is(
                 net.minecraft.tags.ItemTags.create(AshenFrontierCore.id("removed_items")))), "削除対象のバニラ要素を追加しない");
         AshenFrontierCore.LOGGER.info("CREATIVE_CONTENTS count={} ids={}", displayed.size(),

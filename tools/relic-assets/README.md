@@ -38,3 +38,10 @@ ruins-preview.pngは新材64件の原寸16px・4倍拡大・2×2隣接比較を�
 原稿は既存のsource-atlas.pngとprompt.txtを再利用し、追加の画像生成は行わない。generate.pyのmaterial_facesが全8組の切出し領域・色補正・対辺補正・上面摩耗・側面雨だれを定義する。RCは鉄筋が露出していないコンクリート原稿を冷灰色にし、断熱材・遮蔽材・複合材は枠/ボルト以外の面を採る。四辺へ一律の暗い輪郭を描かない。レンガ/タイル内部の目地と、柱・梁・パネルによる構成上の目地は残す。破断骨材は既存ruins.pyとruins-source-atlas.pngを継続使用する。
 
 再生成：既存tools/nature-assets/requirements.txtのPillowで python tools/relic-assets/generate.py を実行後、ubuntu-0で :core:1.21.1:runData を実行する。手調整はすべてコードに含み、PNGへの直接加工はない。materials-preview.pngは原寸16px・4倍・上下/側面の4×4隣接確認用。各floorの_top/_sideを全面材・旧wall・標準階段/半段が参照する。登録IDや002のNBT・索引・署名は変更しない。共通の画像変更は旧worldの見え方にも及ぶ。
+
+
+## #170：立体鉄筋かご
+
+新4IDは既存ruins-source-atlas.png、ruins-prompt.txtの原稿を再利用する。ruins.pyの_mesh分岐に切出し位置、BOX縮小16px、彩度0.72を保存する。鉄筋は旧14/15セルの金属部分、RCは3セルの鋼材を含まない骨材部分を使い、鉄筋をRC画像へ描き足さない。旧4画像は同じ生成分岐のまま保持する。追加生成APIと外部素材は不要。
+
+再生成はPython 3.12と既存Pillow 13.0.0で python tools/relic-assets/generate.py、その後ubuntu-0で :core:1.21.1:runData。ruins-preview.pngに68形状の16px原寸/4倍/2×2面を保存する。モデルは同じRuinGeometryのboxから生成し、接合部の完全埋没面を省略する。部分接面は隣の体積が遮蔽し、boxを分割して面数を増やさない。原寸の実描画、近接拡大、隣接セル、時間差撮影は作業のmanual-checks.mdへ記録する。

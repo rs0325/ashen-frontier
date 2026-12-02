@@ -90,7 +90,8 @@ public final class RuinGameTests {
                     VoxelShape rendered = Shapes.empty();
                     try (var reader = new InputStreamReader(resource, StandardCharsets.UTF_8)) {
                         var elements = JsonParser.parseReader(reader).getAsJsonObject().getAsJsonArray("elements");
-                        helper.assertTrue(elements.size() <= 8, "モデルboxが制作予算を超えた: " + model);
+                        helper.assertTrue(elements.size() <= (block instanceof RuinBlock ruin && ruin.geometry.mesh()
+                                ? (ruin.geometry.rebarFrom == 2 ? 14 : 12) : 8), "モデルboxが制作予算を超えた: " + model);
                         for (var element : elements) {
                             var from = element.getAsJsonObject().getAsJsonArray("from");
                             var to = element.getAsJsonObject().getAsJsonArray("to");
@@ -122,7 +123,7 @@ public final class RuinGameTests {
             helper.assertTrue(level.getBlockState(pos).is(block), "回収Itemの実再設置に失敗: " + entry.id());
             level.removeBlock(pos, false);
         }
-        AshenFrontierCore.LOGGER.info("R1新建材: Codec・形状{}状態、工具・一回回収・実再設置64 ID", states);
+        AshenFrontierCore.LOGGER.info("R1新建材: Codec・形状{}状態、工具・一回回収・実再設置68 ID", states);
         helper.succeed();
     }
 

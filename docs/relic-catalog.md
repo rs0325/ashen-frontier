@@ -1,6 +1,6 @@
 # 遺物の登録と後続契約
 
-Issue #56の正本入力は`core/src/main/resources/catalog/relics.json`。`nature.json`のID・列は変更せず、同じ`NatureCatalog.Entry`形式で分けている。登録・datagen・素材生成が同じ入力を読む。構成物114ブロック（既存50＋#156の64）、旧設備32ブロック、単独Item50（容器3・資料1・簡易工具2を含む）、BlockItem146、計196 Item。
+Issue #56の正本入力は`core/src/main/resources/catalog/relics.json`。`nature.json`のID・列は変更せず、同じ`NatureCatalog.Entry`形式で分けている。登録・datagen・素材生成が同じ入力を読む。構成物118ブロック（既存50＋#156の64＋#170の4）、旧設備32ブロック、単独Item50（容器3・資料1・簡易工具2を含む）、BlockItem150、計200 Item。
 
 分類は`structure`・`equipment`・`item`。既存列の`behavior`で装飾、非稼働設備、保管・分解材、生活物資、食料、容器、資料、簡易工具を区別する。日用品の着用・医療・飲用効果はM3/M4、食料2品は通常の食事動作のみ。Tier 0〜10の代表群を登録し、Tier 11〜12の完成遺物は含めない。配置先の地域は決定しない。
 
@@ -26,6 +26,14 @@ Issue #56の正本入力は`core/src/main/resources/catalog/relics.json`。`natu
 - 構成物はpickaxe適性。扉は下半分から1個、二重ハーフは2個を回収する。
 - 柵・扉・階段・ハーフはカタログからMinecraft標準のBlock/Itemタグ（`fences`・`doors`・`stairs`・`slabs`）も生成する。4種類の柵は非木製の同族として相互接続する。「壁」は全面の壁材Blockなので低いWallBlock用の`walls`には入れず、窓はIronBarsBlockの型による接続を使う。
 - `recovery`は一般回収時に1個得るItem ID。loot倍率・初回開封・内部インベントリはG2の責務。保管容器は現時点では非稼働の外観であり、収納GUIやランダムlootを持たない。
+
+## 立体鉄筋かご（#170）
+
+新4IDはIssueの仮IDをそのまま採用し、旧IDとの[対応表](ruin-materials.md)を生成する。旧露出2種・RC2種は同じ登録・水平facing・形状・衝突・自身回収のまま保存でき、新一覧・003制作からだけ除外する。isLegacy(String)はV1の旧wallも含めた一覧用判定で、isLegacyWall(String)の壁専用契約は変えない。entries()/require()は旧IDも返す。
+
+モデル/選択/衝突はRuinGeometryの同じ整数boxを使う。新4種はcutout、露出12/RC14box以内、鉄筋厚さ2/16B、RC内は各軸2〜14/16。腐食は短縮/欠落で表し、コンクリート2塊と鉄筋の体積は重ならない。中心に空間があり不可視全面衝突を持たない。4方向の座標と選択/衝突形状はキャッシュし、取得時に再生成しない。完全埋没した接合面をモデルから除く。部分接面は体積に隠れるためboxを分割しない。実面数と64セル時の上限は作業の検証記録へ残す。
+
+新4種も硬さ2.0、pickaxe適性、暫定1 kg、自身を通常破壊で1個回収する。BlockEntity/tick/接触傷害・強度・動的崩壊・新スクラップ・保存自動移行は加えない。earth_002の原稿・同梱資産と署名は保持し、1棟原則64格子セル以内の配置は後続003制作へ引き継ぐ。
 
 ## 容器と資料
 

@@ -1,6 +1,6 @@
 # 劣化建材の登録・画像・回収対応表
 
-確定（ユーザー承認 2026-11-27、#156）。relics.jsonからgenerate.pyで再生成する。既存IDは変更せず、以下64件を追加する。外観38分類と既存品の再利用は[設計16](design/16-m2-ruins.md)を参照。
+確定（ユーザー承認 2026-11-27、#156）。relics.jsonからgenerate.pyで再生成する。既存IDは変更せず、旧64件を保持し、#170で鉄筋かご4件を追加する。外観38分類と既存品の再利用は[設計16](design/16-m2-ruins.md)を参照。
 
 | ID（ashen_frontier:） | 日本語名 | shape | 原稿セル | 回収先（同名前空間） | 工具 | 画像 |
 |---|---|---|---:|---|---|---|
@@ -68,6 +68,10 @@
 | perforated_corrugated_steel_sheet | 穴の開いた波板鋼板 | perforated_corrugated | 22 | perforated_corrugated_steel_sheet | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/perforated_corrugated_steel_sheet.png) |
 | remnant_steel_sheet | 残片の鋼板 | remnant_sheet | 23 | remnant_steel_sheet | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/remnant_steel_sheet.png) |
 | remnant_corrugated_steel_sheet | 残片の波板鋼板 | remnant_corrugated | 23 | remnant_corrugated_steel_sheet | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/remnant_corrugated_steel_sheet.png) |
+| exposed_rebar_mesh | 露出鉄筋かご | rebar_mesh | 14 | exposed_rebar_mesh | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/exposed_rebar_mesh.png) |
+| corroded_rebar_mesh | 腐食した露出鉄筋かご | corroded_rebar_mesh | 15 | corroded_rebar_mesh | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/corroded_rebar_mesh.png) |
+| spalled_reinforced_concrete_mesh | 鉄筋かごが露出した剥離RC | spalled_rc_mesh | 3 | spalled_reinforced_concrete_mesh | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/spalled_reinforced_concrete_mesh.png) |
+| severely_spalled_reinforced_concrete_mesh | 鉄筋かごが露出した重度剥離RC | severe_rc_mesh | 4 | severely_spalled_reinforced_concrete_mesh | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/severely_spalled_reinforced_concrete_mesh.png) |
 
 全件が硬さ2.0・暫定素材会計1 kg、Blockと同名BlockItem、初回は自身を一回回収。二重ハーフは2個。損傷は静的、専用修理・scrapへの変換なし。
 
@@ -87,3 +91,16 @@
 | composite_floor | composite_wall | 複合材 / Composite | 1 |
 
 8組は硬さ2.0・pickaxe適性・暫定素材会計1 kg。階段/半段のIDは独立のまま、上下/側面画像のみ共有する。二重半段の回収数は2個。旧wall用PNGも代表材上面と同じ原稿から再生成する。
+
+## 鉄筋かごの新旧対応（#170）
+
+Issueの4仮IDをそのまま採用。mesh接尾辞は旧平面形状と区別でき、既存の材質・損傷接頭辞を維持するため。旧4IDの形状・衝突・保存・自身回収は変更せず、新規一覧/003制作から除外する。
+
+| 旧ID | 新ID（仮IDから変更なし） | 英名 / 日名 | box上限 |
+|---|---|---|---:|
+| exposed_rebar | exposed_rebar_mesh | Exposed Rebar Cage / 露出鉄筋かご | 12 |
+| corroded_exposed_rebar | corroded_rebar_mesh | Corroded Rebar Cage / 腐食した露出鉄筋かご | 12 |
+| spalled_reinforced_concrete | spalled_reinforced_concrete_mesh | Spalled Reinforced Concrete Cage / 鉄筋かごが露出した剥離RC | 14 |
+| severely_spalled_reinforced_concrete | severely_spalled_reinforced_concrete_mesh | Severely Spalled Reinforced Concrete Cage / 鉄筋かごが露出した重度剥離RC | 14 |
+
+新4種は硬さ2.0、pickaxe適性、暫定会計1 kg、自身のBlockItemを1個回収。被りは2/16B。格子セルは制作側で1棟原則64個以内とし、既存earth_002の原稿・NBT・索引・署名は変更しない。
