@@ -1,0 +1,1298 @@
+{
+  "status": "2026-12-02推奨承認済みの候補配置。施工適合は未検証、製品配置ではない。",
+  "bounds_convention": "建物XYZは両端包含、窓XZは最大端除外。新棟のYは未確定。",
+  "terrain_manifest_sha256": "322f5760e8da7e94b8d2aa3d38534529929d17b7e8b34687f76cc93f65be04a0",
+  "existing_count": 81,
+  "added_count": 64,
+  "region_counts": {
+    "1": 56,
+    "2": 14,
+    "3": 7,
+    "4": 5,
+    "5": 44,
+    "6": 16,
+    "7": 3
+  },
+  "new_windows": [
+    {
+      "id": "U3",
+      "region": 1,
+      "bounds": [
+        -7200,
+        -9050,
+        -6800,
+        -8650
+      ],
+      "max_buildings": 16
+    },
+    {
+      "id": "U4",
+      "region": 1,
+      "bounds": [
+        -7800,
+        -8800,
+        -7400,
+        -8400
+      ],
+      "max_buildings": 16
+    },
+    {
+      "id": "I3",
+      "region": 5,
+      "bounds": [
+        -5550,
+        -6600,
+        -5150,
+        -6200
+      ],
+      "max_buildings": 14
+    },
+    {
+      "id": "I4",
+      "region": 5,
+      "bounds": [
+        -6250,
+        -7050,
+        -5850,
+        -6650
+      ],
+      "max_buildings": 14
+    }
+  ],
+  "proposed_buildings": [
+    {
+      "id": "proposal:ruins/u3/000",
+      "window": "U3",
+      "region": 1,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -6952,
+        0,
+        -8822,
+        -6929,
+        27,
+        -8803
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/u3/001",
+      "window": "U3",
+      "region": 1,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -6898,
+        0,
+        -8987,
+        -6875,
+        27,
+        -8968
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/u3/002",
+      "window": "U3",
+      "region": 1,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -6923,
+        0,
+        -8913,
+        -6900,
+        27,
+        -8894
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/u3/003",
+      "window": "U3",
+      "region": 1,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -6872,
+        0,
+        -8885,
+        -6849,
+        27,
+        -8866
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/u3/004",
+      "window": "U3",
+      "region": 1,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -7035,
+        0,
+        -8767,
+        -7012,
+        27,
+        -8748
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/u3/005",
+      "window": "U3",
+      "region": 1,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -7013,
+        0,
+        -8944,
+        -6990,
+        27,
+        -8925
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/u3/006",
+      "window": "U3",
+      "region": 1,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -7034,
+        0,
+        -8834,
+        -7011,
+        27,
+        -8815
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/u3/007",
+      "window": "U3",
+      "region": 1,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -6888,
+        0,
+        -8741,
+        -6865,
+        27,
+        -8722
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/u3/008",
+      "window": "U3",
+      "region": 1,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -6979,
+        0,
+        -8887,
+        -6956,
+        27,
+        -8868
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/u3/009",
+      "window": "U3",
+      "region": 1,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -7172,
+        0,
+        -8736,
+        -7149,
+        27,
+        -8717
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/u3/010",
+      "window": "U3",
+      "region": 1,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -7103,
+        0,
+        -8700,
+        -7080,
+        27,
+        -8681
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/u3/011",
+      "window": "U3",
+      "region": 1,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -6987,
+        0,
+        -9005,
+        -6964,
+        27,
+        -8986
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/u3/012",
+      "window": "U3",
+      "region": 1,
+      "type": "highrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -6845,
+        0,
+        -9005,
+        -6818,
+        51,
+        -8982
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/u3/013",
+      "window": "U3",
+      "region": 1,
+      "type": "highrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -7095,
+        0,
+        -8884,
+        -7068,
+        51,
+        -8861
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/u3/014",
+      "window": "U3",
+      "region": 1,
+      "type": "highrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -7059,
+        0,
+        -9022,
+        -7032,
+        51,
+        -8999
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/u3/015",
+      "window": "U3",
+      "region": 1,
+      "type": "highrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -7137,
+        0,
+        -9032,
+        -7110,
+        51,
+        -9009
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/u4/000",
+      "window": "U4",
+      "region": 1,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -7706,
+        0,
+        -8737,
+        -7683,
+        27,
+        -8718
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/u4/001",
+      "window": "U4",
+      "region": 1,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -7515,
+        0,
+        -8613,
+        -7492,
+        27,
+        -8594
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/u4/002",
+      "window": "U4",
+      "region": 1,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -7582,
+        0,
+        -8732,
+        -7559,
+        27,
+        -8713
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/u4/003",
+      "window": "U4",
+      "region": 1,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -7539,
+        0,
+        -8684,
+        -7516,
+        27,
+        -8665
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/u4/004",
+      "window": "U4",
+      "region": 1,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -7550,
+        0,
+        -8568,
+        -7527,
+        27,
+        -8549
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/u4/005",
+      "window": "U4",
+      "region": 1,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -7661,
+        0,
+        -8549,
+        -7638,
+        27,
+        -8530
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/u4/006",
+      "window": "U4",
+      "region": 1,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -7603,
+        0,
+        -8612,
+        -7580,
+        27,
+        -8593
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/u4/007",
+      "window": "U4",
+      "region": 1,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -7472,
+        0,
+        -8661,
+        -7449,
+        27,
+        -8642
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/u4/008",
+      "window": "U4",
+      "region": 1,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -7726,
+        0,
+        -8550,
+        -7703,
+        27,
+        -8531
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/u4/009",
+      "window": "U4",
+      "region": 1,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -7730,
+        0,
+        -8458,
+        -7707,
+        27,
+        -8439
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/u4/010",
+      "window": "U4",
+      "region": 1,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -7482,
+        0,
+        -8720,
+        -7459,
+        27,
+        -8701
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/u4/011",
+      "window": "U4",
+      "region": 1,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -7640,
+        0,
+        -8751,
+        -7617,
+        27,
+        -8732
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/u4/012",
+      "window": "U4",
+      "region": 1,
+      "type": "highrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -7539,
+        0,
+        -8499,
+        -7512,
+        51,
+        -8476
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/u4/013",
+      "window": "U4",
+      "region": 1,
+      "type": "highrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -7648,
+        0,
+        -8492,
+        -7621,
+        51,
+        -8469
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/u4/014",
+      "window": "U4",
+      "region": 1,
+      "type": "highrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -7659,
+        0,
+        -8628,
+        -7632,
+        51,
+        -8605
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/u4/015",
+      "window": "U4",
+      "region": 1,
+      "type": "highrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -7781,
+        0,
+        -8578,
+        -7754,
+        51,
+        -8555
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/i3/000",
+      "window": "I3",
+      "region": 5,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -5356,
+        0,
+        -6355,
+        -5333,
+        27,
+        -6336
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/i3/001",
+      "window": "I3",
+      "region": 5,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -5254,
+        0,
+        -6548,
+        -5231,
+        27,
+        -6529
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/i3/002",
+      "window": "I3",
+      "region": 5,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -5238,
+        0,
+        -6403,
+        -5215,
+        27,
+        -6384
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/i3/003",
+      "window": "I3",
+      "region": 5,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -5511,
+        0,
+        -6242,
+        -5488,
+        27,
+        -6223
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/i3/004",
+      "window": "I3",
+      "region": 5,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -5308,
+        0,
+        -6352,
+        -5285,
+        27,
+        -6333
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/i3/005",
+      "window": "I3",
+      "region": 5,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -5290,
+        0,
+        -6451,
+        -5267,
+        27,
+        -6432
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/i3/006",
+      "window": "I3",
+      "region": 5,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -5314,
+        0,
+        -6238,
+        -5291,
+        27,
+        -6219
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/i3/007",
+      "window": "I3",
+      "region": 5,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -5242,
+        0,
+        -6288,
+        -5219,
+        27,
+        -6269
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/i3/008",
+      "window": "I3",
+      "region": 5,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -5487,
+        0,
+        -6309,
+        -5464,
+        27,
+        -6290
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/i3/009",
+      "window": "I3",
+      "region": 5,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -5408,
+        0,
+        -6413,
+        -5385,
+        27,
+        -6394
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/i3/010",
+      "window": "I3",
+      "region": 5,
+      "type": "highrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -5433,
+        0,
+        -6242,
+        -5406,
+        51,
+        -6219
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/i3/011",
+      "window": "I3",
+      "region": 5,
+      "type": "highrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -5463,
+        0,
+        -6426,
+        -5436,
+        51,
+        -6403
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/i3/012",
+      "window": "I3",
+      "region": 5,
+      "type": "highrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -5468,
+        0,
+        -6524,
+        -5441,
+        51,
+        -6501
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/i3/013",
+      "window": "I3",
+      "region": 5,
+      "type": "highrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -5397,
+        0,
+        -6557,
+        -5370,
+        51,
+        -6534
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/i4/000",
+      "window": "I4",
+      "region": 5,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -5912,
+        0,
+        -6747,
+        -5889,
+        27,
+        -6728
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/i4/001",
+      "window": "I4",
+      "region": 5,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -6060,
+        0,
+        -6916,
+        -6037,
+        27,
+        -6897
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/i4/002",
+      "window": "I4",
+      "region": 5,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -5951,
+        0,
+        -6814,
+        -5928,
+        27,
+        -6795
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/i4/003",
+      "window": "I4",
+      "region": 5,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -6195,
+        0,
+        -7009,
+        -6172,
+        27,
+        -6990
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/i4/004",
+      "window": "I4",
+      "region": 5,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -5943,
+        0,
+        -6877,
+        -5920,
+        27,
+        -6858
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/i4/005",
+      "window": "I4",
+      "region": 5,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -5924,
+        0,
+        -6693,
+        -5901,
+        27,
+        -6674
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/i4/006",
+      "window": "I4",
+      "region": 5,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -5989,
+        0,
+        -6728,
+        -5966,
+        27,
+        -6709
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/i4/007",
+      "window": "I4",
+      "region": 5,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -6146,
+        0,
+        -6811,
+        -6123,
+        27,
+        -6792
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/i4/008",
+      "window": "I4",
+      "region": 5,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -6087,
+        0,
+        -6813,
+        -6064,
+        27,
+        -6794
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/i4/009",
+      "window": "I4",
+      "region": 5,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -6033,
+        0,
+        -6982,
+        -6010,
+        27,
+        -6963
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/i4/010",
+      "window": "I4",
+      "region": 5,
+      "type": "highrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -6108,
+        0,
+        -6978,
+        -6081,
+        51,
+        -6955
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/i4/011",
+      "window": "I4",
+      "region": 5,
+      "type": "highrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -6123,
+        0,
+        -6748,
+        -6096,
+        51,
+        -6725
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/i4/012",
+      "window": "I4",
+      "region": 5,
+      "type": "highrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -5928,
+        0,
+        -6992,
+        -5901,
+        51,
+        -6969
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/i4/013",
+      "window": "I4",
+      "region": 5,
+      "type": "highrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -6004,
+        0,
+        -6869,
+        -5977,
+        51,
+        -6846
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/p1/000",
+      "window": "P1",
+      "region": 6,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -4173,
+        0,
+        -5328,
+        -4150,
+        27,
+        -5309
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/p1/001",
+      "window": "P1",
+      "region": 6,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -4180,
+        0,
+        -5198,
+        -4157,
+        27,
+        -5179
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/p2/000",
+      "window": "P2",
+      "region": 6,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -4272,
+        0,
+        -5614,
+        -4249,
+        27,
+        -5595
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    },
+    {
+      "id": "proposal:ruins/p2/001",
+      "window": "P2",
+      "region": 6,
+      "type": "midrise",
+      "damage": "proposal_only",
+      "rotation": "NONE",
+      "cluster": 0,
+      "bounds": [
+        -4045,
+        0,
+        -5882,
+        -4022,
+        27,
+        -5863
+      ],
+      "entrance_local": null,
+      "vertical_status": "Y=0はローカル寸法の仮値。地表高さ・入口・地下保護は未検証。"
+    }
+  ],
+  "checks": {
+    "existing_81_unchanged": true,
+    "region_9_point_sampling": true,
+    "new_xz_spacing_at_least_24B": true,
+    "selected_protection_xz_aabb_exclusion": true,
+    "D5_horizontal_12B_exclusion": true
+  },
+  "not_checked": [
+    "全セルの地域境界",
+    "地表差2B以下",
+    "初期自然物の実列",
+    "D4実施工列",
+    "全高度の保護実列",
+    "地下48B除外",
+    "雪谷/G01",
+    "入口支持面",
+    "性能・実画面"
+  ]
+}
