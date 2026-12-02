@@ -28,7 +28,7 @@ val prepareScreenshotRun = tasks.register("prepareScreenshotRun") {
         require(input.nameWithoutExtension.matches(Regex("[a-zA-Z0-9_-]+"))) { "計画ファイル名には英数字・_・-を使ってください" }
         clientDir.resolve("config").mkdirs()
         clientDir.resolve("config/fml.toml").writeText("earlyWindowControl = false\n")
-        clientDir.resolve("options.txt").writeText("fullscreen:false\npauseOnLostFocus:false\nonboardAccessibility:false\n")
+        clientDir.resolve("options.txt").writeText("fullscreen:false\npauseOnLostFocus:false\nsoundCategory_master:0.0\nonboardAccessibility:false\n")
     }
 }
 
