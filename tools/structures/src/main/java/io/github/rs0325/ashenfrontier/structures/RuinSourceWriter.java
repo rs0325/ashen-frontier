@@ -36,7 +36,7 @@ final class RuinSourceWriter {
 
     private RuinSourceWriter() {}
 
-    static boolean contains(int[][] polygon, int x, int z) {
+    static boolean contains(int[][] polygon, double x, double z) {
         double px = x + .5, pz = z + .5;
         boolean inside = false;
         for (int i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
@@ -45,6 +45,17 @@ final class RuinSourceWriter {
                     && px < (b[0] - a[0]) * (pz - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside;
         }
         return inside;
+    }
+
+    private static boolean collapsed(Damage damage,int x,int y,int z) {
+        double rise=Math.max(0,y-damage.from_y());
+        double dx=rise*.31+Math.max(0,rise-3)*.17;
+        double dz=rise*.19+Math.max(0,rise-5)*.23;
+        return contains(damage.polygon_xz(),x,z)
+                || contains(damage.polygon_xz(),x-dx,z-dz)
+                || contains(damage.polygon_xz(),x+dx,z-dz)
+                || contains(damage.polygon_xz(),x-dx,z+dz)
+                || contains(damage.polygon_xz(),x+dx,z+dz);
     }
 
     /** 文字は上流パレットの設備へ解決せず、外周の窓割りだけを利用する。 */
@@ -74,12 +85,12 @@ final class RuinSourceWriter {
             }
             if (z == base.entrance()[1] && x >= base.entrance()[0] && x < base.entrance()[0] + 2 && y >= 3 && y <= 4)
                 state = "minecraft:air";
-            boolean collapsed = contains(damage.polygon_xz(), x, z);
+            boolean collapsed = collapsed(damage,x,y,z);
             if (y >= damage.from_y() && collapsed) state = "minecraft:air";
             if (floor && contains(damage.floor_hole_xz(), x, z) && !rubble.contains(new BlockPos(x, 3, z))) state = "minecraft:air";
-            if (edge && y >= 3 && y < base.height() - 1 && !collapsed && !state.equals("minecraft:air")
-                    && (contains(damage.polygon_xz(), x - 1, z) || contains(damage.polygon_xz(), x + 1, z)
-                    || contains(damage.polygon_xz(), x, z - 1) || contains(damage.polygon_xz(), x, z + 1))) {
+            if (edge && !floor && y >= 3 && y < base.height() - 1 && !collapsed && !state.equals("minecraft:air")
+                    && (collapsed(damage,x-1,y,z) || collapsed(damage,x+1,y,z)
+                    || collapsed(damage,x,y,z-1) || collapsed(damage,x,y,z+1))) {
                 state = "ashen_frontier:" + base.broken();
                 if (!RelicCatalog.require(base.broken()).shape().equals("cube")) state += "[facing=" + facing + "]";
             }

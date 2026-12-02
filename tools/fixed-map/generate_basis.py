@@ -385,6 +385,16 @@ def generate_assets(input_dir, output):
     index=json.loads((output/'index.json').read_text(encoding='utf-8'))
     layers['geology']=np.array(Image.open(output/'geology.png'))
     layers['region']=np.array(Image.open(output/'region.png'))
+    write_manifest(input_dir,output)
+    print(json.dumps(index['metrics'],ensure_ascii=False),flush=True)
+    return layers,index
+
+
+def write_manifest(input_dir, output):
+    """既存の圧縮済み資産を再符号化せず、制作入力と実行時ソースの来歴を記す。"""
+    from generate import ROOT, MAP_RESOURCES, RESOURCE_FILES, sha, write_json
+    from generate_hydrology import ASSETS as WATER_ASSETS
+    background=ROOT/MAP_RESOURCES/'earth_001'
     base=json.loads((background/'manifest.json').read_text(encoding='utf-8'))
     names=(*RESOURCE_FILES,'landform.png','landform.json','hydrology.json',*WATER_ASSETS,'water_sources.json')
     base.update(map_version='earth_002',landform_schema_version=1,hydrology_schema_version=1,
@@ -401,5 +411,3 @@ def generate_assets(input_dir, output):
         path='modules/world/src/main/java/io/github/rs0325/ashenfrontier/world/'+name
         base['tool']['files'][path]=sha(ROOT/path)
     write_json(output/'manifest.json',base)
-    print(json.dumps(index['metrics'],ensure_ascii=False),flush=True)
-    return layers,index

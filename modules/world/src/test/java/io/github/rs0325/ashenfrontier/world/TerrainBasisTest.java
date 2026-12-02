@@ -11,6 +11,49 @@ class TerrainBasisTest {
             return new MapVersion("earth_002",1,HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(s.readAllBytes())));
         }
     }
+    @Test void soilTransitionsBreakTheOldRectangularEdges() throws Exception {
+        var map=FixedMapData.require(version());
+        int size=301;int[][] before=new int[size][size],after=new int[size][size];
+        for(int iz=0;iz<size;iz++)for(int ix=0;ix<size;ix++) {
+            int x=-7200+ix*4,z=-8800+iz*4;
+            double patch=TerrainMath.noise(map.seed(),"d3_surface",x,z,48);
+            before[iz][ix]=FixedSoil.quality(map,x,z);
+            after[iz][ix]=FixedSoil.surfaceQuality(map,x,z,patch);
+        }
+        int oldEdge=straightSoilEdge(before)*4,newEdge=straightSoilEdge(after)*4;
+        System.out.println("SOIL_EDGE before="+oldEdge+" after="+newEdge);
+        assertTrue(oldEdge>96,"負例には旧境界の長い直線が必要");
+        assertTrue(newEdge<=96 && newEdge<oldEdge,"土質境界の長い直線を残さない: "+newEdge);
+    }
+
+    @Test void soilTransitionsRejectTheReviewedOneBlockCheckerboards() throws Exception {
+        var map=FixedMapData.require(version());
+        for(int[] p:new int[][]{{-6255,-8293},{-6354,-7812},{-6662,-7696}}) {
+            int[] old=new int[4],actual=new int[4];
+            for(int dz=0;dz<2;dz++)for(int dx=0;dx<2;dx++) {
+                int x=p[0]+dx,z=p[1]+dz;
+                double patch=TerrainMath.noise(map.seed(),"d3_surface",x,z,48),shift=(patch-.5)*96;
+                old[dz*2+dx]=FixedSoil.quality(map,x+(int)Math.round(shift),z-(int)Math.round(shift*.75));
+                actual[dz*2+dx]=FixedSoil.surfaceQuality(map,x,z,patch);
+            }
+            assertTrue(old[0]==old[3]&&old[1]==old[2]&&old[0]!=old[1],"レビューの旧市松を負例として再現");
+            assertFalse(actual[0]==actual[3]&&actual[1]==actual[2]&&actual[0]!=actual[1],java.util.Arrays.toString(p));
+        }
+    }
+
+    private static int straightSoilEdge(int[][] values) {
+        int longest=0,size=values.length;
+        for(int i=0;i<size-1;i++) {
+            int east=0,south=0;
+            for(int j=0;j<size;j++) {
+                east=values[j][i]!=values[j][i+1]?east+1:0;
+                south=values[i][j]!=values[i+1][j]?south+1:0;
+                longest=Math.max(longest,Math.max(east,south));
+            }
+        }
+        return longest;
+    }
+
     @Test void newBasisLoadsAndKeepsTheApprovedControlHeights() throws Exception {
         var map = FixedMapData.require(version());
         var layout = BundledMaps.landform(version());

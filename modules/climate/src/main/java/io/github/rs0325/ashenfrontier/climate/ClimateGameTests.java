@@ -29,6 +29,10 @@ import net.neoforged.neoforge.common.IOUtilities;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.security.MessageDigest;
 import java.util.HexFormat;
+import com.google.gson.JsonParser;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.stream.StreamSupport;
 
 @GameTestHolder(AshenFrontierClimate.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -39,9 +43,53 @@ public final class ClimateGameTests {
                 .getHolderOrThrow(key).value().createWorldDimensions().overworld();
     }
 
+    private static FixedMapChunkGenerator legacyGenerator(GameTestHelper helper) {
+        var selected = generator(helper);
+        var legacy = new MapVersion("earth_001", 1, "e0323c7aa41ada44a0eab9b07ddd98aa2bbd8b31c65d9a485f47f92b844b43a6");
+        return new FixedMapChunkGenerator(((FixedMapBiomeSource) selected.getBiomeSource()).withMapVersion(legacy), legacy, 0);
+    }
+
+    private static void allCells(GameTestHelper helper, FixedClimate climate) {
+        helper.assertTrue(climate.cells().size() == 4096, "64×64セル");
+        for (var cell : climate.cells()) {
+            var sample = climate.sample(cell.x(), 63, cell.z(), 0);
+            helper.assertTrue(sample.pressurePa() == 101325 && sample.temperatureK() > 0
+                    && Double.isFinite(sample.sun().altitudeRad()), "全セルのSI基準値");
+        }
+    }
+
+    @GameTest(template = "empty", templateNamespace = AshenFrontierClimate.MOD_ID)
+    public static void newDefaultClimateSupportsTheApprovedCultivationBeds(GameTestHelper helper) throws Exception {
+        var selected = generator(helper);
+        helper.assertTrue(selected.mapVersion().mapVersion().equals("earth_002"), "新規選択の気候もearth_002");
+        var climate = FixedClimate.require(selected.mapVersion());
+        allCells(helper, climate);
+        try (var stream = BundledMaps.class.getResourceAsStream("/data/ashen_frontier/structures/earth_002/protection.json");
+             var reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
+            var objects = JsonParser.parseReader(reader).getAsJsonObject().getAsJsonArray("objects");
+            for (String id : List.of("cultivation_initial16", "cultivation_future64")) {
+                var bed = StreamSupport.stream(objects.spliterator(), false)
+                        .map(value -> value.getAsJsonObject()).filter(value -> value.get("id").getAsString().equals(id)).findFirst().orElseThrow();
+                var bounds = bed.getAsJsonArray("bounds");
+                int y = bounds.get(1).getAsInt() + 1, count = 0;
+                double minimumWarmest = Double.POSITIVE_INFINITY;
+                for (int x = bounds.get(0).getAsInt(); x <= bounds.get(3).getAsInt(); x++)
+                    for (int z = bounds.get(2).getAsInt(); z <= bounds.get(5).getAsInt(); z++) {
+                        double warmest = Double.NEGATIVE_INFINITY;
+                        for (int day = 0; day < 24; day++) warmest = Math.max(warmest,
+                                climate.sample(x, y, z, day * 86400 + 32400).temperatureK());
+                        helper.assertTrue(warmest >= 278.15, "承認済み栽培床に栽培可能な季節がある: " + id + " " + x + "," + z + " " + warmest);
+                        minimumWarmest = Math.min(minimumWarmest, warmest); count++;
+                    }
+                LogUtils.getLogger().info("M2_103_CULTIVATION id={} y={} cells={} minimum_warmest_K={}", id, y, count, minimumWarmest);
+            }
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "empty", templateNamespace = AshenFrontierClimate.MOD_ID)
     public static void mapSelectionAndAllCellsWithoutChunks(GameTestHelper helper) {
-        var generator = generator(helper);
+        var generator = legacyGenerator(helper);
         helper.assertTrue(ClimateQuery.mapVersion(Level.OVERWORLD, generator).orElseThrow().equals(generator.mapVersion()),
                 "固定マップの版を生成器から選ぶ");
         helper.assertTrue(ClimateQuery.mapVersion(Level.NETHER, generator).isEmpty(), "別次元にフォールバックしない");
@@ -52,7 +100,6 @@ public final class ClimateGameTests {
         long started = System.nanoTime();
         var climate = FixedClimate.require(generator.mapVersion());
         long elapsed = System.nanoTime() - started;
-        helper.assertTrue(climate.cells().size() == 4096, "64×64セル");
         for (var cell : climate.cells()) if (cell.region() == 1) {
             boolean growingSeason = false;
             for (int day = 0; day < 24; day++) {
@@ -60,11 +107,7 @@ public final class ClimateGameTests {
             }
             helper.assertTrue(growingSeason, "初期地域の地表に栽培可能な季節がある");
         }
-        for (var cell : climate.cells()) {
-            var sample = climate.sample(cell.x(), 63, cell.z(), 0);
-            helper.assertTrue(sample.pressurePa() == 101325 && sample.temperatureK() > 0
-                    && Double.isFinite(sample.sun().altitudeRad()), "全セルのSI基準値");
-        }
+        allCells(helper, climate);
         helper.assertTrue(helper.getLevel().getChunkSource().getLoadedChunksCount() == before, "固定層読取りでチャンクを増やさない");
         boolean rejected = false;
         try { climate.sample(16384, 63, 0, 0); } catch (IllegalArgumentException expected) { rejected = true; }
@@ -114,7 +157,7 @@ public final class ClimateGameTests {
             hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(stream.readAllBytes()));
         }
         var version = new MapVersion("earth_002", 1, hash);
-        var original = generator(helper);
+        var original = legacyGenerator(helper);
         var preview = new FixedMapChunkGenerator(((FixedMapBiomeSource) original.getBiomeSource()).withMapVersion(version), version);
         helper.assertTrue(ClimateQuery.mapVersion(Level.OVERWORLD, preview).orElseThrow().equals(version), "版はearth_001に固定しない");
         var climate = FixedClimate.require(version);

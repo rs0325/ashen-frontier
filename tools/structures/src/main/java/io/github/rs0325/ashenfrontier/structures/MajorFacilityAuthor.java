@@ -665,26 +665,28 @@ public final class MajorFacilityAuthor {
             site.put((int)p[0]+dx,(int)Math.ceil(p[2]+3.5),(int)p[1]+dz,"reinforced_concrete_floor");
         for(var p:stairs)for(int dx=0;dx<2;dx++)for(int dz=0;dz<2;dz++)
             site.put((int)p[0]+dx,(int)Math.ceil(p[2]+3.5),(int)p[1]+dz,"reinforced_concrete_floor");
-        for(int i=0;i<stairs.size();i++) {
-            var p=stairs.get(i);int floor=(int)Math.ceil(p[2]);
+        var passage=new HashSet<BlockPos>();
+        for(var line:List.of(stairs,entry,backup,cultivation))for(var point:line) {
+            int floor=(int)Math.ceil(point[2]);
+            for(int dx=0;dx<2;dx++)for(int dz=0;dz<2;dz++)for(int y=floor+1;y<=floor+3;y++)
+                passage.add(new BlockPos((int)point[0]+dx,y,(int)point[1]+dz));
+        }
+        for(var point:stairs) {
+            int floor=(int)Math.ceil(point[2]);
             for(int dx=0;dx<2;dx++)for(int dz=0;dz<2;dz++)for(var direction:net.minecraft.core.Direction.Plane.HORIZONTAL) {
-                var edge=new BlockPos((int)p[0]+dx,floor,(int)p[1]+dz).relative(direction);
-                boolean barrier=false;
-                for(int y=floor-1;y<=floor+1;y++) {
+                var edge=new BlockPos((int)point[0]+dx,floor,(int)point[1]+dz).relative(direction);
+                for(int y=floor+1;y<=floor+2;y++) {
                     var at=new BlockPos(edge.getX(),y,edge.getZ());
+                    if(passage.contains(at) || y>=114&&at.getX()>=-6688&&at.getX()<=-6684&&at.getZ()>=-8206&&at.getZ()<=-8204)continue;
                     var block=site.cells.getOrDefault(at,site.original.computeIfAbsent(site.key(at.getX(),at.getZ()),k->terrain.column(at.getX(),at.getZ())).state(y));
-                    barrier|=!block.getCollisionShape(EmptyBlockGetter.INSTANCE,at).isEmpty();
+                    if(block.isAir())site.put(at.getX(),y,at.getZ(),"reinforced_concrete_wall");
                 }
-                if(!barrier)site.put(edge.getX(),floor+1,edge.getZ(),"weathered_steel_beam");
             }
-            if(i%13==0) {
-                int light=floor+3;
-                while(light<floor+4&&site.cells.getOrDefault(new BlockPos((int)p[0],light,(int)p[1]),state("minecraft:air")).getCollisionShape(EmptyBlockGetter.INSTANCE,BlockPos.ZERO).isEmpty())light++;
-                var roof=new BlockPos((int)p[0],light+1,(int)p[1]);
-                var support=site.cells.getOrDefault(roof,site.original.get(site.key(roof.getX(),roof.getZ())).state(roof.getY()));
-                if(support.getCollisionShape(EmptyBlockGetter.INSTANCE,roof).isEmpty())site.put(roof.getX(),roof.getY(),roof.getZ(),"weathered_steel_beam");
-                site.put((int)p[0],light,(int)p[1],"minecraft:lantern[hanging=true]");
-            }
+        }
+        for(int i=0;i<stairs.size();i+=13)for(int next=i;next<Math.min(i+13,stairs.size());next++) {
+            var point=stairs.get(next);int light=(int)Math.ceil(point[2])+3;
+            if(!shelterLamp(site,new BlockPos((int)point[0],light,(int)point[1])))continue;
+            break;
         }
         routes.add("d5_exit",StructureConverter.JSON.toJsonTree(backup));
         for(int xx=-6685;xx<=-6684;xx++)for(int zz=-8206;zz<=-8205;zz++)
@@ -694,8 +696,15 @@ public final class MajorFacilityAuthor {
             site.put(xx,84,-8209,"minecraft:white_bed[facing=south,part=head]");
         }
         for(var p:List.of(new int[]{-6682,87,-8203},new int[]{-6670,87,-8203},new int[]{-6681,87,-8199},new int[]{-6674,87,-8192},
-                new int[]{-6679,87,-8197},new int[]{-6677,87,-8195}))
-            site.put(p[0],p[1],p[2],"minecraft:lantern[hanging=true]");
+                new int[]{-6679,87,-8197},new int[]{-6677,87,-8195})) {
+            boolean placed=false;
+            for(int radius=0;radius<=2&&!placed;radius++)for(int dx=-radius;dx<=radius&&!placed;dx++)
+                for(int dz=-radius;dz<=radius&&!placed;dz++) {
+                    if(Math.max(Math.abs(dx),Math.abs(dz))!=radius)continue;
+                    placed=shelterLamp(site,new BlockPos(p[0]+dx,p[1],p[2]+dz));
+                }
+            if(!placed)throw new IllegalStateException("室内灯を既存の天井へ収められません");
+        }
         var supplies=controls.getAsJsonArray("supplies_xyz");
         site.put(supplies.get(0).getAsInt(),supplies.get(1).getAsInt(),supplies.get(2).getAsInt(),"minecraft:chest[facing=south]");
         site.put(-6674,84,-8194,"minecraft:chest[facing=west]");
@@ -725,6 +734,31 @@ public final class MajorFacilityAuthor {
         record.addProperty("horizontal_margin_B",0);
         record.add("bounds",StructureConverter.JSON.toJsonTree(new int[]{-6695,81,-8229,-6668,118,-8191}));
         record.add("routes_x_z_support_y",routes);record.add("controls",controls);records.add(record);
+    }
+
+    private boolean shelterLamp(Site site,BlockPos at) {
+        int light=at.getY();var roof=at.above();
+        var block=site.cells.getOrDefault(at,site.original.computeIfAbsent(site.key(at.getX(),at.getZ()),k->terrain.column(at.getX(),at.getZ())).state(light));
+        var support=site.cells.getOrDefault(roof,site.original.get(site.key(roof.getX(),roof.getZ())).state(roof.getY()));
+        if(!block.isAir() || !support.isFaceSturdy(EmptyBlockGetter.INSTANCE,roof,net.minecraft.core.Direction.DOWN))return false;
+        int open=0;
+        for(var side:net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            var beside=at.relative(side);
+            var state=site.cells.getOrDefault(beside,site.original.computeIfAbsent(site.key(beside.getX(),beside.getZ()),
+                    k->terrain.column(beside.getX(),beside.getZ())).state(light));
+            if(state.getCollisionShape(EmptyBlockGetter.INSTANCE,beside).isEmpty())open++;
+        }
+        if(open<2)return false;
+        double foot=Double.NEGATIVE_INFINITY;
+        for(int y=light-4;y<light;y++) {
+            var below=new BlockPos(at.getX(),y,at.getZ());
+            var floor=site.cells.getOrDefault(below,site.original.get(site.key(at.getX(),at.getZ())).state(y));
+            for(var box:floor.getCollisionShape(EmptyBlockGetter.INSTANCE,below).toAabbs())
+                foot=Math.max(foot,y+box.maxY);
+        }
+        if(!Double.isFinite(foot)||light-foot<2)return false;
+        site.put(at.getX(),light,at.getZ(),"minecraft:lantern[hanging=true]");
+        return true;
     }
 
     private void shelterSign(Site site,BlockPos pos,List<String> text) {

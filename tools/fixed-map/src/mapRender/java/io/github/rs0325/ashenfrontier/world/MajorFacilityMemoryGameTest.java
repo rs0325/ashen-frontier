@@ -33,6 +33,7 @@ public final class MajorFacilityMemoryGameTest {
         var request=JsonParser.parseString(Files.readString(path)).getAsJsonObject();
         if(!request.has("major_facility_memory")){helper.succeed();return;}
         var pools=ManagementFactory.getMemoryPoolMXBeans().stream().filter(p->p.getType()==MemoryType.HEAP).toList();
+        long[] startupPeaks=pools.stream().mapToLong(pool->pool.getPeakUsage().getUsed()).toArray();
         long before=ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed();
         var allocations=(com.sun.management.ThreadMXBean)ManagementFactory.getThreadMXBean();
         if(!allocations.isThreadAllocatedMemoryEnabled())allocations.setThreadAllocatedMemoryEnabled(true);
@@ -84,6 +85,10 @@ public final class MajorFacilityMemoryGameTest {
         helper.assertTrue(ruinRetained<=8*1024*1024,"一般棟template/索引の追加保持量≤8MiB");
         data.addProperty("heap_before_bytes",before);data.addProperty("heap_after_bytes",after);
         data.addProperty("heap_pool_peak_sum_bytes",peak);
+        data.addProperty("heap_pool_startup_peak_sum_bytes",java.util.Arrays.stream(startupPeaks).sum());
+        long wholeRunPeak=0;
+        for(int i=0;i<pools.size();i++)wholeRunPeak+=Math.max(startupPeaks[i],pools.get(i).getPeakUsage().getUsed());
+        data.addProperty("heap_pool_whole_run_peak_sum_bytes",wholeRunPeak);
         data.addProperty("additional_peak_over_before_bytes",Math.max(0,peak-before));
         Files.writeString(path.getParent().resolve("major-facility-memory.json"),data+"\n",StandardCharsets.UTF_8);
         LogUtils.getLogger().info("MAJOR_FACILITY_MEMORY {}",data);

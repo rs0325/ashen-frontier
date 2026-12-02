@@ -79,6 +79,7 @@ public final class ShelterGameTests {
                 checked++;
             }
             visibility(h,level,data);
+            lightingAndSides(h,level,data);
             var surface=FixedShelter.position(data,"surface_entrance_xyz");
             for(double dx:new double[]{.3,1,1.7})for(double dz:new double[]{.3,1,1.7})
                 requireStanding(h,level,surface.getX()-2+dx,surface.getZ()+dz,surface.getY());
@@ -132,6 +133,46 @@ public final class ShelterGameTests {
             com.mojang.logging.LogUtils.getLogger().info("SHELTER_60 routes={} crop_cells=16 shared_water_kg=336 after_revisit=335",checked);
         }
         h.succeed();
+    }
+
+    private static boolean exposedLamp(ServerLevel level,BlockPos pos) {
+        if(!level.getBlockState(pos).is(net.minecraft.world.level.block.Blocks.LANTERN))return false;
+        if(!level.getBlockState(pos.above()).isFaceSturdy(level,pos.above(),net.minecraft.core.Direction.DOWN))return false;
+        int clear=0;
+        for(var direction:net.minecraft.core.Direction.Plane.HORIZONTAL)
+            if(level.getBlockState(pos.relative(direction)).getCollisionShape(level,pos.relative(direction)).isEmpty())clear++;
+        return clear>=2;
+    }
+
+    private static void lightingAndSides(GameTestHelper h,ServerLevel level,com.google.gson.JsonObject data) {
+        var negative=h.absolutePos(new BlockPos(1,4,1));var sandbox=h.getLevel();
+        sandbox.setBlock(negative,net.minecraft.world.level.block.Blocks.LANTERN.defaultBlockState(),2);
+        sandbox.setBlock(negative.above(),net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(),2);
+        for(var direction:net.minecraft.core.Direction.Plane.HORIZONTAL)
+            sandbox.setBlock(negative.relative(direction),net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(),2);
+        h.assertTrue(!exposedLamp(sandbox,negative),"負例の天井に埋まる灯りを拒否しません");
+        int lights=0;
+        for(int x=-6695;x<=-6668;x++)for(int z=-8211;z<=-8191;z++)for(int y=84;y<=118;y++) {
+            var at=new BlockPos(x,y,z);
+            if(!level.getBlockState(at).is(net.minecraft.world.level.block.Blocks.LANTERN))continue;
+            h.assertTrue(exposedLamp(level,at),"灯りの支持/側方の空きが不足: "+at);lights++;
+        }
+        h.assertTrue(lights>=12,"階段と室内の静的照明を失っています");
+        var passage=new java.util.HashSet<BlockPos>();
+        for(var entry:data.getAsJsonObject("routes_x_z_support_y").entrySet())for(var row:entry.getValue().getAsJsonArray()) {
+            var p=row.getAsJsonArray();int floor=(int)Math.ceil(p.get(2).getAsDouble());
+            for(int dx=0;dx<2;dx++)for(int dz=0;dz<2;dz++)for(int y=floor+1;y<=floor+3;y++)
+                passage.add(new BlockPos(p.get(0).getAsInt()+dx,y,p.get(1).getAsInt()+dz));
+        }
+        for(var row:data.getAsJsonObject("routes_x_z_support_y").getAsJsonArray("surface_stairs")) {
+            var p=row.getAsJsonArray();int floor=(int)Math.ceil(p.get(2).getAsDouble());
+            for(int dx=0;dx<2;dx++)for(int dz=0;dz<2;dz++)for(var direction:net.minecraft.core.Direction.Plane.HORIZONTAL)
+                for(int y=floor+1;y<=floor+2;y++) {
+                    var at=new BlockPos(p.get(0).getAsInt()+dx,y,p.get(1).getAsInt()+dz).relative(direction);
+                    if(passage.contains(at)||y>=114&&at.getX()>=-6688&&at.getX()<=-6684&&at.getZ()>=-8206&&at.getZ()<=-8204)continue;
+                    h.assertTrue(!level.getBlockState(at).getCollisionShape(level,at).isEmpty(),"正規開口以外の側面が開放: "+at);
+                }
+        }
     }
 
     private static void visibility(GameTestHelper h,ServerLevel level,com.google.gson.JsonObject data) throws Exception {

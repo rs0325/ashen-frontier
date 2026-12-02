@@ -76,7 +76,10 @@ public final class FacilityPlacement {
     public static FacilityPlacement load(WorldGenLevel level, String mapVersion, int density) {
         var id = ResourceLocation.fromNamespaceAndPath("ashen_frontier", "structures/" + mapVersion + "/index.json");
         var resource = level.getLevel().getServer().getResourceManager().getResource(id);
-        if (resource.isEmpty()) return new FacilityPlacement(List.of());
+        if (resource.isEmpty()) {
+            if (mapVersion.equals("earth_002")) throw new IllegalStateException("固定マップ版 " + mapVersion + ": 施設索引が不足しています " + id);
+            return new FacilityPlacement(List.of());
+        }
         try (var reader = resource.get().openAsReader()) {
             return new FacilityPlacement(selectDensity(List.of(new Gson().fromJson(reader, FacilityManifest[].class)), density));
         } catch (IOException | RuntimeException e) {

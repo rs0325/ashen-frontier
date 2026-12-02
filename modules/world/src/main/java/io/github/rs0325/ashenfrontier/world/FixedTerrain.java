@@ -399,7 +399,7 @@ public final class FixedTerrain {
             var cell=underground.cell(x,z);
             if(material==null && water==Integer.MIN_VALUE && cover.ice()==0 && cover.snow()==0 && ground<245
                     && FixedUnderground.voxels(cell,x,z)==null && FixedUnderground.artificial(cell,x,z)==null) {
-                int soil=map.soilQuality(x,z);
+                int soil=FixedSoil.surfaceQuality(map,x,z,patches);
                 if(soil>0) {
                     double sx=(map.basis().baseHeight(x+8,z)-map.basis().baseHeight(x-8,z))/16;
                     double sz=(map.basis().baseHeight(x,z+8)-map.basis().baseHeight(x,z-8))/16;
