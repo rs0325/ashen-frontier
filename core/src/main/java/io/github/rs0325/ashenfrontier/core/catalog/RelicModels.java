@@ -53,7 +53,15 @@ public final class RelicModels extends BlockStateProvider {
                 continue;
             }
             var block = RelicContent.block(id);
-            if (block instanceof StairBlock stairs) stairsBlock(stairs, texture);
+            String material = id.replaceFirst("_(floor|wall|stairs|slab)$", "");
+            boolean shared = RelicCatalog.entries().stream().anyMatch(e -> e.id().equals(material + "_floor"));
+            var top = modLoc("block/" + material + "_floor_top");
+            var side = modLoc("block/" + material + "_floor_side");
+            if (block instanceof StairBlock stairs && shared) stairsBlock(stairs, side, top, top);
+            else if (block instanceof SlabBlock slab && shared) slabBlock(slab, modLoc("block/" + material + "_floor"), side, top, top);
+            else if (shared && (id.endsWith("_floor") || RelicCatalog.isLegacyWall(id)))
+                simpleBlock(block, models().cubeBottomTop(id, side, top, top));
+            else if (block instanceof StairBlock stairs) stairsBlock(stairs, texture);
             else if (block instanceof SlabBlock slab) slabBlock(slab,
                     modLoc("block/" + id.replace("_slab", entry.shape() == null ? "_floor" : "")), texture);
             else if (block instanceof FenceBlock fence) {

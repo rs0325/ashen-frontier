@@ -25,6 +25,7 @@ public final class CoreCreativeTab {
                         RelicCatalog.entries().forEach(entry -> groups.put(entry.id(), "relic_" + entry.kind()));
                         BuiltInRegistries.ITEM.stream()
                                 .filter(item -> BuiltInRegistries.ITEM.getKey(item).getNamespace().equals(AshenFrontierCore.NAMESPACE))
+                                .filter(item -> !RelicCatalog.isLegacyWall(BuiltInRegistries.ITEM.getKey(item).getPath()))
                                 .sorted(Comparator.comparing((net.minecraft.world.item.Item item) ->
                                                 groups.getOrDefault(BuiltInRegistries.ITEM.getKey(item).getPath(), "other"))
                                         .thenComparing(item -> BuiltInRegistries.ITEM.getKey(item).getPath()))

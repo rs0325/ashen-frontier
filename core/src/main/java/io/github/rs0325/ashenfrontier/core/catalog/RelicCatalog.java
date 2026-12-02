@@ -5,14 +5,22 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /** 遺物の登録・制作・配置用カタログ。列と単位はNatureCatalog.Entryと共通。 */
 public final class RelicCatalog {
     private static final List<NatureCatalog.Entry> ENTRIES = load();
+    private static final Set<String> LEGACY_WALLS = ENTRIES.stream()
+            .filter(entry -> entry.id().endsWith("_wall") && !entry.id().equals(entry.recovery()))
+            .map(NatureCatalog.Entry::id).collect(Collectors.toUnmodifiableSet());
 
     private RelicCatalog() {}
 
     public static List<NatureCatalog.Entry> entries() { return ENTRIES; }
+
+    /** 旧保存用に登録を維持し、新しい一覧・制作から除く壁IDかを返す。名前空間なしのIDを渡す。 */
+    public static boolean isLegacyWall(String id) { return LEGACY_WALLS.contains(id); }
 
     /** 同じ劣化段階の鉄骨・鋼板・波板に共通の材質画像IDを返す。登録IDは変更しない。 */
     static String textureId(String id) {

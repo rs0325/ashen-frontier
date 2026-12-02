@@ -14,9 +14,12 @@ Issue #56の正本入力は`core/src/main/resources/catalog/relics.json`。`natu
 
 64追加ID・形状・原稿セル・画像・回収・工具の[全件対応表](ruin-materials.md)はカタログから再生成する。
 
-**劣化建材追加は確定（ユーザー承認 2026-11-27、#156）。** 64追加行はshapeで標準/固定部分形状を選び、木はaxe・他はpickaxe、lootにも同じ工具条件を付けて自身を一回回収する。既存行の適性/回収は不変。全件表・38外観分類・保存契約は[設計16](design/16-m2-ruins.md)。既存行のshape未指定は従来形状を表す。
+**劣化建材追加は確定（ユーザー承認 2026-11-27、#156）。** 64追加行はshapeで標準/固定部分形状を選び、木はaxe・他はpickaxe、lootにも同じ工具条件を付けて自身を一回回収する。既存行の適性/回収は、後述の床壁代表化を除いて不変。全件表・38外観分類・保存契約は[設計16](design/16-m2-ruins.md)。既存行のshape未指定は従来形状を表す。
 
 - `RelicCatalog.entries()` / `require(String)`で分類・回収先・担当ドメイン・用途を読む。未知IDは制作エラー。
+- RelicCatalog.entries()は旧IDを含む全登録を返す。新規の一覧・003制作ではisLegacyWall(String)がtrueのIDを除く。クリエイティブタブとJEI/EMIの一覧も同じ8IDを除外する。
+- #169の代表材は既存の{concrete,reinforced_concrete,corroded_steel,firebrick,insulation,chemical_tile,shielding,composite}_floor。表示名から用途を外す。対応する旧*_wallは登録・モデル・BlockItem・保存・設置を維持し、pickaxeで代表材1個へ回収する。硬さ2.0・素材会計1 kgをそろえ、階段/半段/柵/破断材は統合しない。全件対応表に8組の日英名も掲載する。
+- 旧earth_002の施工列・同梱NBT・生成原稿と署名は保持する。旧IDの自動変換、追加レシピ、所持品走査は行わない。共通16px画像の変更は旧worldにも反映される。非GitHub配布は未確認。
 - `RelicContent.block(String)` / `item(String)`は登録後に呼ぶ。共有名前空間は`ashen_frontier`。
 - 全32設備は`damaged_*`のまま、core所有の`RelicEquipmentEntity`（type: `ashen_frontier:relic_equipment`）を保持する。状態は水平向きのみ。後続は別IDへ置換せず機能を足す。
 - 設備は`needs_simple_tool`ブロックタグ、`stone_hammer`と`simple_wrench`は`simple_tools`Itemタグ。一般の回収は適正工具でブロックを破壊する1回だけ。追加の右クリック回収やBE削除時のドロップを作らない。lootにも工具条件を設け、爆発等の工具なし回収を防ぐ。

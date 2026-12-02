@@ -4,6 +4,8 @@ import io.github.rs0325.ashenfrontier.core.AshenFrontierCore;
 import io.github.rs0325.ashenfrontier.core.recipe.CommonRecipe;
 import io.github.rs0325.ashenfrontier.core.recipe.RecipeTypeRegistry;
 import io.github.rs0325.ashenfrontier.core.vanilla.RemovedItems;
+import io.github.rs0325.ashenfrontier.core.catalog.RelicCatalog;
+import io.github.rs0325.ashenfrontier.core.catalog.RelicContent;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
@@ -32,6 +34,9 @@ public final class AshenFrontierJeiPlugin implements IModPlugin {
                 runtime.getIngredientManager().getAllIngredients(VanillaTypes.ITEM_STACK).stream()
                         .filter(RemovedItems::isRemoved)
                         .toList());
+        runtime.getIngredientManager().removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK,
+                RelicCatalog.entries().stream().filter(entry -> RelicCatalog.isLegacyWall(entry.id()))
+                        .map(entry -> RelicContent.item(entry.id()).getDefaultInstance()).toList());
     }
 
     @Override

@@ -31,3 +31,10 @@ ruins-preview.pngは新材64件の原寸16px・4倍拡大・2×2隣接比較を�
 鉄骨・平鋼板・波板は段階ごとに原稿セル20〜23を共有し、モデルはintact/weathered/pitted/section_loss_steel_beamの4画像へ直接参照する。板IDごとのPNGは制作対応表用の同一画像で、描画元の別材質にはしない。原稿の36〜39は保存するが製品画像には使用しない。
 
 窓の正面・裏面は通常UV、厚み方向の端面は同じ画像の不透明な枠画素UV [0,0,1,1]を参照する。4種類×水平4方向をRuinModelTestで検査する。外部に露出する同方向の面を1px角で照合し、共面の重複を検出する検査も行う。形状の和集合一致とは別の検査である。
+
+
+## #169：床壁8組の面調整
+
+原稿は既存のsource-atlas.pngとprompt.txtを再利用し、追加の画像生成は行わない。generate.pyのmaterial_facesが全8組の切出し領域・色補正・対辺補正・上面摩耗・側面雨だれを定義する。RCは鉄筋が露出していないコンクリート原稿を冷灰色にし、断熱材・遮蔽材・複合材は枠/ボルト以外の面を採る。四辺へ一律の暗い輪郭を描かない。レンガ/タイル内部の目地と、柱・梁・パネルによる構成上の目地は残す。破断骨材は既存ruins.pyとruins-source-atlas.pngを継続使用する。
+
+再生成：既存tools/nature-assets/requirements.txtのPillowで python tools/relic-assets/generate.py を実行後、ubuntu-0で :core:1.21.1:runData を実行する。手調整はすべてコードに含み、PNGへの直接加工はない。materials-preview.pngは原寸16px・4倍・上下/側面の4×4隣接確認用。各floorの_top/_sideを全面材・旧wall・標準階段/半段が参照する。登録IDや002のNBT・索引・署名は変更しない。共通の画像変更は旧worldの見え方にも及ぶ。

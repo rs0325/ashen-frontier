@@ -14,6 +14,7 @@ dependencies {
 }
 
 neoForge.runs.named("gameTestServer") {
+    systemProperty("ashen_frontier.materialRestartDirectory", rootDir.resolve("build/material-restart").absolutePath)
     systemProperty("ashen_frontier.starterRestartFile", rootDir.resolve("build/starter-restart/claim.txt").absolutePath)
 }
 neoForge.runs.register("starterRestartCheck") {
@@ -23,5 +24,16 @@ neoForge.runs.register("starterRestartCheck") {
     systemProperty("ashen_frontier.starterRestartFile", rootDir.resolve("build/starter-restart/claim.txt").absolutePath)
 }
 tasks.named("runStarterRestartCheck") {
+    dependsOn("runGameTestServer")
+}
+
+neoForge.runs.register("materialRestartCheck") {
+    type = "gameTestServer"
+    gameDirectory.set(layout.buildDirectory.dir("material-restart-check"))
+    systemProperty("neoforge.enabledGameTestNamespaces", "ashen_frontier_material_restart")
+    systemProperty("ashen_frontier.materialRestartDirectory", rootDir.resolve("build/material-restart").absolutePath)
+}
+
+tasks.named("runMaterialRestartCheck") {
     dependsOn("runGameTestServer")
 }

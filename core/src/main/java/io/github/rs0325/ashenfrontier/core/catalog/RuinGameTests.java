@@ -130,7 +130,9 @@ public final class RuinGameTests {
             batch = "ruin_disk_storage")
     public static void placedAndRecoveredMaterialsSurviveStandardChunkStorage(GameTestHelper helper) throws Exception {
         var level = helper.getLevel();
-        var entries = RelicCatalog.entries().stream().filter(entry -> entry.shape() != null).toList();
+        var entries = RelicCatalog.entries().stream().filter(entry -> entry.shape() != null
+                || entry.id().endsWith("_floor") || RelicCatalog.isLegacyWall(entry.id())
+                || entry.id().endsWith("_stairs") || entry.id().endsWith("_slab")).toList();
         var states = new ArrayList<BlockState>();
         for (var entry : entries) states.addAll(RelicContent.block(entry.id()).getStateDefinition().getPossibleStates());
         var chunk = level.getChunkAt(helper.absolutePos(BlockPos.ZERO));
@@ -158,8 +160,8 @@ public final class RuinGameTests {
             for (int i = 0; i < states.size(); i++)
                 helper.assertTrue(loaded.getBlockState(positions.get(i)) == states.get(i), "標準チャンク保存で状態が変化: " + states.get(i));
             for (int i = 0; i < entries.size(); i++) {
-                var pos = new BlockPos(harvestedChunk.getPos().getMinBlockX() + i % 8 * 2, y,
-                        harvestedChunk.getPos().getMinBlockZ() + i / 8 * 2);
+                var pos = new BlockPos(harvestedChunk.getPos().getMinBlockX() + i % 16, y,
+                        harvestedChunk.getPos().getMinBlockZ() + i / 16);
                 helper.assertTrue(harvestedChunk.getBlockState(pos).isAir(), "回収試験の位置が空でない");
                 recovered.add(pos);
                 harvestedChunk.setBlockState(pos, RelicContent.block(entries.get(i).id()).defaultBlockState(), false);
@@ -177,7 +179,7 @@ public final class RuinGameTests {
                         new ItemStack(entry.material().equals("wood") ? Items.IRON_AXE : Items.IRON_PICKAXE));
                 helper.assertTrue(player.gameMode.destroyBlock(pos), "保存済み建材を採掘できない: " + entry.id());
                 var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(.5));
-                helper.assertTrue(drops.size() == 1 && drops.getFirst().getItem().is(RelicContent.item(entry.id()))
+                helper.assertTrue(drops.size() == 1 && drops.getFirst().getItem().is(RelicContent.item(entry.recovery()))
                         && drops.getFirst().getItem().getCount() == 1, "保存済み建材の一回回収が不正: " + entry.id());
                 drops.forEach(ItemEntity::discard);
             }

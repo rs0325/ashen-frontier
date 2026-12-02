@@ -70,3 +70,20 @@
 | remnant_corrugated_steel_sheet | 残片の波板鋼板 | remnant_corrugated | 23 | remnant_corrugated_steel_sheet | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/remnant_corrugated_steel_sheet.png) |
 
 全件が硬さ2.0・暫定素材会計1 kg、Blockと同名BlockItem、初回は自身を一回回収。二重ハーフは2個。損傷は静的、専用修理・scrapへの変換なし。
+
+## 床壁の代表材（#169）
+
+全面材は既存floor IDを代表とする。旧wallは登録・保存・設置を維持し、適正工具で代表材1個へ回収する。新規一覧から除外し、002の原稿・資産は再生成しない。非GitHub配布は未確認。
+
+| 代表ID | 旧ID | 日本語 / English | 回収数 |
+|---|---|---|---:|
+| concrete_floor | concrete_wall | コンクリート / Concrete | 1 |
+| reinforced_concrete_floor | reinforced_concrete_wall | 鉄筋コンクリート / Reinforced Concrete | 1 |
+| corroded_steel_floor | corroded_steel_wall | 腐食鋼板 / Corroded Steel | 1 |
+| firebrick_floor | firebrick_wall | 耐火煉瓦 / Firebrick | 1 |
+| insulation_floor | insulation_wall | 断熱材 / Insulation | 1 |
+| chemical_tile_floor | chemical_tile_wall | 耐薬品タイル / Chemical-resistant Tile | 1 |
+| shielding_floor | shielding_wall | 遮蔽材 / Shielding | 1 |
+| composite_floor | composite_wall | 複合材 / Composite | 1 |
+
+8組は硬さ2.0・pickaxe適性・暫定素材会計1 kg。階段/半段のIDは独立のまま、上下/側面画像のみ共有する。二重半段の回収数は2個。旧wall用PNGも代表材上面と同じ原稿から再生成する。
