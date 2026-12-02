@@ -156,6 +156,9 @@
     "ashen_frontier:corroded_exposed_rebar": {
       "mass_kg": 1.0
     },
+    "ashen_frontier:corroded_rebar_mesh": {
+      "mass_kg": 1.0
+    },
     "ashen_frontier:corroded_steel_cable_casing": {
       "mass_kg": 1.0
     },
@@ -331,6 +334,9 @@
       "mass_kg": 1.0
     },
     "ashen_frontier:exposed_rebar": {
+      "mass_kg": 1.0
+    },
+    "ashen_frontier:exposed_rebar_mesh": {
       "mass_kg": 1.0
     },
     "ashen_frontier:fallen_branch": {
@@ -774,6 +780,9 @@
     "ashen_frontier:severely_spalled_reinforced_concrete": {
       "mass_kg": 1.0
     },
+    "ashen_frontier:severely_spalled_reinforced_concrete_mesh": {
+      "mass_kg": 1.0
+    },
     "ashen_frontier:shale": {
       "mass_kg": 1.0
     },
@@ -817,6 +826,9 @@
       "mass_kg": 1.0
     },
     "ashen_frontier:spalled_reinforced_concrete": {
+      "mass_kg": 1.0
+    },
+    "ashen_frontier:spalled_reinforced_concrete_mesh": {
       "mass_kg": 1.0
     },
     "ashen_frontier:split_timber": {

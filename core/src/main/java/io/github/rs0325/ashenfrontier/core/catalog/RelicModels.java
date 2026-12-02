@@ -27,14 +27,24 @@ public final class RelicModels extends BlockStateProvider {
     private ModelFile ruinModel(String name, String id, RuinGeometry geometry, int[][] boxes) {
         var texture = modLoc("block/" + RelicCatalog.textureId(id));
         var model = models().getBuilder(name).texture("all", texture).texture("particle", texture);
-        if (id.endsWith("_glass_window")) model.renderType("cutout");
+        if (id.endsWith("_glass_window") || geometry.mesh()) model.renderType("cutout");
         if (geometry.rebarFrom < boxes.length) model.texture("rebar",
-                modLoc("block/" + (geometry == RuinGeometry.SEVERE_RC ? "corroded_exposed_rebar" : "exposed_rebar")));
+                modLoc("block/" + (geometry == RuinGeometry.SEVERE_RC_MESH ? "corroded_rebar_mesh"
+                        : geometry == RuinGeometry.SPALLED_RC_MESH ? "exposed_rebar_mesh"
+                        : geometry == RuinGeometry.SEVERE_RC ? "corroded_exposed_rebar" : "exposed_rebar")));
         for (int i = 0; i < boxes.length; i++) {
             int[] b = boxes[i];
             String faceTexture = i >= geometry.rebarFrom ? "#rebar" : "#all";
             boolean window = id.endsWith("_glass_window");
             var frontAxis = boxes[0][3] - boxes[0][0] == 2 ? Direction.Axis.X : Direction.Axis.Z;
+            if (geometry.mesh()) {
+                var element = model.element().from(b[0], b[1], b[2]).to(b[3], b[4], b[5]);
+                for (var direction : Direction.values()) {
+                    if (!RuinGeometry.hiddenFace(boxes, i, direction)) element.face(direction).texture(faceTexture).end();
+                }
+                element.end();
+                continue;
+            }
             model.element().from(b[0], b[1], b[2]).to(b[3], b[4], b[5])
                     .allFaces((direction, face) -> {
                         face.texture(faceTexture);

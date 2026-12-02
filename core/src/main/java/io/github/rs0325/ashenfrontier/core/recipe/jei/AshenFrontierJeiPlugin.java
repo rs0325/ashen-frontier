@@ -35,7 +35,7 @@ public final class AshenFrontierJeiPlugin implements IModPlugin {
                         .filter(RemovedItems::isRemoved)
                         .toList());
         runtime.getIngredientManager().removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK,
-                RelicCatalog.entries().stream().filter(entry -> RelicCatalog.isLegacyWall(entry.id()))
+                RelicCatalog.entries().stream().filter(entry -> RelicCatalog.isLegacy(entry.id()))
                         .map(entry -> RelicContent.item(entry.id()).getDefaultInstance()).toList());
     }
 

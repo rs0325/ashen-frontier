@@ -27,7 +27,7 @@ public final class AshenFrontierEmiPlugin implements EmiPlugin {
     @Override
     public void register(EmiRegistry registry) {
         registry.removeEmiStacks(stack -> RemovedItems.isRemoved(stack.getItemStack()));
-        RelicCatalog.entries().stream().filter(entry -> RelicCatalog.isLegacyWall(entry.id()))
+        RelicCatalog.entries().stream().filter(entry -> RelicCatalog.isLegacy(entry.id()))
                 .forEach(entry -> registry.removeEmiStacks(EmiStack.of(RelicContent.item(entry.id()))));
         RecipeTypeRegistry.registeredTypes().forEach((id, type) -> {
             EmiRecipeCategory category = new EmiRecipeCategory(id, EmiStack.of(Items.FURNACE)) {
