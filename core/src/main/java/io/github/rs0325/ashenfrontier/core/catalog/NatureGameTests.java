@@ -45,15 +45,18 @@ public final class NatureGameTests {
     private NatureGameTests() {}
 
     @GameTest(template = "empty", templateNamespace = AshenFrontierCore.MOD_ID)
-    public static void creativeTabContainsEveryCoreItemOnce(GameTestHelper helper) {
+    public static void creativeTabContainsCurrentCoreItemsOnce(GameTestHelper helper) {
         var tab = CoreCreativeTab.CONTENTS.get();
         tab.buildContents(new net.minecraft.world.item.CreativeModeTab.ItemDisplayParameters(
                 net.minecraft.world.flag.FeatureFlags.VANILLA_SET, true, helper.getLevel().registryAccess()));
         var displayed = tab.getDisplayItems().stream().map(ItemStack::getItem).toList();
         var expected = BuiltInRegistries.ITEM.stream()
-                .filter(item -> BuiltInRegistries.ITEM.getKey(item).getNamespace().equals(AshenFrontierCore.NAMESPACE)).toList();
+                .filter(item -> BuiltInRegistries.ITEM.getKey(item).getNamespace().equals(AshenFrontierCore.NAMESPACE))
+                .filter(item -> !RelicCatalog.isLegacyWall(BuiltInRegistries.ITEM.getKey(item).getPath())).toList();
         helper.assertTrue(displayed.size() == expected.size() && new java.util.HashSet<>(displayed).containsAll(expected),
-                "coreの登録済みアイテムを重複・欠落なく専用タブへ表示");
+                "旧壁を除くcoreアイテムを重複・欠落なく専用タブへ表示");
+        helper.assertTrue(displayed.stream().noneMatch(item ->
+                RelicCatalog.isLegacyWall(BuiltInRegistries.ITEM.getKey(item).getPath())), "旧壁が新一覧へ表示された");
         helper.assertTrue(displayed.stream().noneMatch(item -> item.getDefaultInstance().is(
                 net.minecraft.tags.ItemTags.create(AshenFrontierCore.id("removed_items")))), "削除対象のバニラ要素を追加しない");
         AshenFrontierCore.LOGGER.info("CREATIVE_CONTENTS count={} ids={}", displayed.size(),

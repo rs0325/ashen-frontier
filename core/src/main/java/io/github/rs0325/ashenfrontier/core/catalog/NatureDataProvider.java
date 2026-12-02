@@ -59,7 +59,7 @@ public final class NatureDataProvider implements DataProvider {
             String recovery = "ashen_frontier:" + entry.recovery();
             String condition = entry.kind().equals("equipment")
                     ? ",{\"condition\":\"minecraft:match_tool\",\"predicate\":{\"items\":\"#ashen_frontier:simple_tools\"}}" : "";
-            if (entry.shape() != null) condition += ",{\"condition\":\"minecraft:match_tool\",\"predicate\":{\"items\":\"#ashen_frontier:"
+            if (entry.shape() != null || id.endsWith("_floor") || RelicCatalog.isLegacyWall(id)) condition += ",{\"condition\":\"minecraft:match_tool\",\"predicate\":{\"items\":\"#ashen_frontier:"
                     + (entry.material().equals("wood") ? "wood_tools" : "rock_tools") + "\"}}";
             if (id.endsWith("_door")) condition += ",{\"condition\":\"minecraft:block_state_property\",\"block\":\"ashen_frontier:"
                     + id + "\",\"properties\":{\"half\":\"lower\"}}";

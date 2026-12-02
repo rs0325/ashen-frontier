@@ -102,10 +102,11 @@ public final class MiningGameTests {
                 }
             }
             for (var entry : RelicCatalog.entries()) {
-                if (entry.shape() == null) continue;
+                if (entry.shape() == null && !entry.id().endsWith("_floor") && !RelicCatalog.isLegacyWall(entry.id())
+                        && !entry.id().endsWith("_stairs") && !entry.id().endsWith("_slab")) continue;
                 boolean wood = entry.material().equals("wood");
                 mining.check(RelicContent.block(entry.id()), wood ? Items.IRON_AXE : Items.DIAMOND_PICKAXE,
-                        wood ? Items.IRON_PICKAXE : Items.IRON_AXE, RelicContent.item(entry.id()), false);
+                        wood ? Items.IRON_PICKAXE : Items.IRON_AXE, RelicContent.item(entry.recovery()), false);
             }
             AshenFrontierCore.LOGGER.info("採掘経路検証: {}通り成功", mining.checks);
         }

@@ -127,7 +127,8 @@ public final class RelicGameTests {
             if (!entry.block()) continue;
             var block = RelicContent.block(entry.id());
             var state = block.defaultBlockState();
-            var tool = entry.shape() == null ? new ItemStack(RelicContent.item("simple_wrench"))
+            var tool = entry.shape() == null && !entry.id().endsWith("_floor") && !RelicCatalog.isLegacyWall(entry.id())
+                    ? new ItemStack(RelicContent.item("simple_wrench"))
                     : new ItemStack(entry.material().equals("wood") ? Items.IRON_AXE
                             : Items.IRON_PICKAXE);
             var drops = Block.getDrops(state, helper.getLevel(), BlockPos.ZERO, null, null, tool);

@@ -5,12 +5,18 @@
       "conditions": [
         {
           "condition": "minecraft:survives_explosion"
+        },
+        {
+          "condition": "minecraft:match_tool",
+          "predicate": {
+            "items": "#ashen_frontier:rock_tools"
+          }
         }
       ],
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "ashen_frontier:firebrick_wall"
+          "name": "ashen_frontier:firebrick_floor"
         }
       ],
       "rolls": 1

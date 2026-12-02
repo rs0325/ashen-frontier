@@ -71,6 +71,42 @@ def checker(size):
     return image
 
 
+def material_faces(atlas, entry):
+    # 額縁・ボルト・露出鉄筋を除いた原稿領域から、上下と鉛直面を作る。
+    index = entry["sprite"]
+    regions = [(0, .10, .10, .90, .90), (0, .10, .10, .90, .90),
+               (2, .15, .15, .85, .85), (3, .10, .10, .90, .90),
+               (4, .22, .15, .44, .40), (5, .08, .08, .92, .92),
+               (6, .12, .40, .30, .60), (7, .25, .40, .75, .65)]
+    source, x0, y0, x1, y1 = regions[index]
+    tile = cell(atlas, source, 8, 8)
+    tile = tile.crop((round(x0*tile.width), round(y0*tile.height),
+                      round(x1*tile.width), round(y1*tile.height)))
+    tile = tile.convert("RGB").resize((16, 16), Image.Resampling.BOX).convert("RGBA")
+    if index == 1:
+        for y in range(16):
+            for x in range(16):
+                r, g, b, a = tile.getpixel((x, y))
+                tile.putpixel((x, y), (max(0, r-8), max(0, g-5), b, a))
+    # 対辺を同じ色へ寄せ、毎ブロックの境界に暗線が連続しないようにする。
+    for axis in range(2):
+        for t in range(16):
+            a, b = ((0, t), (15, t)) if axis == 0 else ((t, 0), (t, 15))
+            color = tuple((u+v)//2 for u, v in zip(tile.getpixel(a), tile.getpixel(b)))
+            tile.putpixel(a, color)
+            tile.putpixel(b, color)
+    top, side = tile.copy(), tile.copy()
+    for x, y in [(3, 4), (4, 4), (10, 11), (11, 10), (12, 10)]:
+        r, g, b, a = top.getpixel((x, y))
+        top.putpixel((x, y), (min(255, r+9), min(255, g+9), min(255, b+9), a))
+    for x, y, length in [(4, 3, 5), (11, 8, 4)]:
+        for offset in range(length):
+            r, g, b, a = side.getpixel((x, y+offset))
+            shade = 12-offset*2
+            side.putpixel((x, y+offset), (max(0, r-shade), max(0, g-shade), max(0, b-shade), a))
+    return top, side
+
+
 def main():
     structures = Image.open(HERE / "source-atlas.png").convert("RGBA")
     items = Image.open(HERE / "item-atlas.png").convert("RGBA")
@@ -85,6 +121,22 @@ def main():
     ruin_index = 0
     hashes = {}
     equipment_index = 0
+    materials = {e["id"].removesuffix("_floor"): e for e in ENTRIES if e["id"].endswith("_floor")}
+    faces = {name: material_faces(structures, e) for name, e in materials.items()}
+    material_sheet = Image.new("RGB", (8*180, 200), "#282828")
+    material_draw = ImageDraw.Draw(material_sheet)
+    for i, (name, (top, side)) in enumerate(faces.items()):
+        for suffix, image in (("top", top), ("side", side)):
+            image.save(OUT / "block" / f"{name}_floor_{suffix}.png")
+        material_sheet.paste(top.convert("RGB"), (i*180, 0))
+        material_sheet.paste(top.resize((64,64), Image.Resampling.NEAREST).convert("RGB"), (i*180+20, 0))
+        for y in range(4):
+            for x in range(4):
+                material_sheet.paste(top.convert("RGB"), (i*180+x*16, 80+y*16))
+                material_sheet.paste(side.convert("RGB"), (i*180+82+x*16, 80+y*16))
+        material_draw.text((i*180, 152), name[:24], fill="white")
+        material_draw.text((i*180, 170), "16px / 4x / 4x4 top-side", fill="white")
+    material_sheet.save(HERE / "materials-preview.png")
     for i, entry in enumerate(ENTRIES):
         id, kind = entry["id"], entry["kind"]
         if entry.get("shape") is not None:
@@ -115,6 +167,9 @@ def main():
                 frame = ImageDraw.Draw(image)
                 frame.rectangle((3, 3, 12, 10 if id.endswith("_door") else 12), fill=(0, 0, 0, 0))
                 frame.line((7, 3, 7, 12), fill=(85, 83, 77, 255), width=1)
+        material = id.rsplit("_", 1)[0]
+        if material in faces and id.rsplit("_", 1)[-1] in {"floor", "wall", "stairs", "slab"}:
+            image = faces[material][0]
         if entry.get("shape") is not None:
             rx, ry = ruin_index % 8 * 184, ruin_index // 8 * 140
             ruins_sheet.paste(image.convert("RGB"), (rx, ry))
@@ -148,7 +203,13 @@ def main():
         tool = "axe" if entry["material"] == "wood" else "pickaxe"
         rows.append(f'| {id} | {entry["ja"]} | {entry["shape"]} | {entry["sprite"]} | {entry["recovery"]} | {tool} | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/{id}.png) |')
     rows += ["", "全件が硬さ2.0・暫定素材会計1 kg、Blockと同名BlockItem、初回は自身を一回回収。二重ハーフは2個。損傷は静的、専用修理・scrapへの変換なし。"]
-    (ROOT / "docs/ruin-materials.md").write_text("\n".join(rows)+"\n", encoding="utf-8")
+    rows += ["", "## 床壁の代表材（#169）", "",
+             "全面材は既存floor IDを代表とする。旧wallは登録・保存・設置を維持し、適正工具で代表材1個へ回収する。新規一覧から除外し、002の原稿・資産は再生成しない。非GitHub配布は未確認。", "",
+             "| 代表ID | 旧ID | 日本語 / English | 回収数 |", "|---|---|---|---:|"]
+    for name, entry in materials.items():
+        rows.append(f'| {entry["id"]} | {name}_wall | {entry["ja"]} / {entry["en"]} | 1 |')
+    rows += ["", "8組は硬さ2.0・pickaxe適性・暫定素材会計1 kg。階段/半段のIDは独立のまま、上下/側面画像のみ共有する。二重半段の回収数は2個。旧wall用PNGも代表材上面と同じ原稿から再生成する。"]
+    (ROOT / "docs/ruin-materials.md").write_text("\n".join(rows)+"\n", encoding="utf-8", newline="\n")
     sheet.save(HERE / "preview.png")
     equipment_sheet.save(HERE / "equipment-preview.png")
     ruins_sheet.save(HERE / "ruins-preview.png")
