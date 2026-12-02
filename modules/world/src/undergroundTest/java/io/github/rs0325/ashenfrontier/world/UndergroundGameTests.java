@@ -2,13 +2,11 @@ package io.github.rs0325.ashenfrontier.world;
 
 import com.mojang.logging.LogUtils;
 import com.mojang.authlib.GameProfile;
-import io.github.rs0325.ashenfrontier.core.AshenFrontierCore;
 import io.github.rs0325.ashenfrontier.core.MiningRules;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -35,9 +33,7 @@ import java.util.UUID;
 @PrefixGameTestTemplate(false)
 public final class UndergroundGameTests {
     private static FixedMapChunkGenerator generator(GameTestHelper helper) {
-        var key = ResourceKey.create(Registries.WORLD_PRESET, AshenFrontierCore.id("fixed_map"));
-        return (FixedMapChunkGenerator) helper.getLevel().registryAccess().registryOrThrow(Registries.WORLD_PRESET)
-                .getHolderOrThrow(key).value().createWorldDimensions().overworld();
+        return WorldGameTests.generator(helper);
     }
 
     @GameTest(template = "empty", templateNamespace = AshenFrontierWorld.MOD_ID, timeoutTicks = 1200)

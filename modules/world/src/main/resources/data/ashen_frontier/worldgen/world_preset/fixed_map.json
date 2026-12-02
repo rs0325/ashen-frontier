@@ -5,9 +5,9 @@
       "generator": {
         "type": "ashen_frontier:fixed_map",
         "map": {
-          "map_version": "earth_001",
+          "map_version": "earth_002",
           "format_version": 1,
-          "manifest_hash": "e0323c7aa41ada44a0eab9b07ddd98aa2bbd8b31c65d9a485f47f92b844b43a6"
+          "manifest_hash": "d57e28b44157ee120005419c84496922ee9b6e8028fbcaa5dc8a3487b3beb7a4"
         },
         "biome_source": {
           "biomes": [
@@ -25,11 +25,12 @@
             "ashen_frontier:alpine_wastes"
           ],
           "map": {
-            "map_version": "earth_001",
+            "map_version": "earth_002",
             "format_version": 1,
-            "manifest_hash": "e0323c7aa41ada44a0eab9b07ddd98aa2bbd8b31c65d9a485f47f92b844b43a6"
+            "manifest_hash": "d57e28b44157ee120005419c84496922ee9b6e8028fbcaa5dc8a3487b3beb7a4"
           }
-        }
+        },
+        "ruin_density": 2
       }
     }
   }

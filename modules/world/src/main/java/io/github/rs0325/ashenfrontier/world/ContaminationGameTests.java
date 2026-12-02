@@ -10,7 +10,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -80,9 +79,7 @@ public final class ContaminationGameTests {
 
     @GameTest(template = "empty", templateNamespace = AshenFrontierWorld.MOD_ID, timeoutTicks = 200)
     public static void actualGeneratedSoilAndOldIds(GameTestHelper helper) {
-        var preset = helper.getLevel().registryAccess().registryOrThrow(Registries.WORLD_PRESET)
-                .get(ResourceKey.create(Registries.WORLD_PRESET, AshenFrontierCore.id("fixed_map")));
-        var generator = (FixedMapChunkGenerator) preset.createWorldDimensions().overworld();
+        var generator = WorldGameTests.generator(helper);
         for (var point : new int[][]{{-6100,-5200},{-12400,-5400},{-7800,-7900},{-5600,-8192}}) {
             int x = point[0], z = point[1];
             var column = generator.terrain().column(x, z);
@@ -178,9 +175,7 @@ public final class ContaminationGameTests {
 
     @GameTest(template = "empty", templateNamespace = AshenFrontierWorld.MOD_ID)
     public static void highContaminationHasDeadVegetation(GameTestHelper helper) {
-        var preset = helper.getLevel().registryAccess().registryOrThrow(Registries.WORLD_PRESET)
-                .get(ResourceKey.create(Registries.WORLD_PRESET, AshenFrontierCore.id("fixed_map")));
-        var terrain = ((FixedMapChunkGenerator) preset.createWorldDimensions().overworld()).terrain();
+        var terrain = (WorldGameTests.generator(helper)).terrain();
         var grass = BuiltInRegistries.BLOCK.get(AshenFrontierCore.id("dead_grass"));
         int high = 0, clean = 0;
         for (int dx = -16; dx < 16; dx++) for (int dz = -16; dz < 16; dz++) {
@@ -203,9 +198,7 @@ public final class ContaminationGameTests {
 
     @GameTest(template = "empty", templateNamespace = AshenFrontierWorld.MOD_ID, timeoutTicks = 400)
     public static void contaminationSamplingBenchmark(GameTestHelper helper) {
-        var preset = helper.getLevel().registryAccess().registryOrThrow(Registries.WORLD_PRESET)
-                .get(ResourceKey.create(Registries.WORLD_PRESET, AshenFrontierCore.id("fixed_map")));
-        var map = ((FixedMapChunkGenerator) preset.createWorldDimensions().overworld()).terrain().map();
+        var map = (WorldGameTests.generator(helper)).terrain().map();
         var distribution = new FixedContamination(map);
         int[][] centers = {{-10050,-10800},{-6100,-5200},{-4100,-3900},{-12400,-5400},{-7000,-6200},{-7800,-7900},{-8500,-8192},{-5600,-8192}};
         var coast = new double[1000][256];

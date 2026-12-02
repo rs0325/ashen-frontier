@@ -1,13 +1,11 @@
 package io.github.rs0325.ashenfrontier.world;
 
-import io.github.rs0325.ashenfrontier.core.AshenFrontierCore;
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.chunk.ProtoChunk;
@@ -27,9 +25,7 @@ import javax.imageio.ImageIO;
 @PrefixGameTestTemplate(false)
 public final class TerrainPreviewGameTests {
     static FixedMapChunkGenerator generator(GameTestHelper helper) {
-        var key = ResourceKey.create(Registries.WORLD_PRESET, AshenFrontierCore.id("fixed_map"));
-        return (FixedMapChunkGenerator) helper.getLevel().registryAccess().registryOrThrow(Registries.WORLD_PRESET)
-                .getHolderOrThrow(key).value().createWorldDimensions().overworld();
+        return WorldGameTests.generator(helper);
     }
 
     @GameTest(template = "empty", templateNamespace = AshenFrontierWorld.MOD_ID, timeoutTicks = 1200)

@@ -81,7 +81,7 @@ def write():
 
     def update(value):
         if isinstance(value, dict):
-            if "manifest_hash" in value:
+            if value.get("map_version") == "earth_001" and "manifest_hash" in value:
                 value["manifest_hash"] = hashlib.sha256(encoded).hexdigest()
             for child in value.values():
                 update(child)
@@ -89,7 +89,7 @@ def write():
             for child in value:
                 update(child)
     update(content)
-    preset.write_text(json.dumps(content, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    preset.write_text(json.dumps(content, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":

@@ -928,23 +928,36 @@ def main(argv=None):
     parser.add_argument("--output",type=Path,help="省略時は入力map_versionの同梱ディレクトリ")
     parser.add_argument("--preview",type=Path)
     parser.add_argument("--validate",action="store_true")
+    parser.add_argument("--refresh-manifest",action="store_true",help="既存earth_002資産を保持してソース来歴を再生成する")
     parser.add_argument("--update-preset",action="store_true",help="同梱プリセットを生成した版とmanifestハッシュへ更新する")
     args = parser.parse_args(argv)
     if sys.version_info[:2] != (3,12):
         parser.error("再現環境はPython 3.12です")
+    if args.validate and args.refresh_manifest:
+        parser.error("--validateと--refresh-manifestは同時に指定できません")
     args.input = args.input.resolve()
     config = json.loads((args.input/"layout.json").read_text(encoding="utf-8"))
     output = args.output.resolve() if args.output else ROOT/MAP_RESOURCES/config["map_version"]
-    if args.update_preset and config["map_version"] != "earth_001":
-        parser.error("通常プリセットはearth_001を維持します")
+    if args.update_preset and config["map_version"] not in {"earth_001", "earth_002"}:
+        parser.error("通常プリセットへ指定できない版です")
     if config["map_version"] == "earth_002" and not (args.input/"landform.json").is_file():
         parser.error("earth_002の地形入力が不足しています")
     if args.validate:
         validate(output,config["map_version"])
     else:
-        layers,index = generate(args.input,output)
-        if args.preview:
-            preview(layers,index,args.preview)
+        if args.refresh_manifest:
+            if config["map_version"] != "earth_002" or args.preview:
+                parser.error("来歴だけの更新はearth_002の既存資産専用です")
+            previous=validate(output,"earth_002")
+            if previous["inputs"] != {p.name:sha(p) for p in sorted(args.input.iterdir()) if p.is_file()}:
+                raise ValueError("入力が変わったため、来歴だけの更新はできません")
+            from generate_basis import write_manifest
+            write_manifest(args.input,output)
+            index=json.loads((output/"index.json").read_text(encoding="utf-8"))
+        else:
+            layers,index = generate(args.input,output)
+            if args.preview:
+                preview(layers,index,args.preview)
         if args.update_preset:
             preset_path = ROOT/"modules/world/src/main/resources/data/ashen_frontier/worldgen/world_preset/fixed_map.json"
             preset = json.loads(preset_path.read_text(encoding="utf-8"))
@@ -953,6 +966,7 @@ def main(argv=None):
                 "map_version": index["map_version"], "format_version": 1,
                 "manifest_hash": sha(output/"manifest.json")}
             generator = preset["dimensions"]["minecraft:overworld"]["generator"]
+            generator["ruin_density"] = 2 if index["map_version"] == "earth_002" else 0
             if "map" in generator["biome_source"]:
                 generator["biome_source"]["map"] = generator["map"].copy()
             write_json(preset_path,preset)

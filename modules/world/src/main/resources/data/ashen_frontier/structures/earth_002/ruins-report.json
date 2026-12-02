@@ -1,5 +1,5 @@
 {
-  "terrain_manifest_sha256": "322f5760e8da7e94b8d2aa3d38534529929d17b7e8b34687f76cc93f65be04a0",
+  "terrain_manifest_sha256": "d57e28b44157ee120005419c84496922ee9b6e8028fbcaa5dc8a3487b3beb7a4",
   "protection_source": "data/ashen_frontier/structures/earth_002/protection.json (objectsを変更せず保持)",
   "protection_contract": "確定（ユーザー承認2026-12-01、Aで進める）",
   "underground_exclusion": "D4/D5実施工列・歩行列の水平12Bを全高度で保留する保守的な候補除外。実保護を縮小しない。",
@@ -1976,5 +1976,5 @@
     }
   ],
   "standard_count": 81,
-  "structures_index_sha256": "d1d738a84d250aea889ee06ba6cb9dc3c1f83557add4904cd4166dd050fc2adf"
+  "structures_index_sha256": "a1fb03ee6de5ca75d9bb6a54dce96bda82d2f3c11db8b1a9b02d2f5fffd31c1e"
 }

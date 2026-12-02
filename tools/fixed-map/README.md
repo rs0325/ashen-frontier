@@ -462,3 +462,12 @@ earth_002のwater_layout.jsonは検索包絡と水頭等の承認配置、water_
 ### 改変氷の利用依存メモリ
 
 描画requestの water_ice_memory: true と -PwaterMemory=true で、1万位置を20チャンク/1万チャンクへ分けた実attachmentの追加保持量、圧縮・非圧縮NBT、保存後の復元とロード中ヒープを測る。未改変位置にはattachmentを作らない。既存chunk本体・共有登録型と空holderの基礎量を除き、Codec復元後の品質文字列も保持量へ含める。ヒープは1ms標本と各プールのピーク和を記録し、後者は同時ピークの上界として区別する。固定カタログ/索引の2MiB目標と、利用に応じて増える位置記録は別に扱う。
+
+## 新規ワールドの既定版（D6）
+
+通常プリセットはearth_002を選ぶ。`--update-preset`は指定入力の版・manifestとbiome_sourceを揃え、一般棟密度はearth_002で標準2、旧版で0を明示する。旧版の再現検査は一時の`--output`へ出し、同梱資産を上書きせず、通常プリセットを戻す`--update-preset`も付けない。`write_underground.py`はearth_001だけのハッシュを更新し、新既定版の参照を上書きしない。既存ワールドのCodec/SavedDataと旧資産は保持する。
+
+
+### earth_002の実行時ソース来歴だけの更新
+
+圧縮済み資産を維持する実行時修正では、generate.py --input tools/fixed-map/input/earth_002 --refresh-manifest --update-preset を使う。既存の資産ハッシュ・形式と全入力の不変を先に検証し、通常生成と共通のwrite_manifestでtool.filesを更新する。PNGや水量・地形を作り直す入口ではない。入力が変わった場合は拒否する。主要施設plan.jsonと一般棟placement.jsonのterrain_manifest_sha256を新しい署名に揃えた後、主要施設を正規再制作・assembleし、protectionとruins-reportのterrain_manifest_sha256・structures_index_sha256を揃える。assembleは両方を実際のmanifest・統合索引へ照合し、古い参照を拒否する。PNG全バイト再生成一致の検査を成功した扱いにはしない。

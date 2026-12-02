@@ -4,6 +4,7 @@ import copy
 import hashlib
 import json
 import tempfile
+import shutil
 import unittest
 from pathlib import Path
 
@@ -13,6 +14,74 @@ FIXTURE = Path(__file__).parent/"fixtures/earth_002"
 
 
 class LayoutContractTest(unittest.TestCase):
+    def test_source_refresh_preserves_assets_and_rejects_changed_inputs(self):
+        from generate import ROOT, MAP_RESOURCES, main, sha
+        source=ROOT/"tools/fixed-map/input/earth_002"
+        with tempfile.TemporaryDirectory() as tmp:
+            output=Path(tmp)/"earth_002"
+            shutil.copytree(ROOT/MAP_RESOURCES/"earth_002",output)
+            before={p.name:sha(p) for p in output.iterdir() if p.is_file() and p.name!="manifest.json"}
+            main(["--input",str(source),"--output",str(output),"--refresh-manifest"])
+            after=json.loads((output/"manifest.json").read_text(encoding="utf-8"))
+            for name,digest in after["tool"]["files"].items():
+                self.assertEqual(digest,sha(ROOT/name),name)
+            self.assertEqual(before,{p.name:sha(p) for p in output.iterdir() if p.is_file() and p.name!="manifest.json"})
+            inputs=Path(tmp)/"input";inputs.mkdir()
+            for p in source.iterdir():
+                if p.is_file():shutil.copyfile(p,inputs/p.name)
+            with (inputs/"landform.json").open("ab") as stream:stream.write(bytes([10]))
+            manifest=sha(output/"manifest.json")
+            with self.assertRaisesRegex(ValueError,"入力が変わった"):
+                main(["--input",str(inputs),"--output",str(output),"--refresh-manifest"])
+            self.assertEqual(manifest,sha(output/"manifest.json"))
+
+    def test_assembly_refreshes_report_and_rejects_stale_terrain_reference(self):
+        import importlib.util
+        from unittest.mock import patch
+        from generate import ROOT, sha
+        script=ROOT/"tools/structures/major-facilities/assemble.py"
+        spec=importlib.util.spec_from_file_location("major_assemble",script)
+        assembler=importlib.util.module_from_spec(spec);spec.loader.exec_module(assembler)
+        original=ROOT/"modules/world/src/main/resources/data/ashen_frontier"
+        with tempfile.TemporaryDirectory() as tmp:
+            repo=Path(tmp)/"repo";output=Path(tmp)/"made"
+            target=repo/"modules/world/src/main/resources/data/ashen_frontier"
+            source=output/"data/ashen_frontier"
+            for root in (target,source):
+                (root/"structures/earth_002").mkdir(parents=True)
+            structures=target/"structures/earth_002"
+            for name in ("index.json","protection.json","ruins-report.json"):
+                shutil.copyfile(original/"structures/earth_002"/name,structures/name)
+            index=assembler.read(structures/"index.json")
+            for item in index:
+                for piece in item["pieces"]:
+                    name=piece["template"].replace(":","/structure/")+".nbt"
+                    dest=target.parent/name;dest.parent.mkdir(parents=True,exist_ok=True)
+                    shutil.copyfile(original.parent/name,dest)
+            manifest=target/"fixed_map/earth_002/manifest.json"
+            manifest.parent.mkdir(parents=True)
+            manifest.write_bytes((original/"fixed_map/earth_002/manifest.json").read_bytes()+bytes([10]))
+            protection=assembler.read(structures/"protection.json")
+            protection["terrain_manifest_sha256"]=sha(manifest)
+            assembler.write(structures/"protection.json",protection)
+            with self.assertRaisesRegex(ValueError,"ruins-report.jsonの地形署名"):
+                assembler.verify_references(target)
+            spawn=next(item for item in index if item["id"]=="ashen_frontier:facilities/spawn")
+            assembler.write(source/"structures/earth_002/index.json",[spawn])
+            assembler.write(source/"structures/earth_002/protection.json",protection)
+            shutil.copyfile(original/"structures/earth_002/shelter.json",source/"structures/earth_002/shelter.json")
+            shutil.copytree(original/"structure/facilities/spawn",source/"structure/facilities/spawn")
+            (output/"work/spawn").mkdir(parents=True)
+            shutil.copyfile(script.parent/"native/spawn.nbt",output/"work/spawn/source.nbt")
+            fake_script=repo/"tools/structures/major-facilities/assemble.py"
+            (fake_script.parent/"native").mkdir(parents=True)
+            with patch.object(assembler,"__file__",str(fake_script)):
+                assembler.assemble(output)
+            report=assembler.read(structures/"ruins-report.json")
+            self.assertEqual(sha(manifest),report["terrain_manifest_sha256"])
+            self.assertEqual(sha(structures/"index.json"),report["structures_index_sha256"])
+            assembler.verify_references(target)
+
     def setUp(self):
         self.water = json.loads((FIXTURE/"hydrology.json").read_text(encoding="utf-8"))
         self.land = json.loads((FIXTURE/"landform.json").read_text(encoding="utf-8"))

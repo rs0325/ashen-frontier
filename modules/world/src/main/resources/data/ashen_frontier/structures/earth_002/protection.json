@@ -1,7 +1,7 @@
 {
   "format": 1,
   "map_version": "earth_002",
-  "terrain_manifest_sha256": "322f5760e8da7e94b8d2aa3d38534529929d17b7e8b34687f76cc93f65be04a0",
+  "terrain_manifest_sha256": "d57e28b44157ee120005419c84496922ee9b6e8028fbcaa5dc8a3487b3beb7a4",
   "objects": [
     {
       "id": "cultivation_initial16",
@@ -1168,21 +1168,63 @@
         ],
         [
           -6695,
+          -8201,
+          112,
+          112
+        ],
+        [
+          -6695,
+          -8200,
+          112,
+          112
+        ],
+        [
+          -6695,
+          -8199,
+          111,
+          112
+        ],
+        [
+          -6695,
+          -8198,
+          111,
+          112
+        ],
+        [
+          -6695,
+          -8197,
+          111,
+          112
+        ],
+        [
+          -6695,
+          -8196,
+          111,
+          112
+        ],
+        [
+          -6695,
           -8195,
           111,
-          111
+          112
         ],
         [
           -6695,
           -8194,
           111,
-          111
+          113
+        ],
+        [
+          -6695,
+          -8193,
+          108,
+          108
         ],
         [
           -6695,
           -8193,
           112,
-          112
+          113
         ],
         [
           -6695,
@@ -1362,7 +1404,7 @@
           -6694,
           -8196,
           85,
-          115
+          114
         ],
         [
           -6694,
@@ -1415,8 +1457,14 @@
         [
           -6694,
           -8192,
+          108,
+          108
+        ],
+        [
+          -6694,
+          -8192,
           112,
-          112
+          113
         ],
         [
           -6694,
@@ -1643,8 +1691,14 @@
         [
           -6693,
           -8192,
+          108,
+          108
+        ],
+        [
+          -6693,
+          -8192,
           112,
-          112
+          113
         ],
         [
           -6693,
@@ -1738,15 +1792,51 @@
         ],
         [
           -6692,
+          -8202,
+          112,
+          112
+        ],
+        [
+          -6692,
+          -8201,
+          112,
+          112
+        ],
+        [
+          -6692,
+          -8200,
+          111,
+          112
+        ],
+        [
+          -6692,
+          -8199,
+          111,
+          112
+        ],
+        [
+          -6692,
+          -8198,
+          111,
+          112
+        ],
+        [
+          -6692,
+          -8197,
+          111,
+          112
+        ],
+        [
+          -6692,
           -8196,
           111,
-          111
+          112
         ],
         [
           -6692,
           -8195,
           111,
-          111
+          113
         ],
         [
           -6692,
@@ -1823,8 +1913,14 @@
         [
           -6692,
           -8192,
+          107,
+          108
+        ],
+        [
+          -6692,
+          -8192,
           112,
-          112
+          113
         ],
         [
           -6692,
@@ -1920,7 +2016,7 @@
           -6691,
           -8195,
           112,
-          112
+          113
         ],
         [
           -6691,
@@ -1997,8 +2093,14 @@
         [
           -6691,
           -8192,
+          107,
+          108
+        ],
+        [
+          -6691,
+          -8192,
           112,
-          112
+          113
         ],
         [
           -6691,
@@ -2088,7 +2190,7 @@
           -6690,
           -8195,
           112,
-          112
+          113
         ],
         [
           -6690,
@@ -2105,8 +2207,14 @@
         [
           -6690,
           -8192,
+          107,
+          108
+        ],
+        [
+          -6690,
+          -8192,
           112,
-          112
+          113
         ],
         [
           -6690,
@@ -2153,8 +2261,14 @@
         [
           -6689,
           -8195,
+          108,
+          108
+        ],
+        [
+          -6689,
+          -8195,
           112,
-          112
+          113
         ],
         [
           -6689,
@@ -2171,8 +2285,14 @@
         [
           -6689,
           -8192,
+          107,
+          108
+        ],
+        [
+          -6689,
+          -8192,
           112,
-          112
+          113
         ],
         [
           -6689,
@@ -2231,8 +2351,14 @@
         [
           -6688,
           -8195,
+          108,
+          108
+        ],
+        [
+          -6688,
+          -8195,
           112,
-          112
+          113
         ],
         [
           -6688,
@@ -2249,8 +2375,14 @@
         [
           -6688,
           -8192,
+          107,
+          108
+        ],
+        [
+          -6688,
+          -8192,
           112,
-          112
+          113
         ],
         [
           -6688,
@@ -2302,51 +2434,75 @@
         ],
         [
           -6687,
+          -8203,
+          114,
+          115
+        ],
+        [
+          -6687,
           -8202,
           114,
-          114
+          115
         ],
         [
           -6687,
           -8201,
-          114,
-          114
+          113,
+          115
         ],
         [
           -6687,
           -8200,
           113,
-          113
+          114
         ],
         [
           -6687,
           -8199,
           113,
-          113
+          114
         ],
         [
           -6687,
           -8198,
           113,
-          113
+          114
+        ],
+        [
+          -6687,
+          -8197,
+          109,
+          109
         ],
         [
           -6687,
           -8197,
           113,
-          113
+          114
+        ],
+        [
+          -6687,
+          -8196,
+          109,
+          109
         ],
         [
           -6687,
           -8196,
           113,
-          113
+          114
+        ],
+        [
+          -6687,
+          -8195,
+          108,
+          109
         ],
         [
           -6687,
           -8195,
           112,
-          112
+          114
         ],
         [
           -6687,
@@ -2363,8 +2519,14 @@
         [
           -6687,
           -8192,
+          107,
+          108
+        ],
+        [
+          -6687,
+          -8192,
           112,
-          112
+          113
         ],
         [
           -6687,
@@ -2392,6 +2554,12 @@
         ],
         [
           -6686,
+          -8207,
+          115,
+          115
+        ],
+        [
+          -6686,
           -8206,
           83,
           117
@@ -2627,8 +2795,14 @@
         [
           -6686,
           -8192,
+          107,
+          109
+        ],
+        [
+          -6686,
+          -8192,
           112,
-          112
+          114
         ],
         [
           -6685,
@@ -2665,6 +2839,12 @@
           -8207,
           83,
           87
+        ],
+        [
+          -6685,
+          -8207,
+          114,
+          115
         ],
         [
           -6685,
@@ -2969,8 +3149,14 @@
         [
           -6685,
           -8192,
+          108,
+          109
+        ],
+        [
+          -6685,
+          -8192,
           113,
-          113
+          114
         ],
         [
           -6684,
@@ -3036,7 +3222,7 @@
           -6684,
           -8203,
           114,
-          114
+          115
         ],
         [
           -6684,
@@ -3048,7 +3234,7 @@
           -6684,
           -8202,
           114,
-          114
+          115
         ],
         [
           -6684,
@@ -3060,55 +3246,91 @@
           -6684,
           -8201,
           113,
-          113
+          115
         ],
         [
           -6684,
           -8200,
           113,
-          113
+          114
         ],
         [
           -6684,
           -8199,
           113,
-          113
+          114
+        ],
+        [
+          -6684,
+          -8198,
+          109,
+          109
         ],
         [
           -6684,
           -8198,
           113,
-          113
+          114
+        ],
+        [
+          -6684,
+          -8197,
+          109,
+          109
         ],
         [
           -6684,
           -8197,
           113,
-          113
+          114
+        ],
+        [
+          -6684,
+          -8196,
+          108,
+          109
         ],
         [
           -6684,
           -8196,
           113,
-          113
+          114
+        ],
+        [
+          -6684,
+          -8195,
+          108,
+          109
         ],
         [
           -6684,
           -8195,
           113,
-          113
+          114
+        ],
+        [
+          -6684,
+          -8194,
+          108,
+          109
         ],
         [
           -6684,
           -8194,
           113,
-          113
+          114
+        ],
+        [
+          -6684,
+          -8193,
+          108,
+          109
         ],
         [
           -6684,
           -8193,
           113,
-          113
+          114
         ],
         [
           -6684,
@@ -26536,7 +26758,7 @@
       ]
     }
   ],
-  "structures_index_sha256": "d1d738a84d250aea889ee06ba6cb9dc3c1f83557add4904cd4166dd050fc2adf",
+  "structures_index_sha256": "a1fb03ee6de5ca75d9bb6a54dce96bda82d2f3c11db8b1a9b02d2f5fffd31c1e",
   "templates_sha256": {
     "ashen_frontier/structure/facilities/agriculture/0_0_0.nbt": "2514f100900e7e24c99d3b3b1123d1f8668a867c957c922b14f779dcbd31223a",
     "ashen_frontier/structure/facilities/agriculture/48_0_0.nbt": "85d5cce23573e705da89502a7dae7f33b08f598f670b5e4fb72cba3e61ef8422",
@@ -26553,25 +26775,25 @@
     "ashen_frontier/structure/facilities/industry/48_0_48.nbt": "d377dc344c3a08b7ba08a5b1075afa0b35d7f385928e1996ae574734ab0b21d2",
     "ashen_frontier/structure/facilities/mining/0_0_0.nbt": "8d429c8944703e139a2da643a0a75ece9ea0a4cb4ca70246026ad3bdd42b65c6",
     "ashen_frontier/structure/facilities/mining/48_0_0.nbt": "963d53f8d61cb15c04979a5040a810227c310251e86cc022a334491182a1c1c5",
-    "ashen_frontier/structure/facilities/spawn/0_0_0.nbt": "1143d026d6617d4656f187868e7125a88eb139cab953d6c0f9f35e8db763954d",
+    "ashen_frontier/structure/facilities/spawn/0_0_0.nbt": "4005c60f003303b2386a4bf11e0ffb57b2533c4cde8f06fbb86750c3cba5780a",
     "ashen_frontier/structure/facilities/spawn/0_0_48.nbt": "275fb90b17fd13b6ac47605afaf08b0d34cedd05434b7617afc8b6acc69a8cf0",
-    "ashen_frontier_world/structure/ruins/apartment/side_collapse/0_0_0.nbt": "352367bf5e6f4177657a2a72d6cfa1ec5557da8c20e5d2b9024e186b35a4aaa4",
-    "ashen_frontier_world/structure/ruins/barn/roof_floor_break/0_0_0.nbt": "21bde6b6a232f850c3bef63a0556aef4f79ec41a365a27d2638c4413bc74320b",
-    "ashen_frontier_world/structure/ruins/barn/side_collapse/0_0_0.nbt": "cba1a81b367d53303b7e6335fa36c1b55adc717fb0d9165773e61cd12377ac70",
-    "ashen_frontier_world/structure/ruins/cold_dormitory/side_collapse/0_0_0.nbt": "980ab014ab25824741fe369319acda67c3e81766267d5d2dff753bb96c20e3d8",
-    "ashen_frontier_world/structure/ruins/cold_store/roof_floor_break/0_0_0.nbt": "bb9fcce84642e8853c7d27adb1f25e44000a52d390fdc4ae5095a03cf1a691bc",
-    "ashen_frontier_world/structure/ruins/farmhouse/side_collapse/0_0_0.nbt": "966f573f498a4c3c2151ada88b0da1695d9db23ea7adf2c1419e8b35b43264e5",
-    "ashen_frontier_world/structure/ruins/greenhouse_annex/roof_floor_break/0_0_0.nbt": "59df297cdb0915f6dcb6630c9f831b78157f751cea7cb97b2fccc3077cb43cea",
+    "ashen_frontier_world/structure/ruins/apartment/side_collapse/0_0_0.nbt": "0649d0398aaf669e0d5009d0670679b9cc59f0f81e5fca2cac4205ac5d6aaa8f",
+    "ashen_frontier_world/structure/ruins/barn/roof_floor_break/0_0_0.nbt": "934b50bbca5a6c109b5b0bcba991cf01d1256bd3a93b848d0769f025b9b30690",
+    "ashen_frontier_world/structure/ruins/barn/side_collapse/0_0_0.nbt": "354dfc2ef378312e9bba1bf7a1868b3bb50289b932b6d8cf3b8022478f09bef7",
+    "ashen_frontier_world/structure/ruins/cold_dormitory/side_collapse/0_0_0.nbt": "f57e0cb271230e2ddf48bec53c1e3b1fada7cbe0fb5a9f36b37d1e2f0bd1e9b8",
+    "ashen_frontier_world/structure/ruins/cold_store/roof_floor_break/0_0_0.nbt": "c67dfffe297d94781641350f4c20c06d3b0c1adeaebcc6edc0cb91fb48208490",
+    "ashen_frontier_world/structure/ruins/farmhouse/side_collapse/0_0_0.nbt": "62ff2b9a9f67bf79c18b92d892aa74ae8ddc20613c7c897d042cc939346e728d",
+    "ashen_frontier_world/structure/ruins/greenhouse_annex/roof_floor_break/0_0_0.nbt": "cc8c3ce187e33e35d4dd7c4f14aa88692ceff022cfd5b4abc79be40a98be31d3",
     "ashen_frontier_world/structure/ruins/mine_office/roof_floor_break/0_0_0.nbt": "b143096b0d01c1a3a647eb468e146201d46d38f9807b0f492579d1bd2ac6e20d",
-    "ashen_frontier_world/structure/ruins/mine_office/side_collapse/0_0_0.nbt": "0f843f6aa0d7864a3b3e64e5ffc5d26e04807404486ef79df88cb79a0ef887b0",
-    "ashen_frontier_world/structure/ruins/repair_shop/roof_floor_break/0_0_0.nbt": "5dd2d9fb32f588e4f697d8dd2165e05e1be53aa0e2dc0f01d0e88296b0c576c7",
-    "ashen_frontier_world/structure/ruins/row_house/roof_floor_break/0_0_0.nbt": "464ea3b7e7b29d2b0bded5902802f1ad612e6a56cc22ab5b8e66b891c228cac2",
-    "ashen_frontier_world/structure/ruins/row_house/side_collapse/0_0_0.nbt": "3179d1905d4301f6577c429262b9c70c044e4fe9bf50c63c3891c56afcdd5b02",
-    "ashen_frontier_world/structure/ruins/small_factory/side_collapse/0_0_0.nbt": "49bde8552d0e17079b0b92a7b3409694b3154a8752e99bae7bb8301f5634491c",
-    "ashen_frontier_world/structure/ruins/warehouse/roof_floor_break/0_0_0.nbt": "a293dfb359394caa0a12a0b9ff8f67582eb8f304eae25de827d168ce89061792",
-    "ashen_frontier_world/structure/ruins/warehouse/side_collapse/0_0_0.nbt": "38dc451c8ad8257bcb5683b838b19d5a7fed2ea4183d13a22bee8ee33788590d",
-    "ashen_frontier_world/structure/ruins/worker_dormitory/roof_floor_break/0_0_0.nbt": "485a3358fef3b1b8f20312f7b11b25790ce89206a8430d2ff3cd5073eb34b8b4",
-    "ashen_frontier_world/structure/ruins/worker_dormitory/side_collapse/0_0_0.nbt": "b96839aced879b5d5e663f469fc6ec9f249670390749e93bd5644ffccf449b18",
-    "ashen_frontier_world/structure/ruins/workshop/side_collapse/0_0_0.nbt": "a4d5e9ce609125c1fc33cfa7ac5f1e42ca124e1d1a5c39a999759a53ef748d22"
+    "ashen_frontier_world/structure/ruins/mine_office/side_collapse/0_0_0.nbt": "7ea13a86fb955734895061109505c169c0840e3de84417f23a01b54cee6543e3",
+    "ashen_frontier_world/structure/ruins/repair_shop/roof_floor_break/0_0_0.nbt": "660da7252e8777318f9c42b2c833b2dda933c0f3c81b77fe3155444cf24e42d4",
+    "ashen_frontier_world/structure/ruins/row_house/roof_floor_break/0_0_0.nbt": "c189c03974c0523c91f8a3a7889cc198f58bcf232875543f8e4a58c366bfbccb",
+    "ashen_frontier_world/structure/ruins/row_house/side_collapse/0_0_0.nbt": "55cdd5691ce09dcf5d69eb0316750f5174689a22f7a658170346111d012a049e",
+    "ashen_frontier_world/structure/ruins/small_factory/side_collapse/0_0_0.nbt": "3936310b177949cfc1753377cfe33e752d8a6f2f2fe635fbcafbcbd5684de5de",
+    "ashen_frontier_world/structure/ruins/warehouse/roof_floor_break/0_0_0.nbt": "96b024d9ce0032d482f850c08f5c470086db8f997135620991f96c532e7bf54d",
+    "ashen_frontier_world/structure/ruins/warehouse/side_collapse/0_0_0.nbt": "55134eed76906808d34e5d5c2ecc3aa6e83f2e4f302b6a6c82c883c26e063197",
+    "ashen_frontier_world/structure/ruins/worker_dormitory/roof_floor_break/0_0_0.nbt": "7e68d67b4849315ac549dbb46aa5cebe87b17ccfec5b3d47136d200dd3c1a045",
+    "ashen_frontier_world/structure/ruins/worker_dormitory/side_collapse/0_0_0.nbt": "81d3e6036e12dbfd6ac490798e7583644d8383d72ec84853ffae6121d8c540e6",
+    "ashen_frontier_world/structure/ruins/workshop/side_collapse/0_0_0.nbt": "56787bf88b6e98ec083daaaef6904a626ca95dba07ecb02bb6fbf7c4d71149e9"
   }
 }

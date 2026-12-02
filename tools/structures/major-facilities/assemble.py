@@ -14,6 +14,20 @@ def write(path, value):
     path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
+def verify_references(target):
+    terrain = hashlib.sha256((target / "fixed_map/earth_002/manifest.json").read_bytes()).hexdigest()
+    index = hashlib.sha256((target / "structures/earth_002/index.json").read_bytes()).hexdigest()
+    for name in ("protection.json", "ruins-report.json"):
+        path = target / "structures/earth_002" / name
+        if name == "ruins-report.json" and not path.exists():
+            continue
+        data = read(path)
+        if data["terrain_manifest_sha256"] != terrain:
+            raise ValueError(name + "の地形署名が一致しません")
+        if data["structures_index_sha256"] != index:
+            raise ValueError(name + "の施設索引署名が一致しません")
+
+
 def assemble(output):
     repo = Path(__file__).resolve().parents[3]
     target = repo / "modules/world/src/main/resources/data/ashen_frontier"
@@ -49,14 +63,16 @@ def assemble(output):
     }
     digest = hashlib.sha256(index.read_bytes()).hexdigest()
     previous["structures_index_sha256"] = digest
-    for key in ("resource_access", "gathering_access"):
+    for key in ("resource_access", "gathering_access", "terrain_manifest_sha256"):
         previous[key] = updated[key]
     write(protection, previous)
     report = target / "structures/earth_002/ruins-report.json"
     if report.exists():
         data = read(report)
         data["structures_index_sha256"] = digest
+        data["terrain_manifest_sha256"] = previous["terrain_manifest_sha256"]
         write(report, data)
+    verify_references(target)
     shutil.copyfile(source / "structures/earth_002/shelter.json", target / "structures/earth_002/shelter.json")
     for item in made.values():
         name = item["id"].rsplit("/", 1)[-1]
