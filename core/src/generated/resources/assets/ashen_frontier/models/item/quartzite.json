@@ -1,3 +1,15 @@
 {
-  "parent": "ashen_frontier:block/quartzite"
+  "parent": "ashen_frontier:item/display_block",
+  "children": {
+    "block": {
+      "parent": "ashen_frontier:block/quartzite"
+    }
+  },
+  "item_render_order": [
+    "block"
+  ],
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "ashen_frontier:block/quartzite"
+  }
 }

@@ -186,6 +186,10 @@ def main():
         target = OUT / ("item" if kind == "item" else "block") / f"{id}.png"
         target.parent.mkdir(parents=True, exist_ok=True)
         image.save(target)
+        if id.endswith("_window") or id.endswith("_glass_pane"):
+            icon = Image.new("RGBA", (16, 16))
+            icon.alpha_composite(image.resize((12, 12), Image.Resampling.NEAREST), (2, 2))
+            icon.save(OUT / "item" / f"{id}.png")
         px, py = i % 8 * 184, i // 8 * 116
         preview = checker((64, 64))
         preview.alpha_composite(image.resize((64, 64), Image.Resampling.NEAREST))

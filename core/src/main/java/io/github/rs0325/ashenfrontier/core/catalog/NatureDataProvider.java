@@ -45,6 +45,8 @@ public final class NatureDataProvider implements DataProvider {
         JsonArray simpleTools = new JsonArray();
         Map<String, JsonArray> shapes = Map.of("fence", new JsonArray(), "door", new JsonArray(),
                 "stairs", new JsonArray(), "slab", new JsonArray());
+        for (var display : ItemDisplay.values())
+            save(writes, output, "assets/ashen_frontier/models/item/" + display.path(), display.model().toString());
         for (var entry : RelicCatalog.entries()) {
             String id = entry.id();
             String key = (entry.block() ? "block." : "item.") + "ashen_frontier." + id;
@@ -121,7 +123,27 @@ public final class NatureDataProvider implements DataProvider {
                     save(writes, output, "assets/ashen_frontier/blockstates/" + id,
                             "{\"variants\":{\"\":{\"model\":\"ashen_frontier:block/" + id + "\"}}}");
                     boolean cross = entry.loose();
-                    save(writes, output, "assets/ashen_frontier/models/block/" + id,
+                    if (id.equals("loose_pebble")) {
+                        var model = new JsonObject();
+                        model.addProperty("parent", "minecraft:block/block");
+                        var textures = new JsonObject();
+                        textures.addProperty("all", "ashen_frontier:block/limestone");
+                        textures.addProperty("particle", "ashen_frontier:block/limestone");
+                        model.add("textures", textures);
+                        var elements = new JsonArray();
+                        for (int[] box : RuinGeometry.PEBBLE.boxes) {
+                            var element = new JsonObject(); var from = new JsonArray(); var to = new JsonArray();
+                            for (int i = 0; i < 3; i++) { from.add(box[i]); to.add(box[i+3]); }
+                            element.add("from", from); element.add("to", to);
+                            var faces = new JsonObject();
+                            for (String face : List.of("up","down","north","south","east","west")) {
+                                var value = new JsonObject(); value.addProperty("texture","#all"); faces.add(face,value);
+                            }
+                            element.add("faces",faces); elements.add(element);
+                        }
+                        model.add("elements",elements);
+                        save(writes, output, "assets/ashen_frontier/models/block/" + id, model.toString());
+                    } else save(writes, output, "assets/ashen_frontier/models/block/" + id,
                             cross ? "{\"parent\":\"minecraft:block/cross\",\"render_type\":\"minecraft:cutout\",\"textures\":{\"cross\":\"ashen_frontier:block/" + id + "\"}}"
                                     : "{\"parent\":\"minecraft:block/cube_all\"," + (entry.kind().equals("ice") ? "\"render_type\":\"minecraft:translucent\"," : "")
                                             + "\"textures\":{\"all\":\"ashen_frontier:block/" + id + "\"}}");
@@ -130,9 +152,21 @@ public final class NatureDataProvider implements DataProvider {
                             "{\"type\":\"minecraft:block\",\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"" + recovery
                                     + "\"}],\"conditions\":[{\"condition\":\"minecraft:survives_explosion\"}]}]}");
                 }
-                save(writes, output, "assets/ashen_frontier/models/item/" + id,
-                        entry.blockItem() ? "{\"parent\":\"ashen_frontier:block/" + id + (entry.layer() ? "_1" : "") + "\"}"
-                                : "{\"parent\":\"minecraft:item/generated\",\"textures\":{\"layer0\":\"ashen_frontier:item/" + id + "\"}}");
+                var item = new JsonObject();
+                var display = ItemDisplay.of(entry);
+                item.addProperty("parent", display.parent());
+                var textures = new JsonObject();
+                if (display.flat) {
+                    textures.addProperty("layer0", "ashen_frontier:" + (entry.block() ? "block/" : "item/") + id);
+                } else {
+                    item.addProperty("loader", "neoforge:composite");
+                    textures.addProperty("particle", "ashen_frontier:block/" + (entry.layer() ? entry.material() : id));
+                    var child = new JsonObject(); child.addProperty("parent", "ashen_frontier:block/" + id + (entry.layer() ? "_1" : ""));
+                    var children = new JsonObject(); children.add("block", child); item.add("children", children);
+                    var order = new JsonArray(); order.add("block"); item.add("item_render_order", order);
+                }
+                item.add("textures", textures);
+                save(writes, output, "assets/ashen_frontier/models/item/" + id, item.toString());
             }
         }
         writes.add(DataProvider.saveStable(output, english, root.resolve("assets/ashen_frontier_core/lang/en_us.json")));

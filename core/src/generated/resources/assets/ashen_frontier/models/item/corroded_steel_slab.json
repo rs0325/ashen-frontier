@@ -1,3 +1,15 @@
 {
-  "parent": "ashen_frontier:block/corroded_steel_slab"
+  "parent": "ashen_frontier:item/display_block",
+  "children": {
+    "block": {
+      "parent": "ashen_frontier:block/corroded_steel_slab"
+    }
+  },
+  "item_render_order": [
+    "block"
+  ],
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "ashen_frontier:block/corroded_steel_slab"
+  }
 }

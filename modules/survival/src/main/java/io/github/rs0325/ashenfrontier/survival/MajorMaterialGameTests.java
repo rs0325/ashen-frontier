@@ -24,6 +24,15 @@ import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.chunk.storage.ChunkSerializer;
+import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
+import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
@@ -62,6 +71,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("ashen_frontier_major_materials")
 @PrefixGameTestTemplate(false)
 public final class MajorMaterialGameTests {
+    private static final BlockPos EARTH_002_PEBBLE_GAP = new BlockPos(-6656,102,-8191);
+
     private static JsonObject protection(ServerLevel level) throws Exception {
         try(var stream=level.getServer().getResourceManager().getResource(AshenFrontierCore.id("structures/earth_002/protection.json")).orElseThrow().open();
                 var reader=new InputStreamReader(stream,StandardCharsets.UTF_8)) {return JsonParser.parseReader(reader).getAsJsonObject();}
@@ -117,7 +128,8 @@ public final class MajorMaterialGameTests {
             player.setItemInHand(InteractionHand.MAIN_HAND,tool);
             var axe=new ItemStack(BuiltInRegistries.ITEM.get(AshenFrontierCore.id("hafted_axe")));
             var recovered=new HashMap<Item,Integer>();var representatives=new HashMap<Item,ItemStack>();
-            var document=protection(level);int mined=0,gathered=0;
+            var document=protection(level);int mined=0,gathered=0,supportedPebbles=0,knownPebbleGaps=0;
+            var collected=new ArrayList<BlockPos>();
             for(var phase:List.of("gathering_access","resource_access"))for(var value:document.getAsJsonArray(phase)) {
                 var row=value.getAsJsonObject();var p=row.getAsJsonArray("xyz");var at=new BlockPos(p.get(0).getAsInt(),p.get(1).getAsInt(),p.get(2).getAsInt());
                 h.assertTrue(BuiltInRegistries.BLOCK.getKey(level.getBlockState(at).getBlock()).toString().equals(row.get("block").getAsString()),"FEATURESで承認セルに材料が存在: "+at);
@@ -125,16 +137,33 @@ public final class MajorMaterialGameTests {
                 var eye=row.getAsJsonArray("eye_xyz");player.setPos(eye.get(0).getAsDouble(),eye.get(1).getAsDouble()-player.getEyeHeight(),eye.get(2).getAsDouble());
                 requireStanding(h,player);
                 var aim=row.getAsJsonArray("aim_xyz");var end=new Vec3(aim.get(0).getAsDouble(),aim.get(1).getAsDouble(),aim.get(2).getAsDouble());
+                if(row.get("block").getAsString().equals("ashen_frontier:loose_pebble")) {
+                    if(requirePebbleSupport(h,level,at))supportedPebbles++;else knownPebbleGaps++;
+                    end=Vec3.atBottomCenterOf(at).add(0,1/16.0,0);
+                    boolean reachable=false;
+                    // 低い輪郭を、近傍の支持と頭上空間がある実際の足場から選ぶ。
+                    search: for(double dy:new double[]{0,-.5,.5,-1,1})
+                        for(double dx:new double[]{0,-.5,.5,-1,1})for(double dz:new double[]{0,-.5,.5,-1,1}) {
+                            player.setPos(at.getX()+.5+dx,at.getY()+dy,at.getZ()+.5+dz);
+                            try {requireStanding(h,player);}catch(GameTestAssertException rejected){continue;}
+                            if(player.getEyePosition().distanceTo(end)>player.blockInteractionRange())continue;
+                            var ray=level.clip(new ClipContext(player.getEyePosition(),end,ClipContext.Block.OUTLINE,ClipContext.Fluid.NONE,player));
+                            if(ray.getType()==net.minecraft.world.phys.HitResult.Type.BLOCK&&ray.getBlockPos().equals(at)) {reachable=true;break search;}
+                        }
+                    h.assertTrue(reachable,"初期小石の輪郭へ通常の支持足場から到達: "+at);
+                }
                 h.assertTrue(player.getEyePosition().distanceTo(end)<=player.blockInteractionRange(),"通常の採取到達距離");
                 var hit=level.clip(new ClipContext(player.getEyePosition(),end,ClipContext.Block.OUTLINE,ClipContext.Fluid.NONE,player));
-                h.assertTrue(hit.getBlockPos().equals(at)&&hit.getType()==net.minecraft.world.phys.HitResult.Type.BLOCK,"実ワールドの採取rayが届く: "+at+" hit="+hit);
+                h.assertTrue(hit.getBlockPos().equals(at)&&hit.getType()==net.minecraft.world.phys.HitResult.Type.BLOCK,"実ワールドの採取rayが届く: "+at+" hit="+hit.getBlockPos()+" location="+hit.getLocation());
                 drops.clear();
+                collected.add(at);
                 h.assertTrue(player.gameMode.destroyBlock(at),"本番の適性工具で通常採掘: "+at);
                 for(var entity:drops.items) {
                     var stack=entity.getItem();recovered.merge(stack.getItem(),stack.getCount(),Integer::sum);representatives.putIfAbsent(stack.getItem(),stack.copy());entity.discard();
                 }
                 h.assertTrue(level.getBlockState(at).isAir(),"採掘後に材料を再配置しない");if(phase.equals("resource_access"))mined++;else gathered++;
             }
+            h.assertTrue(supportedPebbles==15&&knownPebbleGaps==1,"小石15セルの接地とearth_002の既知例外1セル");
             h.assertTrue(gathered==67&&mined==56&&recovered.getOrDefault(Items.CLAY_BALL,0)==64&&recovered.getOrDefault(Items.SAND,0)==32
                     &&recovered.getOrDefault(Items.GRAVEL,0)==8&&!recovered.containsKey(Items.FLINT),"通常採掘で粘土玉64/砂32/砂利8を確保: "+recovered);
             var clay=representatives.get(Items.CLAY_BALL).copyWithCount(2);var sand=representatives.get(Items.SAND).copyWithCount(1);
@@ -149,7 +178,87 @@ public final class MajorMaterialGameTests {
             matches(h,level,"hearth",CraftingInput.of(2,2,List.of(pebble,pebble,clay.copyWithCount(1),ItemStack.EMPTY)));
             var pot=new ItemStack(BuiltInRegistries.ITEM.get(AshenFrontierCore.id("ceramic_pot")));pot.set(RelicProperties.CONTENT_MASS,0.0);
             matches(h,level,"water_filter",CraftingInput.of(2,2,List.of(pot,sand,representatives.get(Items.GRAVEL).copyWithCount(1),ItemStack.EMPTY)));
-            com.mojang.logging.LogUtils.getLogger().info("MAJOR_MATERIALS gathered={} mined={} drops={} loaded_recipes=5",gathered,mined,recovered);
+            var generator=(FixedMapChunkGenerator)level.getChunkSource().getGenerator();
+            var fresh=new FixedMapChunkGenerator(((FixedMapBiomeSource)generator.getBiomeSource())
+                    .withMapVersion(generator.mapVersion()),generator.mapVersion());
+            var directory=fixture.access.getLevelPath(LevelResource.ROOT).resolve("collected");
+            Files.createDirectories(directory);
+            int savedChunks=0;
+            for(var pos:collected.stream().map(ChunkPos::new).distinct().toList()) {
+                var chunk=level.getChunk(pos.x,pos.z);
+                var file=directory.resolve(pos.x+"-"+pos.z+".nbt");
+                NbtIo.writeCompressed(ChunkSerializer.write(level,chunk),file);
+                var saved=NbtIo.readCompressed(file,NbtAccounter.unlimitedHeap());
+                var loaded=ChunkSerializer.read(level,level.getPoiManager(),
+                        new RegionStorageInfo("major_material",level.dimension(),"chunk"),pos,saved);
+                h.assertTrue(loaded.getPersistedStatus().isOrAfter(ChunkStatus.FEATURES),"保存した生成段階を維持");
+                fresh.applyBiomeDecoration(level,loaded,level.structureManager());
+                for(boolean restored:pos.equals(new ChunkPos(EARTH_002_PEBBLE_GAP))?new boolean[]{false,true}:new boolean[]{false}) {
+                    if(restored) {
+                        level.setBlock(EARTH_002_PEBBLE_GAP,BuiltInRegistries.BLOCK.get(AshenFrontierCore.id("loose_pebble")).defaultBlockState(),Block.UPDATE_CLIENTS);
+                        h.assertTrue(loaded.getBlockState(EARTH_002_PEBBLE_GAP).isAir(),"負例は保存読込側を変更しない");
+                    }
+                    boolean rejected=false;
+                    try {
+                        for(var at:collected) {
+                            if(new ChunkPos(at).equals(pos))
+                                h.assertTrue(loaded.getBlockState(at).isAir(),"保存読込側の採取物を復活させない: "+at);
+                            h.assertTrue(level.getBlockState(at).isAir(),"生成器の書込み先で採取物を復活させない: "+at);
+                        }
+                    } catch(GameTestAssertException failure) {
+                        if(!restored)throw failure;
+                        rejected=failure.getMessage().contains("書込み先")&&failure.getMessage().contains(EARTH_002_PEBBLE_GAP.toString());
+                    } finally {
+                        if(restored)level.setBlock(EARTH_002_PEBBLE_GAP,Blocks.AIR.defaultBlockState(),Block.UPDATE_CLIENTS);
+                    }
+                    if(restored)h.assertTrue(rejected,"level側へ小石1セルを戻した負例を拒否する");
+                }
+                savedChunks++;
+            }
+            com.mojang.logging.LogUtils.getLogger().info(
+                    "MAJOR_MATERIALS gathered={} mined={} drops={} loaded_recipes=5 supported_pebbles={} known_pebble_gaps={} saved_chunks={} nonreviving_cells={}",
+                    gathered,mined,recovered,supportedPebbles,knownPebbleGaps,savedChunks,collected.size());
+        }
+        h.succeed();
+    }
+
+    private static boolean requirePebbleSupport(GameTestHelper h,ServerLevel level,BlockPos at) {
+        var base=level.getBlockState(at).getShape(level,at).bounds();
+        var contact=Shapes.create(new AABB(base.minX,base.minY-.00001,base.minZ,base.maxX,base.minY,base.maxZ));
+        var below=level.getBlockState(at.below());
+        var support=below.getCollisionShape(level,at.below()).move(0,-1,0);
+        boolean touches=Shapes.joinIsNotEmpty(contact,support,BooleanOp.AND);
+        var expected=BuiltInRegistries.BLOCK.get(AshenFrontierCore.id("concrete_slab")).defaultBlockState()
+                .setValue(SlabBlock.TYPE,SlabType.BOTTOM).setValue(SlabBlock.WATERLOGGED,false);
+        // 旧crossでも0.5B浮くこの1セルは、V9（#177）のearth_003で修正する。
+        boolean known=level.getChunkSource().getGenerator() instanceof FixedMapChunkGenerator generator
+                &&generator.mapVersion().mapVersion().equals("earth_002")
+                &&at.equals(EARTH_002_PEBBLE_GAP)&&below.equals(expected);
+        h.assertTrue(touches||known,"初期小石が支持面に接する（既知の1セルを除く）: "+at+" below="+below);
+        return touches;
+    }
+
+    @GameTest(template="empty",templateNamespace="ashen_frontier_major_materials",timeoutTicks=2400)
+    public static void pebbleSupportGapIsLimitedToKnownEarth002Cell(GameTestHelper h) throws Exception {
+        try(var fixture=new Fixture(h,true)) {
+            var level=fixture.level;
+            var knownBelow=level.getBlockState(EARTH_002_PEBBLE_GAP.below());
+            h.assertTrue(!requirePebbleSupport(h,level,EARTH_002_PEBBLE_GAP),"指定の1セルだけを既知の差とする");
+            var other=new BlockPos(-6669,105,-8192);
+            var original=level.getBlockState(other.below());
+            h.assertTrue(requirePebbleSupport(h,level,other),"負例を作る前は接地している");
+            level.setBlock(other.below(),knownBelow,Block.UPDATE_CLIENTS);
+            boolean rejected=false;
+            try {requirePebbleSupport(h,level,other);}catch(GameTestAssertException expected){rejected=true;}
+            h.assertTrue(rejected,"別セルの同じ下半段による浮きを拒否");
+            level.setBlock(other.below(),original,Block.UPDATE_CLIENTS);
+            for(var changed:List.of(Blocks.STONE_SLAB.defaultBlockState(),knownBelow.setValue(SlabBlock.WATERLOGGED,true))) {
+                level.setBlock(EARTH_002_PEBBLE_GAP.below(),changed,Block.UPDATE_CLIENTS);
+                rejected=false;
+                try {requirePebbleSupport(h,level,EARTH_002_PEBBLE_GAP);}catch(GameTestAssertException expected){rejected=true;}
+                h.assertTrue(rejected,"指定座標でも異なる直下状態を例外にしない: "+changed);
+            }
+            level.setBlock(EARTH_002_PEBBLE_GAP.below(),knownBelow,Block.UPDATE_CLIENTS);
         }
         h.succeed();
     }

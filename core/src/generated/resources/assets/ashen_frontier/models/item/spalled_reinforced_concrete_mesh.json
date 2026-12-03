@@ -1,3 +1,15 @@
 {
-  "parent": "ashen_frontier:block/spalled_reinforced_concrete_mesh"
+  "parent": "ashen_frontier:item/display_detail",
+  "children": {
+    "block": {
+      "parent": "ashen_frontier:block/spalled_reinforced_concrete_mesh"
+    }
+  },
+  "item_render_order": [
+    "block"
+  ],
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "ashen_frontier:block/spalled_reinforced_concrete_mesh"
+  }
 }

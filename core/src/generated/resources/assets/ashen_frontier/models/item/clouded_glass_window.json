@@ -1,3 +1,6 @@
 {
-  "parent": "ashen_frontier:block/clouded_glass_window"
+  "parent": "ashen_frontier:item/display_window",
+  "textures": {
+    "layer0": "ashen_frontier:item/clouded_glass_window"
+  }
 }

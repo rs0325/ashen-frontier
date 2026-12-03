@@ -1,6 +1,6 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "ashen_frontier:item/display_window",
   "textures": {
-    "layer0": "ashen_frontier:block/shielding_window"
+    "layer0": "ashen_frontier:item/shielding_window"
   }
 }

@@ -33,7 +33,7 @@ class ScreenshotPlanTest {
         var plan = load(VALID);
         assertEquals("撮影", plan.world().name());
         assertEquals(42, plan.world().seed());
-        assertEquals(new ScreenshotPlan.Point("valley-head", -4000, 125, -12100, 0, 40, 2), plan.points().getFirst());
+        assertEquals(new ScreenshotPlan.Point("valley-head", -4000, 125, -12100, 0, 40, 2, List.of(), "first_person", "right", false), plan.points().getFirst());
         assertFalse(plan.view().hud());
     }
 
@@ -113,6 +113,21 @@ class ScreenshotPlanTest {
     void rejectsInvalidSetupTypes(String setup) {
         var json = JsonParser.parseString(VALID).getAsJsonObject();
         json.add("setupCommands", JsonParser.parseString(setup));
+        assertThrows(IllegalArgumentException.class, () -> load(json.toString()));
+    }
+
+    @Test void itemCaptureSettingsAndCommandsAreValidated() throws Exception {
+        var json = JsonParser.parseString(VALID).getAsJsonObject();
+        var point = json.getAsJsonArray("points").get(0).getAsJsonObject();
+        point.addProperty("perspective", "third_person_front");
+        point.addProperty("hand", "left");
+        point.addProperty("inventory", true);
+        point.add("setupCommands", JsonParser.parseString("[\"item replace entity @p weapon.mainhand with ashen_frontier:pebble 64\"]"));
+        assertEquals("left", load(json.toString()).points().getFirst().hand());
+        point.addProperty("hand", "unknown");
+        assertThrows(IllegalArgumentException.class, () -> load(json.toString()));
+        point.addProperty("hand", "right");
+        point.addProperty("perspective", "unknown");
         assertThrows(IllegalArgumentException.class, () -> load(json.toString()));
     }
 

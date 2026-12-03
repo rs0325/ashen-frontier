@@ -51,3 +51,9 @@ ruins-preview.pngは新材64件の原寸16px・4倍拡大・2×2隣接比較を�
 新4IDの原稿は既存ruins-source-atlas.pngの24〜27セルとruins-prompt.txtを継続使用する。ruins.pyの旧窓と同じ二値アルファ処理で、外周の枠、反射、曇り、ひびを16pxへ描き直す。破損の開口は透明画像だけで表さず、上下枠と中央桟のboxをモデル・選択・衝突で共用する。端面と枠は不透明な隅のUV [0,0,1,1]を使う。新しい生成APIや外部素材は不要。
 
 再生成はPython 3.12、既存Pillow 13.0.0で python tools/relic-assets/generate.py、その後ubuntu-0の :core:1.21.1:runData。ruins-preview.pngとpreview.pngに原寸・拡大を保存する。新paneのアイコン入力は同じ16px窓画像で、2D generatedを使う。旧windowのPNGとモデルは変更しない。
+
+## #172：窓の2Dアイコン
+
+旧window8種と新pane4種は、既存原稿とgenerate.py/ruins.pyの窓処理をそのまま入力に使う。生成済み16px窓画像をNEARESTで12×12へ縮小し、透明な16×16画像の(2,2)へ置く。枠・透過・ひびを引き継ぎ、四辺に2pxの余白を設ける。block用PNGは変更せず、textures/itemへ別のPNGを保存する。追加の画像生成APIや外部素材は使わない。
+
+再生成はPython 3.12、既存requirements.txtのPillow 13.0.0で python tools/relic-assets/generate.py、その後ubuntu-0で :core:1.21.1:runData。原稿と画素調整は既存ファイルとこのスクリプトに保存され、PNGへの手作業の修正はない。小石の地上モデルは既存limestone画像を再利用するため新しい画像原稿はない。

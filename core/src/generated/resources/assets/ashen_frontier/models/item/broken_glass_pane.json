@@ -1,6 +1,6 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "ashen_frontier:item/display_window",
   "textures": {
-    "layer0": "ashen_frontier:block/broken_glass_pane"
+    "layer0": "ashen_frontier:item/broken_glass_pane"
   }
 }
