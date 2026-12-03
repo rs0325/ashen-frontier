@@ -23,3 +23,8 @@ neoForge.runs.register("majorMaterialCheck") {
     gameDirectory.set(layout.buildDirectory.dir("major-material-check"))
     systemProperty("neoforge.enabledGameTestNamespaces", "ashen_frontier_major_materials")
 }
+
+neoForge.runs.configureEach {
+    if (name == "gameTestServer" || name == "majorMaterialCheck")
+        systemProperty("ashen_frontier.naturalWoodInput", rootDir.resolve("tools/structures/natural-wood/input.json").absolutePath)
+}

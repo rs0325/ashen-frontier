@@ -1790,6 +1790,36 @@
       "mass_kg": 1.0,
       "color": "c8cfd0",
       "quality": "polluted_seawater"
+    },
+    {
+      "id": "eroded_wood",
+      "en": "Eroded Wood",
+      "ja": "浸食木",
+      "kind": "natural",
+      "material": "wood",
+      "hardness": 2,
+      "recovery": "minecraft:oak_log",
+      "behavior": "採掘・再配置",
+      "domain": "primitive",
+      "mass_kg": 1.0,
+      "sprite": 32,
+      "color": "85704e",
+      "shape": "eroded_wood"
+    },
+    {
+      "id": "decomposed_wood",
+      "en": "Decomposed Wood",
+      "ja": "分解木",
+      "kind": "natural",
+      "material": "wood",
+      "hardness": 0.5,
+      "recovery": "wood_scrap",
+      "behavior": "採掘・再配置",
+      "domain": "primitive",
+      "mass_kg": 1.0,
+      "sprite": 33,
+      "color": "85704e",
+      "shape": "decomposed_wood"
     }
   ]
 }

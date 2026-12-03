@@ -27,7 +27,7 @@ public final class RelicCatalog {
         return isLegacyWall(id) || switch (id) {
             case "exposed_rebar", "corroded_exposed_rebar", "spalled_reinforced_concrete",
                     "severely_spalled_reinforced_concrete", "clear_glass_window", "clouded_glass_window",
-                    "cracked_glass_window", "broken_glass_window" -> true;
+                    "cracked_glass_window", "broken_glass_window", "dead_tree", "fallen_log" -> true;
             default -> false;
         };
     }

@@ -51,6 +51,7 @@ class NatureCatalogTest {
     void allIdsAndRecoveryReferencesHaveGeneratedAssetsAndMaterial() throws Exception {
         Set<String> ids = new HashSet<>();
         Set<String> items = new HashSet<>();
+        RelicCatalog.entries().forEach(entry -> items.add("ashen_frontier:" + entry.id()));
         for (var entry : NatureCatalog.entries()) {
             assertTrue(ids.add(entry.id()), "ID重複: " + entry.id());
             assertTrue(entry.id().matches("[a-z]+(?:_[a-z]+)*"), entry.id());
@@ -103,7 +104,7 @@ class NatureCatalogTest {
                 assertTrue(items.contains(recovery) || recovery.equals("minecraft:oak_log"), recovery);
             }
         }
-        RelicCatalog.entries().forEach(entry -> items.add("ashen_frontier:" + entry.id()));
+        items.add("minecraft:oak_log");
         assertEquals(items, materials.keySet());
     }
 

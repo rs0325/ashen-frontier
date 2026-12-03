@@ -12,7 +12,7 @@ import io.github.rs0325.ashenfrontier.core.recipe.CommonRecipe;
 import io.github.rs0325.ashenfrontier.core.recipe.RecipeTypeRegistry;
 import io.github.rs0325.ashenfrontier.core.vanilla.RemovedItems;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicCatalog;
-import io.github.rs0325.ashenfrontier.core.catalog.RelicContent;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -27,8 +27,9 @@ public final class AshenFrontierEmiPlugin implements EmiPlugin {
     @Override
     public void register(EmiRegistry registry) {
         registry.removeEmiStacks(stack -> RemovedItems.isRemoved(stack.getItemStack()));
-        RelicCatalog.entries().stream().filter(entry -> RelicCatalog.isLegacy(entry.id()))
-                .forEach(entry -> registry.removeEmiStacks(EmiStack.of(RelicContent.item(entry.id()))));
+        registry.removeEmiStacks(stack -> RelicCatalog.isLegacy(
+                BuiltInRegistries.ITEM.getKey(stack.getItemStack().getItem()).getPath())
+                && BuiltInRegistries.ITEM.getKey(stack.getItemStack().getItem()).getNamespace().equals("ashen_frontier"));
         RecipeTypeRegistry.registeredTypes().forEach((id, type) -> {
             EmiRecipeCategory category = new EmiRecipeCategory(id, EmiStack.of(Items.FURNACE)) {
                 @Override

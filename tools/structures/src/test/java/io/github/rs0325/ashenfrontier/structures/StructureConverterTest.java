@@ -47,6 +47,62 @@ class StructureConverterTest {
         fixture = Path.of(System.getProperty("ashen_frontier.structureFixturesPath"));
     }
 
+    @Test void earth003WoodInputUsesExistingNbtPipelineAndPreservesProtection() throws Exception {
+        var configFile=fixture.getParent().resolve("natural-wood/convert.json");
+        var config=JsonParser.parseString(Files.readString(configFile)).getAsJsonObject();
+        var planFile=configFile.getParent().resolve("input.json");
+        var plan=JsonParser.parseString(Files.readString(planFile)).getAsJsonObject();
+        var index=planFile.getParent().resolve(plan.get("source_index").getAsString()).normalize();
+        FacilityManifest source;
+        try(var reader=Files.newBufferedReader(index)) {
+            source=java.util.Arrays.stream(StructureConverter.JSON.fromJson(reader,FacilityManifest[].class))
+                    .filter(m->m.id().equals(plan.get("facility").getAsString())).findFirst().orElseThrow();
+        }
+        int natural=0;
+        var root=index.toAbsolutePath().getParent().getParent().getParent().getParent();
+        try(var reader=Files.newBufferedReader(index)) {
+            for(var facility:StructureConverter.JSON.fromJson(reader,FacilityManifest[].class))
+                for(var piece:facility.pieces()) {
+                    var id=ResourceLocation.parse(piece.template());
+                    for(var cell:StructureInput.vanilla(root.resolve(id.getNamespace()+"/structure/"+id.getPath()+".nbt")).cells())
+                        if(List.of("ashen_frontier:fallen_log","ashen_frontier:dead_tree").contains(BuiltInRegistries.BLOCK.getKey(cell.state().getBlock()).toString()))natural++;
+                }
+        }
+        assertEquals(7,natural,"全索引の自然木材は初期7セルだけ。初期以外の置換漏れを許さない");
+        var original=RegionInput.hash(index);
+        var input=StructureInput.facility(index,source,plan);
+        for(var row:plan.getAsJsonArray("gathering_access")) {
+            var cell=row.getAsJsonObject();var xyz=cell.getAsJsonArray("xyz");
+            var at=new BlockPos(xyz.get(0).getAsInt(),xyz.get(1).getAsInt(),xyz.get(2).getAsInt())
+                    .subtract(FacilityManifest.pos(source.origin()));
+            var actual=input.cells().stream().filter(c->c.pos().equals(at)).findFirst().orElseThrow();
+            assertEquals(cell.get("block").getAsString(),BuiltInRegistries.BLOCK.getKey(actual.state().getBlock()).toString());
+        }
+        config.addProperty("input",planFile.toAbsolutePath().toString());
+        config.addProperty("output",temp.resolve("wood-003").toString());
+        var file=temp.resolve("convert.json");Files.writeString(file,config.toString());
+        var converted=new StructureConverter(RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY)).convert(file);
+        assertEquals(StructureConverter.JSON.toJson(source.origin()),StructureConverter.JSON.toJson(converted.origin()));
+        assertEquals(StructureConverter.JSON.toJson(source.protectedPaths()),StructureConverter.JSON.toJson(converted.protectedPaths()));
+        assertEquals(source.rotation(),converted.rotation());assertEquals(source.mirror(),converted.mirror());
+        assertEquals("ashen_frontier:facilities/earth_003/spawn",converted.id());
+        for(var piece:converted.pieces())assertFalse(source.pieces().stream().anyMatch(old->old.template().equals(piece.template())),"002のNBT資産名を003出力で使わない");
+        int logs=0,old=0;
+        for(var piece:converted.pieces()) {
+            var id=ResourceLocation.parse(piece.template());
+            var part=StructureInput.vanilla(temp.resolve("wood-003/data/"+id.getNamespace()+"/structure/"+id.getPath()+".nbt"));
+            for(var cell:part.cells()) {
+                if(cell.state().is(Blocks.OAK_LOG)) {
+                    logs++;
+                    assertTrue(cell.state().getValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS)!=net.minecraft.core.Direction.Axis.Y);
+                }
+                if(List.of("ashen_frontier:fallen_log","ashen_frontier:dead_tree").contains(BuiltInRegistries.BLOCK.getKey(cell.state().getBlock()).toString()))old++;
+            }
+        }
+        assertEquals(7,logs);assertEquals(0,old);
+        assertEquals(original,RegionInput.hash(index));
+    }
+
     @Test void allAdaptersAgreeAndKeepOffset() throws Exception {
         var nbt = StructureInput.vanilla(fixture.resolve("boundary.nbt"));
         var schem = StructureInput.sponge(fixture.resolve("boundary.schem"));

@@ -89,6 +89,9 @@ public final class MiningGameTests {
                     Items.OAK_LOG, false);
             mining.check(NatureContent.block("fallen_log"), Items.IRON_AXE, Items.IRON_PICKAXE,
                     Items.OAK_LOG, false);
+            mining.check(NatureContent.block("eroded_wood"), Items.IRON_AXE, Items.IRON_PICKAXE, Items.OAK_LOG, false);
+            mining.check(NatureContent.block("decomposed_wood"), Items.IRON_AXE, Items.IRON_PICKAXE,
+                    RelicContent.item("wood_scrap"), true);
             mining.check(Blocks.DIRT, Items.IRON_SHOVEL, Items.IRON_PICKAXE, Items.DIRT, true);
             mining.check(Blocks.WHITE_WOOL, Items.SHEARS, Items.IRON_PICKAXE, Items.WHITE_WOOL, true);
             mining.check(Blocks.SCAFFOLDING, Items.IRON_AXE, Items.IRON_PICKAXE, Items.SCAFFOLDING, true);

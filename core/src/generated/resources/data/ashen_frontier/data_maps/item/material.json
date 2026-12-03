@@ -333,6 +333,9 @@
     "ashen_frontier:dead_tree": {
       "mass_kg": 1.0
     },
+    "ashen_frontier:decomposed_wood": {
+      "mass_kg": 1.0
+    },
     "ashen_frontier:degraded_soil": {
       "mass_kg": 1.0
     },
@@ -343,6 +346,9 @@
       "mass_kg": 1.0
     },
     "ashen_frontier:electronic_component": {
+      "mass_kg": 1.0
+    },
+    "ashen_frontier:eroded_wood": {
       "mass_kg": 1.0
     },
     "ashen_frontier:exposed_rebar": {
@@ -934,6 +940,9 @@
       "mass_kg": 1.0
     },
     "ashen_frontier:work_jacket": {
+      "mass_kg": 1.0
+    },
+    "minecraft:oak_log": {
       "mass_kg": 1.0
     }
   }

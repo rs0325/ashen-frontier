@@ -1,0 +1,19 @@
+# V5からV9へ渡す自然木材入力
+
+input.jsonはearth_003制作用の差分。現行earth_002のNBT・索引・地形署名を上書きしない。初期7セルは設計12・16どおり樹皮付きminecraft:oak_log[axis=x]へ1対1置換し、通常の斧採取でoak_logを7個回収する。Issue #173の「strip済み」は設計に合わない誤記として採用しない。専用回収規則も追加しない。
+
+## 配置・原点・保護
+
+元索引はinput.jsonのsource_index。施設ashen_frontier:facilities/spawnの原点(-6696,81,-8229)、回転NONE、鏡映NONE、全protectedPaths・loot・decayをそのまま引き継ぐ。2つの48B断片を既存StructureInputで再結合し、既存StructureConverterで再分割する。別の配置器は作らない。出力先はignoredのbuild/natural-wood-003のみ。出力施設IDはashen_frontier:facilities/earth_003/spawnとし、NBT名もearth_003配下に分けて002資産名と衝突させない。出力を製品へ同梱する作業はV9で行う。
+
+7セルのxyzと置換前後の状態はreplacementsに全件記録。長さ2B・3B・2Bの葉なしの短いX軸横幹となる。既存の自然木材を索引が参照する全NBTで調べた結果、初期7セル以外の対象は0セル。加工材weathered/split/rotten_timber等はそのまま再利用する。
+
+gathering_accessは既存の実セル60+7と採取ray・足場を引き継ぎ、木材のblockだけをoak_logに変える。数量・出現セル・初期4素材の回収IDは増減しない。新材や建物を工具入手の前提にしない。
+
+context_replacementsの7件は、既存の小石1・枝4・繊維2セルの0.5Bの隙間を除く003専用入力。直下のconcrete_slabをbottomからtopへ変える。同じ半段7個であり、採取セルの座標・保証資源・回収数を増やさない。xyzと変更前後の状態を全件記録している。施設NBTにない地形支持セルなので、置換前状態は実マップGameTestで照合する。earth_002側は変更しない。003の接地検査に例外は設けない。
+
+## 再生成と検証
+
+ubuntu-0で既存の :world:1.21.1:runStructureConvert に structureConfigへtools/structures/natural-wood/convert.jsonを解決した絶対パスを渡す（既存起動口は実行ディレクトリから解決する）。既存出力先は上書きしないので、再実行時は出力を保全して別の空の出力先を指定する。V9ではこの出力の権利情報・原点・保護・初期セルを最終地形と再照合する。
+
+StructureConverterTestは実際の全67セル、NBT再分割と読込、7横幹、原点・保護の維持を確認する。MajorMaterialGameTestsは同じinput.jsonを実レベルに反映し、全67セルの接地・採取ray・工具・1セル1回の回収・再訪・保存後の非復活を検査する。保存読込側と生成器の実書込み先の双方を照合し、軸をYにした負例・初期セル1件欠落・level側へ小石を戻す負例を拒否する。

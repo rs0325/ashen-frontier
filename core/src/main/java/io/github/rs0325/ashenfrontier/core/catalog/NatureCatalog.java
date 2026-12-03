@@ -72,7 +72,7 @@ public final class NatureCatalog {
         }
 
         public boolean loose() {
-            return kind.equals("natural") && !id.equals("dead_tree") && !id.equals("fallen_log");
+            return kind.equals("natural") && shape == null && !id.equals("dead_tree") && !id.equals("fallen_log");
         }
 
         public boolean sediment() {

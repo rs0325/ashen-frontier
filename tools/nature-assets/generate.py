@@ -1,4 +1,5 @@
 """自然物カタログから16px素材と確認シートを再生成する。"""
+import argparse
 import hashlib
 import json
 import math
@@ -66,10 +67,31 @@ def fluid(entry, flowing):
     return image
 
 
+
+def natural_wood(entry):
+    source = sprite(entry["sprite"])
+    base = noise(entry["id"], "82796c" if entry["id"] == "eroded_wood" else "635547")
+    for y in range(16):
+        for x in range(16):
+            r, g, b, _ = base.getpixel((x, y))
+            sr, sg, sb, alpha = source.getpixel((x, y))
+            grain = ((sr + sg + sb) // 3 - 128) // 12 if alpha else 0
+            groove = -18 if (x + round(math.sin(y / 5))) % 5 == 0 else 0
+            if entry["id"] == "decomposed_wood":
+                groove = -24 if (x * 3 + y * 5) % 13 < 2 else 0
+            base.putpixel((x, y), tuple(max(0, min(255, c + grain + groove)) for c in (r, g, b)) + (255,))
+    return base
+
+
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--natural-wood", action="store_true", help="自然劣化木の3画像だけを再生成する")
+    args = parser.parse_args()
     previews = []
     for entry in ENTRIES.values():
         id, kind = entry["id"], entry["kind"]
+        if args.natural_wood and id not in ("eroded_wood", "decomposed_wood"):
+            continue
         if kind in ("water", "oil"):
             for suffix in ("still", "flow"):
                 image = fluid(entry, suffix == "flow")
@@ -78,7 +100,17 @@ def main():
                 image.save(target)
                 previews.append((id + "_" + suffix, image.resize((16, 16), Image.Resampling.BOX)))
             continue
-        if kind == "ore":
+        if id in ("eroded_wood", "decomposed_wood"):
+            image = natural_wood(entry)
+            if id == "eroded_wood":
+                end = noise(id + "_top", "918879")
+                for y in range(16):
+                    for x in range(16):
+                        ring = round(math.hypot(x - 7.5, (y - 7.5) * 1.1)) % 3
+                        r, g, b, _ = end.getpixel((x, y))
+                        end.putpixel((x, y), tuple(max(0, c - (20 if ring == 0 else 0)) for c in (r, g, b)) + (255,))
+                end.save(OUT / "block/eroded_wood_top.png")
+        elif kind == "ore":
             image = ore(entry)
         elif "sprite" in entry:
             image = sprite(entry["sprite"])
@@ -97,7 +129,7 @@ def main():
         draw.text((x+2, y+66), id[:25], fill="white")
         if len(id) > 25:
             draw.text((x+2, y+80), id[25:], fill="white")
-    sheet.save(HERE / "preview.png")
+    sheet.save(HERE / ("natural-wood-preview.png" if args.natural_wood else "preview.png"))
     print(f"{len(previews)}枚を生成")
 
 

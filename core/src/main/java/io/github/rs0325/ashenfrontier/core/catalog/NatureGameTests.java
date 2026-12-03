@@ -4,6 +4,8 @@ import com.mojang.authlib.GameProfile;
 import io.github.rs0325.ashenfrontier.core.AshenFrontierCore;
 import io.github.rs0325.ashenfrontier.core.ItemProperties;
 import io.github.rs0325.ashenfrontier.core.MaterialData;
+import io.github.rs0325.ashenfrontier.core.MiningRules;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -48,6 +50,37 @@ import java.util.UUID;
 @PrefixGameTestTemplate(false)
 public final class NatureGameTests {
     private NatureGameTests() {}
+
+    @GameTest(template = "empty", templateNamespace = AshenFrontierCore.MOD_ID)
+    public static void naturalWoodUsesSharedShapesAndOneKilogramRecovery(GameTestHelper helper) {
+        var level=helper.getLevel();var pos=helper.absolutePos(new BlockPos(1,2,1));
+        var axe=new ItemStack(Items.IRON_AXE);
+        var wrong=new ItemStack(Items.IRON_PICKAXE);
+        level.setBlock(pos.below(),Blocks.STONE.defaultBlockState(),Block.UPDATE_ALL);
+        for(String id:new String[]{"dead_tree","fallen_log","eroded_wood","decomposed_wood"}) {
+            var block=NatureContent.block(id);
+            helper.assertTrue(MaterialData.get(block.asItem()).orElseThrow().massKg()==1,"自然木材1kg: "+id);
+            boolean decomposed=id.equals("decomposed_wood");
+            var expected=decomposed?RelicContent.item("wood_scrap"):Items.OAK_LOG;
+            helper.assertTrue(MaterialData.get(expected).orElseThrow().massKg()==1,"回収先1kg: "+id);
+            helper.assertTrue(MiningRules.canMine(block.defaultBlockState(),axe),"斧で採取可能");
+            helper.assertTrue(MiningRules.canMine(block.defaultBlockState(),ItemStack.EMPTY)==decomposed,"幹は斧、分解木は素手");
+            helper.assertTrue(MiningRules.canMine(block.defaultBlockState(),wrong)==decomposed,"不適正な工具の判定");
+            var drops=Block.getDrops(block.defaultBlockState(),level,pos,null,null,decomposed?ItemStack.EMPTY:axe);
+            helper.assertTrue(drops.size()==1&&drops.getFirst().is(expected)&&drops.getFirst().getCount()==1,"1セル1個: "+id);
+            helper.assertTrue(RelicCatalog.isLegacy(id)==(id.equals("dead_tree")||id.equals("fallen_log")),"新旧の一覧契約");
+        }
+        for(String id:new String[]{"eroded_wood","decomposed_wood"})for(var state:NatureContent.block(id).getStateDefinition().getPossibleStates()) {
+            var shape=state.getShape(level,pos);
+            helper.assertTrue(!Shapes.joinIsNotEmpty(shape,state.getCollisionShape(level,pos),BooleanOp.NOT_SAME),"モデル用の選択と衝突が一致");
+            helper.assertTrue(shape.min(Direction.Axis.Y)==0&&shape.max(Direction.Axis.Y)==(id.equals("decomposed_wood")?.5:1),"接地と高さ");
+            var saved=NbtUtils.writeBlockState(state);
+            helper.assertTrue(NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(),saved).equals(state),"軸/方向の保存往復");
+        }
+        helper.assertTrue(NatureContent.block("eroded_wood").getStateDefinition().getPossibleStates().size()==3,"原木3軸");
+        helper.assertTrue(MaterialData.get(Items.OAK_LOG).orElseThrow().massKg()==1,"バニラ原木1kg");
+        helper.succeed();
+    }
 
     @GameTest(template = "empty", templateNamespace = AshenFrontierCore.MOD_ID)
     public static void pebbleRestsOnSupportAndKeepsItsRecovery(GameTestHelper helper) throws Exception {
@@ -225,7 +258,7 @@ public final class NatureGameTests {
             var state = NatureContent.block(entry.id()).defaultBlockState();
             var drops = Block.getDrops(state, helper.getLevel(),
                     helper.absolutePos(BlockPos.ZERO), null, null,
-                    new ItemStack(Items.DIAMOND_PICKAXE));
+                    new ItemStack(entry.material().equals("wood") && !entry.loose() ? Items.IRON_AXE : Items.DIAMOND_PICKAXE));
             var expected = BuiltInRegistries.ITEM.get(
                     ResourceLocation.parse(entry.recovery().contains(":")
                             ? entry.recovery() : "ashen_frontier:" + entry.recovery()));
