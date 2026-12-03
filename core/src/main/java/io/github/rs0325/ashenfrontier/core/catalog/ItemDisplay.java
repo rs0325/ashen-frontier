@@ -1,0 +1,65 @@
+package io.github.rs0325.ashenfrontier.core.catalog;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonArray;
+import java.util.Locale;
+
+/** カタログItemの表示分類。形状は既存モデルを参照し、displayは分類の親だけに持つ。 */
+enum ItemDisplay {
+    BLOCK(.25, .40, .375, .625, false),
+    DETAIL(.20, .25, .25, .625, false),
+    WINDOW(.50, .68, .55, 1, true),
+    SMALL(.35, .45, .40, 1, true);
+
+    final double ground, first, third, gui;
+    final boolean flat;
+    ItemDisplay(double ground, double first, double third, double gui, boolean flat) {
+        this.ground = ground; this.first = first; this.third = third; this.gui = gui; this.flat = flat;
+    }
+
+    String path() { return "display_" + name().toLowerCase(Locale.ROOT); }
+    String parent() { return "ashen_frontier:item/" + path(); }
+
+    static ItemDisplay of(NatureCatalog.Entry entry) {
+        String id = entry.id();
+        if (id.endsWith("_window") || id.endsWith("_glass_pane")) return WINDOW;
+        if (!entry.block() || entry.loose() || id.endsWith("_door")) return SMALL;
+        if (id.endsWith("_fence") || id.endsWith("_casing")) return DETAIL;
+        if (entry.shape() != null && switch (entry.shape()) {
+            case "beam", "damaged_beam", "rebar", "corroded_rebar", "spalled_rc", "severe_rc",
+                    "rebar_mesh", "corroded_rebar_mesh", "spalled_rc_mesh", "severe_rc_mesh",
+                    "sheet", "corrugated", "perforated_sheet", "perforated_corrugated",
+                    "remnant_sheet", "remnant_corrugated", "split_board", "rotten_board" -> true;
+            default -> false;
+        }) return DETAIL;
+        return BLOCK;
+    }
+
+    JsonObject model() {
+        var model = new JsonObject();
+        model.addProperty("parent", flat ? "minecraft:item/generated" : "minecraft:block/block");
+        var display = new JsonObject();
+        for (String context : new String[]{"ground", "firstperson_righthand", "firstperson_lefthand",
+                "thirdperson_righthand", "thirdperson_lefthand", "gui"}) {
+            boolean firstPerson = context.startsWith("firstperson"), thirdPerson = context.startsWith("thirdperson");
+            boolean left = context.endsWith("lefthand");
+            double scale = firstPerson ? first : thirdPerson ? third : context.equals("ground") ? ground : gui;
+            var transform = new JsonObject();
+            double[] rotation = firstPerson ? (flat ? new double[]{0,-90,25} : new double[]{0,left ? 225 : 45,0})
+                    : thirdPerson ? (flat ? new double[]{0,0,0} : new double[]{75,45,0})
+                    : context.equals("gui") && !flat ? new double[]{30,225,0} : new double[]{0,0,0};
+            double[] translation = firstPerson ? (flat ? new double[]{1.13,3.2,-4} : new double[]{0,0,-4})
+                    : thirdPerson ? new double[]{0,flat ? 3 : 2.5,flat ? 1 : 0}
+                    : context.equals("ground") ? new double[]{0,flat ? 2 : 3,0} : new double[]{0,0,0};
+            for (String field : new String[]{"rotation","translation","scale"}) {
+                var array = new JsonArray();
+                for (double value : field.equals("rotation") ? rotation : field.equals("translation") ? translation : new double[]{scale,scale,scale})
+                    array.add(value);
+                transform.add(field,array);
+            }
+            display.add(context, transform);
+        }
+        model.add("display", display);
+        return model;
+    }
+}

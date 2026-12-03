@@ -1,3 +1,6 @@
 {
-  "parent": "ashen_frontier:block/rubber_plant_propagule"
+  "parent": "ashen_frontier:item/display_small",
+  "textures": {
+    "layer0": "ashen_frontier:block/rubber_plant_propagule"
+  }
 }

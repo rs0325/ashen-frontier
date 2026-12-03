@@ -144,3 +144,10 @@ climateの依存はcoreとworld。固定気候・太陽・日長履歴の公開A
 ## M2初期シェルターの確認環境
 
 earth_002の制作中資産を更新した場合は、新規ワールドで確認する。既にFEATURESを配置済みのチャンクへ、シェルターや共有在庫を後付け・再補充しない。専用サーバーでOPを登録する場合は、通常の初期地点保護が非OPの初期採取や栽培を遮らないよう、運用側で`server.properties`の`spawn-protection=0`を設定する。Modから保護権限を迂回しない。非OPの受領・採取・栽培床への操作は#103後の実画面確認にも含める。
+
+
+### アイテム表示の自動撮影
+
+撮影計画の各pointsには任意でperspective（first_person / third_person_back / third_person_front）、hand（right / left）、inventory（真ならインベントリ画面）、setupCommandsを指定できる。省略時は従来の一人称・右手・画面なしを保つ。地点ごとのsetupCommandsは移動後、描画待ちの前に実行する。
+
+全体と地点のsetupCommandsはfill/setblockに加え、item replace entity @p、clear @p、summon minecraft:item、captureタグのItemEntityだけを削除する定型executeを許可する。これらは撮影専用ワールドだけで使う。設置・持ち替え・数量変更を再現でき、実プレイの配置器やドロップ処理には影響しない。手持ちの撮影はhudをtrueにし、FOV70、同一のカメラ座標で左右と1個/64個を比較する。計画と撮影成果物はignoredのbuild配下に保存する。

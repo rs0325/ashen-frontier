@@ -8,6 +8,7 @@ import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.PipeBlock;
 import net.neoforged.neoforge.client.model.generators.ConfiguredModel;
 import net.neoforged.neoforge.client.model.generators.ModelFile;
+import net.neoforged.neoforge.client.model.generators.loaders.CompositeModelBuilder;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.IronBarsBlock;
@@ -56,12 +57,24 @@ public final class RelicModels extends BlockStateProvider {
         return model;
     }
 
+    private void blockItem(NatureCatalog.Entry entry, String model) {
+        itemModels().getBuilder(entry.id()).parent(new ModelFile.UncheckedModelFile(ItemDisplay.of(entry).parent()))
+                .texture("particle", modLoc("block/" + RelicCatalog.textureId(entry.id())))
+                .customLoader(CompositeModelBuilder::begin)
+                .child("block", itemModels().nested().parent(new ModelFile.UncheckedModelFile(modLoc("block/" + model)))).end();
+    }
+
+    private void flatItem(NatureCatalog.Entry entry) {
+        itemModels().getBuilder(entry.id()).parent(new ModelFile.UncheckedModelFile(ItemDisplay.of(entry).parent()))
+                .texture("layer0", modLoc("item/" + entry.id()));
+    }
+
     @Override protected void registerStatesAndModels() {
         for (var entry : RelicCatalog.entries()) {
             String id = entry.id();
             var texture = modLoc((entry.block() ? "block/" : "item/") + id);
             if (!entry.block()) {
-                itemModels().singleTexture(id, mcLoc("item/generated"), "layer0", texture);
+                flatItem(entry);
                 continue;
             }
             var block = RelicContent.block(id);
@@ -78,11 +91,12 @@ public final class RelicModels extends BlockStateProvider {
                     modLoc("block/" + id.replace("_slab", entry.shape() == null ? "_floor" : "")), texture);
             else if (block instanceof FenceBlock fence) {
                 fenceBlock(fence, texture);
-                itemModels().fenceInventory(id, texture);
+                models().fenceInventory(id + "_inventory", texture);
+                blockItem(entry, id + "_inventory");
                 continue;
             } else if (block instanceof DoorBlock door) {
                 doorBlockWithRenderType(door, texture, texture, "cutout");
-                itemModels().singleTexture(id, mcLoc("item/generated"), "layer0", texture);
+                itemModels().getBuilder(id).parent(new ModelFile.UncheckedModelFile(ItemDisplay.SMALL.parent())).texture("layer0", texture);
                 continue;
             } else if (block instanceof RuinPaneBlock pane) {
                 var post = ruinModel(id + "_post", id, RuinGeometry.PANE_POST, RuinGeometry.PANE_POST.boxes);
@@ -96,7 +110,7 @@ public final class RelicModels extends BlockStateProvider {
                         case WEST -> 270;
                         default -> 0;
                     }).addModel().condition(PipeBlock.PROPERTY_BY_DIRECTION.get(direction), true).end();
-                itemModels().singleTexture(id, mcLoc("item/generated"), "layer0", texture);
+                flatItem(entry);
                 continue;
             } else if (block instanceof RuinBlock ruin) {
                 getVariantBuilder(block).forAllStates(state -> {
@@ -114,7 +128,7 @@ public final class RelicModels extends BlockStateProvider {
                 });
             } else if (block instanceof IronBarsBlock pane) {
                 paneBlockWithRenderType(pane, texture, texture, "cutout");
-                itemModels().singleTexture(id, mcLoc("item/generated"), "layer0", texture);
+                flatItem(entry);
                 continue;
             } else if (block instanceof RelicCasingBlock) {
                 var model = models().getBuilder(id).texture("all", texture).texture("particle", texture);
@@ -126,7 +140,8 @@ public final class RelicModels extends BlockStateProvider {
                 horizontalBlock(block, models().orientable(id, modLoc("block/" + id + "_side"), texture,
                         modLoc("block/" + id + "_top")));
             } else simpleBlock(block);
-            itemModels().withExistingParent(id, modLoc("block/" + id));
+            if (ItemDisplay.of(entry).flat) flatItem(entry);
+            else blockItem(entry, id);
         }
     }
 }

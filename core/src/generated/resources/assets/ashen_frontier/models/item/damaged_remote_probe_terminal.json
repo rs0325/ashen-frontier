@@ -1,3 +1,15 @@
 {
-  "parent": "ashen_frontier:block/damaged_remote_probe_terminal"
+  "parent": "ashen_frontier:item/display_block",
+  "children": {
+    "block": {
+      "parent": "ashen_frontier:block/damaged_remote_probe_terminal"
+    }
+  },
+  "item_render_order": [
+    "block"
+  ],
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "ashen_frontier:block/damaged_remote_probe_terminal"
+  }
 }

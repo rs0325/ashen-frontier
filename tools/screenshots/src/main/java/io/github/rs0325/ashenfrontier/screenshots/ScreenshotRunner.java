@@ -5,6 +5,9 @@ import com.mojang.logging.LogUtils;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.rs0325.ashenfrontier.screenshots.mixin.LevelRendererAccessor;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 import net.minecraft.core.registries.Registries;
@@ -118,6 +121,10 @@ public final class ScreenshotRunner {
             if (movement.isCompletedExceptionally()) {
                 movement.join();
             }
+            if (minecraft.player != null) {
+                minecraft.player.setNoGravity(true);
+                minecraft.player.setDeltaMovement(Vec3.ZERO);
+            }
             if (index == 0 && !setupApplied && !plan.setupCommands().isEmpty()) {
                 if (!movement.isDone()) return;
                 var point = plan.points().get(index);
@@ -137,10 +144,6 @@ public final class ScreenshotRunner {
                     }
                 }, server);
                 return;
-            }
-            if (minecraft.player != null) {
-                minecraft.player.setNoGravity(true);
-                minecraft.player.setDeltaMovement(Vec3.ZERO);
             }
         } catch (Exception e) {
             finish(e.toString());
@@ -169,6 +172,11 @@ public final class ScreenshotRunner {
         readySince = 0;
         saving = false;
         var point = plan.points().get(index);
+        minecraft.setScreen(null);
+        minecraft.options.setCameraType(CameraType.valueOf(point.perspective().toUpperCase(java.util.Locale.ROOT)));
+        minecraft.options.mainHand().set(point.hand().equals("left") ? HumanoidArm.LEFT : HumanoidArm.RIGHT);
+        minecraft.options.broadcastOptions();
+        if (point.inventory()) minecraft.setScreen(new InventoryScreen(minecraft.player));
         var playerId = minecraft.player.getUUID();
         var server = minecraft.getSingleplayerServer();
         movement = CompletableFuture.runAsync(() -> {
@@ -184,6 +192,10 @@ public final class ScreenshotRunner {
             player.setNoGravity(true);
             player.setDeltaMovement(Vec3.ZERO);
             player.teleportTo(server.overworld(), point.x(), point.y(), point.z(), point.yaw(), point.pitch());
+            for (var command : point.setupCommands()) {
+                try { commands.getDispatcher().execute(command, source); }
+                catch (CommandSyntaxException e) { throw new IllegalArgumentException("地点の撮影用セットアップに失敗: " + command, e); }
+            }
         }, server);
     }
 
@@ -216,7 +228,8 @@ public final class ScreenshotRunner {
     private boolean ready(Minecraft minecraft) {
         if (index == 0 && !setupApplied && !plan.setupCommands().isEmpty()) return false;
         if (!movement.isDone() || movement.isCompletedExceptionally() || minecraft.player == null
-                || minecraft.level == null || minecraft.screen != null || minecraft.getOverlay() != null) return false;
+                || minecraft.level == null || minecraft.getOverlay() != null) return false;
+        if (plan.points().get(index).inventory() ? !(minecraft.screen instanceof InventoryScreen) : minecraft.screen != null) return false;
         var point = plan.points().get(index);
         if (minecraft.player.position().distanceToSqr(new Vec3(point.x(), point.y(), point.z())) > 0.01
                 || Math.abs(minecraft.player.getYRot() - point.yaw()) > 0.1

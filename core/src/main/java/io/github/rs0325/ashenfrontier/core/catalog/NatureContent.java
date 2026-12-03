@@ -65,7 +65,7 @@ public final class NatureContent {
                     if (entry.kind().equals("mud")) return new MudBlock(properties);
                     if (entry.kind().equals("falling_sediment")) return new ColoredFallingBlock(
                             new ColorRGBA(0xff000000 | Integer.parseInt(entry.color(), 16)), properties);
-                    return entry.loose() ? new LooseNaturalBlock(properties) : new Block(properties);
+                    return entry.loose() ? new LooseNaturalBlock(properties, id.equals("loose_pebble")) : new Block(properties);
                 });
                 BLOCK_ENTRIES.put(id, block);
                 ITEM_ENTRIES.put(id, ITEMS.register(id, () -> new BlockItem(block.get(), itemProperties(entry))));

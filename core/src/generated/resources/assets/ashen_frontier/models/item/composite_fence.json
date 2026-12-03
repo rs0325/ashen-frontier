@@ -1,6 +1,15 @@
 {
-  "parent": "minecraft:block/fence_inventory",
+  "parent": "ashen_frontier:item/display_detail",
+  "children": {
+    "block": {
+      "parent": "ashen_frontier:block/composite_fence_inventory"
+    }
+  },
+  "item_render_order": [
+    "block"
+  ],
+  "loader": "neoforge:composite",
   "textures": {
-    "texture": "ashen_frontier:block/composite_fence"
+    "particle": "ashen_frontier:block/composite_fence"
   }
 }

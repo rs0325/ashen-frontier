@@ -1,3 +1,15 @@
 {
-  "parent": "ashen_frontier:block/coated_corrugated_steel_sheet"
+  "parent": "ashen_frontier:item/display_detail",
+  "children": {
+    "block": {
+      "parent": "ashen_frontier:block/coated_corrugated_steel_sheet"
+    }
+  },
+  "item_render_order": [
+    "block"
+  ],
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "ashen_frontier:block/intact_steel_beam"
+  }
 }

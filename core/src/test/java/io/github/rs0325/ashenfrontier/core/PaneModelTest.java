@@ -79,7 +79,7 @@ class PaneModelTest {
                         assertTrue(invalid.isEmpty(), "外面の欠落または完全埋没面の出力: " + id + part + " " + invalid);
                 }
             }
-            assertEquals("minecraft:item/generated", json("assets/ashen_frontier/models/item/" + id + ".json").get("parent").getAsString());
+            assertEquals("ashen_frontier:item/display_window", json("assets/ashen_frontier/models/item/" + id + ".json").get("parent").getAsString());
             for (String lang : new String[]{"en_us", "ja_jp"})
                 assertTrue(json("assets/ashen_frontier_core/lang/" + lang + ".json").has("block.ashen_frontier." + id));
         }

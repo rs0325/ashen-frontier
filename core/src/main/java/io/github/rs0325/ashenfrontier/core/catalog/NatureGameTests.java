@@ -35,6 +35,11 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import com.google.gson.JsonParser;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.BooleanOp;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -43,6 +48,35 @@ import java.util.UUID;
 @PrefixGameTestTemplate(false)
 public final class NatureGameTests {
     private NatureGameTests() {}
+
+    @GameTest(template = "empty", templateNamespace = AshenFrontierCore.MOD_ID)
+    public static void pebbleRestsOnSupportAndKeepsItsRecovery(GameTestHelper helper) throws Exception {
+        var level=helper.getLevel();var pos=helper.absolutePos(new BlockPos(1,2,1));
+        var state=NatureContent.block("loose_pebble").defaultBlockState();
+        level.setBlock(pos.below(),Blocks.STONE.defaultBlockState(),Block.UPDATE_ALL);
+        level.setBlock(pos,state,Block.UPDATE_CLIENTS);
+        var shape=state.getShape(level,pos);
+        helper.assertTrue(shape.min(Direction.Axis.Y)==0 && shape.max(Direction.Axis.Y)>=1/16.0
+                && shape.max(Direction.Axis.Y)<=2/16.0 && !shape.isEmpty() && state.getCollisionShape(level,pos).isEmpty(),"小石の高さ/衝突/選択");
+        for(var axis:new Direction.Axis[]{Direction.Axis.X,Direction.Axis.Z})
+            helper.assertTrue(shape.max(axis)-shape.min(axis)>=3/16.0&&shape.max(axis)-shape.min(axis)<=7/16.0,"小石の幅");
+        try(var reader=new InputStreamReader(NatureGameTests.class.getResourceAsStream(
+                "/assets/ashen_frontier/models/block/loose_pebble.json"),StandardCharsets.UTF_8)) {
+            var elements=JsonParser.parseReader(reader).getAsJsonObject().getAsJsonArray("elements");
+            helper.assertTrue(elements.size()<=2,"小石のbox上限");
+            var model=Shapes.empty();
+            for(var element:elements) {
+                var a=element.getAsJsonObject().getAsJsonArray("from");var b=element.getAsJsonObject().getAsJsonArray("to");
+                model=Shapes.or(model,Block.box(a.get(0).getAsDouble(),a.get(1).getAsDouble(),a.get(2).getAsDouble(),b.get(0).getAsDouble(),b.get(1).getAsDouble(),b.get(2).getAsDouble()));
+            }
+            helper.assertTrue(!Shapes.joinIsNotEmpty(model,shape,BooleanOp.NOT_SAME),"小石のモデルと選択が異なる");
+        }
+        helper.assertTrue(pos.getY()+shape.min(Direction.Axis.Y)==pos.getY()-1
+                +level.getBlockState(pos.below()).getCollisionShape(level,pos.below()).max(Direction.Axis.Y),"支持上面と小石の下面が接する");
+        var drops=Block.getDrops(state,level,pos,null,null,ItemStack.EMPTY);
+        helper.assertTrue(drops.size()==1&&drops.getFirst().is(NatureContent.item("pebble"))&&drops.getFirst().getCount()==1,"小石の単一回収を維持");
+        helper.succeed();
+    }
 
     @GameTest(template = "empty", templateNamespace = AshenFrontierCore.MOD_ID)
     public static void creativeTabContainsCurrentCoreItemsOnce(GameTestHelper helper) {

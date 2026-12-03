@@ -24,8 +24,8 @@ public record ScreenshotPlan(World world, String gameMode, Environment environme
         range(startupTimeoutSeconds, 1, 3600, "startupTimeoutSeconds");
         require(points != null && !points.isEmpty(), "pointsを1件以上指定してください");
         setupCommands = setupCommands == null ? List.of() : List.copyOf(setupCommands);
-        require(setupCommands.stream().allMatch(command -> command.startsWith("fill ") || command.startsWith("setblock ")),
-                "setupCommandsはfillまたはsetblockコマンドで指定してください");
+        require(setupCommands.stream().allMatch(ScreenshotPlan::allowedCommand),
+                "setupCommandsに撮影用以外のコマンドがあります");
         var names = new HashSet<String>();
         for (var point : points) {
             require(point != null, "地点にnullは指定できません");
@@ -48,6 +48,8 @@ public record ScreenshotPlan(World world, String gameMode, Environment environme
             for (var point : root.getAsJsonArray("points")) {
                 require(point.isJsonObject(), "地点はJSONオブジェクトで指定してください");
                 fields(point.getAsJsonObject(), "name", "x", "y", "z", "yaw", "pitch", "waitSeconds");
+                for (String field : new String[]{"setupCommands", "perspective", "hand", "inventory"})
+                    if (point.getAsJsonObject().has(field)) fields(point.getAsJsonObject(), field);
             }
             if (root.has("setupCommands")) {
                 fields(root, "setupCommands");
@@ -67,8 +69,8 @@ public record ScreenshotPlan(World world, String gameMode, Environment environme
             boolean valid = switch (name) {
                 case "world", "environment", "view" -> value.isJsonObject();
                 case "points", "setupCommands" -> value.isJsonArray();
-                case "hud", "debug" -> value.isJsonPrimitive() && value.getAsJsonPrimitive().isBoolean();
-                case "name", "preset", "gameMode", "weather" -> value.isJsonPrimitive() && value.getAsJsonPrimitive().isString();
+                case "hud", "debug", "inventory" -> value.isJsonPrimitive() && value.getAsJsonPrimitive().isBoolean();
+                case "name", "preset", "gameMode", "weather", "perspective", "hand" -> value.isJsonPrimitive() && value.getAsJsonPrimitive().isString();
                 default -> value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber();
             };
             require(valid, name + "の型が不正です");
@@ -102,8 +104,15 @@ public record ScreenshotPlan(World world, String gameMode, Environment environme
         }
     }
 
-    public record Point(String name, double x, double y, double z, float yaw, float pitch, double waitSeconds) {
+    public record Point(String name, double x, double y, double z, float yaw, float pitch, double waitSeconds,
+                        List<String> setupCommands, String perspective, String hand, boolean inventory) {
         public Point {
+            setupCommands = setupCommands == null ? List.of() : List.copyOf(setupCommands);
+            perspective = perspective == null ? "first_person" : perspective;
+            hand = hand == null ? "right" : hand;
+            require(setupCommands.stream().allMatch(ScreenshotPlan::allowedCommand), "地点のsetupCommandsが不正です");
+            require(Set.of("first_person","third_person_back","third_person_front").contains(perspective), "視点が不正です");
+            require(Set.of("left","right").contains(hand), "手が不正です");
             require(name != null && name.matches("[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}")
                     && !name.matches("(?i)(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])"), "地点名が不正です");
             range(x, -16384, Math.nextDown(16384.0), "x");
@@ -113,6 +122,13 @@ public record ScreenshotPlan(World world, String gameMode, Environment environme
             range(pitch, -90, 90, "pitch");
             range(waitSeconds, 0, 3599, "waitSeconds");
         }
+    }
+
+    private static boolean allowedCommand(String command) {
+        return command.startsWith("fill ") || command.startsWith("setblock ")
+                || command.startsWith("item replace entity @p ") || command.equals("clear @p")
+                || command.startsWith("summon minecraft:item ")
+                || command.equals("execute if entity @e[type=minecraft:item,tag=capture] run kill @e[type=minecraft:item,tag=capture]");
     }
 
     private static void range(double value, double min, double max, String name) {
