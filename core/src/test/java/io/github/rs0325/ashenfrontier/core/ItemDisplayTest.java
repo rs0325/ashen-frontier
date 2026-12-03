@@ -78,7 +78,7 @@ class ItemDisplayTest {
             var model=models.get(id);
             if (model==null) { errors.add(id+"/missing"); continue; }
             String group=id.endsWith("_window")||id.endsWith("_glass_pane")?"window":DETAILS.contains(id)?"detail"
-                    : entry.kind().equals("item")||entry.kind().equals("natural")&&!Set.of("dead_tree","fallen_log").contains(id)||id.endsWith("_door")?"small":"block";
+                    : entry.kind().equals("item")||entry.kind().equals("natural")&&!Set.of("dead_tree","fallen_log","eroded_wood","decomposed_wood").contains(id)||id.endsWith("_door")?"small":"block";
             if (!model.get("parent").getAsString().equals("ashen_frontier:item/display_"+group)) errors.add(id+"/category");
             if (model.has("display")) errors.add(id+"/duplicated_display");
             if (group.equals("block")||group.equals("detail")) {

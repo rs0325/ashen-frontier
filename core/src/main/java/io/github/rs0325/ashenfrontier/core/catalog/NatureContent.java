@@ -59,6 +59,8 @@ public final class NatureContent {
                             case "natural" -> entry.material().equals("wood") ? Blocks.OAK_PLANKS : Blocks.DEAD_BUSH;
                             default -> Blocks.STONE;
                         }).strength(entry.hardness(), entry.hardness() * 3);
+                    if (id.equals("eroded_wood")) return new RuinBeamBlock(RuinGeometry.ERODED_WOOD, properties);
+                    if (id.equals("decomposed_wood")) return new RuinBlock(RuinGeometry.DECOMPOSED_WOOD, properties.noOcclusion());
                     if (entry.kind().equals("ice")) return new HalfTransparentBlock(properties.noOcclusion()
                             .isViewBlocking((state, level, pos) -> false));
                     if (entry.layer()) return new SedimentLayerBlock(properties.noOcclusion());

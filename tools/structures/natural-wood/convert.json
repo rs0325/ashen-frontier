@@ -1,0 +1,68 @@
+{
+  "format": "facility",
+  "input": "input.json",
+  "output": "../../../build/natural-wood-003",
+  "dimension": "minecraft:overworld",
+  "mapVersion": "earth_003",
+  "id": "ashen_frontier:facilities/earth_003/spawn",
+  "rights": {
+    "author": "McJtyMods contributors / Kenney / Ashen Frontier contributors",
+    "source": "https://github.com/McJtyMods/LostCities/tree/57714fc033958017276c77270e161488a2c47a52 ; https://kenney.nl/assets/city-kit-industrial",
+    "license": "MIT AND CC0-1.0",
+    "redistribution": true,
+    "modification": true,
+    "attribution": "同梱META-INF/licenses/major-facilitiesの著作権/許諾文/個別出典を保持。分棟/縮尺/建材/欠損/入口/屋根/基礎を改変。",
+    "inputSha256": "b6367e135ed3794257a4dc7a4dffbe210f5e29ed3a8d8d8fe819f44b4962faa9",
+    "inputVersion": "nbt:1.21.1/3955"
+  },
+  "mapping": {},
+  "allowed": [
+    "ashen_frontier:clouded_glass_window",
+    "ashen_frontier:concrete_floor",
+    "ashen_frontier:concrete_slab",
+    "ashen_frontier:concrete_wall",
+    "ashen_frontier:damaged_control_panel",
+    "ashen_frontier:damaged_medical_cabinet",
+    "ashen_frontier:fallen_branch",
+    "ashen_frontier:fallen_log",
+    "ashen_frontier:fertile_soil",
+    "ashen_frontier:fiber_bundle",
+    "ashen_frontier:loose_flint",
+    "ashen_frontier:loose_pebble",
+    "ashen_frontier:reinforced_concrete_floor",
+    "ashen_frontier:reinforced_concrete_wall",
+    "ashen_frontier:weathered_brickwork",
+    "ashen_frontier:weathered_concrete_slab",
+    "ashen_frontier:weathered_reinforced_concrete",
+    "ashen_frontier:weathered_steel_beam",
+    "minecraft:air",
+    "minecraft:chest",
+    "minecraft:clay",
+    "minecraft:gravel",
+    "minecraft:lantern",
+    "minecraft:oak_log",
+    "minecraft:oak_sign",
+    "minecraft:oak_wall_sign",
+    "minecraft:sand",
+    "minecraft:white_bed"
+  ],
+  "loot": [
+    {
+      "pos": [
+        2,
+        23,
+        39
+      ],
+      "table": "ashen_frontier:buildings/major/supplies"
+    },
+    {
+      "pos": [
+        0,
+        23,
+        38
+      ],
+      "table": "ashen_frontier:buildings/guaranteed/major_documents"
+    }
+  ],
+  "decay": []
+}

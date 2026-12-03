@@ -1,0 +1,1687 @@
+{
+  "source_index": "../../../modules/world/src/main/resources/data/ashen_frontier/structures/earth_002/index.json",
+  "source_map": "earth_002",
+  "target_map": "earth_003",
+  "facility": "ashen_frontier:facilities/spawn",
+  "replacements": [
+    {
+      "xyz": [
+        -6690,
+        104,
+        -8182
+      ],
+      "from": "ashen_frontier:fallen_log",
+      "to": "minecraft:oak_log[axis=x]"
+    },
+    {
+      "xyz": [
+        -6689,
+        104,
+        -8182
+      ],
+      "from": "ashen_frontier:fallen_log",
+      "to": "minecraft:oak_log[axis=x]"
+    },
+    {
+      "xyz": [
+        -6690,
+        104,
+        -8181
+      ],
+      "from": "ashen_frontier:fallen_log",
+      "to": "minecraft:oak_log[axis=x]"
+    },
+    {
+      "xyz": [
+        -6689,
+        104,
+        -8181
+      ],
+      "from": "ashen_frontier:fallen_log",
+      "to": "minecraft:oak_log[axis=x]"
+    },
+    {
+      "xyz": [
+        -6689,
+        104,
+        -8180
+      ],
+      "from": "ashen_frontier:fallen_log",
+      "to": "minecraft:oak_log[axis=x]"
+    },
+    {
+      "xyz": [
+        -6688,
+        104,
+        -8181
+      ],
+      "from": "ashen_frontier:fallen_log",
+      "to": "minecraft:oak_log[axis=x]"
+    },
+    {
+      "xyz": [
+        -6688,
+        104,
+        -8180
+      ],
+      "from": "ashen_frontier:fallen_log",
+      "to": "minecraft:oak_log[axis=x]"
+    }
+  ],
+  "gathering_access": [
+    {
+      "xyz": [
+        -6689,
+        104,
+        -8182
+      ],
+      "standing_x_z_support_y": [
+        -6690.0,
+        -8187.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6689.65,
+        105.62,
+        -8185.35
+      ],
+      "block": "minecraft:oak_log",
+      "aim_xyz": [
+        -6688.75,
+        104.9999,
+        -8181.75
+      ]
+    },
+    {
+      "xyz": [
+        -6690,
+        104,
+        -8181
+      ],
+      "standing_x_z_support_y": [
+        -6691.0,
+        -8186.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6690.65,
+        105.62,
+        -8184.35
+      ],
+      "block": "minecraft:oak_log",
+      "aim_xyz": [
+        -6689.75,
+        104.9999,
+        -8180.5
+      ]
+    },
+    {
+      "xyz": [
+        -6689,
+        104,
+        -8181
+      ],
+      "standing_x_z_support_y": [
+        -6690.0,
+        -8186.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6689.65,
+        105.62,
+        -8184.35
+      ],
+      "block": "minecraft:oak_log",
+      "aim_xyz": [
+        -6688.25,
+        104.9999,
+        -8180.75
+      ]
+    },
+    {
+      "xyz": [
+        -6688,
+        104,
+        -8181
+      ],
+      "standing_x_z_support_y": [
+        -6690.0,
+        -8186.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6689.65,
+        105.62,
+        -8184.35
+      ],
+      "block": "minecraft:oak_log",
+      "aim_xyz": [
+        -6687.9999,
+        104.9999,
+        -8180.9999
+      ]
+    },
+    {
+      "xyz": [
+        -6688,
+        104,
+        -8180
+      ],
+      "standing_x_z_support_y": [
+        -6691.0,
+        -8185.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6689.35,
+        105.62,
+        -8183.35
+      ],
+      "block": "minecraft:oak_log",
+      "aim_xyz": [
+        -6687.9999,
+        104.9999,
+        -8179.9999
+      ]
+    },
+    {
+      "xyz": [
+        -6669,
+        105,
+        -8192
+      ],
+      "standing_x_z_support_y": [
+        -6673.0,
+        -8192.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6672.65,
+        105.62,
+        -8191.65
+      ],
+      "block": "ashen_frontier:loose_pebble",
+      "aim_xyz": [
+        -6668.8749,
+        105.4999,
+        -8191.65
+      ]
+    },
+    {
+      "xyz": [
+        -6667,
+        104,
+        -8189
+      ],
+      "standing_x_z_support_y": [
+        -6666.0,
+        -8193.0,
+        102.5
+      ],
+      "eye_xyz": [
+        -6664.35,
+        105.12,
+        -8191.35
+      ],
+      "block": "ashen_frontier:loose_pebble",
+      "aim_xyz": [
+        -6666.3125,
+        104.4999,
+        -8188.5
+      ]
+    },
+    {
+      "xyz": [
+        -6692,
+        105,
+        -8182
+      ],
+      "standing_x_z_support_y": [
+        -6690.0,
+        -8187.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6689.65,
+        105.62,
+        -8185.35
+      ],
+      "block": "ashen_frontier:loose_pebble",
+      "aim_xyz": [
+        -6691.1251,
+        105.4999,
+        -8181.8749
+      ]
+    },
+    {
+      "xyz": [
+        -6662,
+        103,
+        -8189
+      ],
+      "standing_x_z_support_y": [
+        -6666.0,
+        -8192.0,
+        102.5
+      ],
+      "eye_xyz": [
+        -6665.0,
+        105.12,
+        -8190.35
+      ],
+      "block": "ashen_frontier:loose_pebble",
+      "aim_xyz": [
+        -6661.6875,
+        103.4999,
+        -8188.3125
+      ]
+    },
+    {
+      "xyz": [
+        -6693,
+        105,
+        -8182
+      ],
+      "standing_x_z_support_y": [
+        -6690.0,
+        -8186.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6689.65,
+        105.62,
+        -8185.0
+      ],
+      "block": "ashen_frontier:loose_pebble",
+      "aim_xyz": [
+        -6692.1251,
+        105.4999,
+        -8181.8749
+      ]
+    },
+    {
+      "xyz": [
+        -6691,
+        105,
+        -8182
+      ],
+      "standing_x_z_support_y": [
+        -6689.0,
+        -8187.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6688.65,
+        105.62,
+        -8185.35
+      ],
+      "block": "ashen_frontier:loose_pebble",
+      "aim_xyz": [
+        -6690.1251,
+        105.4999,
+        -8181.8749
+      ]
+    },
+    {
+      "xyz": [
+        -6675,
+        105,
+        -8189
+      ],
+      "standing_x_z_support_y": [
+        -6673.0,
+        -8192.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6672.65,
+        105.62,
+        -8191.65
+      ],
+      "block": "ashen_frontier:loose_pebble",
+      "aim_xyz": [
+        -6674.1251,
+        105.4999,
+        -8188.8749
+      ]
+    },
+    {
+      "xyz": [
+        -6663,
+        104,
+        -8190
+      ],
+      "standing_x_z_support_y": [
+        -6666.0,
+        -8194.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6665.65,
+        105.62,
+        -8192.35
+      ],
+      "block": "ashen_frontier:loose_pebble",
+      "aim_xyz": [
+        -6662.8749,
+        104.4999,
+        -8189.8749
+      ]
+    },
+    {
+      "xyz": [
+        -6695,
+        105,
+        -8182
+      ],
+      "standing_x_z_support_y": [
+        -6691.0,
+        -8185.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6690.65,
+        105.62,
+        -8184.0
+      ],
+      "block": "ashen_frontier:loose_pebble",
+      "aim_xyz": [
+        -6694.1251,
+        105.4999,
+        -8181.8749
+      ]
+    },
+    {
+      "xyz": [
+        -6662,
+        104,
+        -8190
+      ],
+      "standing_x_z_support_y": [
+        -6666.0,
+        -8192.0,
+        102.5
+      ],
+      "eye_xyz": [
+        -6665.65,
+        105.12,
+        -8190.35
+      ],
+      "block": "ashen_frontier:loose_pebble",
+      "aim_xyz": [
+        -6661.6875,
+        104.4999,
+        -8189.6875
+      ]
+    },
+    {
+      "xyz": [
+        -6674,
+        105,
+        -8189
+      ],
+      "standing_x_z_support_y": [
+        -6673.0,
+        -8192.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6672.65,
+        105.62,
+        -8191.65
+      ],
+      "block": "ashen_frontier:loose_pebble",
+      "aim_xyz": [
+        -6673.1251,
+        105.4999,
+        -8188.8749
+      ]
+    },
+    {
+      "xyz": [
+        -6667,
+        104,
+        -8188
+      ],
+      "standing_x_z_support_y": [
+        -6666.0,
+        -8193.0,
+        102.5
+      ],
+      "eye_xyz": [
+        -6665.65,
+        105.12,
+        -8191.35
+      ],
+      "block": "ashen_frontier:loose_pebble",
+      "aim_xyz": [
+        -6666.1251,
+        104.4999,
+        -8187.8749
+      ]
+    },
+    {
+      "xyz": [
+        -6669,
+        105,
+        -8191
+      ],
+      "standing_x_z_support_y": [
+        -6673.0,
+        -8192.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6672.65,
+        105.62,
+        -8191.65
+      ],
+      "block": "ashen_frontier:loose_pebble",
+      "aim_xyz": [
+        -6668.8749,
+        105.4999,
+        -8190.8749
+      ]
+    },
+    {
+      "xyz": [
+        -6656,
+        102,
+        -8191
+      ],
+      "standing_x_z_support_y": [
+        -6660.0,
+        -8188.0,
+        101.0
+      ],
+      "eye_xyz": [
+        -6658.35,
+        103.62,
+        -8187.65
+      ],
+      "block": "ashen_frontier:loose_pebble",
+      "aim_xyz": [
+        -6655.8749,
+        102.4999,
+        -8190.1251
+      ]
+    },
+    {
+      "xyz": [
+        -6675,
+        106,
+        -8207
+      ],
+      "standing_x_z_support_y": [
+        -6674.0,
+        -8203.0,
+        104.0
+      ],
+      "eye_xyz": [
+        -6673.65,
+        106.62,
+        -8202.65
+      ],
+      "block": "ashen_frontier:loose_pebble",
+      "aim_xyz": [
+        -6674.1251,
+        106.4999,
+        -8206.1251
+      ]
+    },
+    {
+      "xyz": [
+        -6666,
+        103,
+        -8186
+      ],
+      "standing_x_z_support_y": [
+        -6666.0,
+        -8191.0,
+        102.5
+      ],
+      "eye_xyz": [
+        -6665.0,
+        105.12,
+        -8189.35
+      ],
+      "block": "ashen_frontier:loose_pebble",
+      "aim_xyz": [
+        -6665.1251,
+        103.4999,
+        -8185.8749
+      ]
+    },
+    {
+      "xyz": [
+        -6661,
+        103,
+        -8189
+      ],
+      "standing_x_z_support_y": [
+        -6666.0,
+        -8191.0,
+        102.5
+      ],
+      "eye_xyz": [
+        -6664.35,
+        105.12,
+        -8189.35
+      ],
+      "block": "ashen_frontier:loose_flint",
+      "aim_xyz": [
+        -6660.6875,
+        103.4999,
+        -8188.6875
+      ]
+    },
+    {
+      "xyz": [
+        -6662,
+        104,
+        -8191
+      ],
+      "standing_x_z_support_y": [
+        -6665.0,
+        -8191.0,
+        102.5
+      ],
+      "eye_xyz": [
+        -6663.35,
+        105.12,
+        -8189.35
+      ],
+      "block": "ashen_frontier:loose_flint",
+      "aim_xyz": [
+        -6661.3125,
+        104.4999,
+        -8190.3125
+      ]
+    },
+    {
+      "xyz": [
+        -6666,
+        103,
+        -8187
+      ],
+      "standing_x_z_support_y": [
+        -6665.0,
+        -8191.0,
+        102.5
+      ],
+      "eye_xyz": [
+        -6663.35,
+        105.12,
+        -8189.35
+      ],
+      "block": "ashen_frontier:loose_flint",
+      "aim_xyz": [
+        -6665.3125,
+        103.4999,
+        -8186.5
+      ]
+    },
+    {
+      "xyz": [
+        -6653,
+        101,
+        -8183
+      ],
+      "standing_x_z_support_y": [
+        -6654.0,
+        -8188.0,
+        100.0
+      ],
+      "eye_xyz": [
+        -6653.0,
+        102.62,
+        -8186.35
+      ],
+      "block": "ashen_frontier:loose_flint",
+      "aim_xyz": [
+        -6652.8749,
+        101.4999,
+        -8182.8749
+      ]
+    },
+    {
+      "xyz": [
+        -6666,
+        104,
+        -8189
+      ],
+      "standing_x_z_support_y": [
+        -6666.0,
+        -8194.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6665.65,
+        105.62,
+        -8192.35
+      ],
+      "block": "ashen_frontier:loose_flint",
+      "aim_xyz": [
+        -6665.65,
+        104.4999,
+        -8188.8749
+      ]
+    },
+    {
+      "xyz": [
+        -6660,
+        103,
+        -8190
+      ],
+      "standing_x_z_support_y": [
+        -6664.0,
+        -8189.0,
+        102.0
+      ],
+      "eye_xyz": [
+        -6662.35,
+        104.62,
+        -8187.35
+      ],
+      "block": "ashen_frontier:loose_flint",
+      "aim_xyz": [
+        -6659.5,
+        103.4999,
+        -8189.3125
+      ]
+    },
+    {
+      "xyz": [
+        -6676,
+        105,
+        -8188
+      ],
+      "standing_x_z_support_y": [
+        -6673.0,
+        -8192.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6672.65,
+        105.62,
+        -8191.0
+      ],
+      "block": "ashen_frontier:loose_flint",
+      "aim_xyz": [
+        -6675.1251,
+        105.4999,
+        -8187.8749
+      ]
+    },
+    {
+      "xyz": [
+        -6691,
+        104,
+        -8183
+      ],
+      "standing_x_z_support_y": [
+        -6689.0,
+        -8188.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6688.65,
+        105.62,
+        -8186.35
+      ],
+      "block": "ashen_frontier:loose_flint",
+      "aim_xyz": [
+        -6690.1251,
+        104.4999,
+        -8182.8749
+      ]
+    },
+    {
+      "xyz": [
+        -6667,
+        104,
+        -8187
+      ],
+      "standing_x_z_support_y": [
+        -6666.0,
+        -8192.0,
+        102.5
+      ],
+      "eye_xyz": [
+        -6665.65,
+        105.12,
+        -8191.0
+      ],
+      "block": "ashen_frontier:fallen_branch",
+      "aim_xyz": [
+        -6666.1251,
+        104.4999,
+        -8186.8749
+      ]
+    },
+    {
+      "xyz": [
+        -6666,
+        104,
+        -8188
+      ],
+      "standing_x_z_support_y": [
+        -6666.0,
+        -8193.0,
+        102.5
+      ],
+      "eye_xyz": [
+        -6665.65,
+        105.12,
+        -8191.35
+      ],
+      "block": "ashen_frontier:fallen_branch",
+      "aim_xyz": [
+        -6665.65,
+        104.4999,
+        -8187.8749
+      ]
+    },
+    {
+      "xyz": [
+        -6651,
+        101,
+        -8181
+      ],
+      "standing_x_z_support_y": [
+        -6653.0,
+        -8186.0,
+        100.0
+      ],
+      "eye_xyz": [
+        -6652.65,
+        102.62,
+        -8184.35
+      ],
+      "block": "ashen_frontier:fallen_branch",
+      "aim_xyz": [
+        -6650.8749,
+        101.4999,
+        -8180.8749
+      ]
+    },
+    {
+      "xyz": [
+        -6667,
+        104,
+        -8194
+      ],
+      "standing_x_z_support_y": [
+        -6671.0,
+        -8193.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6670.65,
+        105.62,
+        -8192.65
+      ],
+      "block": "ashen_frontier:fallen_branch",
+      "aim_xyz": [
+        -6666.6875,
+        104.4999,
+        -8193.6875
+      ]
+    },
+    {
+      "xyz": [
+        -6650,
+        101,
+        -8182
+      ],
+      "standing_x_z_support_y": [
+        -6653.0,
+        -8187.0,
+        100.0
+      ],
+      "eye_xyz": [
+        -6652.0,
+        102.62,
+        -8185.35
+      ],
+      "block": "ashen_frontier:fallen_branch",
+      "aim_xyz": [
+        -6649.8749,
+        101.4999,
+        -8181.8749
+      ]
+    },
+    {
+      "xyz": [
+        -6692,
+        104,
+        -8183
+      ],
+      "standing_x_z_support_y": [
+        -6689.0,
+        -8187.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6688.65,
+        105.62,
+        -8186.0
+      ],
+      "block": "ashen_frontier:fallen_branch",
+      "aim_xyz": [
+        -6691.1251,
+        104.4999,
+        -8182.8749
+      ]
+    },
+    {
+      "xyz": [
+        -6669,
+        105,
+        -8190
+      ],
+      "standing_x_z_support_y": [
+        -6673.0,
+        -8192.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6672.65,
+        105.62,
+        -8191.65
+      ],
+      "block": "ashen_frontier:fallen_branch",
+      "aim_xyz": [
+        -6668.8749,
+        105.4999,
+        -8189.8749
+      ]
+    },
+    {
+      "xyz": [
+        -6659,
+        103,
+        -8185
+      ],
+      "standing_x_z_support_y": [
+        -6664.0,
+        -8188.0,
+        102.0
+      ],
+      "eye_xyz": [
+        -6662.35,
+        104.62,
+        -8187.0
+      ],
+      "block": "ashen_frontier:fallen_branch",
+      "aim_xyz": [
+        -6658.8749,
+        103.4999,
+        -8184.8749
+      ]
+    },
+    {
+      "xyz": [
+        -6694,
+        105,
+        -8182
+      ],
+      "standing_x_z_support_y": [
+        -6691.0,
+        -8186.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6690.65,
+        105.62,
+        -8185.0
+      ],
+      "block": "ashen_frontier:fallen_branch",
+      "aim_xyz": [
+        -6693.1251,
+        105.4999,
+        -8181.8749
+      ]
+    },
+    {
+      "xyz": [
+        -6669,
+        104,
+        -8197
+      ],
+      "standing_x_z_support_y": [
+        -6671.0,
+        -8193.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6670.65,
+        105.62,
+        -8192.65
+      ],
+      "block": "ashen_frontier:fallen_branch",
+      "aim_xyz": [
+        -6668.8749,
+        104.4999,
+        -8196.1251
+      ]
+    },
+    {
+      "xyz": [
+        -6665,
+        103,
+        -8187
+      ],
+      "standing_x_z_support_y": [
+        -6666.0,
+        -8192.0,
+        102.5
+      ],
+      "eye_xyz": [
+        -6665.65,
+        105.12,
+        -8190.35
+      ],
+      "block": "ashen_frontier:fallen_branch",
+      "aim_xyz": [
+        -6664.6875,
+        103.4999,
+        -8186.6875
+      ]
+    },
+    {
+      "xyz": [
+        -6652,
+        101,
+        -8181
+      ],
+      "standing_x_z_support_y": [
+        -6653.0,
+        -8186.0,
+        100.0
+      ],
+      "eye_xyz": [
+        -6652.65,
+        102.62,
+        -8184.35
+      ],
+      "block": "ashen_frontier:fallen_branch",
+      "aim_xyz": [
+        -6651.5,
+        101.4999,
+        -8180.6875
+      ]
+    },
+    {
+      "xyz": [
+        -6655,
+        102,
+        -8191
+      ],
+      "standing_x_z_support_y": [
+        -6660.0,
+        -8189.0,
+        101.0
+      ],
+      "eye_xyz": [
+        -6658.35,
+        103.62,
+        -8188.65
+      ],
+      "block": "ashen_frontier:fallen_branch",
+      "aim_xyz": [
+        -6654.8749,
+        102.4999,
+        -8190.1251
+      ]
+    },
+    {
+      "xyz": [
+        -6670,
+        104,
+        -8191
+      ],
+      "standing_x_z_support_y": [
+        -6673.0,
+        -8192.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6672.65,
+        105.62,
+        -8191.65
+      ],
+      "block": "ashen_frontier:fallen_branch",
+      "aim_xyz": [
+        -6669.8749,
+        104.4999,
+        -8190.8749
+      ]
+    },
+    {
+      "xyz": [
+        -6662,
+        103,
+        -8188
+      ],
+      "standing_x_z_support_y": [
+        -6666.0,
+        -8192.0,
+        102.5
+      ],
+      "eye_xyz": [
+        -6664.35,
+        105.12,
+        -8190.35
+      ],
+      "block": "ashen_frontier:fallen_branch",
+      "aim_xyz": [
+        -6661.8749,
+        103.4999,
+        -8187.8749
+      ]
+    },
+    {
+      "xyz": [
+        -6668,
+        105,
+        -8191
+      ],
+      "standing_x_z_support_y": [
+        -6673.0,
+        -8192.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6672.0,
+        105.62,
+        -8191.65
+      ],
+      "block": "ashen_frontier:fallen_branch",
+      "aim_xyz": [
+        -6667.8749,
+        105.4999,
+        -8190.8749
+      ]
+    },
+    {
+      "xyz": [
+        -6670,
+        104,
+        -8190
+      ],
+      "standing_x_z_support_y": [
+        -6673.0,
+        -8192.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6672.65,
+        105.62,
+        -8191.65
+      ],
+      "block": "ashen_frontier:fiber_bundle",
+      "aim_xyz": [
+        -6669.8749,
+        104.4999,
+        -8189.8749
+      ]
+    },
+    {
+      "xyz": [
+        -6657,
+        102,
+        -8191
+      ],
+      "standing_x_z_support_y": [
+        -6661.0,
+        -8188.0,
+        101.5
+      ],
+      "eye_xyz": [
+        -6659.35,
+        104.12,
+        -8187.65
+      ],
+      "block": "ashen_frontier:fiber_bundle",
+      "aim_xyz": [
+        -6656.5,
+        102.4999,
+        -8190.3125
+      ]
+    },
+    {
+      "xyz": [
+        -6651,
+        101,
+        -8187
+      ],
+      "standing_x_z_support_y": [
+        -6654.0,
+        -8189.0,
+        100.5
+      ],
+      "eye_xyz": [
+        -6653.65,
+        103.12,
+        -8187.35
+      ],
+      "block": "ashen_frontier:fiber_bundle",
+      "aim_xyz": [
+        -6650.6875,
+        101.4999,
+        -8186.6875
+      ]
+    },
+    {
+      "xyz": [
+        -6688,
+        105,
+        -8184
+      ],
+      "standing_x_z_support_y": [
+        -6688.0,
+        -8189.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6687.65,
+        105.62,
+        -8188.0
+      ],
+      "block": "ashen_frontier:fiber_bundle",
+      "aim_xyz": [
+        -6687.65,
+        105.4999,
+        -8183.8749
+      ]
+    },
+    {
+      "xyz": [
+        -6688,
+        105,
+        -8185
+      ],
+      "standing_x_z_support_y": [
+        -6687.0,
+        -8190.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6686.65,
+        105.62,
+        -8188.35
+      ],
+      "block": "ashen_frontier:fiber_bundle",
+      "aim_xyz": [
+        -6687.6875,
+        105.4999,
+        -8184.6875
+      ]
+    },
+    {
+      "xyz": [
+        -6669,
+        104,
+        -8194
+      ],
+      "standing_x_z_support_y": [
+        -6673.0,
+        -8192.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6672.0,
+        105.62,
+        -8191.0
+      ],
+      "block": "ashen_frontier:fiber_bundle",
+      "aim_xyz": [
+        -6668.8749,
+        104.4999,
+        -8193.1251
+      ]
+    },
+    {
+      "xyz": [
+        -6668,
+        104,
+        -8194
+      ],
+      "standing_x_z_support_y": [
+        -6671.0,
+        -8193.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6670.65,
+        105.62,
+        -8192.65
+      ],
+      "block": "ashen_frontier:fiber_bundle",
+      "aim_xyz": [
+        -6667.6875,
+        104.4999,
+        -8193.6875
+      ]
+    },
+    {
+      "xyz": [
+        -6667,
+        105,
+        -8192
+      ],
+      "standing_x_z_support_y": [
+        -6671.0,
+        -8193.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6670.65,
+        105.62,
+        -8192.0
+      ],
+      "block": "ashen_frontier:fiber_bundle",
+      "aim_xyz": [
+        -6666.8749,
+        105.4999,
+        -8191.8749
+      ]
+    },
+    {
+      "xyz": [
+        -6694,
+        105,
+        -8183
+      ],
+      "standing_x_z_support_y": [
+        -6690.0,
+        -8186.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6689.65,
+        105.62,
+        -8185.0
+      ],
+      "block": "ashen_frontier:fiber_bundle",
+      "aim_xyz": [
+        -6693.1251,
+        105.4999,
+        -8182.8749
+      ]
+    },
+    {
+      "xyz": [
+        -6690,
+        105,
+        -8183
+      ],
+      "standing_x_z_support_y": [
+        -6689.0,
+        -8188.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6688.65,
+        105.62,
+        -8187.0
+      ],
+      "block": "ashen_frontier:fiber_bundle",
+      "aim_xyz": [
+        -6689.1251,
+        105.4999,
+        -8182.8749
+      ]
+    },
+    {
+      "xyz": [
+        -6689,
+        105,
+        -8184
+      ],
+      "standing_x_z_support_y": [
+        -6688.0,
+        -8189.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6687.65,
+        105.62,
+        -8188.0
+      ],
+      "block": "ashen_frontier:fiber_bundle",
+      "aim_xyz": [
+        -6688.1251,
+        105.4999,
+        -8183.8749
+      ]
+    },
+    {
+      "xyz": [
+        -6675,
+        105,
+        -8188
+      ],
+      "standing_x_z_support_y": [
+        -6673.0,
+        -8192.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6672.65,
+        105.62,
+        -8191.65
+      ],
+      "block": "ashen_frontier:fiber_bundle",
+      "aim_xyz": [
+        -6674.1251,
+        105.4999,
+        -8187.8749
+      ]
+    },
+    {
+      "xyz": [
+        -6668,
+        105,
+        -8192
+      ],
+      "standing_x_z_support_y": [
+        -6673.0,
+        -8192.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6672.0,
+        105.62,
+        -8191.65
+      ],
+      "block": "ashen_frontier:fiber_bundle",
+      "aim_xyz": [
+        -6667.8749,
+        105.4999,
+        -8191.65
+      ]
+    },
+    {
+      "xyz": [
+        -6695,
+        105,
+        -8183
+      ],
+      "standing_x_z_support_y": [
+        -6691.0,
+        -8186.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6690.65,
+        105.62,
+        -8185.0
+      ],
+      "block": "ashen_frontier:fiber_bundle",
+      "aim_xyz": [
+        -6694.1251,
+        105.4999,
+        -8182.8749
+      ]
+    },
+    {
+      "xyz": [
+        -6667,
+        105,
+        -8191
+      ],
+      "standing_x_z_support_y": [
+        -6671.0,
+        -8193.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6670.65,
+        105.62,
+        -8192.65
+      ],
+      "block": "ashen_frontier:fiber_bundle",
+      "aim_xyz": [
+        -6666.8749,
+        105.4999,
+        -8190.8749
+      ]
+    },
+    {
+      "xyz": [
+        -6650,
+        101,
+        -8181
+      ],
+      "standing_x_z_support_y": [
+        -6653.0,
+        -8186.0,
+        100.0
+      ],
+      "eye_xyz": [
+        -6652.0,
+        102.62,
+        -8184.35
+      ],
+      "block": "ashen_frontier:fiber_bundle",
+      "aim_xyz": [
+        -6649.8749,
+        101.4999,
+        -8180.8749
+      ]
+    },
+    {
+      "xyz": [
+        -6668,
+        104,
+        -8189
+      ],
+      "standing_x_z_support_y": [
+        -6666.0,
+        -8191.0,
+        102.5
+      ],
+      "eye_xyz": [
+        -6665.0,
+        105.12,
+        -8189.35
+      ],
+      "block": "ashen_frontier:fiber_bundle",
+      "aim_xyz": [
+        -6667.6875,
+        104.4999,
+        -8188.3125
+      ]
+    },
+    {
+      "xyz": [
+        -6687,
+        105,
+        -8185
+      ],
+      "standing_x_z_support_y": [
+        -6688.0,
+        -8190.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6687.65,
+        105.62,
+        -8189.0
+      ],
+      "block": "ashen_frontier:fiber_bundle",
+      "aim_xyz": [
+        -6686.8749,
+        105.4999,
+        -8184.8749
+      ]
+    },
+    {
+      "xyz": [
+        -6695,
+        104,
+        -8190
+      ],
+      "standing_x_z_support_y": [
+        -6694.0,
+        -8186.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6693.65,
+        105.62,
+        -8185.65
+      ],
+      "block": "ashen_frontier:fiber_bundle",
+      "aim_xyz": [
+        -6694.6875,
+        104.4999,
+        -8189.5
+      ]
+    },
+    {
+      "xyz": [
+        -6690,
+        105,
+        -8182
+      ],
+      "standing_x_z_support_y": [
+        -6689.0,
+        -8187.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6688.65,
+        105.62,
+        -8186.0
+      ],
+      "block": "ashen_frontier:fiber_bundle",
+      "aim_xyz": [
+        -6689.1251,
+        105.4999,
+        -8181.8749
+      ]
+    },
+    {
+      "xyz": [
+        -6690,
+        104,
+        -8182
+      ],
+      "standing_x_z_support_y": [
+        -6689.0,
+        -8187.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6688.65,
+        105.62,
+        -8185.35
+      ],
+      "block": "minecraft:oak_log",
+      "aim_xyz": [
+        -6689.75,
+        104.9999,
+        -8181.75
+      ]
+    },
+    {
+      "xyz": [
+        -6689,
+        104,
+        -8180
+      ],
+      "standing_x_z_support_y": [
+        -6691.0,
+        -8185.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6690.65,
+        105.62,
+        -8183.35
+      ],
+      "block": "minecraft:oak_log",
+      "aim_xyz": [
+        -6688.9999,
+        104.9999,
+        -8179.9999
+      ]
+    }
+  ],
+  "expected_counts": {
+    "ashen_frontier:loose_pebble": 16,
+    "ashen_frontier:loose_flint": 8,
+    "ashen_frontier:fallen_branch": 16,
+    "ashen_frontier:fiber_bundle": 20,
+    "minecraft:oak_log": 7
+  },
+  "noninitial_natural_wood": 0,
+  "context_replacements": [
+    {
+      "xyz": [
+        -6656,
+        101,
+        -8191
+      ],
+      "from": "ashen_frontier:concrete_slab[type=bottom,waterlogged=false]",
+      "to": "ashen_frontier:concrete_slab[type=top,waterlogged=false]"
+    },
+    {
+      "xyz": [
+        -6651,
+        100,
+        -8181
+      ],
+      "from": "ashen_frontier:concrete_slab[type=bottom,waterlogged=false]",
+      "to": "ashen_frontier:concrete_slab[type=top,waterlogged=false]"
+    },
+    {
+      "xyz": [
+        -6650,
+        100,
+        -8182
+      ],
+      "from": "ashen_frontier:concrete_slab[type=bottom,waterlogged=false]",
+      "to": "ashen_frontier:concrete_slab[type=top,waterlogged=false]"
+    },
+    {
+      "xyz": [
+        -6652,
+        100,
+        -8181
+      ],
+      "from": "ashen_frontier:concrete_slab[type=bottom,waterlogged=false]",
+      "to": "ashen_frontier:concrete_slab[type=top,waterlogged=false]"
+    },
+    {
+      "xyz": [
+        -6655,
+        101,
+        -8191
+      ],
+      "from": "ashen_frontier:concrete_slab[type=bottom,waterlogged=false]",
+      "to": "ashen_frontier:concrete_slab[type=top,waterlogged=false]"
+    },
+    {
+      "xyz": [
+        -6670,
+        103,
+        -8190
+      ],
+      "from": "ashen_frontier:concrete_slab[type=bottom,waterlogged=false]",
+      "to": "ashen_frontier:concrete_slab[type=top,waterlogged=false]"
+    },
+    {
+      "xyz": [
+        -6650,
+        100,
+        -8181
+      ],
+      "from": "ashen_frontier:concrete_slab[type=bottom,waterlogged=false]",
+      "to": "ashen_frontier:concrete_slab[type=top,waterlogged=false]"
+    }
+  ]
+}

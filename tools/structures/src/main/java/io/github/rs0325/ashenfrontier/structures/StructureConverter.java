@@ -95,13 +95,35 @@ public final class StructureConverter {
         StructureInput model;
         Map<String, String> sourceHashes;
         switch (config.format()) {
+            case "facility" -> {
+                var plan = JsonParser.parseString(Files.readString(input)).getAsJsonObject();
+                var index = input.getParent().resolve(plan.get("source_index").getAsString()).normalize();
+                FacilityManifest source;
+                try (var reader = Files.newBufferedReader(index)) {
+                    source = java.util.Arrays.stream(JSON.fromJson(reader,FacilityManifest[].class))
+                            .filter(m -> m.id().equals(plan.get("facility").getAsString())).findFirst().orElseThrow();
+                }
+                source.validate();
+                model = StructureInput.facility(index,source,plan);
+                var hashes = new TreeMap<String,String>();
+                hashes.put("input.json",RegionInput.hash(input)); hashes.put("source-index.json",RegionInput.hash(index));
+                var data = index.getParent().getParent().getParent().getParent();
+                for (var piece : source.pieces()) {
+                    var id = FacilityManifest.resource(piece.template());
+                    hashes.put(piece.template(),RegionInput.hash(data.resolve(id.getNamespace()+"/structure/"+id.getPath()+".nbt")));
+                }
+                sourceHashes = hashes;
+                config = new Config(config.format(),config.input(),config.output(),config.dimension(),config.range(),
+                        config.mapVersion(),config.id(),source.origin(),source.rotation(),source.mirror(),config.rights(),
+                        config.mapping(),config.allowed(),source.protectedPaths(),source.loot(),source.decay());
+            }
             case "nbt" -> { sourceHashes = Map.of(input.getFileName().toString(), RegionInput.hash(input)); model = StructureInput.vanilla(input); }
             case "sponge3" -> { sourceHashes = Map.of(input.getFileName().toString(), RegionInput.hash(input)); model = StructureInput.sponge(input); }
             case "mca" -> { var result = RegionInput.read(input, output.getParent(), config.range(), config.dimension()); model = result.input(); sourceHashes = result.hashes(); }
             default -> throw new IllegalArgumentException("未対応の入力形式: " + config.format());
         }
         var rights = config.rights();
-        String inputHash = config.format().equals("mca") ? hashText(JSON.toJson(sourceHashes)) : sourceHashes.values().iterator().next();
+        String inputHash = (config.format().equals("mca") || config.format().equals("facility")) ? hashText(JSON.toJson(sourceHashes)) : sourceHashes.values().iterator().next();
         rights = new FacilityManifest.Rights(rights.author(), rights.source(), rights.license(), rights.redistribution(),
                 rights.modification(), rights.attribution(), inputHash, config.format() + ":1.21.1/3955");
         return write(config, model, rights, sourceHashes, output);

@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "ashen_frontier:block/decomposed_wood_east"
+    },
+    "facing=north": {
+      "model": "ashen_frontier:block/decomposed_wood"
+    },
+    "facing=south": {
+      "model": "ashen_frontier:block/decomposed_wood_south"
+    },
+    "facing=west": {
+      "model": "ashen_frontier:block/decomposed_wood_west"
+    }
+  }
+}

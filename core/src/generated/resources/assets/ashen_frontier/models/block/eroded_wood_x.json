@@ -1,0 +1,45 @@
+{
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "rotation": 90,
+          "texture": "#all"
+        },
+        "east": {
+          "texture": "#end"
+        },
+        "north": {
+          "rotation": 90,
+          "texture": "#all"
+        },
+        "south": {
+          "rotation": 90,
+          "texture": "#all"
+        },
+        "up": {
+          "rotation": 90,
+          "texture": "#all"
+        },
+        "west": {
+          "texture": "#end"
+        }
+      },
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ]
+    }
+  ],
+  "textures": {
+    "all": "ashen_frontier:block/eroded_wood",
+    "end": "ashen_frontier:block/eroded_wood_top",
+    "particle": "ashen_frontier:block/eroded_wood"
+  }
+}

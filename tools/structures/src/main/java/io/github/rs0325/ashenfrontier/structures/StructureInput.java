@@ -85,6 +85,44 @@ public record StructureInput(BlockPos size, BlockPos offset, List<Cell> cells) {
         return input;
     }
 
+    /** 原点・保護を変えず、既存施設の断片を003用入力として再結合する。 */
+    public static StructureInput facility(Path index, FacilityManifest manifest, com.google.gson.JsonObject plan) throws IOException {
+        var root = index.toAbsolutePath().getParent().getParent().getParent().getParent();
+        Map<BlockPos, Cell> cells = new HashMap<>();
+        int x = 0, y = 0, z = 0;
+        for (var piece : manifest.pieces()) {
+            var id = FacilityManifest.resource(piece.template());
+            var part = vanilla(root.resolve(id.getNamespace()+"/structure/"+id.getPath()+".nbt"));
+            var offset = FacilityManifest.pos(piece.offset());
+            x = Math.max(x, offset.getX()+part.size().getX());
+            y = Math.max(y, offset.getY()+part.size().getY());
+            z = Math.max(z, offset.getZ()+part.size().getZ());
+            for (var cell : part.cells()) {
+                var pos = cell.pos().offset(offset);
+                if (cells.put(pos,new Cell(pos,cell.state(),cell.nbt())) != null)
+                    throw new IllegalArgumentException("施設断片のセルが重複: "+pos);
+            }
+        }
+        var origin = FacilityManifest.pos(manifest.origin());
+        var replaced = new HashSet<BlockPos>();
+        for (var value : plan.getAsJsonArray("replacements")) {
+            var row = value.getAsJsonObject();
+            var xyz = row.getAsJsonArray("xyz");
+            var pos = new BlockPos(xyz.get(0).getAsInt(),xyz.get(1).getAsInt(),xyz.get(2).getAsInt()).subtract(origin);
+            var cell = cells.get(pos);
+            if (!replaced.add(pos) || cell == null || !cell.state().equals(state(row.get("from").getAsString())))
+                throw new IllegalArgumentException("置換前の実セルが不一致: "+pos);
+            cells.put(pos,new Cell(pos,state(row.get("to").getAsString()),cell.nbt()));
+        }
+        for (var value : plan.getAsJsonArray("context_replacements")) {
+            var row = value.getAsJsonObject(); var xyz = row.getAsJsonArray("xyz");
+            var pos = new BlockPos(xyz.get(0).getAsInt(),xyz.get(1).getAsInt(),xyz.get(2).getAsInt()).subtract(origin);
+            if (cells.containsKey(pos)) throw new IllegalArgumentException("地形支持の差分が施設と重複: "+pos);
+            cells.put(pos,new Cell(pos,state(row.get("to").getAsString()),null));
+        }
+        return checked(new StructureInput(new BlockPos(x,y,z),BlockPos.ZERO,List.copyOf(cells.values())));
+    }
+
     public static StructureInput sponge(Path path) throws IOException {
         var root = NbtIo.readCompressed(path, NbtAccounter.unlimitedHeap());
         var tag = root.contains("Schematic") ? root.getCompound("Schematic") : root;

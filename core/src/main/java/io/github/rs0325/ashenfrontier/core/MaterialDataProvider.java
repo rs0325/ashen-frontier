@@ -2,6 +2,7 @@ package io.github.rs0325.ashenfrontier.core;
 
 import net.minecraft.data.PackOutput;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.data.DataMapProvider;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
 import io.github.rs0325.ashenfrontier.core.catalog.FuelData;
@@ -23,6 +24,9 @@ final class MaterialDataProvider extends DataMapProvider {
 
     @Override
     protected void gather(HolderLookup.Provider lookup) {
+        builder(MaterialData.TYPE).add(ResourceLocation.parse("minecraft:oak_log"),
+                new MaterialData(1, Optional.empty(), Optional.empty(), Optional.empty(),
+                        Optional.empty(), Optional.empty(), Optional.empty()), false);
         for (var entry : Stream.concat(NatureCatalog.entries().stream(), RelicCatalog.entries().stream()).toList()) {
             if (entry.fuel() != null) {
                 var fuel = FuelData.from(entry);

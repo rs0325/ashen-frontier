@@ -1,6 +1,7 @@
 package io.github.rs0325.ashenfrontier.core.catalog;
 
 import io.github.rs0325.ashenfrontier.core.AshenFrontierCore;
+import java.util.stream.Stream;
 import net.minecraft.data.PackOutput;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
@@ -8,6 +9,7 @@ import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.PipeBlock;
 import net.neoforged.neoforge.client.model.generators.ConfiguredModel;
 import net.neoforged.neoforge.client.model.generators.ModelFile;
+import net.neoforged.neoforge.client.model.generators.ModelBuilder.FaceRotation;
 import net.neoforged.neoforge.client.model.generators.loaders.CompositeModelBuilder;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceBlock;
@@ -26,10 +28,11 @@ public final class RelicModels extends BlockStateProvider {
         event.getGenerator().addProvider(event.includeClient(), new RelicModels(event.getGenerator().getPackOutput(), event.getExistingFileHelper()));
     }
 
-    private ModelFile ruinModel(String name, String id, RuinGeometry geometry, int[][] boxes) {
+    private ModelFile ruinModel(String name, String id, RuinGeometry geometry, int[][] boxes, Direction.Axis axis) {
         var texture = modLoc("block/" + RelicCatalog.textureId(id));
         var model = models().getBuilder(name).texture("all", texture).texture("particle", texture);
         if (id.endsWith("_glass_window") || id.endsWith("_glass_pane") || geometry.mesh()) model.renderType("cutout");
+        if (geometry == RuinGeometry.ERODED_WOOD) model.texture("end", modLoc("block/eroded_wood_top"));
         if (geometry.rebarFrom < boxes.length) model.texture("rebar",
                 modLoc("block/" + (geometry == RuinGeometry.SEVERE_RC_MESH ? "corroded_rebar_mesh"
                         : geometry == RuinGeometry.SPALLED_RC_MESH ? "exposed_rebar_mesh"
@@ -49,7 +52,9 @@ public final class RelicModels extends BlockStateProvider {
             }
             model.element().from(b[0], b[1], b[2]).to(b[3], b[4], b[5])
                     .allFaces((direction, face) -> {
-                        face.texture(faceTexture);
+                        face.texture(geometry == RuinGeometry.ERODED_WOOD && direction.getAxis() == axis ? "#end" : faceTexture);
+                        if (geometry == RuinGeometry.ERODED_WOOD && axis != Direction.Axis.Y && direction.getAxis() != axis)
+                            face.rotation(direction.getAxis() == Direction.Axis.Y && axis == Direction.Axis.Z ? FaceRotation.ZERO : FaceRotation.CLOCKWISE_90);
                         if (window && (direction.getAxis() != frontAxis || geometry == RuinGeometry.PANE_POST
                                 || geometry == RuinGeometry.BROKEN_PANE_ARM)) face.uvs(0, 0, 1, 1);
                     }).end();
@@ -70,14 +75,14 @@ public final class RelicModels extends BlockStateProvider {
     }
 
     @Override protected void registerStatesAndModels() {
-        for (var entry : RelicCatalog.entries()) {
+        for (var entry : Stream.concat(RelicCatalog.entries().stream(), NatureCatalog.entries().stream().filter(e -> e.shape() != null)).toList()) {
             String id = entry.id();
             var texture = modLoc((entry.block() ? "block/" : "item/") + id);
             if (!entry.block()) {
                 flatItem(entry);
                 continue;
             }
-            var block = RelicContent.block(id);
+            var block = entry.kind().equals("natural") ? NatureContent.block(id) : RelicContent.block(id);
             String material = id.replaceFirst("_(floor|wall|stairs|slab)$", "");
             boolean shared = RelicCatalog.entries().stream().anyMatch(e -> e.id().equals(material + "_floor"));
             var top = modLoc("block/" + material + "_floor_top");
@@ -99,8 +104,8 @@ public final class RelicModels extends BlockStateProvider {
                 itemModels().getBuilder(id).parent(new ModelFile.UncheckedModelFile(ItemDisplay.SMALL.parent())).texture("layer0", texture);
                 continue;
             } else if (block instanceof RuinPaneBlock pane) {
-                var post = ruinModel(id + "_post", id, RuinGeometry.PANE_POST, RuinGeometry.PANE_POST.boxes);
-                var arm = ruinModel(id + "_arm", id, pane.arm, pane.arm.boxes);
+                var post = ruinModel(id + "_post", id, RuinGeometry.PANE_POST, RuinGeometry.PANE_POST.boxes, Direction.Axis.Y);
+                var arm = ruinModel(id + "_arm", id, pane.arm, pane.arm.boxes, Direction.Axis.Y);
                 var multipart = getMultipartBuilder(block);
                 multipart.part().modelFile(post).addModel().end();
                 for (var direction : Direction.Plane.HORIZONTAL)
@@ -117,14 +122,14 @@ public final class RelicModels extends BlockStateProvider {
                     var direction = state.getValue(HorizontalDirectionalBlock.FACING);
                     String name = id + (direction == Direction.NORTH ? "" : "_" + direction.getName());
                     return ConfiguredModel.builder().modelFile(ruinModel(name, id, ruin.geometry,
-                            ruin.geometry.oriented(direction))).build();
+                            ruin.geometry.oriented(direction), Direction.Axis.Y)).build();
                 });
             } else if (block instanceof RuinBeamBlock beam) {
                 getVariantBuilder(block).forAllStates(state -> {
                     var axis = state.getValue(RotatedPillarBlock.AXIS);
                     String name = id + (axis == Direction.Axis.Y ? "" : "_" + axis.getName());
                     return ConfiguredModel.builder().modelFile(ruinModel(name, id, beam.geometry,
-                            beam.geometry.along(axis))).build();
+                            beam.geometry.along(axis), axis)).build();
                 });
             } else if (block instanceof IronBarsBlock pane) {
                 paneBlockWithRenderType(pane, texture, texture, "cutout");
@@ -140,6 +145,7 @@ public final class RelicModels extends BlockStateProvider {
                 horizontalBlock(block, models().orientable(id, modLoc("block/" + id + "_side"), texture,
                         modLoc("block/" + id + "_top")));
             } else simpleBlock(block);
+            if (entry.kind().equals("natural")) continue;
             if (ItemDisplay.of(entry).flat) flatItem(entry);
             else blockItem(entry, id);
         }
