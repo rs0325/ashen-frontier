@@ -193,7 +193,7 @@ def main():
         draw.text((px+2, py+68), id[:29], fill="white")
         draw.text((px+2, py+82), id[29:], fill="white")
     rows = ["# 劣化建材の登録・画像・回収対応表", "",
-            "確定（ユーザー承認 2026-11-27、#156）。relics.jsonからgenerate.pyで再生成する。既存IDは変更せず、旧64件を保持し、#170で鉄筋かご4件を追加する。外観38分類と既存品の再利用は[設計16](design/16-m2-ruins.md)を参照。", "",
+            "確定（ユーザー承認 2026-11-27、#156）。relics.jsonからgenerate.pyで再生成する。既存IDは変更せず、旧64件を保持し、#170で鉄筋かご4件、#171で接続窓4件を追加する。外観38分類と既存品の再利用は[設計16](design/16-m2-ruins.md)を参照。", "",
             "| ID（ashen_frontier:） | 日本語名 | shape | 原稿セル | 回収先（同名前空間） | 工具 | 画像 |",
             "|---|---|---|---:|---|---|---|"]
     for entry in ENTRIES:
@@ -218,6 +218,14 @@ def main():
         entry = next(e for e in ENTRIES if e["id"] == new)
         rows.append(f'| {old} | {new} | {entry["en"]} / {entry["ja"]} | {14 if "rc_mesh" in entry["shape"] else 12} |')
     rows += ["", "新4種は硬さ2.0、pickaxe適性、暫定会計1 kg、自身のBlockItemを1個回収。被りは2/16B。格子セルは制作側で1棟原則64個以内とし、既存earth_002の原稿・NBT・索引・署名は変更しない。"]
+    rows += ["", "## 接続窓の新旧対応（#171）", "",
+             "仮IDをそのまま採用。glass_paneは既存のglass_windowと区別でき、材質・劣化の接頭辞を維持する。旧4IDの登録・facing・形状・保存・自身回収を保持し、isLegacyで新一覧からのみ除外する。", "",
+             "| 旧ID | 新ID（仮IDから変更なし） | English / 日本語 |", "|---|---|---|"]
+    for kind in ["clear", "clouded", "cracked", "broken"]:
+        entry = next(e for e in ENTRIES if e["id"] == kind + "_glass_pane")
+        rows.append(f'| {kind}_glass_window | {entry["id"]} | {entry["en"]} / {entry["ja"]} |')
+    rows += ["", "各32状態（N/E/S/W＋waterlogged）、硬さ2.0、pickaxe、暫定1 kg、自身1個回収。新4種・旧glass_window4種・バニラ無色/着色paneを許可し、他は全面衝突と支持面がある材だけに接続する。鉄柵・鉄筋・低い壁へ一律接続しない。旧RC/鋼製windowは許可窓に含めない。",
+             "multipartは中央桟1boxと北腕1box（破損は上下枠2box）を共有し、腕を4方向に回す。四方向時の破損形状は9boxで、各部分モデルは最大2box。接続16形状を水と共用してキャッシュ。NBT変換は全棟で解決してから既存48B断片/チャンク索引へ分割し、waterlogged=false。earth_002は再生成しない。"]
     (ROOT / "docs/ruin-materials.md").write_text("\n".join(rows)+"\n", encoding="utf-8", newline="\n")
     sheet.save(HERE / "preview.png")
     equipment_sheet.save(HERE / "equipment-preview.png")

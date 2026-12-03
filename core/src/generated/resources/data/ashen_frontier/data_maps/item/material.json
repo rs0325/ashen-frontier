@@ -39,6 +39,9 @@
     "ashen_frontier:broken_concrete": {
       "mass_kg": 1.0
     },
+    "ashen_frontier:broken_glass_pane": {
+      "mass_kg": 1.0
+    },
     "ashen_frontier:broken_glass_window": {
       "mass_kg": 1.0
     },
@@ -84,7 +87,13 @@
     "ashen_frontier:clay_sediment_nitrate_ore": {
       "mass_kg": 1.0
     },
+    "ashen_frontier:clear_glass_pane": {
+      "mass_kg": 1.0
+    },
     "ashen_frontier:clear_glass_window": {
+      "mass_kg": 1.0
+    },
+    "ashen_frontier:clouded_glass_pane": {
       "mass_kg": 1.0
     },
     "ashen_frontier:clouded_glass_window": {
@@ -202,6 +211,9 @@
       "mass_kg": 1.0
     },
     "ashen_frontier:cracked_concrete_stairs": {
+      "mass_kg": 1.0
+    },
+    "ashen_frontier:cracked_glass_pane": {
       "mass_kg": 1.0
     },
     "ashen_frontier:cracked_glass_window": {

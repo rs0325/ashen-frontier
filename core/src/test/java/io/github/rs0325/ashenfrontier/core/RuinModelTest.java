@@ -22,7 +22,7 @@ class RuinModelTest {
     void generatedFacesNeverOverlapOutsideTheSolid() throws Exception {
         var models = new HashSet<String>();
         for (var entry : RelicCatalog.entries()) {
-            if (entry.shape() == null) continue;
+            if (entry.shape() == null || entry.shape().equals("pane")) continue;
             for (var value : json("blockstates/" + entry.id()).getAsJsonObject("variants").entrySet()) {
                 var variants = value.getValue().isJsonArray() ? value.getValue().getAsJsonArray() : new JsonArray();
                 if (!value.getValue().isJsonArray()) variants.add(value.getValue());

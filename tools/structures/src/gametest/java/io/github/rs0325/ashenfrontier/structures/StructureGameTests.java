@@ -79,7 +79,7 @@ public final class StructureGameTests {
     }
 
     /** WorldGenLevelの境界外アクセスを失敗させ、標準template自体のチャンク制約を検証する。 */
-    private static WorldGenLevel bounded(GameTestHelper helper, ChunkPos allowed) {
+    static WorldGenLevel bounded(GameTestHelper helper, ChunkPos allowed) {
         var level = helper.getLevel();
         return (WorldGenLevel)Proxy.newProxyInstance(WorldGenLevel.class.getClassLoader(), new Class<?>[]{WorldGenLevel.class}, (proxy, method, args) -> {
             if (args != null) for (var arg : args) if (arg instanceof BlockPos pos) {
@@ -91,7 +91,7 @@ public final class StructureGameTests {
         });
     }
 
-    private static ProtoChunk chunk(GameTestHelper helper, ChunkPos pos) {
+    static ProtoChunk chunk(GameTestHelper helper, ChunkPos pos) {
         var level = helper.getLevel();
         var chunk = new ProtoChunk(pos, UpgradeData.EMPTY, level, level.registryAccess().registryOrThrow(Registries.BIOME), null);
         chunk.setPersistedStatus(ChunkStatus.CARVERS);
@@ -123,7 +123,7 @@ public final class StructureGameTests {
             helper.getLevel().setBlock(manifest.transform(cell.pos()), Blocks.GOLD_BLOCK.defaultBlockState(), 18);
     }
 
-    private static FacilityManifest at(FacilityManifest source, BlockPos origin, Rotation rotation, Mirror mirror) {
+    static FacilityManifest at(FacilityManifest source, BlockPos origin, Rotation rotation, Mirror mirror) {
         var manifest = new FacilityManifest(1, source.id(), new int[]{origin.getX(), origin.getY(), origin.getZ()}, rotation.name(), mirror.name(),
                 source.sourceOffset(), source.rights(), source.pieces(), source.protectedPaths(), source.loot(), source.decay(), Map.of());
         return new FacilityManifest(1, manifest.id(), manifest.origin(), manifest.rotation(), manifest.mirror(), manifest.sourceOffset(),

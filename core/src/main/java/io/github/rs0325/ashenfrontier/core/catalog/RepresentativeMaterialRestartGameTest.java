@@ -7,6 +7,9 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.storage.ChunkSerializer;
 import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
@@ -38,4 +41,24 @@ public final class RepresentativeMaterialRestartGameTest {
         AshenFrontierCore.LOGGER.info("V1_RESTART snapshots=2 retained_blocks=32 separate_jvm=true");
         helper.succeed();
     }
+    @GameTest(template = "empty")
+    public static void paneConnectionsWaterAndLegacyFacingSurviveAnotherJvm(GameTestHelper helper) throws Exception {
+        var path = Path.of(System.getProperty("ashen_frontier.materialRestartDirectory"), "panes.nbt");
+        var tag = NbtIo.readCompressed(path, NbtAccounter.unlimitedHeap());
+        var level = helper.getLevel();
+        var pos = new ChunkPos(tag.getInt("xPos"), tag.getInt("zPos"));
+        var chunk = ChunkSerializer.read(level, level.getPoiManager(),
+                new RegionStorageInfo("pane_test", level.dimension(), "chunk"), pos, tag);
+        var expected = tag.getList("ExpectedPanes", Tag.TAG_COMPOUND);
+        helper.assertTrue(expected.size() == 144, "新窓128と旧facing16状態を別JVMへ保存");
+        for (int i = 0; i < expected.size(); i++) {
+            var entry = expected.getCompound(i);
+            var state = NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), entry.getCompound("state"));
+            helper.assertTrue(chunk.getBlockState(new BlockPos(entry.getInt("x"), entry.getInt("y"), entry.getInt("z"))) == state,
+                    "別JVMで四方接続/水/旧facingが変化: " + state);
+        }
+        AshenFrontierCore.LOGGER.info("V3_RESTART retained_states=144 separate_jvm=true");
+        helper.succeed();
+    }
+
 }

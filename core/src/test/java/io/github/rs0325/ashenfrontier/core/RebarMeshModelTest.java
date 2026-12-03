@@ -24,7 +24,7 @@ class RebarMeshModelTest {
         for (var item : baseline.entrySet())
             assertEquals(item.getValue(), json("assets/ashen_frontier/models/block/" + item.getKey() + ".json"), item.getKey());
         assertEquals(16, baseline.size());
-        assertEquals(12, RelicCatalog.entries().stream().filter(e -> RelicCatalog.isLegacy(e.id())).count());
+        assertEquals(16, RelicCatalog.entries().stream().filter(e -> RelicCatalog.isLegacy(e.id())).count());
         for (var pair : PAIRS.entrySet()) {
             var old = RelicCatalog.require(pair.getKey());
             var next = RelicCatalog.require(pair.getValue());

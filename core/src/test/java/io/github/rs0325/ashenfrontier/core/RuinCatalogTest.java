@@ -34,11 +34,11 @@ class RuinCatalogTest {
             for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) {
                 int alpha = image.getRGB(x,y) >>> 24;
                 assertTrue(alpha == 0 || alpha == 255, id);
-                if (!entry.id().endsWith("_glass_window")) assertEquals(255, alpha, id);
+                if (!entry.id().endsWith("_glass_window") && !entry.id().endsWith("_glass_pane")) assertEquals(255, alpha, id);
             }
             count++;
         }
-        assertEquals(68, count);
+        assertEquals(72, count);
     }
 
     private HashSet<String> values(String path) throws Exception {

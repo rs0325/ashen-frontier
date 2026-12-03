@@ -1,6 +1,6 @@
 # 劣化建材の登録・画像・回収対応表
 
-確定（ユーザー承認 2026-11-27、#156）。relics.jsonからgenerate.pyで再生成する。既存IDは変更せず、旧64件を保持し、#170で鉄筋かご4件を追加する。外観38分類と既存品の再利用は[設計16](design/16-m2-ruins.md)を参照。
+確定（ユーザー承認 2026-11-27、#156）。relics.jsonからgenerate.pyで再生成する。既存IDは変更せず、旧64件を保持し、#170で鉄筋かご4件、#171で接続窓4件を追加する。外観38分類と既存品の再利用は[設計16](design/16-m2-ruins.md)を参照。
 
 | ID（ashen_frontier:） | 日本語名 | shape | 原稿セル | 回収先（同名前空間） | 工具 | 画像 |
 |---|---|---|---:|---|---|---|
@@ -72,6 +72,10 @@
 | corroded_rebar_mesh | 腐食した露出鉄筋かご | corroded_rebar_mesh | 15 | corroded_rebar_mesh | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/corroded_rebar_mesh.png) |
 | spalled_reinforced_concrete_mesh | 鉄筋かごが露出した剥離RC | spalled_rc_mesh | 3 | spalled_reinforced_concrete_mesh | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/spalled_reinforced_concrete_mesh.png) |
 | severely_spalled_reinforced_concrete_mesh | 鉄筋かごが露出した重度剥離RC | severe_rc_mesh | 4 | severely_spalled_reinforced_concrete_mesh | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/severely_spalled_reinforced_concrete_mesh.png) |
+| clear_glass_pane | 原形を保つ板ガラス | pane | 24 | clear_glass_pane | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/clear_glass_pane.png) |
+| clouded_glass_pane | 汚れて曇った板ガラス | pane | 25 | clouded_glass_pane | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/clouded_glass_pane.png) |
+| cracked_glass_pane | ひび割れた板ガラス | pane | 26 | cracked_glass_pane | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/cracked_glass_pane.png) |
+| broken_glass_pane | 割れて欠けた板ガラス | pane | 27 | broken_glass_pane | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/broken_glass_pane.png) |
 
 全件が硬さ2.0・暫定素材会計1 kg、Blockと同名BlockItem、初回は自身を一回回収。二重ハーフは2個。損傷は静的、専用修理・scrapへの変換なし。
 
@@ -104,3 +108,17 @@ Issueの4仮IDをそのまま採用。mesh接尾辞は旧平面形状と区別�
 | severely_spalled_reinforced_concrete | severely_spalled_reinforced_concrete_mesh | Severely Spalled Reinforced Concrete Cage / 鉄筋かごが露出した重度剥離RC | 14 |
 
 新4種は硬さ2.0、pickaxe適性、暫定会計1 kg、自身のBlockItemを1個回収。被りは2/16B。格子セルは制作側で1棟原則64個以内とし、既存earth_002の原稿・NBT・索引・署名は変更しない。
+
+## 接続窓の新旧対応（#171）
+
+仮IDをそのまま採用。glass_paneは既存のglass_windowと区別でき、材質・劣化の接頭辞を維持する。旧4IDの登録・facing・形状・保存・自身回収を保持し、isLegacyで新一覧からのみ除外する。
+
+| 旧ID | 新ID（仮IDから変更なし） | English / 日本語 |
+|---|---|---|
+| clear_glass_window | clear_glass_pane | Clear Glass Pane / 原形を保つ板ガラス |
+| clouded_glass_window | clouded_glass_pane | Clouded Glass Pane / 汚れて曇った板ガラス |
+| cracked_glass_window | cracked_glass_pane | Cracked Glass Pane / ひび割れた板ガラス |
+| broken_glass_window | broken_glass_pane | Broken Glass Pane / 割れて欠けた板ガラス |
+
+各32状態（N/E/S/W＋waterlogged）、硬さ2.0、pickaxe、暫定1 kg、自身1個回収。新4種・旧glass_window4種・バニラ無色/着色paneを許可し、他は全面衝突と支持面がある材だけに接続する。鉄柵・鉄筋・低い壁へ一律接続しない。旧RC/鋼製windowは許可窓に含めない。
+multipartは中央桟1boxと北腕1box（破損は上下枠2box）を共有し、腕を4方向に回す。四方向時の破損形状は9boxで、各部分モデルは最大2box。接続16形状を水と共用してキャッシュ。NBT変換は全棟で解決してから既存48B断片/チャンク索引へ分割し、waterlogged=false。earth_002は再生成しない。

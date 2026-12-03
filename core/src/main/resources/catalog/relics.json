@@ -2670,6 +2670,62 @@
       "mass_kg": 1.0,
       "sprite": 4,
       "shape": "severe_rc_mesh"
+    },
+    {
+      "id": "clear_glass_pane",
+      "en": "Clear Glass Pane",
+      "ja": "原形を保つ板ガラス",
+      "kind": "structure",
+      "material": "glass",
+      "hardness": 2.0,
+      "recovery": "clear_glass_pane",
+      "behavior": "decoration",
+      "domain": "core",
+      "mass_kg": 1.0,
+      "sprite": 24,
+      "shape": "pane"
+    },
+    {
+      "id": "clouded_glass_pane",
+      "en": "Clouded Glass Pane",
+      "ja": "汚れて曇った板ガラス",
+      "kind": "structure",
+      "material": "glass",
+      "hardness": 2.0,
+      "recovery": "clouded_glass_pane",
+      "behavior": "decoration",
+      "domain": "core",
+      "mass_kg": 1.0,
+      "sprite": 25,
+      "shape": "pane"
+    },
+    {
+      "id": "cracked_glass_pane",
+      "en": "Cracked Glass Pane",
+      "ja": "ひび割れた板ガラス",
+      "kind": "structure",
+      "material": "glass",
+      "hardness": 2.0,
+      "recovery": "cracked_glass_pane",
+      "behavior": "decoration",
+      "domain": "core",
+      "mass_kg": 1.0,
+      "sprite": 26,
+      "shape": "pane"
+    },
+    {
+      "id": "broken_glass_pane",
+      "en": "Broken Glass Pane",
+      "ja": "割れて欠けた板ガラス",
+      "kind": "structure",
+      "material": "glass",
+      "hardness": 2.0,
+      "recovery": "broken_glass_pane",
+      "behavior": "decoration",
+      "domain": "core",
+      "mass_kg": 1.0,
+      "sprite": 27,
+      "shape": "pane"
     }
   ]
 }
