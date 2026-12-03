@@ -5,6 +5,7 @@ import net.minecraft.data.PackOutput;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.PipeBlock;
 import net.neoforged.neoforge.client.model.generators.ConfiguredModel;
 import net.neoforged.neoforge.client.model.generators.ModelFile;
 import net.minecraft.world.level.block.DoorBlock;
@@ -27,7 +28,7 @@ public final class RelicModels extends BlockStateProvider {
     private ModelFile ruinModel(String name, String id, RuinGeometry geometry, int[][] boxes) {
         var texture = modLoc("block/" + RelicCatalog.textureId(id));
         var model = models().getBuilder(name).texture("all", texture).texture("particle", texture);
-        if (id.endsWith("_glass_window") || geometry.mesh()) model.renderType("cutout");
+        if (id.endsWith("_glass_window") || id.endsWith("_glass_pane") || geometry.mesh()) model.renderType("cutout");
         if (geometry.rebarFrom < boxes.length) model.texture("rebar",
                 modLoc("block/" + (geometry == RuinGeometry.SEVERE_RC_MESH ? "corroded_rebar_mesh"
                         : geometry == RuinGeometry.SPALLED_RC_MESH ? "exposed_rebar_mesh"
@@ -35,7 +36,7 @@ public final class RelicModels extends BlockStateProvider {
         for (int i = 0; i < boxes.length; i++) {
             int[] b = boxes[i];
             String faceTexture = i >= geometry.rebarFrom ? "#rebar" : "#all";
-            boolean window = id.endsWith("_glass_window");
+            boolean window = id.endsWith("_glass_window") || id.endsWith("_glass_pane");
             var frontAxis = boxes[0][3] - boxes[0][0] == 2 ? Direction.Axis.X : Direction.Axis.Z;
             if (geometry.mesh()) {
                 var element = model.element().from(b[0], b[1], b[2]).to(b[3], b[4], b[5]);
@@ -48,7 +49,8 @@ public final class RelicModels extends BlockStateProvider {
             model.element().from(b[0], b[1], b[2]).to(b[3], b[4], b[5])
                     .allFaces((direction, face) -> {
                         face.texture(faceTexture);
-                        if (window && direction.getAxis() != frontAxis) face.uvs(0, 0, 1, 1);
+                        if (window && (direction.getAxis() != frontAxis || geometry == RuinGeometry.PANE_POST
+                                || geometry == RuinGeometry.BROKEN_PANE_ARM)) face.uvs(0, 0, 1, 1);
                     }).end();
         }
         return model;
@@ -80,6 +82,20 @@ public final class RelicModels extends BlockStateProvider {
                 continue;
             } else if (block instanceof DoorBlock door) {
                 doorBlockWithRenderType(door, texture, texture, "cutout");
+                itemModels().singleTexture(id, mcLoc("item/generated"), "layer0", texture);
+                continue;
+            } else if (block instanceof RuinPaneBlock pane) {
+                var post = ruinModel(id + "_post", id, RuinGeometry.PANE_POST, RuinGeometry.PANE_POST.boxes);
+                var arm = ruinModel(id + "_arm", id, pane.arm, pane.arm.boxes);
+                var multipart = getMultipartBuilder(block);
+                multipart.part().modelFile(post).addModel().end();
+                for (var direction : Direction.Plane.HORIZONTAL)
+                    multipart.part().modelFile(arm).rotationY(switch (direction) {
+                        case EAST -> 90;
+                        case SOUTH -> 180;
+                        case WEST -> 270;
+                        default -> 0;
+                    }).addModel().condition(PipeBlock.PROPERTY_BY_DIRECTION.get(direction), true).end();
                 itemModels().singleTexture(id, mcLoc("item/generated"), "layer0", texture);
                 continue;
             } else if (block instanceof RuinBlock ruin) {

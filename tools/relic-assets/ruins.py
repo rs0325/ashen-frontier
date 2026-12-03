@@ -37,7 +37,7 @@ def ruin_tile(entry, atlas):
         for p in [(2,4),(3,4),(4,5),(11,10),(12,10),(13,11)]:draw.point(p,fill=(169,158,139,255))
     if "timber" in id and ("split" in id or "rotten" in id):
         draw.line([(7,0),(7,5),(8,8),(7,12),(8,15)],fill=(46,39,31,255))
-    if id.endswith("_glass_window"):
+    if id.endswith(("_glass_window", "_glass_pane")):
         # cutoutで多層半透明を使わず、窓枠・反射・ひびを二値アルファで描く。
         tile=Image.new("RGBA",(16,16));draw=ImageDraw.Draw(tile)
         draw.rectangle((0,0,15,15),outline=(81,84,77,255))

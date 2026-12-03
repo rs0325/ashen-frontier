@@ -1,0 +1,44 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "ashen_frontier:block/broken_glass_pane_post"
+      }
+    },
+    {
+      "apply": {
+        "model": "ashen_frontier:block/broken_glass_pane_arm"
+      },
+      "when": {
+        "north": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "ashen_frontier:block/broken_glass_pane_arm",
+        "y": 90
+      },
+      "when": {
+        "east": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "ashen_frontier:block/broken_glass_pane_arm",
+        "y": 180
+      },
+      "when": {
+        "south": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "ashen_frontier:block/broken_glass_pane_arm",
+        "y": 270
+      },
+      "when": {
+        "west": "true"
+      }
+    }
+  ]
+}

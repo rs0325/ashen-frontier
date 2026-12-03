@@ -45,3 +45,9 @@ ruins-preview.pngは新材64件の原寸16px・4倍拡大・2×2隣接比較を�
 新4IDは既存ruins-source-atlas.png、ruins-prompt.txtの原稿を再利用する。ruins.pyの_mesh分岐に切出し位置、BOX縮小16px、彩度0.72を保存する。鉄筋は旧14/15セルの金属部分、RCは3セルの鋼材を含まない骨材部分を使い、鉄筋をRC画像へ描き足さない。旧4画像は同じ生成分岐のまま保持する。追加生成APIと外部素材は不要。
 
 再生成はPython 3.12と既存Pillow 13.0.0で python tools/relic-assets/generate.py、その後ubuntu-0で :core:1.21.1:runData。ruins-preview.pngに68形状の16px原寸/4倍/2×2面を保存する。モデルは同じRuinGeometryのboxから生成し、接合部の完全埋没面を省略する。部分接面は隣の体積が遮蔽し、boxを分割して面数を増やさない。原寸の実描画、近接拡大、隣接セル、時間差撮影は作業のmanual-checks.mdへ記録する。
+
+## #171：四方接続窓
+
+新4IDの原稿は既存ruins-source-atlas.pngの24〜27セルとruins-prompt.txtを継続使用する。ruins.pyの旧窓と同じ二値アルファ処理で、外周の枠、反射、曇り、ひびを16pxへ描き直す。破損の開口は透明画像だけで表さず、上下枠と中央桟のboxをモデル・選択・衝突で共用する。端面と枠は不透明な隅のUV [0,0,1,1]を使う。新しい生成APIや外部素材は不要。
+
+再生成はPython 3.12、既存Pillow 13.0.0で python tools/relic-assets/generate.py、その後ubuntu-0の :core:1.21.1:runData。ruins-preview.pngとpreview.pngに原寸・拡大を保存する。新paneのアイコン入力は同じ16px窓画像で、2D generatedを使う。旧windowのPNGとモデルは変更しない。

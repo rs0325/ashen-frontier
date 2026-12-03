@@ -4,8 +4,12 @@ import com.mojang.authlib.GameProfile;
 import io.github.rs0325.ashenfrontier.core.AshenFrontierCore;
 import io.github.rs0325.ashenfrontier.core.MiningRules;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -123,7 +127,7 @@ public final class RuinGameTests {
             helper.assertTrue(level.getBlockState(pos).is(block), "回収Itemの実再設置に失敗: " + entry.id());
             level.removeBlock(pos, false);
         }
-        AshenFrontierCore.LOGGER.info("R1新建材: Codec・形状{}状態、工具・一回回収・実再設置68 ID", states);
+        AshenFrontierCore.LOGGER.info("R1新建材: Codec・形状{}状態、工具・一回回収・実再設置72 ID", states);
         helper.succeed();
     }
 
@@ -155,6 +159,23 @@ public final class RuinGameTests {
             }
             var file = directory.resolve("placed.nbt");
             NbtIo.writeCompressed(ChunkSerializer.write(level, chunk), file);
+            var paneSnapshot = ChunkSerializer.write(level, chunk);
+            var expectedPanes = new ListTag();
+            for (int i = 0; i < states.size(); i++) {
+                var state = states.get(i);
+                var id = BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
+                if (!(id.endsWith("_glass_pane") || id.endsWith("_glass_window"))) continue;
+                var expected = new CompoundTag();
+                expected.putInt("x", positions.get(i).getX());
+                expected.putInt("y", positions.get(i).getY());
+                expected.putInt("z", positions.get(i).getZ());
+                expected.put("state", NbtUtils.writeBlockState(state));
+                expectedPanes.add(expected);
+            }
+            paneSnapshot.put("ExpectedPanes", expectedPanes);
+            var restartDirectory = Path.of(System.getProperty("ashen_frontier.materialRestartDirectory"));
+            Files.createDirectories(restartDirectory);
+            NbtIo.writeCompressed(paneSnapshot, restartDirectory.resolve("panes.nbt"));
             var loaded = ChunkSerializer.read(level, level.getPoiManager(),
                     new RegionStorageInfo("ruin_test", level.dimension(), "chunk"), chunk.getPos(),
                     NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap()));

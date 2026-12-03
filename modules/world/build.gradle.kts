@@ -181,3 +181,9 @@ neoForge.runs.register("mapRestartCheck") {
     systemProperty("ashen_frontier.mapRestartFile", rootDir.resolve("build/map-restart/pinned.nbt").absolutePath)
 }
 tasks.named("runMapRestartCheck") { mustRunAfter("runGameTestServer") }
+
+neoForge.runs.register("paneStructureCheck") {
+    type = "gameTestServer"
+    gameDirectory.set(layout.buildDirectory.dir("pane-structure-check"))
+    systemProperty("neoforge.enabledGameTestNamespaces", "ashen_frontier_pane_structure")
+}
