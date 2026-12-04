@@ -52,6 +52,9 @@ public final class ScreenshotRunner {
     private int index = -1;
     private long pointStarted;
     private long readySince;
+    private long sampleStarted;
+    private long previousFrame;
+    private final List<Double> frameMillis = new ArrayList<>();
     private CompletableFuture<Void> movement;
 
     public ScreenshotRunner() throws IOException {
@@ -157,6 +160,10 @@ public final class ScreenshotRunner {
         minecraft.options.fov().set(view.fov());
         minecraft.options.renderDistance().set(view.renderDistance());
         minecraft.options.bobView().set(false);
+        if (plan.points().stream().anyMatch(point -> point.frameSeconds() > 0)) {
+            minecraft.options.enableVsync().set(false);
+            minecraft.options.framerateLimit().set(260);
+        }
         if (minecraft.getDebugOverlay().showDebugScreen() != view.debug()) minecraft.getDebugOverlay().toggleOverlay();
         if (minecraft.getWindow().isFullscreen()) minecraft.getWindow().toggleFullScreen();
         minecraft.getWindow().setWindowed(view.width(), view.height());
@@ -170,6 +177,9 @@ public final class ScreenshotRunner {
         }
         pointStarted = System.nanoTime();
         readySince = 0;
+        sampleStarted = 0;
+        previousFrame = 0;
+        frameMillis.clear();
         saving = false;
         var point = plan.points().get(index);
         minecraft.setScreen(null);
@@ -205,10 +215,20 @@ public final class ScreenshotRunner {
         try {
             if (!ready(minecraft)) {
                 readySince = 0;
+                sampleStarted = 0;
+                previousFrame = 0;
+                frameMillis.clear();
                 return;
             }
             if (readySince == 0) readySince = System.nanoTime();
             if (secondsSince(readySince) < Math.max(1, plan.points().get(index).waitSeconds())) return;
+            if (plan.points().get(index).frameSeconds() > 0) {
+                long now = System.nanoTime();
+                if (sampleStarted == 0) sampleStarted = now;
+                if (previousFrame != 0) frameMillis.add((now - previousFrame) / 1_000_000.0);
+                previousFrame = now;
+                if (secondsSince(sampleStarted) < plan.points().get(index).frameSeconds()) return;
+            }
             saving = true;
             int capturedIndex = index;
             var image = output.resolve("screenshots/" + plan.points().get(index).name() + ".png");
@@ -263,7 +283,7 @@ public final class ScreenshotRunner {
         var player = minecraft.player;
         results.add(new PointResult(point, success, error, secondsSince(pointStarted),
                 player == null ? null : new Position(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot()),
-                success ? "screenshots/" + point.name() + ".png" : null));
+                success ? "screenshots/" + point.name() + ".png" : null, List.copyOf(frameMillis)));
     }
 
     private void finish(String error) {
@@ -273,7 +293,7 @@ public final class ScreenshotRunner {
                 record(Minecraft.getInstance(), false, error);
             }
             for (int i = results.size(); i < plan.points().size(); i++) {
-                results.add(new PointResult(plan.points().get(i), false, error, 0, null, null));
+                results.add(new PointResult(plan.points().get(i), false, error, 0, null, null, List.of()));
             }
         }
         boolean success = error == null && results.stream().allMatch(PointResult::success);
@@ -293,7 +313,7 @@ public final class ScreenshotRunner {
 
     private record Position(double x, double y, double z, float yaw, float pitch) {}
     private record PointResult(ScreenshotPlan.Point point, boolean success, String error, double elapsedSeconds,
-                               Position actual, String image) {}
+                               Position actual, String image, List<Double> frameMillis) {}
     private record Result(String plan, String startedAt, boolean success, String error, double elapsedSeconds,
                           List<PointResult> points) {}
 }

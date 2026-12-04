@@ -1,5 +1,8 @@
 {
   "variants": {
+    "facing=down": {
+      "model": "ashen_frontier:block/spalled_reinforced_concrete_mesh_down"
+    },
     "facing=east": {
       "model": "ashen_frontier:block/spalled_reinforced_concrete_mesh_east"
     },
@@ -8,6 +11,9 @@
     },
     "facing=south": {
       "model": "ashen_frontier:block/spalled_reinforced_concrete_mesh_south"
+    },
+    "facing=up": {
+      "model": "ashen_frontier:block/spalled_reinforced_concrete_mesh_up"
     },
     "facing=west": {
       "model": "ashen_frontier:block/spalled_reinforced_concrete_mesh_west"

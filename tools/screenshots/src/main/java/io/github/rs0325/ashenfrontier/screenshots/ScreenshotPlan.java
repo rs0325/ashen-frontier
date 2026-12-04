@@ -31,6 +31,7 @@ public record ScreenshotPlan(World world, String gameMode, Environment environme
             require(point != null, "地点にnullは指定できません");
             require(names.add(point.name().toLowerCase(Locale.ROOT)), "地点名が重複しています: " + point.name());
             require(point.waitSeconds() < timeoutSeconds, "waitSecondsはtimeoutSeconds未満にしてください");
+            require(point.waitSeconds() + point.frameSeconds() < timeoutSeconds, "待機とフレーム計測がtimeoutSecondsを超えます");
         }
         points = List.copyOf(points);
     }
@@ -48,7 +49,7 @@ public record ScreenshotPlan(World world, String gameMode, Environment environme
             for (var point : root.getAsJsonArray("points")) {
                 require(point.isJsonObject(), "地点はJSONオブジェクトで指定してください");
                 fields(point.getAsJsonObject(), "name", "x", "y", "z", "yaw", "pitch", "waitSeconds");
-                for (String field : new String[]{"setupCommands", "perspective", "hand", "inventory"})
+                for (String field : new String[]{"setupCommands", "perspective", "hand", "inventory", "frameSeconds"})
                     if (point.getAsJsonObject().has(field)) fields(point.getAsJsonObject(), field);
             }
             if (root.has("setupCommands")) {
@@ -105,7 +106,7 @@ public record ScreenshotPlan(World world, String gameMode, Environment environme
     }
 
     public record Point(String name, double x, double y, double z, float yaw, float pitch, double waitSeconds,
-                        List<String> setupCommands, String perspective, String hand, boolean inventory) {
+                        List<String> setupCommands, String perspective, String hand, boolean inventory, double frameSeconds) {
         public Point {
             setupCommands = setupCommands == null ? List.of() : List.copyOf(setupCommands);
             perspective = perspective == null ? "first_person" : perspective;
@@ -121,6 +122,7 @@ public record ScreenshotPlan(World world, String gameMode, Environment environme
             range(yaw, -180, 180, "yaw");
             range(pitch, -90, 90, "pitch");
             range(waitSeconds, 0, 3599, "waitSeconds");
+            range(frameSeconds, 0, 120, "frameSeconds");
         }
     }
 

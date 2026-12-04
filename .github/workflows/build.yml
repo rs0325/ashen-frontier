@@ -18,5 +18,6 @@ jobs:
       - name: Build and run unit tests
         run: ./gradlew build
       - name: Run GameTests
-        timeout-minutes: 15
+        # world単体の実測14分22秒に、CIで確認したclimate約4分を加えた値の約1.5倍。
+        timeout-minutes: 28
         run: ./gradlew gameTest

@@ -33,7 +33,7 @@ class ScreenshotPlanTest {
         var plan = load(VALID);
         assertEquals("撮影", plan.world().name());
         assertEquals(42, plan.world().seed());
-        assertEquals(new ScreenshotPlan.Point("valley-head", -4000, 125, -12100, 0, 40, 2, List.of(), "first_person", "right", false), plan.points().getFirst());
+        assertEquals(new ScreenshotPlan.Point("valley-head", -4000, 125, -12100, 0, 40, 2, List.of(), "first_person", "right", false, 0), plan.points().getFirst());
         assertFalse(plan.view().hud());
     }
 
@@ -128,6 +128,21 @@ class ScreenshotPlanTest {
         assertThrows(IllegalArgumentException.class, () -> load(json.toString()));
         point.addProperty("hand", "right");
         point.addProperty("perspective", "unknown");
+        assertThrows(IllegalArgumentException.class, () -> load(json.toString()));
+    }
+
+    @Test
+    void optionalFrameSamplingKeepsOldPlansAndRejectsInvalidWindows() throws Exception {
+        assertEquals(0, load(VALID).points().getFirst().frameSeconds());
+        var json = JsonParser.parseString(VALID).getAsJsonObject();
+        var point = json.getAsJsonArray("points").get(0).getAsJsonObject();
+        point.addProperty("frameSeconds", 10);
+        assertEquals(10, load(json.toString()).points().getFirst().frameSeconds());
+        for (double value : new double[]{-1, 118, 121}) {
+            point.addProperty("frameSeconds", value);
+            assertThrows(IllegalArgumentException.class, () -> load(json.toString()));
+        }
+        point.addProperty("frameSeconds", "10");
         assertThrows(IllegalArgumentException.class, () -> load(json.toString()));
     }
 
