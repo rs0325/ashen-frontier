@@ -82,6 +82,7 @@ public final class RelicContent {
         if (entry.shape() != null && !entry.shape().equals("cube")
                 && !entry.shape().equals("stairs") && !entry.shape().equals("slab")) {
             var geometry = RuinGeometry.valueOf(entry.shape().toUpperCase(Locale.ROOT));
+            if (geometry.sixWay()) return new RuinDirectionalBlock(geometry, properties.noOcclusion());
             return entry.shape().endsWith("beam") ? new RuinBeamBlock(geometry, properties.noOcclusion())
                     : new RuinBlock(geometry, properties.noOcclusion());
         }

@@ -61,4 +61,27 @@ public final class RepresentativeMaterialRestartGameTest {
         helper.succeed();
     }
 
+    @GameTest(template = "empty")
+    public static void directionalRuinsKeepAllFacingValuesAcrossAnotherJvm(GameTestHelper helper) throws Exception {
+        var tag = NbtIo.readCompressed(Path.of(System.getProperty("ashen_frontier.materialRestartDirectory"), "directional-ruins.nbt"),
+                NbtAccounter.unlimitedHeap());
+        var level = helper.getLevel();
+        var pos = new ChunkPos(tag.getInt("xPos"), tag.getInt("zPos"));
+        var chunk = ChunkSerializer.read(level, level.getPoiManager(),
+                new RegionStorageInfo("directional_ruin_test", level.dimension(), "chunk"), pos, tag);
+        var expected = tag.getList("ExpectedDirectional", Tag.TAG_COMPOUND);
+        helper.assertTrue(expected.size() == 48, "8材の6facingを別JVMへ保存");
+        int horizontal = 0;
+        for (int i = 0; i < expected.size(); i++) {
+            var row = expected.getCompound(i);
+            var state = NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), row.getCompound("state"));
+            var actual = chunk.getBlockState(new BlockPos(row.getInt("x"), row.getInt("y"), row.getInt("z")));
+            helper.assertTrue(actual == state, "別JVMで欠損材のfacingが変化: " + state);
+            if (state.getValue(net.minecraft.world.level.block.DirectionalBlock.FACING).getAxis().isHorizontal()) horizontal++;
+        }
+        helper.assertTrue(horizontal == 32, "既存4値を8材で維持");
+        AshenFrontierCore.LOGGER.info("MESH_RESTART states=48 old_facing=32 separate_jvm=true");
+        helper.succeed();
+    }
+
 }
