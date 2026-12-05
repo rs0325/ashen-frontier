@@ -10,6 +10,33 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class RebarMeshModelTest {
+    @Test
+    void latticeUsesThreeBarsPerTransverseAxisAndReachesBlockEnds() throws Exception {
+        var reference = json("catalog/directional-ruin-geometry.json");
+        for (String id : new String[]{"exposed_rebar_mesh", "corroded_rebar_mesh",
+                "spalled_reinforced_concrete_mesh", "severely_spalled_reinforced_concrete_mesh"}) {
+            var spec = reference.getAsJsonObject(id);
+            var boxes = spec.getAsJsonArray("boxes");
+            int concrete = spec.get("concrete_boxes").getAsInt();
+            assertEquals(27, boxes.size() - concrete, id);
+            var actual = new java.util.HashSet<java.util.List<Integer>>();
+            for (int i = concrete; i < boxes.size(); i++) {
+                var b = boxes.get(i).getAsJsonArray();
+                actual.add(b.asList().stream().map(v -> v.getAsInt()).toList());
+            }
+            for (int axis = 0; axis < 3; axis++) for (int a : new int[]{3,7,11}) for (int b : new int[]{3,7,11}) {
+                int[] low = new int[3], high = {16,16,16};
+                low[(axis+1)%3] = a; high[(axis+1)%3] = a+2;
+                low[(axis+2)%3] = b; high[(axis+2)%3] = b+2;
+                assertTrue(actual.contains(java.util.List.of(low[0],low[1],low[2],high[0],high[1],high[2])), id);
+            }
+        }
+        var normal = reference.getAsJsonObject("spalled_reinforced_concrete_mesh").getAsJsonArray("boxes");
+        var severe = reference.getAsJsonObject("severely_spalled_reinforced_concrete_mesh").getAsJsonArray("boxes");
+        for (int i = 0; i < 16; i++)
+            assertTrue(severe.get(i).getAsJsonArray().get(2).getAsInt() > normal.get(i).getAsJsonArray().get(2).getAsInt());
+    }
+
     private static final Map<String, String> PAIRS = Map.of(
             "exposed_rebar", "exposed_rebar_mesh",
             "corroded_exposed_rebar", "corroded_rebar_mesh",

@@ -38,9 +38,9 @@ public final class RebarMeshGameTests {
             "spalled_reinforced_concrete_mesh", "severely_spalled_reinforced_concrete_mesh",
             "broken_concrete", "broken_hollow_concrete", "spalled_brickwork", "rotten_timber");
     private static final Map<String, Integer> VOLUMES = Map.of(
-            "exposed_rebar_mesh",768,"corroded_rebar_mesh",720,
-            "spalled_reinforced_concrete_mesh",3520,"severely_spalled_reinforced_concrete_mesh",2582,
-            "broken_concrete",3168,"broken_hollow_concrete",3096,"spalled_brickwork",3648,"rotten_timber",3244);
+            "exposed_rebar_mesh",1296,"corroded_rebar_mesh",1296,
+            "spalled_reinforced_concrete_mesh",3702,"severely_spalled_reinforced_concrete_mesh",3032,
+            "broken_concrete",3136,"broken_hollow_concrete",3168,"spalled_brickwork",3376,"rotten_timber",2992);
 
     @GameTest(template = "empty", templateNamespace = AshenFrontierCore.MOD_ID)
     public static void directionalMaterialsKeepTheirUnionAndCachedShapes(GameTestHelper helper) {
@@ -49,7 +49,7 @@ public final class RebarMeshGameTests {
         int states=0;
         for(String id:IDS) {
             var block=(RuinDirectionalBlock)RelicContent.block(id);var geometry=block.geometry;
-            int budget=id.contains("reinforced_concrete")?17:geometry.mesh()?16:8;
+            int budget=id.contains("reinforced_concrete")?43:geometry.mesh()?27:16;
             helper.assertTrue(geometry.boxes.length<=budget&&block.getStateDefinition().getPossibleStates().size()==6,"box/状態予算: "+id);
             for(var direction:Direction.values()) {
                 var boxes=geometry.oriented(direction);
@@ -77,7 +77,7 @@ public final class RebarMeshGameTests {
                 helper.assertTrue(Math.abs(volume*4096-VOLUMES.get(id))<1e-8,"和集合体積: "+state);
                 helper.assertTrue(Shapes.joinIsNotEmpty(selected,Shapes.block(),BooleanOp.NOT_SAME),"負例の不可視全面衝突を見逃す: "+state);
                 if(id.equals("exposed_rebar_mesh")||id.equals("corroded_rebar_mesh"))
-                    helper.assertTrue(!Shapes.joinIsNotEmpty(selected,Block.box(7,7,7,9,9,9),BooleanOp.AND),"格子中央の穴: "+state);
+                    helper.assertTrue(!Shapes.joinIsNotEmpty(selected,Block.box(5,5,5,7,7,7),BooleanOp.AND),"格子中央の穴: "+state);
                 for(var rotation:Rotation.values())for(var mirror:Mirror.values())
                     helper.assertTrue(state.mirror(mirror).rotate(rotation).getValue(DirectionalBlock.FACING)==rotation.rotate(mirror.mirror(direction)),
                             "法線の回転/鏡映: "+state);
@@ -141,14 +141,16 @@ public final class RebarMeshGameTests {
                 int[] p={origin.getX(),origin.getY(),origin.getZ()};p[u]+=a;p[v]+=b;
                 level.setBlock(new BlockPos(p[0],p[1],p[2]),block.defaultBlockState().setValue(DirectionalBlock.FACING,facing),Block.UPDATE_CLIENTS);
             }
-            for(int i=0;i<size*4;i++)for(int sample=0;sample<2;sample++) {
+            for(int i=0;i<size*16;i++) {
                 double[] start={origin.getX(),origin.getY(),origin.getZ()};
-                start[axis]-=1;start[u]+=4/16.0;start[v]+=(2+4*i+sample*2)/16.0;
+                start[axis]-=1;start[u]+=6/16.0;start[v]+=(i+.5)/16.0;
                 if(start[v]>=new double[]{origin.getX(),origin.getY(),origin.getZ()}[v]+size)continue;
                 double[] end=start.clone();end[axis]+=3;
                 var hit=level.clip(new ClipContext(new Vec3(start[0],start[1],start[2]),new Vec3(end[0],end[1],end[2]),
                         ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,CollisionContext.empty()));
-                helper.assertTrue((hit.getType()!=HitResult.Type.MISS)==(sample==0),"格子の間隔/境界: "+facing+"/"+size+"/"+i+"/"+sample+" hit="+hit.getType()+"/"+hit.getBlockPos()+"/"+level.getBlockState(hit.getBlockPos())+" from="+new Vec3(start[0],start[1],start[2]));
+                int pixel=i%16;
+                boolean bar=pixel>=3&&pixel<13&&(pixel-3)%4<2;
+                helper.assertTrue((hit.getType()!=HitResult.Type.MISS)==bar,"格子の間隔/境界: "+facing+"/"+size+"/"+i+" hit="+hit.getType()+"/"+hit.getBlockPos()+"/"+level.getBlockState(hit.getBlockPos())+" from="+new Vec3(start[0],start[1],start[2]));
                 rays++;
             }
             for(int a=0;a<size;a++)for(int b=0;b<size;b++) {
