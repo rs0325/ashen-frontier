@@ -1,6 +1,9 @@
 package io.github.rs0325.ashenfrontier.structures;
 
 import com.google.gson.JsonParser;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonArray;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.NbtIo;
@@ -141,4 +144,57 @@ final class RuinSourceWriter {
         }
         Files.writeString(output.resolve("templates.json"), StructureConverter.JSON.toJson(manifests));
     }
+    /** 作業用ワールドの対角2点（両端包含）を切り出す。北正面へ回転し、寸法と北面の開口候補を記録する。 */
+    static void extractBuilding(Path world,int[] corners,String front,String name,Path output) throws IOException {
+        if(!name.matches("[a-z0-9_-]+"))throw new IllegalArgumentException("棟名は英小文字・数字・_・-です");
+        var rotation=switch(front) {
+            case "north"->net.minecraft.world.level.block.Rotation.NONE;
+            case "east"->net.minecraft.world.level.block.Rotation.COUNTERCLOCKWISE_90;
+            case "south"->net.minecraft.world.level.block.Rotation.CLOCKWISE_180;
+            case "west"->net.minecraft.world.level.block.Rotation.CLOCKWISE_90;
+            default->throw new IllegalArgumentException("正面はnorth/east/south/westです");
+        };
+        if(corners.length!=6)throw new IllegalArgumentException("対角2点は座標6要素です");
+        var file=output.resolve(name+".nbt");var reportFile=output.resolve(name+".json");
+        if(Files.exists(file)||Files.exists(reportFile))throw new IllegalArgumentException("既存の切り出し出力は上書きしません");
+        int[] range=new int[6];
+        for(int i=0;i<3;i++){range[i]=Math.min(corners[i],corners[i+3]);range[i+3]=Math.max(corners[i],corners[i+3]);}
+        Files.createDirectories(output);
+        var region=RegionInput.read(world.resolve("region"),output,range,"minecraft:overworld");
+        var input=region.input();
+        var corner=net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.transform(
+                input.size().offset(-1,0,-1),net.minecraft.world.level.block.Mirror.NONE,rotation,BlockPos.ZERO);
+        int minX=Math.min(0,corner.getX()),minZ=Math.min(0,corner.getZ());
+        var size=new BlockPos(Math.abs(corner.getX())+1,input.size().getY(),Math.abs(corner.getZ())+1);
+        var cells=new ArrayList<StructureInput.Cell>();var states=new java.util.HashMap<BlockPos,BlockState>();
+        for(var cell:input.cells()) {
+            var local=net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.transform(
+                    cell.pos().subtract(input.offset()),net.minecraft.world.level.block.Mirror.NONE,rotation,BlockPos.ZERO).offset(-minX,0,-minZ);
+            var nbt=cell.nbt()==null?null:cell.nbt().copy();
+            if(nbt!=null){nbt.putInt("x",local.getX());nbt.putInt("y",local.getY());nbt.putInt("z",local.getZ());}
+            var state=cell.state().rotate(rotation);cells.add(new StructureInput.Cell(local,state,nbt));states.put(local,state);
+        }
+        StructureInput.checked(new StructureInput(size,BlockPos.ZERO,cells));
+        var openings=new JsonArray();
+        for(int y=1;y<size.getY()-1;y++)for(int x=0;x<size.getX();x++) {
+            var foot=new BlockPos(x,y,0);boolean clear=true;
+            for(int z=0;z<Math.min(2,size.getZ());z++)for(int dy=0;dy<2;dy++) {
+                var at=foot.offset(0,dy,z);var state=states.get(at);
+                if(!state.getFluidState().isEmpty()||!state.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE,at).isEmpty())clear=false;
+            }
+            var below=foot.below();
+            if(clear&&!states.get(below).getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE,below).isEmpty()) {
+                var xyz=new JsonArray();xyz.add(x);xyz.add(y);xyz.add(0);openings.add(xyz);
+            }
+        }
+        var report=new JsonObject();report.addProperty("building",name);report.addProperty("front_before",front);report.addProperty("rotation",rotation.name());
+        report.add("source_corners_xyz",StructureConverter.JSON.toJsonTree(range));
+        report.add("size_xyz",StructureConverter.JSON.toJsonTree(new int[]{size.getX(),size.getY(),size.getZ()}));
+        report.add("region_sha256",StructureConverter.JSON.toJsonTree(region.hashes()));report.add("north_opening_candidates_xyz",openings);
+        report.addProperty("entrance_note","開口候補は入口の断定や合否判定ではない。北面の実画像でユーザーと確認する。");
+        report.addProperty("entities_note","RegionInputはregionのブロックとBlockEntityを読む。別保存の通常Entityは切り出し対象外。");
+        NbtIo.writeCompressed(StructureConverter.templateTag(size,cells),file);
+        Files.writeString(reportFile,StructureConverter.JSON.toJson(report)+"\n");
+    }
+
 }
