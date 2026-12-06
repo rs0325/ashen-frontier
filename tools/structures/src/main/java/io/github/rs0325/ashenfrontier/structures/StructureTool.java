@@ -11,6 +11,13 @@ import java.io.IOException;
 public final class StructureTool {
     @SubscribeEvent
     public static void gather(GatherDataEvent event) throws IOException {
+        String world=System.getProperty("ashen_frontier.buildingWorld","");
+        if(!world.isBlank()) {
+            int[] corners=java.util.Arrays.stream(System.getProperty("ashen_frontier.buildingCorners").split(",")).mapToInt(Integer::parseInt).toArray();
+            RuinSourceWriter.extractBuilding(Path.of(world),corners,System.getProperty("ashen_frontier.buildingFront"),
+                    System.getProperty("ashen_frontier.buildingName"),
+                    Path.of(System.getProperty("ashen_frontier.buildingOutput")));
+        }
         String config = System.getProperty("ashen_frontier.structureConfig", "");
         if (!config.isBlank()) new StructureConverter(event.getLookupProvider().join()).convert(Path.of(config));
         String fixtures = System.getProperty("ashen_frontier.structureFixtures", "");

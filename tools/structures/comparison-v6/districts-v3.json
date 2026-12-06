@@ -1,0 +1,120 @@
+{
+  "status": "確定：V3の中心・半径・σと地形追従/密度減衰。種類別割当/比率は廃止。",
+  "baseline_sha256": "ac52cb0fe4a02459727ea054a84496499934f8e07c8ff72f94ec72bc6fba18c7",
+  "districts": [
+    {
+      "id": "U1",
+      "center_xz": [
+        -7130,
+        -8115
+      ],
+      "center_source": "ashen_frontier_world:ruins/u1/005",
+      "core_radius_B": 180,
+      "sigma_B": 145,
+      "decay": "外側の実効距離dに対してexp(-0.5*(d/sigma)^2)。2.5sigma〜3sigmaをsmoothstepで0へ接続。",
+      "reason": "既存住宅群の中心。広い緩斜面と道路沿いへ伸びる都市域を想定。",
+      "v2_core_count": 15
+    },
+    {
+      "id": "U2",
+      "center_xz": [
+        -7513,
+        -8139
+      ],
+      "center_source": "ashen_frontier_world:ruins/u2/002",
+      "core_radius_B": 160,
+      "sigma_B": 130,
+      "decay": "外側の実効距離dに対してexp(-0.5*(d/sigma)^2)。2.5sigma〜3sigmaをsmoothstepで0へ接続。",
+      "reason": "既存集合住宅群の中心。U1より小さい核とし、丘陵側で減衰させる。",
+      "v2_core_count": 19
+    },
+    {
+      "id": "I1",
+      "center_xz": [
+        -6049,
+        -6339
+      ],
+      "center_source": "ashen_frontier_world:ruins/i1/001",
+      "core_radius_B": 140,
+      "sigma_B": 110,
+      "decay": "外側の実効距離dに対してexp(-0.5*(d/sigma)^2)。2.5sigma〜3sigmaをsmoothstepで0へ接続。",
+      "reason": "既存倉庫群の中心。高層工業の核を取り、平坦な工業地へ伸ばす。",
+      "v2_core_count": 8
+    },
+    {
+      "id": "I2",
+      "center_xz": [
+        -5452,
+        -6905
+      ],
+      "center_source": "ashen_frontier_world:ruins/i2/000",
+      "core_radius_B": 150,
+      "sigma_B": 120,
+      "decay": "外側の実効距離dに対してexp(-0.5*(d/sigma)^2)。2.5sigma〜3sigmaをsmoothstepで0へ接続。",
+      "reason": "既存工場群の中心。川岸と道路方向へ伸びる工業域。",
+      "v2_core_count": 11
+    },
+    {
+      "id": "M1",
+      "center_xz": [
+        -8255,
+        -9464
+      ],
+      "center_source": "ashen_frontier_world:ruins/m1/000",
+      "core_radius_B": 80,
+      "sigma_B": 70,
+      "decay": "外側の実効距離dに対してexp(-0.5*(d/sigma)^2)。2.5sigma〜3sigmaをsmoothstepで0へ接続。",
+      "reason": "既存鉱業事業所群。急な地形が多く、核も裾野も小さくする。",
+      "v2_core_count": 0
+    },
+    {
+      "id": "M2",
+      "center_xz": [
+        -11515,
+        -11124
+      ],
+      "center_source": "ashen_frontier_world:ruins/m2/001",
+      "core_radius_B": 110,
+      "sigma_B": 100,
+      "decay": "外側の実効距離dに対してexp(-0.5*(d/sigma)^2)。2.5sigma〜3sigmaをsmoothstepで0へ接続。",
+      "reason": "既存鉱業居住・事業所群。谷底の緩い面と道路方向へ伸ばす。",
+      "v2_core_count": 8
+    },
+    {
+      "id": "P1",
+      "center_xz": [
+        -4346,
+        -5127
+      ],
+      "center_source": "ashen_frontier_world:ruins/p1/002",
+      "core_radius_B": 100,
+      "sigma_B": 85,
+      "decay": "外側の実効距離dに対してexp(-0.5*(d/sigma)^2)。2.5sigma〜3sigmaをsmoothstepで0へ接続。",
+      "reason": "既存沿岸集落群。水際を避けて小さい工業核を置く。",
+      "v2_core_count": 4
+    },
+    {
+      "id": "P2",
+      "center_xz": [
+        -4292,
+        -5708
+      ],
+      "center_source": "ashen_frontier_world:ruins/p2/001",
+      "core_radius_B": 130,
+      "sigma_B": 100,
+      "decay": "外側の実効距離dに対してexp(-0.5*(d/sigma)^2)。2.5sigma〜3sigmaをsmoothstepで0へ接続。",
+      "reason": "既存沿岸倉庫群。平坦な沿岸工業地の核をP1より大きくする。",
+      "v2_core_count": 15
+    }
+  ],
+  "field_step_B": 16,
+  "candidate_step_B": 16,
+  "minimum_wall_gap_B": 24,
+  "road_margin_B": 12,
+  "water_margin_B": 16,
+  "foundation_limit_B": 2,
+  "slope_limit": 0.22,
+  "ridge_valley_limit_B": 6,
+  "seed": 1740033,
+  "manuscript_selection": "種類を問わない原稿群から、#188で敷地適合するものを棟の固定IDハッシュで選ぶ。"
+}

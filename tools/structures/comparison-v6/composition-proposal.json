@@ -1,0 +1,7057 @@
+{
+  "format_version": 1,
+  "status": "確定",
+  "approved_on": "2026-12-06",
+  "target_map": "earth_003",
+  "implementation_status": "ユーザーの種類を問わない原稿群を採用。原稿受領・切り出し・製品取り込みは#188で開始。製品未反映。",
+  "basis_commit": "5e83ea9e7f3e4581e8bd62857473651197f88e68",
+  "terrain_manifest_sha256": "d57e28b44157ee120005419c84496922ee9b6e8028fbcaa5dc8a3487b3beb7a4",
+  "source_sha256": {
+    "proposal.json": "be3ab7791c67d7273a7c75f82ad22dedd83e03e936b21c28e38575bdcc95b6be",
+    "proposal.md": "921c6efe5dc4c0067ef5bcc5152b631b0a3aedbbd62a551bdba62f293e2beb1f",
+    "density-field.json": "ef04dcb464a0ec0a173a857bf686e391d2810367e0b14fabb77d3d5f824c0942"
+  },
+  "counts": {
+    "existing": 81,
+    "addition": 281,
+    "remnants": 31,
+    "standard": 362,
+    "half": 174,
+    "zero": 0,
+    "hard_limit": 362,
+    "major_facilities_separate": 7
+  },
+  "density": {
+    "scales": {
+      "0": 0,
+      "1": 0.5,
+      "2": 1
+    },
+    "selection": "標準362棟を固定母集団とし、固定IDハッシュu<倍率で選ぶ。追加候補の同じ密度場pの条件付き間引きで、半分の強度は0.5p。既存81棟は基底p=1。再探索・再配置しない。",
+    "hash": "SHA-256 UTF-8、先頭8byteのunsigned big-endian整数 / 2^64",
+    "hash_prefix": "earth_003/v3/density/",
+    "half_threshold_hex": "8000000000000000",
+    "half_ids": [
+      "I1-003",
+      "I1-007",
+      "I1-010",
+      "I1-017",
+      "I1-021",
+      "I1-023",
+      "I1-027",
+      "I1-029",
+      "I1-033",
+      "I1-034",
+      "I1-036",
+      "I1-037",
+      "I1-038",
+      "I1-040",
+      "I1-041",
+      "I1-042",
+      "I1-043",
+      "I1-045",
+      "I1-046",
+      "I1-049",
+      "I1-052",
+      "I1-053",
+      "I1-054",
+      "I2-001",
+      "I2-003",
+      "I2-006",
+      "I2-009",
+      "I2-012",
+      "I2-014",
+      "I2-015",
+      "I2-016",
+      "I2-018",
+      "I2-023",
+      "I2-025",
+      "I2-027",
+      "I2-030",
+      "I2-031",
+      "I2-032",
+      "I2-033",
+      "I2-036",
+      "I2-037",
+      "I2-039",
+      "I2-041",
+      "I2-045",
+      "I2-046",
+      "I2-048",
+      "I2-050",
+      "I2-051",
+      "M2-004",
+      "M2-006",
+      "M2-007",
+      "M2-009",
+      "M2-010",
+      "M2-013",
+      "M2-018",
+      "M2-019",
+      "M2-020",
+      "M2-021",
+      "M2-023",
+      "M2-026",
+      "M2-027",
+      "P1-002",
+      "P1-003",
+      "P1-004",
+      "P1-007",
+      "P1-010",
+      "P1-011",
+      "P1-012",
+      "P1-013",
+      "P1-017",
+      "P1-018",
+      "P1-020",
+      "P2-004",
+      "P2-005",
+      "P2-006",
+      "P2-008",
+      "P2-009",
+      "P2-011",
+      "P2-013",
+      "P2-014",
+      "P2-015",
+      "P2-017",
+      "P2-020",
+      "P2-022",
+      "P2-023",
+      "P2-024",
+      "P2-026",
+      "P2-027",
+      "P2-031",
+      "P2-032",
+      "P2-033",
+      "P2-034",
+      "P2-035",
+      "P2-036",
+      "P2-037",
+      "P2-040",
+      "P2-041",
+      "P2-043",
+      "P2-046",
+      "P2-048",
+      "P2-049",
+      "P2-050",
+      "U1-001",
+      "U1-002",
+      "U1-003",
+      "U1-005",
+      "U1-009",
+      "U1-013",
+      "U1-014",
+      "U1-015",
+      "U1-016",
+      "U1-017",
+      "U1-020",
+      "U1-021",
+      "U1-022",
+      "U1-027",
+      "U1-029",
+      "U1-030",
+      "U1-031",
+      "U1-036",
+      "U1-037",
+      "U2-004",
+      "U2-006",
+      "U2-009",
+      "U2-010",
+      "U2-011",
+      "U2-016",
+      "U2-017",
+      "U2-018",
+      "U2-019",
+      "U2-020",
+      "U2-021",
+      "U2-022",
+      "U2-025",
+      "U2-026",
+      "U2-028",
+      "U2-031",
+      "U2-034",
+      "ashen_frontier_world:ruins/a1/000",
+      "ashen_frontier_world:ruins/a1/002",
+      "ashen_frontier_world:ruins/a1/003",
+      "ashen_frontier_world:ruins/a1/004",
+      "ashen_frontier_world:ruins/a1/006",
+      "ashen_frontier_world:ruins/a2/000",
+      "ashen_frontier_world:ruins/a2/001",
+      "ashen_frontier_world:ruins/a2/002",
+      "ashen_frontier_world:ruins/a2/003",
+      "ashen_frontier_world:ruins/a2/004",
+      "ashen_frontier_world:ruins/d1/000",
+      "ashen_frontier_world:ruins/d1/002",
+      "ashen_frontier_world:ruins/d2/001",
+      "ashen_frontier_world:ruins/i1/002",
+      "ashen_frontier_world:ruins/i1/004",
+      "ashen_frontier_world:ruins/i1/007",
+      "ashen_frontier_world:ruins/i2/000",
+      "ashen_frontier_world:ruins/i2/005",
+      "ashen_frontier_world:ruins/i2/006",
+      "ashen_frontier_world:ruins/m2/002",
+      "ashen_frontier_world:ruins/n1/001",
+      "ashen_frontier_world:ruins/n2/000",
+      "ashen_frontier_world:ruins/p1/001",
+      "ashen_frontier_world:ruins/p1/003",
+      "ashen_frontier_world:ruins/p1/006",
+      "ashen_frontier_world:ruins/p2/002",
+      "ashen_frontier_world:ruins/p2/003",
+      "ashen_frontier_world:ruins/p2/004",
+      "ashen_frontier_world:ruins/u1/000",
+      "ashen_frontier_world:ruins/u1/001",
+      "ashen_frontier_world:ruins/u1/005",
+      "ashen_frontier_world:ruins/u1/012",
+      "ashen_frontier_world:ruins/u2/001",
+      "ashen_frontier_world:ruins/u2/003",
+      "ashen_frontier_world:ruins/u2/005",
+      "ashen_frontier_world:ruins/u2/007"
+    ],
+    "legacy_maps": "earth_001/002は既存の保存と偶数制作番号選別を維持する。003だけ本資料を使う。"
+  },
+  "constraints": {
+    "wall_gap_B": 24,
+    "road_walkway_d4_d5_margin_B": 12,
+    "water_margin_B": 16,
+    "foundation_fill_max_B": 2,
+    "protection_intersections": 0,
+    "wet_ice_cells": 0
+  },
+  "density_rule": "中心半径内p=1。外はu=clamp((直線距離-R)/sigma,0,1)、s=u*u*(3-2*u)、d=max(0.75*(直線距離-R),(地形費用距離-R)*s)をガウス減衰し、2.5〜3sigmaで0へ。郊外の計画間隔は24+48*(1/sqrt(p)-1)B、2棟間は平均を使用。基準壁間24Bは全域で維持。",
+  "terrain_rule": "地表道路64B以内・水面128B以内の乾いた岸は費用を下げる。勾配0.22超、乾いた32B近傍の平均と6B超の尾根/谷、16B隣接で4B超の段差、水面は地形距離を通さない。費用係数の最小0.55。",
+  "districts": [
+    {
+      "id": "U1",
+      "center_xz": [
+        -7130,
+        -8115
+      ],
+      "center_source": "ashen_frontier_world:ruins/u1/005",
+      "core_radius_B": 180,
+      "sigma_B": 145,
+      "count": 37,
+      "core_count": 17,
+      "v2_core_count": 15,
+      "reason": "既存住宅群の中心。広い緩斜面と道路沿いへ伸びる都市域を想定。"
+    },
+    {
+      "id": "U2",
+      "center_xz": [
+        -7513,
+        -8139
+      ],
+      "center_source": "ashen_frontier_world:ruins/u2/002",
+      "core_radius_B": 160,
+      "sigma_B": 130,
+      "count": 34,
+      "core_count": 19,
+      "v2_core_count": 19,
+      "reason": "既存集合住宅群の中心。U1より小さい核とし、丘陵側で減衰させる。"
+    },
+    {
+      "id": "I1",
+      "center_xz": [
+        -6049,
+        -6339
+      ],
+      "center_source": "ashen_frontier_world:ruins/i1/001",
+      "core_radius_B": 140,
+      "sigma_B": 110,
+      "count": 59,
+      "core_count": 17,
+      "v2_core_count": 8,
+      "reason": "既存倉庫群の中心。高層工業の核を取り、平坦な工業地へ伸ばす。"
+    },
+    {
+      "id": "I2",
+      "center_xz": [
+        -5452,
+        -6905
+      ],
+      "center_source": "ashen_frontier_world:ruins/i2/000",
+      "core_radius_B": 150,
+      "sigma_B": 120,
+      "count": 54,
+      "core_count": 13,
+      "v2_core_count": 11,
+      "reason": "既存工場群の中心。川岸と道路方向へ伸びる工業域。"
+    },
+    {
+      "id": "M1",
+      "center_xz": [
+        -8255,
+        -9464
+      ],
+      "center_source": "ashen_frontier_world:ruins/m1/000",
+      "core_radius_B": 80,
+      "sigma_B": 70,
+      "count": 0,
+      "core_count": 0,
+      "v2_core_count": 0,
+      "reason": "既存鉱業事業所群。急な地形が多く、核も裾野も小さくする。"
+    },
+    {
+      "id": "M2",
+      "center_xz": [
+        -11515,
+        -11124
+      ],
+      "center_source": "ashen_frontier_world:ruins/m2/001",
+      "core_radius_B": 110,
+      "sigma_B": 100,
+      "count": 27,
+      "core_count": 10,
+      "v2_core_count": 8,
+      "reason": "既存鉱業居住・事業所群。谷底の緩い面と道路方向へ伸ばす。"
+    },
+    {
+      "id": "P1",
+      "center_xz": [
+        -4346,
+        -5127
+      ],
+      "center_source": "ashen_frontier_world:ruins/p1/002",
+      "core_radius_B": 100,
+      "sigma_B": 85,
+      "count": 20,
+      "core_count": 5,
+      "v2_core_count": 4,
+      "reason": "既存沿岸集落群。水際を避けて小さい工業核を置く。"
+    },
+    {
+      "id": "P2",
+      "center_xz": [
+        -4292,
+        -5708
+      ],
+      "center_source": "ashen_frontier_world:ruins/p2/001",
+      "core_radius_B": 130,
+      "sigma_B": 100,
+      "count": 50,
+      "core_count": 17,
+      "v2_core_count": 15,
+      "reason": "既存沿岸倉庫群。平坦な沿岸工業地の核をP1より大きくする。"
+    }
+  ],
+  "placements": [
+    {
+      "id": "ashen_frontier_world:ruins/u1/000",
+      "bounds": [
+        -7267,
+        129,
+        -8431,
+        -7254,
+        136,
+        -8420
+      ],
+      "rotation": "NONE",
+      "source": "existing",
+      "district": "U1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        3,
+        3,
+        0
+      ],
+      "remnant": "foundation_and_partial_walls"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u1/001",
+      "bounds": [
+        -7271,
+        127,
+        -8390,
+        -7260,
+        134,
+        -8377
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "existing",
+      "district": "U1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        3,
+        3,
+        0
+      ],
+      "remnant": "foundation_and_partial_walls"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u1/002",
+      "bounds": [
+        -7300,
+        124,
+        -8355,
+        -7285,
+        136,
+        -8340
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "existing",
+      "district": "U1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        4,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u1/003",
+      "bounds": [
+        -7228,
+        132,
+        -8446,
+        -7219,
+        139,
+        -8435
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "existing",
+      "district": "U1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u1/004",
+      "bounds": [
+        -7269,
+        126,
+        -8353,
+        -7256,
+        133,
+        -8342
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "existing",
+      "district": "U1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        3,
+        3,
+        0
+      ],
+      "remnant": "foundation_and_partial_walls"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u1/005",
+      "bounds": [
+        -7136,
+        124,
+        -8122,
+        -7125,
+        131,
+        -8109
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "existing",
+      "district": "U1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        3,
+        3,
+        0
+      ],
+      "remnant": "foundation_and_partial_walls"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u1/006",
+      "bounds": [
+        -7129,
+        116,
+        -8078,
+        -7114,
+        128,
+        -8063
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "existing",
+      "district": "U1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        4,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u1/007",
+      "bounds": [
+        -7166,
+        117,
+        -8094,
+        -7155,
+        124,
+        -8085
+      ],
+      "rotation": "NONE",
+      "source": "existing",
+      "district": "U1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u1/008",
+      "bounds": [
+        -7165,
+        115,
+        -8065,
+        -7152,
+        122,
+        -8054
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "existing",
+      "district": "U1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        3,
+        3,
+        0
+      ],
+      "remnant": "foundation_and_partial_walls"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u1/009",
+      "bounds": [
+        -7080,
+        116,
+        -8084,
+        -7067,
+        123,
+        -8073
+      ],
+      "rotation": "NONE",
+      "source": "existing",
+      "district": "U1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        3,
+        3,
+        0
+      ],
+      "remnant": "foundation_and_partial_walls"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u1/010",
+      "bounds": [
+        -6767,
+        100,
+        -8107,
+        -6752,
+        112,
+        -8092
+      ],
+      "rotation": "NONE",
+      "source": "existing",
+      "district": "U1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        4,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u1/011",
+      "bounds": [
+        -6732,
+        101,
+        -8108,
+        -6723,
+        108,
+        -8097
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "existing",
+      "district": "U1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u1/012",
+      "bounds": [
+        -6747,
+        101,
+        -8074,
+        -6736,
+        108,
+        -8061
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "existing",
+      "district": "U1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        3,
+        3,
+        0
+      ],
+      "remnant": "foundation_and_partial_walls"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u1/013",
+      "bounds": [
+        -6782,
+        100,
+        -8055,
+        -6771,
+        107,
+        -8042
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "existing",
+      "district": "U1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        3,
+        3,
+        0
+      ],
+      "remnant": "foundation_and_partial_walls"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u2/000",
+      "bounds": [
+        -7557,
+        111,
+        -8176,
+        -7546,
+        118,
+        -8163
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "existing",
+      "district": "U2",
+      "density_probability": 1.0,
+      "entrance_local": [
+        3,
+        3,
+        0
+      ],
+      "remnant": "foundation_and_partial_walls"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u2/001",
+      "bounds": [
+        -7568,
+        114,
+        -8131,
+        -7555,
+        121,
+        -8120
+      ],
+      "rotation": "NONE",
+      "source": "existing",
+      "district": "U2",
+      "density_probability": 1.0,
+      "entrance_local": [
+        3,
+        3,
+        0
+      ],
+      "remnant": "foundation_and_partial_walls"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u2/002",
+      "bounds": [
+        -7521,
+        111,
+        -8147,
+        -7506,
+        123,
+        -8132
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "existing",
+      "district": "U2",
+      "density_probability": 1.0,
+      "entrance_local": [
+        4,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u2/003",
+      "bounds": [
+        -7603,
+        116,
+        -8146,
+        -7592,
+        123,
+        -8137
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "existing",
+      "district": "U2",
+      "density_probability": 1.0,
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u2/004",
+      "bounds": [
+        -7565,
+        115,
+        -8097,
+        -7552,
+        122,
+        -8086
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "existing",
+      "district": "U2",
+      "density_probability": 1.0,
+      "entrance_local": [
+        3,
+        3,
+        0
+      ],
+      "remnant": "foundation_and_partial_walls"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u2/005",
+      "bounds": [
+        -7402,
+        111,
+        -8167,
+        -7391,
+        118,
+        -8154
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "existing",
+      "district": "U2",
+      "density_probability": 1.0,
+      "entrance_local": [
+        3,
+        3,
+        0
+      ],
+      "remnant": "foundation_and_partial_walls"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u2/006",
+      "bounds": [
+        -7408,
+        111,
+        -8139,
+        -7393,
+        123,
+        -8124
+      ],
+      "rotation": "NONE",
+      "source": "existing",
+      "district": "U2",
+      "density_probability": 1.0,
+      "entrance_local": [
+        4,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u2/007",
+      "bounds": [
+        -7366,
+        111,
+        -8147,
+        -7357,
+        118,
+        -8136
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "existing",
+      "district": "U2",
+      "density_probability": 1.0,
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u2/008",
+      "bounds": [
+        -7395,
+        113,
+        -8195,
+        -7382,
+        120,
+        -8184
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "existing",
+      "district": "U2",
+      "density_probability": 1.0,
+      "entrance_local": [
+        3,
+        3,
+        0
+      ],
+      "remnant": "foundation_and_partial_walls"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/u2/009",
+      "bounds": [
+        -7427,
+        113,
+        -8213,
+        -7414,
+        120,
+        -8202
+      ],
+      "rotation": "NONE",
+      "source": "existing",
+      "district": "U2",
+      "density_probability": 1.0,
+      "entrance_local": [
+        3,
+        3,
+        0
+      ],
+      "remnant": "foundation_and_partial_walls"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/a1/000",
+      "bounds": [
+        -5377,
+        137,
+        -8847,
+        -5366,
+        144,
+        -8834
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "existing",
+      "district": "A1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        6,
+        3,
+        0
+      ],
+      "remnant": "foundation_and_partial_walls"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/a1/001",
+      "bounds": [
+        -5322,
+        134,
+        -8834,
+        -5311,
+        141,
+        -8819
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "existing",
+      "district": "A1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        3,
+        3,
+        0
+      ],
+      "remnant": "foundation_only"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/a1/002",
+      "bounds": [
+        -5287,
+        133,
+        -8795,
+        -5272,
+        140,
+        -8784
+      ],
+      "rotation": "NONE",
+      "source": "existing",
+      "district": "A1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        3,
+        3,
+        0
+      ],
+      "remnant": "foundation_only"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/a1/003",
+      "bounds": [
+        -5302,
+        134,
+        -8744,
+        -5293,
+        141,
+        -8733
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "existing",
+      "district": "A1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        4,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/a1/004",
+      "bounds": [
+        -5444,
+        137,
+        -8851,
+        -5433,
+        144,
+        -8838
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "existing",
+      "district": "A1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        6,
+        3,
+        0
+      ],
+      "remnant": "foundation_and_partial_walls"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/a1/005",
+      "bounds": [
+        -5486,
+        138,
+        -8795,
+        -5475,
+        145,
+        -8780
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "existing",
+      "district": "A1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        3,
+        3,
+        0
+      ],
+      "remnant": "foundation_only"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/a1/006",
+      "bounds": [
+        -5496,
+        137,
+        -8890,
+        -5481,
+        144,
+        -8879
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "existing",
+      "district": "A1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        3,
+        3,
+        0
+      ],
+      "remnant": "foundation_only"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/a1/007",
+      "bounds": [
+        -5212,
+        133,
+        -8727,
+        -5201,
+        140,
+        -8718
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "existing",
+      "district": "A1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        4,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/a2/000",
+      "bounds": [
+        -5651,
+        104,
+        -8012,
+        -5638,
+        111,
+        -8001
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "existing",
+      "district": "A2",
+      "density_probability": 1.0,
+      "entrance_local": [
+        6,
+        3,
+        0
+      ],
+      "remnant": "foundation_and_partial_walls"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/a2/001",
+      "bounds": [
+        -5574,
+        108,
+        -7949,
+        -5559,
+        115,
+        -7938
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "existing",
+      "district": "A2",
+      "density_probability": 1.0,
+      "entrance_local": [
+        3,
+        3,
+        0
+      ],
+      "remnant": "foundation_only"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/a2/002",
+      "bounds": [
+        -5470,
+        109,
+        -7971,
+        -5459,
+        116,
+        -7956
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "existing",
+      "district": "A2",
+      "density_probability": 1.0,
+      "entrance_local": [
+        3,
+        3,
+        0
+      ],
+      "remnant": "foundation_only"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/a2/003",
+      "bounds": [
+        -5639,
+        106,
+        -7926,
+        -5628,
+        113,
+        -7917
+      ],
+      "rotation": "NONE",
+      "source": "existing",
+      "district": "A2",
+      "density_probability": 1.0,
+      "entrance_local": [
+        4,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/a2/004",
+      "bounds": [
+        -5591,
+        110,
+        -7885,
+        -5578,
+        117,
+        -7874
+      ],
+      "rotation": "NONE",
+      "source": "existing",
+      "district": "A2",
+      "density_probability": 1.0,
+      "entrance_local": [
+        6,
+        3,
+        0
+      ],
+      "remnant": "foundation_and_partial_walls"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/a2/005",
+      "bounds": [
+        -5536,
+        111,
+        -7800,
+        -5521,
+        118,
+        -7789
+      ],
+      "rotation": "NONE",
+      "source": "existing",
+      "district": "A2",
+      "density_probability": 1.0,
+      "entrance_local": [
+        3,
+        3,
+        0
+      ],
+      "remnant": "foundation_only"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/m1/000",
+      "bounds": [
+        -8262,
+        389,
+        -9471,
+        -8249,
+        395,
+        -9458
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "existing",
+      "district": "M1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/m1/003",
+      "bounds": [
+        -8195,
+        363,
+        -9504,
+        -8182,
+        369,
+        -9491
+      ],
+      "rotation": "NONE",
+      "source": "existing",
+      "district": "M1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/m2/000",
+      "bounds": [
+        -11471,
+        112,
+        -11151,
+        -11458,
+        118,
+        -11138
+      ],
+      "rotation": "NONE",
+      "source": "existing",
+      "district": "M2",
+      "density_probability": 1.0,
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/m2/001",
+      "bounds": [
+        -11521,
+        108,
+        -11132,
+        -11510,
+        118,
+        -11117
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "existing",
+      "district": "M2",
+      "density_probability": 1.0,
+      "entrance_local": [
+        6,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/m2/002",
+      "bounds": [
+        -11488,
+        109,
+        -11087,
+        -11475,
+        115,
+        -11072
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "existing",
+      "district": "M2",
+      "density_probability": 1.0,
+      "entrance_local": [
+        3,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/m2/003",
+      "bounds": [
+        -11470,
+        106,
+        -11027,
+        -11457,
+        112,
+        -11014
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "existing",
+      "district": "M2",
+      "density_probability": 1.0,
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/m2/004",
+      "bounds": [
+        -11606,
+        110,
+        -11156,
+        -11591,
+        120,
+        -11145
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "existing",
+      "district": "M2",
+      "density_probability": 1.0,
+      "entrance_local": [
+        6,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/d1/000",
+      "bounds": [
+        -8052,
+        143,
+        -5909,
+        -8039,
+        149,
+        -5896
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "existing",
+      "district": "D1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/d1/001",
+      "bounds": [
+        -8062,
+        144,
+        -5778,
+        -8049,
+        151,
+        -5763
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "existing",
+      "district": "D1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/d1/002",
+      "bounds": [
+        -8216,
+        138,
+        -5783,
+        -8205,
+        145,
+        -5770
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "existing",
+      "district": "D1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        3,
+        3,
+        0
+      ],
+      "remnant": "foundation_and_partial_walls"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/d2/000",
+      "bounds": [
+        -8564,
+        150,
+        -6873,
+        -8551,
+        156,
+        -6860
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "existing",
+      "district": "D2",
+      "density_probability": 1.0,
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/d2/001",
+      "bounds": [
+        -8515,
+        140,
+        -6714,
+        -8502,
+        147,
+        -6699
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "existing",
+      "district": "D2",
+      "density_probability": 1.0,
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/i1/000",
+      "bounds": [
+        -6009,
+        107,
+        -6285,
+        -5994,
+        119,
+        -6270
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "existing",
+      "district": "I1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        4,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/i1/001",
+      "bounds": [
+        -6057,
+        108,
+        -6346,
+        -6042,
+        115,
+        -6333
+      ],
+      "rotation": "NONE",
+      "source": "existing",
+      "district": "I1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/i1/002",
+      "bounds": [
+        -6086,
+        110,
+        -6305,
+        -6073,
+        117,
+        -6290
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "existing",
+      "district": "I1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/i1/003",
+      "bounds": [
+        -6079,
+        109,
+        -6405,
+        -6066,
+        115,
+        -6392
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "existing",
+      "district": "I1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/i1/004",
+      "bounds": [
+        -6033,
+        108,
+        -6391,
+        -6018,
+        120,
+        -6376
+      ],
+      "rotation": "NONE",
+      "source": "existing",
+      "district": "I1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        4,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/i1/005",
+      "bounds": [
+        -6051,
+        109,
+        -6235,
+        -6036,
+        116,
+        -6222
+      ],
+      "rotation": "NONE",
+      "source": "existing",
+      "district": "I1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/i1/006",
+      "bounds": [
+        -6092,
+        109,
+        -6265,
+        -6077,
+        116,
+        -6252
+      ],
+      "rotation": "NONE",
+      "source": "existing",
+      "district": "I1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/i1/007",
+      "bounds": [
+        -5986,
+        107,
+        -6389,
+        -5973,
+        113,
+        -6376
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "existing",
+      "district": "I1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/i1/008",
+      "bounds": [
+        -5963,
+        106,
+        -6435,
+        -5948,
+        118,
+        -6420
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "existing",
+      "district": "I1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        4,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/i2/000",
+      "bounds": [
+        -5460,
+        100,
+        -6913,
+        -5445,
+        112,
+        -6898
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "existing",
+      "district": "I2",
+      "density_probability": 1.0,
+      "entrance_local": [
+        4,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/i2/001",
+      "bounds": [
+        -5417,
+        95,
+        -6846,
+        -5404,
+        102,
+        -6831
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "existing",
+      "district": "I2",
+      "density_probability": 1.0,
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/i2/002",
+      "bounds": [
+        -5411,
+        102,
+        -6913,
+        -5398,
+        109,
+        -6898
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "existing",
+      "district": "I2",
+      "density_probability": 1.0,
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/i2/003",
+      "bounds": [
+        -5369,
+        94,
+        -6814,
+        -5356,
+        100,
+        -6801
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "existing",
+      "district": "I2",
+      "density_probability": 1.0,
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/i2/004",
+      "bounds": [
+        -5435,
+        104,
+        -6985,
+        -5420,
+        116,
+        -6970
+      ],
+      "rotation": "NONE",
+      "source": "existing",
+      "district": "I2",
+      "density_probability": 1.0,
+      "entrance_local": [
+        4,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/i2/005",
+      "bounds": [
+        -5469,
+        96,
+        -6861,
+        -5454,
+        103,
+        -6848
+      ],
+      "rotation": "NONE",
+      "source": "existing",
+      "district": "I2",
+      "density_probability": 1.0,
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/i2/006",
+      "bounds": [
+        -5511,
+        97,
+        -6867,
+        -5498,
+        104,
+        -6852
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "existing",
+      "district": "I2",
+      "density_probability": 1.0,
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/p1/000",
+      "bounds": [
+        -4402,
+        107,
+        -5067,
+        -4387,
+        114,
+        -5054
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "existing",
+      "district": "P1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/p1/001",
+      "bounds": [
+        -4434,
+        106,
+        -5111,
+        -4421,
+        113,
+        -5096
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "existing",
+      "district": "P1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/p1/002",
+      "bounds": [
+        -4352,
+        100,
+        -5134,
+        -4341,
+        107,
+        -5121
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "existing",
+      "district": "P1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        3,
+        3,
+        0
+      ],
+      "remnant": "foundation_and_partial_walls"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/p1/003",
+      "bounds": [
+        -4309,
+        104,
+        -5212,
+        -4296,
+        110,
+        -5199
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "existing",
+      "district": "P1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/p1/004",
+      "bounds": [
+        -4230,
+        102,
+        -5203,
+        -4217,
+        109,
+        -5188
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "existing",
+      "district": "P1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/p1/005",
+      "bounds": [
+        -4319,
+        103,
+        -5084,
+        -4304,
+        110,
+        -5071
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "existing",
+      "district": "P1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/p1/006",
+      "bounds": [
+        -4410,
+        100,
+        -5165,
+        -4399,
+        107,
+        -5152
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "existing",
+      "district": "P1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        3,
+        3,
+        0
+      ],
+      "remnant": "foundation_and_partial_walls"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/p2/000",
+      "bounds": [
+        -4378,
+        98,
+        -5677,
+        -4363,
+        105,
+        -5664
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "existing",
+      "district": "P2",
+      "density_probability": 1.0,
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/p2/001",
+      "bounds": [
+        -4300,
+        96,
+        -5715,
+        -4285,
+        103,
+        -5702
+      ],
+      "rotation": "NONE",
+      "source": "existing",
+      "district": "P2",
+      "density_probability": 1.0,
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/p2/002",
+      "bounds": [
+        -4247,
+        99,
+        -5703,
+        -4234,
+        106,
+        -5692
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "existing",
+      "district": "P2",
+      "density_probability": 1.0,
+      "entrance_local": [
+        3,
+        3,
+        0
+      ],
+      "remnant": "foundation_and_partial_walls"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/p2/003",
+      "bounds": [
+        -4421,
+        98,
+        -5686,
+        -4408,
+        104,
+        -5673
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "existing",
+      "district": "P2",
+      "density_probability": 1.0,
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/p2/004",
+      "bounds": [
+        -4218,
+        101,
+        -5654,
+        -4205,
+        108,
+        -5639
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "existing",
+      "district": "P2",
+      "density_probability": 1.0,
+      "entrance_local": [
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/n1/000",
+      "bounds": [
+        -6775,
+        108,
+        -13998,
+        -6764,
+        115,
+        -13987
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "existing",
+      "district": "N1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        6,
+        3,
+        0
+      ],
+      "remnant": "foundation_and_partial_walls"
+    },
+    {
+      "id": "ashen_frontier_world:ruins/n1/001",
+      "bounds": [
+        -6894,
+        106,
+        -13979,
+        -6885,
+        113,
+        -13968
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "existing",
+      "district": "N1",
+      "density_probability": 1.0,
+      "entrance_local": [
+        3,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "ashen_frontier_world:ruins/n2/000",
+      "bounds": [
+        -6012,
+        178,
+        -13412,
+        -6001,
+        185,
+        -13401
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "existing",
+      "district": "N2",
+      "density_probability": 1.0,
+      "entrance_local": [
+        6,
+        3,
+        0
+      ],
+      "remnant": "foundation_and_partial_walls"
+    },
+    {
+      "id": "U1-001",
+      "bounds": [
+        -7152,
+        118,
+        -8006,
+        -7133,
+        145,
+        -7985
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "U1",
+      "density_probability": 1.0,
+      "ground_min_y": 115,
+      "ground_max_y": 117,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U1-002",
+      "bounds": [
+        -7060,
+        116,
+        -7986,
+        -7039,
+        143,
+        -7967
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "U1",
+      "density_probability": 1.0,
+      "ground_min_y": 113,
+      "ground_max_y": 115,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U1-003",
+      "bounds": [
+        -7288,
+        117,
+        -8118,
+        -7269,
+        144,
+        -8097
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "U1",
+      "density_probability": 1.0,
+      "ground_min_y": 114,
+      "ground_max_y": 116,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U1-004",
+      "bounds": [
+        -7104,
+        117,
+        -8002,
+        -7085,
+        144,
+        -7981
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "U1",
+      "density_probability": 1.0,
+      "ground_min_y": 114,
+      "ground_max_y": 116,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U1-005",
+      "bounds": [
+        -7216,
+        139,
+        -8286,
+        -7195,
+        166,
+        -8267
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "U1",
+      "density_probability": 0.9982606254578245,
+      "ground_min_y": 136,
+      "ground_max_y": 138,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U1-006",
+      "bounds": [
+        -7268,
+        120,
+        -8046,
+        -7247,
+        147,
+        -8027
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "U1",
+      "density_probability": 1.0,
+      "ground_min_y": 117,
+      "ground_max_y": 119,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U1-007",
+      "bounds": [
+        -7220,
+        117,
+        -8086,
+        -7201,
+        144,
+        -8065
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "U1",
+      "density_probability": 1.0,
+      "ground_min_y": 115,
+      "ground_max_y": 116,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "U1-008",
+      "bounds": [
+        -7240,
+        120,
+        -8130,
+        -7219,
+        147,
+        -8111
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "U1",
+      "density_probability": 1.0,
+      "ground_min_y": 117,
+      "ground_max_y": 119,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U1-009",
+      "bounds": [
+        -7284,
+        120,
+        -8162,
+        -7263,
+        147,
+        -8143
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "U1",
+      "density_probability": 1.0,
+      "ground_min_y": 117,
+      "ground_max_y": 119,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U1-010",
+      "bounds": [
+        -7008,
+        112,
+        -8078,
+        -6995,
+        118,
+        -8063
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "U1",
+      "density_probability": 1.0,
+      "ground_min_y": 109,
+      "ground_max_y": 111,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U1-011",
+      "bounds": [
+        -7192,
+        125,
+        -8130,
+        -7177,
+        131,
+        -8117
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "U1",
+      "density_probability": 1.0,
+      "ground_min_y": 122,
+      "ground_max_y": 124,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U1-012",
+      "bounds": [
+        -7196,
+        142,
+        -8234,
+        -7181,
+        148,
+        -8221
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "U1",
+      "density_probability": 1.0,
+      "ground_min_y": 139,
+      "ground_max_y": 141,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U1-013",
+      "bounds": [
+        -7240,
+        134,
+        -8230,
+        -7227,
+        140,
+        -8215
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "U1",
+      "density_probability": 1.0,
+      "ground_min_y": 131,
+      "ground_max_y": 133,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U1-014",
+      "bounds": [
+        -7204,
+        121,
+        -7994,
+        -7191,
+        127,
+        -7979
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "U1",
+      "density_probability": 1.0,
+      "ground_min_y": 118,
+      "ground_max_y": 120,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U2-001",
+      "bounds": [
+        -7624,
+        113,
+        -8268,
+        -7603,
+        140,
+        -8249
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "U2",
+      "density_probability": 0.9982760718148801,
+      "ground_min_y": 110,
+      "ground_max_y": 112,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U2-002",
+      "bounds": [
+        -7428,
+        116,
+        -8096,
+        -7409,
+        143,
+        -8075
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "U2",
+      "density_probability": 1.0,
+      "ground_min_y": 113,
+      "ground_max_y": 115,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U2-003",
+      "bounds": [
+        -7456,
+        113,
+        -8160,
+        -7435,
+        140,
+        -8141
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "U2",
+      "density_probability": 1.0,
+      "ground_min_y": 110,
+      "ground_max_y": 112,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U2-004",
+      "bounds": [
+        -7424,
+        116,
+        -8268,
+        -7405,
+        143,
+        -8247
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "U2",
+      "density_probability": 1.0,
+      "ground_min_y": 113,
+      "ground_max_y": 115,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U2-005",
+      "bounds": [
+        -7496,
+        113,
+        -8208,
+        -7477,
+        140,
+        -8187
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "U2",
+      "density_probability": 1.0,
+      "ground_min_y": 110,
+      "ground_max_y": 112,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U2-006",
+      "bounds": [
+        -7604,
+        115,
+        -8204,
+        -7585,
+        142,
+        -8183
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "U2",
+      "density_probability": 1.0,
+      "ground_min_y": 112,
+      "ground_max_y": 114,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U2-007",
+      "bounds": [
+        -7544,
+        113,
+        -8220,
+        -7523,
+        140,
+        -8201
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "U2",
+      "density_probability": 1.0,
+      "ground_min_y": 110,
+      "ground_max_y": 112,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U2-008",
+      "bounds": [
+        -7488,
+        114,
+        -8252,
+        -7467,
+        141,
+        -8233
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "U2",
+      "density_probability": 1.0,
+      "ground_min_y": 112,
+      "ground_max_y": 113,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "U2-009",
+      "bounds": [
+        -7556,
+        121,
+        -8036,
+        -7535,
+        148,
+        -8017
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "U2",
+      "density_probability": 1.0,
+      "ground_min_y": 118,
+      "ground_max_y": 120,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U2-010",
+      "bounds": [
+        -7516,
+        115,
+        -8088,
+        -7497,
+        142,
+        -8067
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "U2",
+      "density_probability": 1.0,
+      "ground_min_y": 112,
+      "ground_max_y": 114,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U2-011",
+      "bounds": [
+        -7540,
+        112,
+        -8292,
+        -7521,
+        139,
+        -8271
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "U2",
+      "density_probability": 1.0,
+      "ground_min_y": 110,
+      "ground_max_y": 111,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "U2-012",
+      "bounds": [
+        -7480,
+        115,
+        -8296,
+        -7459,
+        142,
+        -8277
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "U2",
+      "density_probability": 0.9999969132946672,
+      "ground_min_y": 112,
+      "ground_max_y": 114,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U2-013",
+      "bounds": [
+        -7372,
+        115,
+        -8108,
+        -7351,
+        142,
+        -8089
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "U2",
+      "density_probability": 1.0,
+      "ground_min_y": 112,
+      "ground_max_y": 114,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U2-014",
+      "bounds": [
+        -7468,
+        116,
+        -8060,
+        -7449,
+        143,
+        -8039
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "U2",
+      "density_probability": 1.0,
+      "ground_min_y": 113,
+      "ground_max_y": 115,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U2-015",
+      "bounds": [
+        -7472,
+        114,
+        -8116,
+        -7453,
+        141,
+        -8095
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "U2",
+      "density_probability": 1.0,
+      "ground_min_y": 111,
+      "ground_max_y": 113,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U2-016",
+      "bounds": [
+        -7424,
+        120,
+        -8044,
+        -7411,
+        127,
+        -8029
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "U2",
+      "density_probability": 1.0,
+      "ground_min_y": 117,
+      "ground_max_y": 119,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U2-017",
+      "bounds": [
+        -7504,
+        122,
+        -8020,
+        -7489,
+        128,
+        -8007
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "U2",
+      "density_probability": 1.0,
+      "ground_min_y": 119,
+      "ground_max_y": 121,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U2-018",
+      "bounds": [
+        -7460,
+        120,
+        -8012,
+        -7445,
+        126,
+        -7999
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "U2",
+      "density_probability": 1.0,
+      "ground_min_y": 117,
+      "ground_max_y": 119,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U2-019",
+      "bounds": [
+        -7576,
+        113,
+        -8260,
+        -7563,
+        119,
+        -8245
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "U2",
+      "density_probability": 1.0,
+      "ground_min_y": 110,
+      "ground_max_y": 112,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-001",
+      "bounds": [
+        -6032,
+        110,
+        -6462,
+        -6005,
+        173,
+        -6439
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 1.0,
+      "ground_min_y": 108,
+      "ground_max_y": 109,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I1-002",
+      "bounds": [
+        -5948,
+        107,
+        -6274,
+        -5925,
+        170,
+        -6247
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 1.0,
+      "ground_min_y": 104,
+      "ground_max_y": 106,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-003",
+      "bounds": [
+        -5956,
+        109,
+        -6334,
+        -5929,
+        172,
+        -6311
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 1.0,
+      "ground_min_y": 106,
+      "ground_max_y": 108,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-004",
+      "bounds": [
+        -6008,
+        111,
+        -6342,
+        -5985,
+        174,
+        -6315
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 1.0,
+      "ground_min_y": 108,
+      "ground_max_y": 110,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-005",
+      "bounds": [
+        -6080,
+        112,
+        -6462,
+        -6057,
+        175,
+        -6435
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 1.0,
+      "ground_min_y": 109,
+      "ground_max_y": 111,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-006",
+      "bounds": [
+        -6100,
+        113,
+        -6226,
+        -6077,
+        176,
+        -6199
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 1.0,
+      "ground_min_y": 110,
+      "ground_max_y": 112,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-007",
+      "bounds": [
+        -6048,
+        111,
+        -6302,
+        -6035,
+        117,
+        -6287
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 1.0,
+      "ground_min_y": 109,
+      "ground_max_y": 110,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I1-008",
+      "bounds": [
+        -6100,
+        112,
+        -6350,
+        -6087,
+        118,
+        -6335
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 1.0,
+      "ground_min_y": 110,
+      "ground_max_y": 111,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I2-001",
+      "bounds": [
+        -5566,
+        105,
+        -6856,
+        -5543,
+        168,
+        -6829
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 1.0,
+      "ground_min_y": 102,
+      "ground_max_y": 104,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I2-002",
+      "bounds": [
+        -5486,
+        108,
+        -6984,
+        -5463,
+        171,
+        -6957
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 1.0,
+      "ground_min_y": 105,
+      "ground_max_y": 107,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I2-003",
+      "bounds": [
+        -5362,
+        104,
+        -6928,
+        -5339,
+        167,
+        -6901
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 1.0,
+      "ground_min_y": 101,
+      "ground_max_y": 103,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I2-004",
+      "bounds": [
+        -5438,
+        98,
+        -6804,
+        -5411,
+        161,
+        -6781
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 1.0,
+      "ground_min_y": 95,
+      "ground_max_y": 97,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I2-005",
+      "bounds": [
+        -5390,
+        106,
+        -6980,
+        -5367,
+        169,
+        -6953
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 1.0,
+      "ground_min_y": 103,
+      "ground_max_y": 105,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I2-006",
+      "bounds": [
+        -5546,
+        102,
+        -6916,
+        -5519,
+        165,
+        -6893
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 1.0,
+      "ground_min_y": 99,
+      "ground_max_y": 101,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I2-007",
+      "bounds": [
+        -5518,
+        102,
+        -6796,
+        -5495,
+        165,
+        -6769
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 1.0,
+      "ground_min_y": 99,
+      "ground_max_y": 101,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I2-008",
+      "bounds": [
+        -5490,
+        109,
+        -7032,
+        -5463,
+        172,
+        -7009
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 1.0,
+      "ground_min_y": 106,
+      "ground_max_y": 108,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I2-009",
+      "bounds": [
+        -5370,
+        102,
+        -6876,
+        -5357,
+        108,
+        -6861
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 1.0,
+      "ground_min_y": 100,
+      "ground_max_y": 101,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I2-010",
+      "bounds": [
+        -5530,
+        107,
+        -6964,
+        -5515,
+        113,
+        -6951
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 1.0,
+      "ground_min_y": 104,
+      "ground_max_y": 106,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I2-011",
+      "bounds": [
+        -5438,
+        109,
+        -7024,
+        -5423,
+        115,
+        -7011
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 1.0,
+      "ground_min_y": 106,
+      "ground_max_y": 108,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "M2-001",
+      "bounds": [
+        -11596,
+        114,
+        -11088,
+        -11569,
+        177,
+        -11065
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "M2",
+      "density_probability": 1.0,
+      "ground_min_y": 111,
+      "ground_max_y": 113,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "M2-002",
+      "bounds": [
+        -11524,
+        112,
+        -11184,
+        -11501,
+        175,
+        -11157
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "M2",
+      "density_probability": 1.0,
+      "ground_min_y": 109,
+      "ground_max_y": 111,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "M2-003",
+      "bounds": [
+        -11432,
+        116,
+        -11144,
+        -11409,
+        179,
+        -11117
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "M2",
+      "density_probability": 1.0,
+      "ground_min_y": 113,
+      "ground_max_y": 115,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "M2-004",
+      "bounds": [
+        -11464,
+        115,
+        -11224,
+        -11441,
+        178,
+        -11197
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "M2",
+      "density_probability": 0.9998570984000618,
+      "ground_min_y": 112,
+      "ground_max_y": 114,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "M2-005",
+      "bounds": [
+        -11520,
+        110,
+        -11040,
+        -11497,
+        173,
+        -11013
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "M2",
+      "density_probability": 1.0,
+      "ground_min_y": 107,
+      "ground_max_y": 109,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "M2-006",
+      "bounds": [
+        -11540,
+        112,
+        -11092,
+        -11517,
+        175,
+        -11065
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "M2",
+      "density_probability": 1.0,
+      "ground_min_y": 109,
+      "ground_max_y": 111,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "M2-007",
+      "bounds": [
+        -11560,
+        111,
+        -11132,
+        -11547,
+        118,
+        -11117
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "M2",
+      "density_probability": 1.0,
+      "ground_min_y": 109,
+      "ground_max_y": 110,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "M2-008",
+      "bounds": [
+        -11568,
+        112,
+        -11180,
+        -11553,
+        119,
+        -11167
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "M2",
+      "density_probability": 1.0,
+      "ground_min_y": 109,
+      "ground_max_y": 111,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P1-001",
+      "bounds": [
+        -4318,
+        108,
+        -5174,
+        -4295,
+        171,
+        -5147
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "P1",
+      "density_probability": 1.0,
+      "ground_min_y": 106,
+      "ground_max_y": 107,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "P1-002",
+      "bounds": [
+        -4358,
+        110,
+        -5090,
+        -4345,
+        116,
+        -5075
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "P1",
+      "density_probability": 1.0,
+      "ground_min_y": 107,
+      "ground_max_y": 109,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P1-003",
+      "bounds": [
+        -4350,
+        107,
+        -5230,
+        -4337,
+        113,
+        -5215
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "P1",
+      "density_probability": 0.9996313532298778,
+      "ground_min_y": 105,
+      "ground_max_y": 106,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "P1-004",
+      "bounds": [
+        -4278,
+        111,
+        -5118,
+        -4263,
+        118,
+        -5105
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "P1",
+      "density_probability": 1.0,
+      "ground_min_y": 108,
+      "ground_max_y": 110,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P2-001",
+      "bounds": [
+        -4272,
+        103,
+        -5624,
+        -4249,
+        166,
+        -5597
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 1.0,
+      "ground_min_y": 101,
+      "ground_max_y": 102,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "P2-002",
+      "bounds": [
+        -4344,
+        99,
+        -5772,
+        -4321,
+        162,
+        -5745
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 1.0,
+      "ground_min_y": 96,
+      "ground_max_y": 98,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P2-003",
+      "bounds": [
+        -4208,
+        103,
+        -5752,
+        -4185,
+        166,
+        -5725
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 1.0,
+      "ground_min_y": 100,
+      "ground_max_y": 102,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P2-004",
+      "bounds": [
+        -4324,
+        104,
+        -5592,
+        -4297,
+        167,
+        -5569
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 1.0,
+      "ground_min_y": 101,
+      "ground_max_y": 103,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P2-005",
+      "bounds": [
+        -4284,
+        101,
+        -5796,
+        -4261,
+        164,
+        -5769
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 1.0,
+      "ground_min_y": 98,
+      "ground_max_y": 100,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P2-006",
+      "bounds": [
+        -4404,
+        99,
+        -5748,
+        -4381,
+        162,
+        -5721
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 1.0,
+      "ground_min_y": 96,
+      "ground_max_y": 98,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P2-007",
+      "bounds": [
+        -4368,
+        100,
+        -5824,
+        -4341,
+        163,
+        -5801
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 0.9978834886421217,
+      "ground_min_y": 97,
+      "ground_max_y": 99,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P2-008",
+      "bounds": [
+        -4328,
+        101,
+        -5668,
+        -4305,
+        164,
+        -5641
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 1.0,
+      "ground_min_y": 98,
+      "ground_max_y": 100,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P2-009",
+      "bounds": [
+        -4372,
+        103,
+        -5612,
+        -4349,
+        166,
+        -5585
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 1.0,
+      "ground_min_y": 100,
+      "ground_max_y": 102,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P2-010",
+      "bounds": [
+        -4348,
+        99,
+        -5716,
+        -4333,
+        105,
+        -5703
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 1.0,
+      "ground_min_y": 96,
+      "ground_max_y": 98,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P2-011",
+      "bounds": [
+        -4232,
+        102,
+        -5792,
+        -4219,
+        109,
+        -5777
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 1.0,
+      "ground_min_y": 100,
+      "ground_max_y": 101,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "P2-012",
+      "bounds": [
+        -4272,
+        102,
+        -5668,
+        -4257,
+        109,
+        -5655
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 1.0,
+      "ground_min_y": 99,
+      "ground_max_y": 101,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P2-013",
+      "bounds": [
+        -4308,
+        101,
+        -5836,
+        -4295,
+        108,
+        -5821
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 1.0,
+      "ground_min_y": 98,
+      "ground_max_y": 100,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P2-014",
+      "bounds": [
+        -4200,
+        104,
+        -5696,
+        -4187,
+        110,
+        -5681
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 1.0,
+      "ground_min_y": 101,
+      "ground_max_y": 103,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P2-015",
+      "bounds": [
+        -4256,
+        102,
+        -5744,
+        -4241,
+        108,
+        -5731
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 1.0,
+      "ground_min_y": 99,
+      "ground_max_y": 101,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "M2-009",
+      "bounds": [
+        -11533,
+        112,
+        -11226,
+        -11518,
+        118,
+        -11213
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "M2",
+      "density_probability": 1.0,
+      "ground_min_y": 110,
+      "ground_max_y": 111,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "U1-015",
+      "bounds": [
+        -7006,
+        111,
+        -8007,
+        -6987,
+        138,
+        -7986
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "U1",
+      "density_probability": 1.0,
+      "ground_min_y": 108,
+      "ground_max_y": 110,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-009",
+      "bounds": [
+        -6121,
+        112,
+        -6455,
+        -6108,
+        118,
+        -6440
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 1.0,
+      "ground_min_y": 109,
+      "ground_max_y": 111,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-010",
+      "bounds": [
+        -6177,
+        114,
+        -6311,
+        -6150,
+        177,
+        -6288
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 1.0,
+      "ground_min_y": 111,
+      "ground_max_y": 113,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-011",
+      "bounds": [
+        -5933,
+        110,
+        -6383,
+        -5906,
+        173,
+        -6360
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 1.0,
+      "ground_min_y": 107,
+      "ground_max_y": 109,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U1-016",
+      "bounds": [
+        -7146,
+        120,
+        -7959,
+        -7125,
+        147,
+        -7940
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "U1",
+      "density_probability": 1.0,
+      "ground_min_y": 117,
+      "ground_max_y": 119,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "M2-010",
+      "bounds": [
+        -11429,
+        112,
+        -11058,
+        -11414,
+        118,
+        -11045
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "M2",
+      "density_probability": 1.0,
+      "ground_min_y": 109,
+      "ground_max_y": 111,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-012",
+      "bounds": [
+        -6161,
+        114,
+        -6403,
+        -6134,
+        177,
+        -6380
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 1.0,
+      "ground_min_y": 111,
+      "ground_max_y": 113,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I2-012",
+      "bounds": [
+        -5378,
+        107,
+        -7035,
+        -5351,
+        170,
+        -7012
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 1.0,
+      "ground_min_y": 104,
+      "ground_max_y": 106,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-013",
+      "bounds": [
+        -6009,
+        109,
+        -6231,
+        -5996,
+        115,
+        -6216
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 1.0,
+      "ground_min_y": 106,
+      "ground_max_y": 108,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I2-013",
+      "bounds": [
+        -5318,
+        99,
+        -6855,
+        -5295,
+        162,
+        -6828
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 1.0,
+      "ground_min_y": 97,
+      "ground_max_y": 98,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "M2-011",
+      "bounds": [
+        -11569,
+        114,
+        -11038,
+        -11556,
+        120,
+        -11023
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "M2",
+      "density_probability": 1.0,
+      "ground_min_y": 111,
+      "ground_max_y": 113,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-014",
+      "bounds": [
+        -6145,
+        113,
+        -6243,
+        -6130,
+        119,
+        -6230
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 1.0,
+      "ground_min_y": 111,
+      "ground_max_y": 112,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I2-014",
+      "bounds": [
+        -5318,
+        105,
+        -6959,
+        -5305,
+        111,
+        -6944
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 1.0,
+      "ground_min_y": 102,
+      "ground_max_y": 104,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P1-005",
+      "bounds": [
+        -4282,
+        106,
+        -5055,
+        -4267,
+        112,
+        -5042
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "P1",
+      "density_probability": 1.0,
+      "ground_min_y": 103,
+      "ground_max_y": 105,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P1-006",
+      "bounds": [
+        -4358,
+        111,
+        -5043,
+        -4335,
+        174,
+        -5016
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "P1",
+      "density_probability": 1.0,
+      "ground_min_y": 108,
+      "ground_max_y": 110,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I2-015",
+      "bounds": [
+        -5306,
+        103,
+        -6919,
+        -5279,
+        166,
+        -6896
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 1.0,
+      "ground_min_y": 101,
+      "ground_max_y": 102,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I1-015",
+      "bounds": [
+        -6141,
+        114,
+        -6355,
+        -6128,
+        120,
+        -6340
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 1.0,
+      "ground_min_y": 111,
+      "ground_max_y": 113,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P2-016",
+      "bounds": [
+        -4214,
+        104,
+        -5614,
+        -4199,
+        110,
+        -5601
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 1.0,
+      "ground_min_y": 101,
+      "ground_max_y": 103,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P2-017",
+      "bounds": [
+        -4178,
+        104,
+        -5646,
+        -4165,
+        110,
+        -5631
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 1.0,
+      "ground_min_y": 101,
+      "ground_max_y": 103,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U2-020",
+      "bounds": [
+        -7385,
+        118,
+        -8051,
+        -7370,
+        125,
+        -8038
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "U2",
+      "density_probability": 1.0,
+      "ground_min_y": 115,
+      "ground_max_y": 117,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U1-017",
+      "bounds": [
+        -7098,
+        117,
+        -7955,
+        -7083,
+        123,
+        -7942
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "U1",
+      "density_probability": 1.0,
+      "ground_min_y": 115,
+      "ground_max_y": 116,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I2-016",
+      "bounds": [
+        -5378,
+        96,
+        -6775,
+        -5363,
+        102,
+        -6762
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 1.0,
+      "ground_min_y": 93,
+      "ground_max_y": 95,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-016",
+      "bounds": [
+        -6125,
+        113,
+        -6311,
+        -6112,
+        119,
+        -6296
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 1.0,
+      "ground_min_y": 111,
+      "ground_max_y": 112,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "U1-018",
+      "bounds": [
+        -7198,
+        122,
+        -7951,
+        -7183,
+        128,
+        -7938
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "U1",
+      "density_probability": 1.0,
+      "ground_min_y": 120,
+      "ground_max_y": 121,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "U2-021",
+      "bounds": [
+        -7561,
+        122,
+        -7987,
+        -7548,
+        128,
+        -7972
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "U2",
+      "density_probability": 1.0,
+      "ground_min_y": 119,
+      "ground_max_y": 121,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P2-018",
+      "bounds": [
+        -4266,
+        101,
+        -5834,
+        -4251,
+        107,
+        -5821
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 1.0,
+      "ground_min_y": 98,
+      "ground_max_y": 100,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U1-019",
+      "bounds": [
+        -7242,
+        124,
+        -7975,
+        -7229,
+        130,
+        -7960
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "U1",
+      "density_probability": 1.0,
+      "ground_min_y": 122,
+      "ground_max_y": 123,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "P2-019",
+      "bounds": [
+        -4194,
+        103,
+        -5790,
+        -4179,
+        109,
+        -5777
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 1.0,
+      "ground_min_y": 100,
+      "ground_max_y": 102,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-017",
+      "bounds": [
+        -6181,
+        113,
+        -6351,
+        -6166,
+        119,
+        -6338
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 1.0,
+      "ground_min_y": 111,
+      "ground_max_y": 112,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I2-017",
+      "bounds": [
+        -5449,
+        96,
+        -6740,
+        -5426,
+        159,
+        -6713
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 0.9955991875116219,
+      "ground_min_y": 93,
+      "ground_max_y": 95,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U2-022",
+      "bounds": [
+        -7580,
+        111,
+        -8312,
+        -7567,
+        117,
+        -8297
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "U2",
+      "density_probability": 0.9892193282449815,
+      "ground_min_y": 109,
+      "ground_max_y": 110,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "U1-020",
+      "bounds": [
+        -7165,
+        120,
+        -7912,
+        -7152,
+        126,
+        -7897
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "U1",
+      "density_probability": 0.9910013030617274,
+      "ground_min_y": 118,
+      "ground_max_y": 119,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "U1-021",
+      "bounds": [
+        -7324,
+        119,
+        -8072,
+        -7309,
+        125,
+        -8059
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "U1",
+      "density_probability": 0.9953289959145661,
+      "ground_min_y": 116,
+      "ground_max_y": 118,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P2-020",
+      "bounds": [
+        -4153,
+        104,
+        -5686,
+        -4138,
+        111,
+        -5673
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 0.9967669807951185,
+      "ground_min_y": 101,
+      "ground_max_y": 103,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U1-022",
+      "bounds": [
+        -7321,
+        120,
+        -8195,
+        -7308,
+        126,
+        -8180
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "U1",
+      "density_probability": 0.9902402513016206,
+      "ground_min_y": 117,
+      "ground_max_y": 119,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "M2-012",
+      "bounds": [
+        -11646,
+        117,
+        -11118,
+        -11631,
+        123,
+        -11105
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "M2",
+      "density_probability": 0.9875127414345742,
+      "ground_min_y": 114,
+      "ground_max_y": 116,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-018",
+      "bounds": [
+        -5940,
+        105,
+        -6212,
+        -5925,
+        111,
+        -6199
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.9827485414543001,
+      "ground_min_y": 103,
+      "ground_max_y": 104,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "P2-021",
+      "bounds": [
+        -4146,
+        103,
+        -5741,
+        -4123,
+        166,
+        -5714
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 0.9891629491101386,
+      "ground_min_y": 101,
+      "ground_max_y": 102,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "P2-022",
+      "bounds": [
+        -4420,
+        102,
+        -5623,
+        -4405,
+        108,
+        -5610
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 0.9843892524934279,
+      "ground_min_y": 100,
+      "ground_max_y": 101,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "U1-023",
+      "bounds": [
+        -6926,
+        108,
+        -8040,
+        -6911,
+        114,
+        -8027
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "U1",
+      "density_probability": 0.9815119700093806,
+      "ground_min_y": 105,
+      "ground_max_y": 107,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P2-023",
+      "bounds": [
+        -4233,
+        104,
+        -5561,
+        -4206,
+        167,
+        -5538
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 0.9775736191906883,
+      "ground_min_y": 102,
+      "ground_max_y": 103,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I2-018",
+      "bounds": [
+        -5634,
+        107,
+        -6869,
+        -5621,
+        113,
+        -6854
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 0.9756506354459781,
+      "ground_min_y": 105,
+      "ground_max_y": 106,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I1-019",
+      "bounds": [
+        -6051,
+        112,
+        -6179,
+        -6036,
+        118,
+        -6166
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.9907340502145398,
+      "ground_min_y": 109,
+      "ground_max_y": 111,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U1-024",
+      "bounds": [
+        -6991,
+        112,
+        -7952,
+        -6976,
+        118,
+        -7939
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "U1",
+      "density_probability": 0.9844579885623329,
+      "ground_min_y": 109,
+      "ground_max_y": 111,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-020",
+      "bounds": [
+        -6049,
+        111,
+        -6510,
+        -6036,
+        117,
+        -6495
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.9779103367270208,
+      "ground_min_y": 108,
+      "ground_max_y": 110,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-021",
+      "bounds": [
+        -5915,
+        109,
+        -6422,
+        -5900,
+        116,
+        -6409
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.9928071888281258,
+      "ground_min_y": 107,
+      "ground_max_y": 108,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I1-022",
+      "bounds": [
+        -5890,
+        109,
+        -6289,
+        -5875,
+        115,
+        -6276
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.9835951387901386,
+      "ground_min_y": 107,
+      "ground_max_y": 108,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I1-023",
+      "bounds": [
+        -6171,
+        114,
+        -6449,
+        -6158,
+        120,
+        -6434
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.9864040803846985,
+      "ground_min_y": 111,
+      "ground_max_y": 113,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P1-007",
+      "bounds": [
+        -4239,
+        112,
+        -5061,
+        -4224,
+        118,
+        -5048
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "P1",
+      "density_probability": 0.9745816076148547,
+      "ground_min_y": 109,
+      "ground_max_y": 111,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I2-019",
+      "bounds": [
+        -5640,
+        107,
+        -6919,
+        -5627,
+        113,
+        -6904
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 0.9714348071931773,
+      "ground_min_y": 105,
+      "ground_max_y": 106,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I2-020",
+      "bounds": [
+        -5320,
+        96,
+        -6763,
+        -5297,
+        159,
+        -6736
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 0.9630980044716111,
+      "ground_min_y": 93,
+      "ground_max_y": 95,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I2-021",
+      "bounds": [
+        -5441,
+        109,
+        -7067,
+        -5426,
+        115,
+        -7054
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 0.9970143915040273,
+      "ground_min_y": 107,
+      "ground_max_y": 108,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "P1-008",
+      "bounds": [
+        -4474,
+        109,
+        -5115,
+        -4461,
+        115,
+        -5100
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "P1",
+      "density_probability": 0.9612343539758543,
+      "ground_min_y": 106,
+      "ground_max_y": 108,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U2-023",
+      "bounds": [
+        -7429,
+        116,
+        -8329,
+        -7414,
+        123,
+        -8316
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "U2",
+      "density_probability": 0.9627810176639494,
+      "ground_min_y": 113,
+      "ground_max_y": 115,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P1-009",
+      "bounds": [
+        -4404,
+        110,
+        -5027,
+        -4391,
+        116,
+        -5012
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "P1",
+      "density_probability": 0.9905680438980117,
+      "ground_min_y": 108,
+      "ground_max_y": 109,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I1-024",
+      "bounds": [
+        -6166,
+        113,
+        -6199,
+        -6151,
+        119,
+        -6186
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.9589745108321742,
+      "ground_min_y": 111,
+      "ground_max_y": 112,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I2-022",
+      "bounds": [
+        -5368,
+        96,
+        -6735,
+        -5355,
+        102,
+        -6720
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 0.9698051408290858,
+      "ground_min_y": 93,
+      "ground_max_y": 95,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-025",
+      "bounds": [
+        -6207,
+        113,
+        -6407,
+        -6194,
+        119,
+        -6392
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.9764624791986658,
+      "ground_min_y": 111,
+      "ground_max_y": 112,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "P2-024",
+      "bounds": [
+        -4216,
+        101,
+        -5830,
+        -4201,
+        107,
+        -5817
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 0.9947075954988946,
+      "ground_min_y": 99,
+      "ground_max_y": 100,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "U1-025",
+      "bounds": [
+        -7049,
+        117,
+        -7917,
+        -7028,
+        144,
+        -7898
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "U1",
+      "density_probability": 0.9847200334797838,
+      "ground_min_y": 114,
+      "ground_max_y": 116,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "M2-013",
+      "bounds": [
+        -11488,
+        112,
+        -11262,
+        -11473,
+        118,
+        -11249
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "M2",
+      "density_probability": 0.9739809511812799,
+      "ground_min_y": 110,
+      "ground_max_y": 111,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I2-023",
+      "bounds": [
+        -5543,
+        101,
+        -6744,
+        -5530,
+        107,
+        -6729
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 0.9764410929817282,
+      "ground_min_y": 99,
+      "ground_max_y": 100,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "P2-025",
+      "bounds": [
+        -4457,
+        98,
+        -5757,
+        -4442,
+        105,
+        -5744
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 0.9513233521817873,
+      "ground_min_y": 96,
+      "ground_max_y": 97,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "M2-014",
+      "bounds": [
+        -11389,
+        113,
+        -11094,
+        -11366,
+        176,
+        -11067
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "M2",
+      "density_probability": 0.9893383481463536,
+      "ground_min_y": 110,
+      "ground_max_y": 112,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-026",
+      "bounds": [
+        -5926,
+        110,
+        -6480,
+        -5903,
+        173,
+        -6453
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.9497226447724738,
+      "ground_min_y": 107,
+      "ground_max_y": 109,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-027",
+      "bounds": [
+        -6110,
+        113,
+        -6512,
+        -6083,
+        176,
+        -6489
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.9570874150497536,
+      "ground_min_y": 110,
+      "ground_max_y": 112,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I2-024",
+      "bounds": [
+        -5386,
+        109,
+        -7084,
+        -5359,
+        172,
+        -7061
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 0.9680412318333993,
+      "ground_min_y": 106,
+      "ground_max_y": 108,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-028",
+      "bounds": [
+        -6226,
+        114,
+        -6351,
+        -6211,
+        120,
+        -6338
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.9679997233841441,
+      "ground_min_y": 112,
+      "ground_max_y": 113,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "P2-026",
+      "bounds": [
+        -4146,
+        103,
+        -5799,
+        -4123,
+        166,
+        -5772
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 0.9511086046984927,
+      "ground_min_y": 100,
+      "ground_max_y": 102,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P2-027",
+      "bounds": [
+        -4309,
+        105,
+        -5538,
+        -4286,
+        168,
+        -5511
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 0.9528775840239159,
+      "ground_min_y": 102,
+      "ground_max_y": 104,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U1-026",
+      "bounds": [
+        -7099,
+        120,
+        -7904,
+        -7084,
+        126,
+        -7891
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "U1",
+      "density_probability": 0.9853065537751103,
+      "ground_min_y": 117,
+      "ground_max_y": 119,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P2-028",
+      "bounds": [
+        -4424,
+        98,
+        -5794,
+        -4411,
+        104,
+        -5779
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 0.9788889276496084,
+      "ground_min_y": 96,
+      "ground_max_y": 97,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "U2-024",
+      "bounds": [
+        -7622,
+        112,
+        -8311,
+        -7607,
+        119,
+        -8298
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "U2",
+      "density_probability": 0.9688177952971812,
+      "ground_min_y": 109,
+      "ground_max_y": 111,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P2-029",
+      "bounds": [
+        -4464,
+        101,
+        -5706,
+        -4451,
+        107,
+        -5691
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 0.9515719536677908,
+      "ground_min_y": 98,
+      "ground_max_y": 100,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U1-027",
+      "bounds": [
+        -7002,
+        115,
+        -7911,
+        -6983,
+        142,
+        -7890
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "U1",
+      "density_probability": 0.9517036427448737,
+      "ground_min_y": 112,
+      "ground_max_y": 114,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U1-028",
+      "bounds": [
+        -7259,
+        136,
+        -8280,
+        -7244,
+        142,
+        -8267
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "U1",
+      "density_probability": 0.9822457913115906,
+      "ground_min_y": 133,
+      "ground_max_y": 135,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P1-010",
+      "bounds": [
+        -4442,
+        109,
+        -5066,
+        -4429,
+        115,
+        -5051
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "P1",
+      "density_probability": 0.9926769480633741,
+      "ground_min_y": 107,
+      "ground_max_y": 108,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "U2-025",
+      "bounds": [
+        -7375,
+        120,
+        -8245,
+        -7360,
+        126,
+        -8232
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "U2",
+      "density_probability": 0.9967381390741936,
+      "ground_min_y": 117,
+      "ground_max_y": 119,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U1-029",
+      "bounds": [
+        -6922,
+        106,
+        -7989,
+        -6901,
+        133,
+        -7970
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "U1",
+      "density_probability": 0.9479922160842172,
+      "ground_min_y": 103,
+      "ground_max_y": 105,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "M2-015",
+      "bounds": [
+        -11413,
+        112,
+        -11017,
+        -11398,
+        118,
+        -11004
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "M2",
+      "density_probability": 0.9605542322905579,
+      "ground_min_y": 110,
+      "ground_max_y": 111,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I2-025",
+      "bounds": [
+        -5501,
+        100,
+        -6724,
+        -5488,
+        106,
+        -6709
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 0.9728860799217295,
+      "ground_min_y": 97,
+      "ground_max_y": 99,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P2-030",
+      "bounds": [
+        -4248,
+        101,
+        -5874,
+        -4233,
+        107,
+        -5861
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 0.9521980868599071,
+      "ground_min_y": 98,
+      "ground_max_y": 100,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I2-026",
+      "bounds": [
+        -5306,
+        106,
+        -7036,
+        -5293,
+        112,
+        -7021
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 0.9592456329630422,
+      "ground_min_y": 104,
+      "ground_max_y": 105,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I2-027",
+      "bounds": [
+        -5270,
+        105,
+        -6965,
+        -5255,
+        111,
+        -6952
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 0.966709722120566,
+      "ground_min_y": 103,
+      "ground_max_y": 104,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I1-029",
+      "bounds": [
+        -6215,
+        114,
+        -6265,
+        -6200,
+        120,
+        -6252
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.9602998244925816,
+      "ground_min_y": 112,
+      "ground_max_y": 113,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I2-028",
+      "bounds": [
+        -5266,
+        99,
+        -6858,
+        -5251,
+        105,
+        -6845
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 0.961363475745454,
+      "ground_min_y": 96,
+      "ground_max_y": 98,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U2-026",
+      "bounds": [
+        -7523,
+        114,
+        -8335,
+        -7510,
+        120,
+        -8320
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "U2",
+      "density_probability": 0.9783629141801541,
+      "ground_min_y": 111,
+      "ground_max_y": 113,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-030",
+      "bounds": [
+        -5981,
+        109,
+        -6512,
+        -5968,
+        116,
+        -6497
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.9522411817326581,
+      "ground_min_y": 106,
+      "ground_max_y": 108,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-031",
+      "bounds": [
+        -5874,
+        110,
+        -6340,
+        -5859,
+        116,
+        -6327
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.9719233788845215,
+      "ground_min_y": 107,
+      "ground_max_y": 109,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-032",
+      "bounds": [
+        -5867,
+        111,
+        -6386,
+        -5852,
+        117,
+        -6373
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.9479168861948376,
+      "ground_min_y": 108,
+      "ground_max_y": 110,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P2-031",
+      "bounds": [
+        -4373,
+        99,
+        -5868,
+        -4360,
+        106,
+        -5853
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 0.9242080903343901,
+      "ground_min_y": 96,
+      "ground_max_y": 98,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I2-029",
+      "bounds": [
+        -5639,
+        105,
+        -6813,
+        -5626,
+        111,
+        -6798
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 0.9355451652151223,
+      "ground_min_y": 103,
+      "ground_max_y": 104,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "P2-032",
+      "bounds": [
+        -4305,
+        100,
+        -5882,
+        -4290,
+        107,
+        -5869
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 0.9458636234951768,
+      "ground_min_y": 97,
+      "ground_max_y": 99,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P1-011",
+      "bounds": [
+        -4277,
+        107,
+        -5013,
+        -4250,
+        170,
+        -4990
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "P1",
+      "density_probability": 0.9326531740556171,
+      "ground_min_y": 104,
+      "ground_max_y": 106,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P2-033",
+      "bounds": [
+        -4138,
+        103,
+        -5627,
+        -4125,
+        109,
+        -5612
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 0.9347545664579113,
+      "ground_min_y": 102,
+      "ground_max_y": 102,
+      "foundation_fill_max_B": 0
+    },
+    {
+      "id": "P1-012",
+      "bounds": [
+        -4232,
+        111,
+        -5106,
+        -4217,
+        118,
+        -5093
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "P1",
+      "density_probability": 0.9901848791300676,
+      "ground_min_y": 109,
+      "ground_max_y": 110,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I1-033",
+      "bounds": [
+        -6155,
+        112,
+        -6498,
+        -6140,
+        118,
+        -6485
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.9411236813985588,
+      "ground_min_y": 110,
+      "ground_max_y": 111,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I2-030",
+      "bounds": [
+        -5242,
+        101,
+        -6901,
+        -5229,
+        107,
+        -6886
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 0.9130273350004436,
+      "ground_min_y": 99,
+      "ground_max_y": 100,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "P1-013",
+      "bounds": [
+        -4457,
+        102,
+        -5190,
+        -4444,
+        108,
+        -5175
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "P1",
+      "density_probability": 0.9707146754549854,
+      "ground_min_y": 99,
+      "ground_max_y": 101,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-034",
+      "bounds": [
+        -6005,
+        107,
+        -6183,
+        -5992,
+        113,
+        -6168
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.9887255051324144,
+      "ground_min_y": 104,
+      "ground_max_y": 106,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I2-031",
+      "bounds": [
+        -5638,
+        105,
+        -6968,
+        -5625,
+        111,
+        -6953
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 0.9588570504731383,
+      "ground_min_y": 102,
+      "ground_max_y": 104,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "M2-016",
+      "bounds": [
+        -11528,
+        114,
+        -11271,
+        -11515,
+        120,
+        -11256
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "M2",
+      "density_probability": 0.9610715520794456,
+      "ground_min_y": 111,
+      "ground_max_y": 113,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U2-027",
+      "bounds": [
+        -7364,
+        122,
+        -8293,
+        -7351,
+        129,
+        -8278
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "U2",
+      "density_probability": 0.9421933738792361,
+      "ground_min_y": 119,
+      "ground_max_y": 121,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-035",
+      "bounds": [
+        -6097,
+        113,
+        -6164,
+        -6084,
+        119,
+        -6149
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.9608266785979426,
+      "ground_min_y": 110,
+      "ground_max_y": 112,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "M2-017",
+      "bounds": [
+        -11583,
+        117,
+        -11241,
+        -11570,
+        123,
+        -11226
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "M2",
+      "density_probability": 0.9821228399435529,
+      "ground_min_y": 114,
+      "ground_max_y": 116,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "M2-018",
+      "bounds": [
+        -11487,
+        112,
+        -10986,
+        -11472,
+        118,
+        -10973
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "M2",
+      "density_probability": 0.9736521496576157,
+      "ground_min_y": 109,
+      "ground_max_y": 111,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I2-032",
+      "bounds": [
+        -5609,
+        103,
+        -6756,
+        -5596,
+        109,
+        -6741
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 0.9064623742357059,
+      "ground_min_y": 101,
+      "ground_max_y": 102,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "P2-034",
+      "bounds": [
+        -4462,
+        101,
+        -5661,
+        -4447,
+        107,
+        -5648
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 0.9229224598227816,
+      "ground_min_y": 99,
+      "ground_max_y": 100,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "P2-035",
+      "bounds": [
+        -4168,
+        105,
+        -5575,
+        -4141,
+        168,
+        -5552
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 0.9068065456769003,
+      "ground_min_y": 102,
+      "ground_max_y": 104,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-036",
+      "bounds": [
+        -6215,
+        114,
+        -6223,
+        -6202,
+        121,
+        -6208
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.8873838451071498,
+      "ground_min_y": 112,
+      "ground_max_y": 113,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "P2-036",
+      "bounds": [
+        -4420,
+        98,
+        -5838,
+        -4405,
+        104,
+        -5825
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 0.8950538106931601,
+      "ground_min_y": 96,
+      "ground_max_y": 97,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "U1-030",
+      "bounds": [
+        -6870,
+        105,
+        -8064,
+        -6849,
+        132,
+        -8045
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "U1",
+      "density_probability": 0.8623790013580124,
+      "ground_min_y": 102,
+      "ground_max_y": 104,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-037",
+      "bounds": [
+        -5887,
+        108,
+        -6249,
+        -5874,
+        115,
+        -6234
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.9493442292370934,
+      "ground_min_y": 105,
+      "ground_max_y": 107,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P2-037",
+      "bounds": [
+        -4169,
+        102,
+        -5839,
+        -4156,
+        108,
+        -5824
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 0.9211140899694766,
+      "ground_min_y": 99,
+      "ground_max_y": 101,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U2-028",
+      "bounds": [
+        -7590,
+        111,
+        -8353,
+        -7575,
+        117,
+        -8340
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "U2",
+      "density_probability": 0.9122478884323124,
+      "ground_min_y": 108,
+      "ground_max_y": 110,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I2-033",
+      "bounds": [
+        -5675,
+        107,
+        -6852,
+        -5662,
+        113,
+        -6837
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 0.8804459246252149,
+      "ground_min_y": 104,
+      "ground_max_y": 106,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P2-038",
+      "bounds": [
+        -4394,
+        103,
+        -5550,
+        -4367,
+        166,
+        -5527
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 0.8204939038124102,
+      "ground_min_y": 101,
+      "ground_max_y": 102,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "U2-029",
+      "bounds": [
+        -7481,
+        121,
+        -8366,
+        -7466,
+        127,
+        -8353
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "U2",
+      "density_probability": 0.8436328733976978,
+      "ground_min_y": 118,
+      "ground_max_y": 120,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I2-034",
+      "bounds": [
+        -5388,
+        110,
+        -7131,
+        -5373,
+        116,
+        -7118
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 0.8630338183948214,
+      "ground_min_y": 108,
+      "ground_max_y": 109,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I2-035",
+      "bounds": [
+        -5329,
+        108,
+        -7083,
+        -5314,
+        114,
+        -7070
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 0.8629413388642104,
+      "ground_min_y": 106,
+      "ground_max_y": 107,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "P1-014",
+      "bounds": [
+        -4421,
+        107,
+        -5244,
+        -4408,
+        113,
+        -5229
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "P1",
+      "density_probability": 0.892586522147469,
+      "ground_min_y": 104,
+      "ground_max_y": 106,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U2-030",
+      "bounds": [
+        -7663,
+        112,
+        -8317,
+        -7650,
+        118,
+        -8302
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "U2",
+      "density_probability": 0.8904589349897776,
+      "ground_min_y": 110,
+      "ground_max_y": 111,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "P2-039",
+      "bounds": [
+        -4437,
+        103,
+        -5580,
+        -4422,
+        109,
+        -5567
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 0.807813934178155,
+      "ground_min_y": 100,
+      "ground_max_y": 102,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-038",
+      "bounds": [
+        -5957,
+        105,
+        -6169,
+        -5930,
+        168,
+        -6146
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.878414304408076,
+      "ground_min_y": 102,
+      "ground_max_y": 104,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I2-036",
+      "bounds": [
+        -5548,
+        101,
+        -6699,
+        -5535,
+        107,
+        -6684
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 0.7908869076322769,
+      "ground_min_y": 99,
+      "ground_max_y": 100,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "M2-019",
+      "bounds": [
+        -11365,
+        113,
+        -11038,
+        -11352,
+        120,
+        -11023
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "M2",
+      "density_probability": 0.812067149020895,
+      "ground_min_y": 110,
+      "ground_max_y": 112,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U2-031",
+      "bounds": [
+        -7529,
+        115,
+        -8384,
+        -7514,
+        122,
+        -8371
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "U2",
+      "density_probability": 0.7551344030935228,
+      "ground_min_y": 113,
+      "ground_max_y": 114,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "U1-031",
+      "bounds": [
+        -6951,
+        112,
+        -7908,
+        -6932,
+        139,
+        -7887
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "U1",
+      "density_probability": 0.7618452439711896,
+      "ground_min_y": 109,
+      "ground_max_y": 111,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I2-037",
+      "bounds": [
+        -5263,
+        96,
+        -6807,
+        -5240,
+        159,
+        -6780
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 0.8150552506577999,
+      "ground_min_y": 93,
+      "ground_max_y": 95,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-039",
+      "bounds": [
+        -5872,
+        109,
+        -6454,
+        -5859,
+        115,
+        -6439
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.7899341470373017,
+      "ground_min_y": 108,
+      "ground_max_y": 108,
+      "foundation_fill_max_B": 0
+    },
+    {
+      "id": "I1-040",
+      "bounds": [
+        -6223,
+        113,
+        -6456,
+        -6210,
+        119,
+        -6441
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.8146265324179489,
+      "ground_min_y": 111,
+      "ground_max_y": 112,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I2-038",
+      "bounds": [
+        -5399,
+        97,
+        -6692,
+        -5386,
+        103,
+        -6677
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 0.817820850327602,
+      "ground_min_y": 94,
+      "ground_max_y": 96,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P1-015",
+      "bounds": [
+        -4341,
+        107,
+        -5281,
+        -4326,
+        113,
+        -5268
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "P1",
+      "density_probability": 0.761263932348789,
+      "ground_min_y": 105,
+      "ground_max_y": 106,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "P1-016",
+      "bounds": [
+        -4364,
+        111,
+        -4984,
+        -4341,
+        174,
+        -4957
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "P1",
+      "density_probability": 0.7476037665205322,
+      "ground_min_y": 109,
+      "ground_max_y": 110,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "P2-040",
+      "bounds": [
+        -4100,
+        105,
+        -5693,
+        -4073,
+        168,
+        -5670
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 0.7804512994393169,
+      "ground_min_y": 102,
+      "ground_max_y": 104,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I2-039",
+      "bounds": [
+        -5254,
+        107,
+        -7017,
+        -5227,
+        170,
+        -6994
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 0.7736475969814811,
+      "ground_min_y": 104,
+      "ground_max_y": 106,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "M2-020",
+      "bounds": [
+        -11663,
+        123,
+        -11046,
+        -11648,
+        129,
+        -11033
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "M2",
+      "density_probability": 0.7630262683705049,
+      "ground_min_y": 120,
+      "ground_max_y": 122,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U1-032",
+      "bounds": [
+        -7352,
+        137,
+        -7955,
+        -7337,
+        143,
+        -7942
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "U1",
+      "density_probability": 0.7160940315240851,
+      "ground_min_y": 134,
+      "ground_max_y": 136,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-041",
+      "bounds": [
+        -6261,
+        111,
+        -6391,
+        -6248,
+        117,
+        -6376
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.7030852296324962,
+      "ground_min_y": 108,
+      "ground_max_y": 110,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-042",
+      "bounds": [
+        -6023,
+        108,
+        -6136,
+        -6008,
+        114,
+        -6123
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.7448348339830847,
+      "ground_min_y": 105,
+      "ground_max_y": 107,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P1-017",
+      "bounds": [
+        -4192,
+        112,
+        -5074,
+        -4169,
+        175,
+        -5047
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "P1",
+      "density_probability": 0.6660921601205629,
+      "ground_min_y": 109,
+      "ground_max_y": 111,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U1-033",
+      "bounds": [
+        -7067,
+        127,
+        -7857,
+        -7054,
+        133,
+        -7842
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "U1",
+      "density_probability": 0.7480497697881539,
+      "ground_min_y": 124,
+      "ground_max_y": 126,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "M2-021",
+      "bounds": [
+        -11440,
+        113,
+        -10965,
+        -11425,
+        119,
+        -10952
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "M2",
+      "density_probability": 0.7383771936138163,
+      "ground_min_y": 111,
+      "ground_max_y": 112,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I2-040",
+      "bounds": [
+        -5334,
+        108,
+        -7132,
+        -5319,
+        115,
+        -7119
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 0.6661830791220328,
+      "ground_min_y": 107,
+      "ground_max_y": 107,
+      "foundation_fill_max_B": 0
+    },
+    {
+      "id": "I2-041",
+      "bounds": [
+        -5693,
+        106,
+        -6803,
+        -5680,
+        113,
+        -6788
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 0.6382576194181234,
+      "ground_min_y": 104,
+      "ground_max_y": 105,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I1-043",
+      "bounds": [
+        -6047,
+        110,
+        -6559,
+        -6034,
+        116,
+        -6544
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.679790578668231,
+      "ground_min_y": 107,
+      "ground_max_y": 109,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P1-018",
+      "bounds": [
+        -4254,
+        108,
+        -5286,
+        -4241,
+        114,
+        -5271
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "P1",
+      "density_probability": 0.668321648959677,
+      "ground_min_y": 105,
+      "ground_max_y": 107,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "M2-022",
+      "bounds": [
+        -11333,
+        111,
+        -11086,
+        -11318,
+        117,
+        -11073
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "M2",
+      "density_probability": 0.59404526101938,
+      "ground_min_y": 108,
+      "ground_max_y": 110,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-044",
+      "bounds": [
+        -5885,
+        108,
+        -6191,
+        -5870,
+        114,
+        -6178
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.6140149771741461,
+      "ground_min_y": 105,
+      "ground_max_y": 107,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U1-034",
+      "bounds": [
+        -6858,
+        105,
+        -8000,
+        -6837,
+        132,
+        -7981
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "U1",
+      "density_probability": 0.6014999951639846,
+      "ground_min_y": 102,
+      "ground_max_y": 104,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U2-032",
+      "bounds": [
+        -7380,
+        119,
+        -8359,
+        -7367,
+        125,
+        -8344
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "U2",
+      "density_probability": 0.5580384941033127,
+      "ground_min_y": 116,
+      "ground_max_y": 118,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I2-042",
+      "bounds": [
+        -5662,
+        104,
+        -6743,
+        -5649,
+        110,
+        -6728
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 0.5272166315930291,
+      "ground_min_y": 101,
+      "ground_max_y": 103,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-045",
+      "bounds": [
+        -6160,
+        113,
+        -6141,
+        -6133,
+        176,
+        -6118
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.5901231132466075,
+      "ground_min_y": 111,
+      "ground_max_y": 112,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I1-046",
+      "bounds": [
+        -6098,
+        112,
+        -6563,
+        -6085,
+        118,
+        -6548
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.6010437190603781,
+      "ground_min_y": 109,
+      "ground_max_y": 111,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P2-041",
+      "bounds": [
+        -4198,
+        100,
+        -5897,
+        -4185,
+        106,
+        -5882
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 0.5346987697419263,
+      "ground_min_y": 98,
+      "ground_max_y": 99,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I1-047",
+      "bounds": [
+        -6269,
+        111,
+        -6286,
+        -6256,
+        117,
+        -6271
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.5185557050389096,
+      "ground_min_y": 109,
+      "ground_max_y": 110,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I1-048",
+      "bounds": [
+        -5924,
+        108,
+        -6526,
+        -5909,
+        114,
+        -6513
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.5938255138032315,
+      "ground_min_y": 106,
+      "ground_max_y": 107,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I1-049",
+      "bounds": [
+        -5823,
+        111,
+        -6326,
+        -5800,
+        174,
+        -6299
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.5715007801111771,
+      "ground_min_y": 108,
+      "ground_max_y": 110,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P2-042",
+      "bounds": [
+        -4250,
+        105,
+        -5502,
+        -4223,
+        168,
+        -5479
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 0.5275700463556366,
+      "ground_min_y": 102,
+      "ground_max_y": 104,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I2-043",
+      "bounds": [
+        -5743,
+        108,
+        -6838,
+        -5730,
+        114,
+        -6823
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 0.4957171244061216,
+      "ground_min_y": 106,
+      "ground_max_y": 107,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I2-044",
+      "bounds": [
+        -5611,
+        102,
+        -6693,
+        -5598,
+        108,
+        -6678
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 0.5293661997089447,
+      "ground_min_y": 99,
+      "ground_max_y": 101,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I2-045",
+      "bounds": [
+        -5209,
+        104,
+        -6958,
+        -5196,
+        110,
+        -6943
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 0.5081546654907257,
+      "ground_min_y": 101,
+      "ground_max_y": 103,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-050",
+      "bounds": [
+        -5985,
+        110,
+        -6567,
+        -5970,
+        116,
+        -6554
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.4896383885362196,
+      "ground_min_y": 107,
+      "ground_max_y": 109,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-051",
+      "bounds": [
+        -6219,
+        115,
+        -6166,
+        -6206,
+        121,
+        -6151
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.44958968720359227,
+      "ground_min_y": 113,
+      "ground_max_y": 114,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "M2-023",
+      "bounds": [
+        -11605,
+        127,
+        -10974,
+        -11592,
+        134,
+        -10959
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "M2",
+      "density_probability": 0.4443627588314234,
+      "ground_min_y": 124,
+      "ground_max_y": 126,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U1-035",
+      "bounds": [
+        -6873,
+        106,
+        -7934,
+        -6858,
+        113,
+        -7921
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "U1",
+      "density_probability": 0.4639366700539771,
+      "ground_min_y": 103,
+      "ground_max_y": 105,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P2-043",
+      "bounds": [
+        -4522,
+        100,
+        -5702,
+        -4509,
+        107,
+        -5687
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 0.45424775677552715,
+      "ground_min_y": 97,
+      "ground_max_y": 99,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P1-019",
+      "bounds": [
+        -4169,
+        97,
+        -5178,
+        -4154,
+        103,
+        -5165
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "P1",
+      "density_probability": 0.4784807757934233,
+      "ground_min_y": 94,
+      "ground_max_y": 96,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I2-046",
+      "bounds": [
+        -5256,
+        109,
+        -7084,
+        -5241,
+        115,
+        -7071
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 0.4087615466557277,
+      "ground_min_y": 106,
+      "ground_max_y": 108,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "M2-024",
+      "bounds": [
+        -11704,
+        127,
+        -11129,
+        -11691,
+        134,
+        -11114
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "M2",
+      "density_probability": 0.39108085923246144,
+      "ground_min_y": 124,
+      "ground_max_y": 126,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P2-044",
+      "bounds": [
+        -4080,
+        103,
+        -5750,
+        -4065,
+        109,
+        -5737
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 0.4509255483539522,
+      "ground_min_y": 101,
+      "ground_max_y": 102,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I2-047",
+      "bounds": [
+        -5489,
+        95,
+        -6662,
+        -5476,
+        102,
+        -6647
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 0.44198721718938855,
+      "ground_min_y": 92,
+      "ground_max_y": 94,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I2-048",
+      "bounds": [
+        -5339,
+        99,
+        -6685,
+        -5324,
+        105,
+        -6672
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 0.44216712718081014,
+      "ground_min_y": 96,
+      "ground_max_y": 98,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P2-045",
+      "bounds": [
+        -4486,
+        98,
+        -5821,
+        -4473,
+        105,
+        -5806
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 0.40199554122916953,
+      "ground_min_y": 96,
+      "ground_max_y": 97,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "P2-046",
+      "bounds": [
+        -4277,
+        98,
+        -5944,
+        -4264,
+        104,
+        -5929
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 0.31077149614363914,
+      "ground_min_y": 96,
+      "ground_max_y": 97,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "U2-033",
+      "bounds": [
+        -7661,
+        109,
+        -8410,
+        -7648,
+        115,
+        -8395
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "U2",
+      "density_probability": 0.2901349222370654,
+      "ground_min_y": 106,
+      "ground_max_y": 108,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-052",
+      "bounds": [
+        -6063,
+        112,
+        -6077,
+        -6050,
+        118,
+        -6062
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.29450293061959243,
+      "ground_min_y": 109,
+      "ground_max_y": 111,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U1-036",
+      "bounds": [
+        -6975,
+        121,
+        -7839,
+        -6960,
+        127,
+        -7826
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "U1",
+      "density_probability": 0.34427779432489186,
+      "ground_min_y": 118,
+      "ground_max_y": 120,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P2-047",
+      "bounds": [
+        -4103,
+        101,
+        -5858,
+        -4088,
+        108,
+        -5845
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 0.2655261347674134,
+      "ground_min_y": 99,
+      "ground_max_y": 100,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I2-049",
+      "bounds": [
+        -5256,
+        105,
+        -7210,
+        -5241,
+        111,
+        -7197
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 0.26910801714521304,
+      "ground_min_y": 102,
+      "ground_max_y": 104,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-053",
+      "bounds": [
+        -5803,
+        111,
+        -6418,
+        -5788,
+        118,
+        -6405
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.2885845343558076,
+      "ground_min_y": 109,
+      "ground_max_y": 110,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "M2-025",
+      "bounds": [
+        -11352,
+        116,
+        -10958,
+        -11337,
+        122,
+        -10945
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "M2",
+      "density_probability": 0.30431907330824837,
+      "ground_min_y": 113,
+      "ground_max_y": 115,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "U2-034",
+      "bounds": [
+        -7576,
+        114,
+        -8445,
+        -7561,
+        121,
+        -8432
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "U2",
+      "density_probability": 0.2529694900117159,
+      "ground_min_y": 112,
+      "ground_max_y": 113,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I1-054",
+      "bounds": [
+        -6223,
+        114,
+        -6585,
+        -6210,
+        121,
+        -6570
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.2029360918832294,
+      "ground_min_y": 111,
+      "ground_max_y": 113,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P1-020",
+      "bounds": [
+        -4232,
+        106,
+        -5378,
+        -4217,
+        112,
+        -5365
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "P1",
+      "density_probability": 0.1994663328478737,
+      "ground_min_y": 104,
+      "ground_max_y": 105,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I2-050",
+      "bounds": [
+        -5249,
+        96,
+        -6699,
+        -5236,
+        103,
+        -6684
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 0.20592700843958073,
+      "ground_min_y": 93,
+      "ground_max_y": 95,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P2-048",
+      "bounds": [
+        -4082,
+        106,
+        -5568,
+        -4067,
+        112,
+        -5555
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 0.21524820479639512,
+      "ground_min_y": 103,
+      "ground_max_y": 105,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-055",
+      "bounds": [
+        -6300,
+        110,
+        -6471,
+        -6287,
+        117,
+        -6456
+      ],
+      "rotation": "COUNTERCLOCKWISE_90",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.16912197473944304,
+      "ground_min_y": 107,
+      "ground_max_y": 109,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P2-049",
+      "bounds": [
+        -4401,
+        97,
+        -5952,
+        -4388,
+        103,
+        -5937
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 0.20109852631657094,
+      "ground_min_y": 96,
+      "ground_max_y": 96,
+      "foundation_fill_max_B": 0
+    },
+    {
+      "id": "I2-051",
+      "bounds": [
+        -5753,
+        108,
+        -6744,
+        -5738,
+        114,
+        -6731
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 0.21713565894566042,
+      "ground_min_y": 105,
+      "ground_max_y": 107,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-056",
+      "bounds": [
+        -5803,
+        110,
+        -6238,
+        -5790,
+        116,
+        -6223
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.24627354565741782,
+      "ground_min_y": 108,
+      "ground_max_y": 109,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I1-057",
+      "bounds": [
+        -6047,
+        110,
+        -6633,
+        -6032,
+        117,
+        -6620
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.23135649396769925,
+      "ground_min_y": 108,
+      "ground_max_y": 109,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I2-052",
+      "bounds": [
+        -5837,
+        109,
+        -6851,
+        -5822,
+        115,
+        -6838
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 0.13577588272483998,
+      "ground_min_y": 107,
+      "ground_max_y": 108,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "M2-026",
+      "bounds": [
+        -11456,
+        121,
+        -11348,
+        -11443,
+        128,
+        -11333
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "M2",
+      "density_probability": 0.13542054874232945,
+      "ground_min_y": 118,
+      "ground_max_y": 120,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "P2-050",
+      "bounds": [
+        -4538,
+        101,
+        -5602,
+        -4511,
+        164,
+        -5579
+      ],
+      "rotation": "CLOCKWISE_180",
+      "source": "addition",
+      "district": "P2",
+      "density_probability": 0.17712971153293394,
+      "ground_min_y": 99,
+      "ground_max_y": 100,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "U1-037",
+      "bounds": [
+        -7308,
+        143,
+        -7822,
+        -7293,
+        149,
+        -7809
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "U1",
+      "density_probability": 0.20455184773612023,
+      "ground_min_y": 140,
+      "ground_max_y": 142,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "I1-058",
+      "bounds": [
+        -5812,
+        109,
+        -6537,
+        -5797,
+        116,
+        -6524
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.12854493891219224,
+      "ground_min_y": 107,
+      "ground_max_y": 108,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I1-059",
+      "bounds": [
+        -5920,
+        106,
+        -6063,
+        -5905,
+        113,
+        -6050
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "I1",
+      "density_probability": 0.10024377186177183,
+      "ground_min_y": 103,
+      "ground_max_y": 105,
+      "foundation_fill_max_B": 2
+    },
+    {
+      "id": "M2-027",
+      "bounds": [
+        -11398,
+        118,
+        -10863,
+        -11383,
+        125,
+        -10850
+      ],
+      "rotation": "NONE",
+      "source": "addition",
+      "district": "M2",
+      "density_probability": 0.1371531833724011,
+      "ground_min_y": 116,
+      "ground_max_y": 117,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I2-053",
+      "bounds": [
+        -5154,
+        99,
+        -6871,
+        -5141,
+        105,
+        -6856
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 0.15078821951664775,
+      "ground_min_y": 97,
+      "ground_max_y": 98,
+      "foundation_fill_max_B": 1
+    },
+    {
+      "id": "I2-054",
+      "bounds": [
+        -5638,
+        105,
+        -6555,
+        -5625,
+        111,
+        -6540
+      ],
+      "rotation": "CLOCKWISE_90",
+      "source": "addition",
+      "district": "I2",
+      "density_probability": 0.08421194166036829,
+      "ground_min_y": 102,
+      "ground_max_y": 104,
+      "foundation_fill_max_B": 2
+    }
+  ],
+  "building_policy": {
+    "purpose": "廃墟の主目的は素材の回収。用途/種類別の割当と比率は設けない。",
+    "adoption": "ユーザーの自由な大きさ・数・形の原稿を1群として採用。傾いた原稿も同群。Aは製品・公開物に使わない。",
+    "dimensions": "各候補boundsは探索時の参考敷地包絡で、原稿の寸法上限ではない。種類フィールドと種類別寸法表は削除した。",
+    "selection": {
+      "status": "確定",
+      "method": "#188で原稿群の実寸法・入口・支持/基礎・施工AIRと敷地制約を照合し、収まる原稿から棟の固定IDハッシュで選ぶ。原稿IDと選択対応を固定し、world seedや列挙/チャンク順に依存させない。不適合候補は理由付き再案。"
+    },
+    "receiving_issue": 188
+  }
+}
