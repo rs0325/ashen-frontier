@@ -5,13 +5,38 @@ import com.google.gson.JsonParser;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicCatalog;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class RebarMeshModelTest {
+    @Test
+    void latticeUsesThreeBarsPerTransverseAxisAndReachesBlockEnds() throws Exception {
+        var reference = json("catalog/directional-ruin-geometry.json");
+        for (String id : new String[]{"exposed_rebar_mesh", "corroded_rebar_mesh",
+                "spalled_reinforced_concrete_mesh", "severely_spalled_reinforced_concrete_mesh"}) {
+            var spec = reference.getAsJsonObject(id);
+            var boxes = spec.getAsJsonArray("boxes");
+            int concrete = spec.get("concrete_boxes").getAsInt();
+            assertEquals(27, boxes.size() - concrete, id);
+            var actual = new java.util.HashSet<java.util.List<Integer>>();
+            for (int i = concrete; i < boxes.size(); i++) {
+                var b = boxes.get(i).getAsJsonArray();
+                actual.add(b.asList().stream().map(v -> v.getAsInt()).toList());
+            }
+            for (int axis = 0; axis < 3; axis++) for (int a : new int[]{3,7,11}) for (int b : new int[]{3,7,11}) {
+                int[] low = new int[3], high = {16,16,16};
+                low[(axis+1)%3] = a; high[(axis+1)%3] = a+2;
+                low[(axis+2)%3] = b; high[(axis+2)%3] = b+2;
+                assertTrue(actual.contains(java.util.List.of(low[0],low[1],low[2],high[0],high[1],high[2])), id);
+            }
+        }
+        var normal = reference.getAsJsonObject("spalled_reinforced_concrete_mesh").getAsJsonArray("boxes");
+        var severe = reference.getAsJsonObject("severely_spalled_reinforced_concrete_mesh").getAsJsonArray("boxes");
+        for (int i = 0; i < 16; i++)
+            assertTrue(severe.get(i).getAsJsonArray().get(2).getAsInt() > normal.get(i).getAsJsonArray().get(2).getAsInt());
+    }
+
     private static final Map<String, String> PAIRS = Map.of(
             "exposed_rebar", "exposed_rebar_mesh",
             "corroded_exposed_rebar", "corroded_rebar_mesh",
@@ -39,53 +64,99 @@ class RebarMeshModelTest {
     }
 
     @Test
-    void everyMeshFaceMatchesTheExposedBoundary() throws Exception {
-        for (String id : PAIRS.values()) for (String suffix : new String[]{"", "_east", "_south", "_west"}) {
-            var original = json("assets/ashen_frontier/models/block/" + id + suffix + ".json");
-            int cases = id.equals("exposed_rebar_mesh") && suffix.isEmpty() ? 2 : 1;
-            for (int variant = 0; variant < cases; variant++) {
-                var model = original.deepCopy();
-                var elements = model.getAsJsonArray("elements");
-                if (variant == 1)
-                    assertNotNull(elements.get(0).getAsJsonObject().getAsJsonObject("faces").remove("west"));
-                var invalid = new ArrayList<String>();
-                int count = 0;
-                for (int index = 0; index < elements.size(); index++) {
-                    var box = elements.get(index).getAsJsonObject();
-                    var faces = box.getAsJsonObject("faces");
-                    for (String name : new String[]{"west", "east", "down", "up", "north", "south"}) {
-                        int axis = name.equals("west") || name.equals("east") ? 0 : name.equals("down") || name.equals("up") ? 1 : 2;
-                        boolean positive = name.equals("east") || name.equals("up") || name.equals("south");
-                        int u = (axis+1)%3, v = (axis+2)%3;
-                        var from = box.getAsJsonArray("from");
-                        var to = box.getAsJsonArray("to");
-                        boolean exposed = false;
-                        for (int x = from.get(u).getAsInt(); x < to.get(u).getAsInt(); x++)
-                            for (int y = from.get(v).getAsInt(); y < to.get(v).getAsInt(); y++) {
-                                double[] point = new double[3];
-                                point[axis] = (positive ? to : from).get(axis).getAsDouble() + (positive ? .01 : -.01);
-                                point[u] = x+.5; point[v] = y+.5;
-                                boolean inside = false;
-                                for (var other : elements) {
-                                    var low = other.getAsJsonObject().getAsJsonArray("from");
-                                    var high = other.getAsJsonObject().getAsJsonArray("to");
-                                    if (point[0] > low.get(0).getAsDouble() && point[0] < high.get(0).getAsDouble()
-                                            && point[1] > low.get(1).getAsDouble() && point[1] < high.get(1).getAsDouble()
-                                            && point[2] > low.get(2).getAsDouble() && point[2] < high.get(2).getAsDouble()) inside = true;
-                                }
-                                if (!inside) exposed = true;
-                            }
-                        if (exposed != faces.has(name)) invalid.add(index + "/" + name);
-                    }
-                    count += faces.size();
+    void everyDirectionalFaceMatchesTheCompleteExposedBoundary() throws Exception {
+        var reference = json("catalog/directional-ruin-geometry.json");
+        for (var entry : reference.entrySet()) for (String facing : new String[]{"north","south","east","west","up","down"}) {
+            var spec = entry.getValue().getAsJsonObject();
+            var occupied = new int[16][16][16];
+            int index = 0;
+            for (var value : spec.getAsJsonArray("boxes")) {
+                var b = value.getAsJsonArray();
+                for (int x=b.get(0).getAsInt();x<b.get(3).getAsInt();x++)
+                    for (int y=b.get(1).getAsInt();y<b.get(4).getAsInt();y++)
+                        for (int z=b.get(2).getAsInt();z<b.get(5).getAsInt();z++) {
+                            int[] p = switch (facing) {
+                                case "east" -> new int[]{15-z,y,x};
+                                case "south" -> new int[]{15-x,y,15-z};
+                                case "west" -> new int[]{z,y,15-x};
+                                case "up" -> new int[]{x,15-z,y};
+                                case "down" -> new int[]{x,z,15-y};
+                                default -> new int[]{x,y,z};
+                            };
+                            if (occupied[p[0]][p[1]][p[2]] == 0)
+                                occupied[p[0]][p[1]][p[2]] = index < spec.get("concrete_boxes").getAsInt() ? 1 : 2;
+                        }
+                index++;
+            }
+            // 裸格子は自身の材、RCだけが別の鉄筋材を使う。
+            boolean rc = entry.getKey().contains("reinforced_concrete");
+            var expected = new java.util.HashMap<String,String>();
+            String[] names = {"west","east","down","up","north","south"};
+            for (int x=0;x<16;x++)for(int y=0;y<16;y++)for(int z=0;z<16;z++) {
+                int value=occupied[x][y][z];if(value==0)continue;
+                int[] p={x,y,z};
+                for(int side=0;side<6;side++) {
+                    int axis=side/2,sign=side%2==0?-1:1,u=(axis+1)%3,v=(axis+2)%3;
+                    int q=p[axis]+sign;
+                    int[] neighbor=p.clone();neighbor[axis]=q;
+                    if(q>=0&&q<16&&occupied[neighbor[0]][neighbor[1]][neighbor[2]]!=0)continue;
+                    expected.put(names[side]+":"+(p[axis]+(sign>0?1:0))+":"+p[u]+":"+p[v],
+                            rc&&value==2?"#rebar":"#all");
                 }
-                if (variant == 1)
-                    assertEquals(List.of("0/west"), invalid, "外面を1枚削除した負例を拒否できない: " + id);
-                else
-                    assertTrue(invalid.isEmpty(), "外面の欠落または完全埋没面の出力: " + id + suffix + " " + invalid);
-                assertTrue(count < (id.contains("reinforced_concrete") ? 84 : 72), id);
+            }
+            String path="assets/ashen_frontier/models/block/"+entry.getKey()+(facing.equals("north")?"":"_"+facing)+".json";
+            var original=json(path);
+            assertTrue(boundaryMatches(original,expected),path);
+            assertTrue(original.getAsJsonArray("elements").size()<=spec.get("quad_bound").getAsInt(),path);
+            if (facing.equals("north")) {
+                var missing=original.deepCopy();
+                var faces=missing.getAsJsonArray("elements").get(0).getAsJsonObject().getAsJsonObject("faces");
+                faces.remove(faces.keySet().iterator().next());
+                assertFalse(boundaryMatches(missing,expected),"必要面1枚の削除を見逃す");
+                var duplicate=original.deepCopy();
+                duplicate.getAsJsonArray("elements").add(duplicate.getAsJsonArray("elements").get(0).deepCopy());
+                assertFalse(boundaryMatches(duplicate,expected),"共面の重複を見逃す");
+                var shifted=original.deepCopy();
+                var box=shifted.getAsJsonArray("elements").get(0).getAsJsonObject();
+                box.getAsJsonArray("from").set(0,new com.google.gson.JsonPrimitive(box.getAsJsonArray("from").get(0).getAsDouble()+1));
+                box.getAsJsonArray("to").set(0,new com.google.gson.JsonPrimitive(box.getAsJsonArray("to").get(0).getAsDouble()+1));
+                assertFalse(boundaryMatches(shifted,expected),"1/16ずれを見逃す");
+                var internal=original.deepCopy();
+                var element=internal.getAsJsonArray("elements").get(0).getAsJsonObject().deepCopy();
+                String name=element.getAsJsonObject("faces").keySet().iterator().next();
+                int axis=name.equals("west")||name.equals("east")?0:name.equals("down")||name.equals("up")?1:2;
+                int delta=name.equals("east")||name.equals("up")||name.equals("south")?-1:1;
+                for(String corner:new String[]{"from","to"})element.getAsJsonArray(corner).set(axis,
+                        new com.google.gson.JsonPrimitive(element.getAsJsonArray(corner).get(axis).getAsDouble()+delta));
+                internal.getAsJsonArray("elements").add(element);
+                assertFalse(boundaryMatches(internal,expected),"内部面の追加を見逃す");
             }
         }
+    }
+
+    private boolean boundaryMatches(JsonObject model, Map<String,String> expected) {
+        var actual=new java.util.HashMap<String,String>();
+        for(var value:model.getAsJsonArray("elements")) {
+            var element=value.getAsJsonObject();var low=element.getAsJsonArray("from");var high=element.getAsJsonArray("to");
+            int[] b=new int[6];
+            for(int i=0;i<3;i++) {
+                double min=low.get(i).getAsDouble(),max=high.get(i).getAsDouble();
+                if(min!=Math.rint(min)||max!=Math.rint(max)||min<0||max>16||min>max)return false;
+                b[i]=(int)min;b[i+3]=(int)max;
+            }
+            var faces=element.getAsJsonObject("faces");
+            if(faces.size()!=1)return false;
+            for(var face:faces.entrySet()) {
+                String name=face.getKey();
+                int axis=name.equals("west")||name.equals("east")?0:name.equals("down")||name.equals("up")?1:2;
+                int u=(axis+1)%3,v=(axis+2)%3;
+                if(b[axis]!=b[axis+3]||b[u]>=b[u+3]||b[v]>=b[v+3])return false;
+                String texture=face.getValue().getAsJsonObject().get("texture").getAsString();
+                for(int a=b[u];a<b[u+3];a++)for(int c=b[v];c<b[v+3];c++)
+                    if(actual.put(name+":"+b[axis]+":"+a+":"+c,texture)!=null)return false;
+            }
+        }
+        return expected.equals(actual);
     }
 
     private JsonObject json(String path) throws Exception {

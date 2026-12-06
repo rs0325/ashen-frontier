@@ -94,8 +94,7 @@ public final class RuinGameTests {
                     VoxelShape rendered = Shapes.empty();
                     try (var reader = new InputStreamReader(resource, StandardCharsets.UTF_8)) {
                         var elements = JsonParser.parseReader(reader).getAsJsonObject().getAsJsonArray("elements");
-                        helper.assertTrue(elements.size() <= (block instanceof RuinBlock ruin && ruin.geometry.mesh()
-                                ? (ruin.geometry.rebarFrom == 2 ? 14 : 12) : 8), "モデルboxが制作予算を超えた: " + model);
+                        helper.assertTrue(elements.size() <= 8, "モデルboxが制作予算を超えた: " + model);
                         for (var element : elements) {
                             var from = element.getAsJsonObject().getAsJsonArray("from");
                             var to = element.getAsJsonObject().getAsJsonArray("to");
@@ -176,6 +175,18 @@ public final class RuinGameTests {
             var restartDirectory = Path.of(System.getProperty("ashen_frontier.materialRestartDirectory"));
             Files.createDirectories(restartDirectory);
             NbtIo.writeCompressed(paneSnapshot, restartDirectory.resolve("panes.nbt"));
+            var expectedDirectional = new ListTag();
+            for (int i = 0; i < states.size(); i++) {
+                if (!(states.get(i).getBlock() instanceof RuinDirectionalBlock)) continue;
+                var expected = new CompoundTag();
+                expected.putInt("x", positions.get(i).getX());
+                expected.putInt("y", positions.get(i).getY());
+                expected.putInt("z", positions.get(i).getZ());
+                expected.put("state", NbtUtils.writeBlockState(states.get(i)));
+                expectedDirectional.add(expected);
+            }
+            paneSnapshot.put("ExpectedDirectional", expectedDirectional);
+            NbtIo.writeCompressed(paneSnapshot, restartDirectory.resolve("directional-ruins.nbt"));
             var loaded = ChunkSerializer.read(level, level.getPoiManager(),
                     new RegionStorageInfo("ruin_test", level.dimension(), "chunk"), chunk.getPos(),
                     NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap()));

@@ -1,21 +1,32 @@
 package io.github.rs0325.ashenfrontier.core.catalog;
 
 import com.mojang.authlib.GameProfile;
-import com.google.gson.JsonParser;
 import io.github.rs0325.ashenfrontier.core.AshenFrontierCore;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.world.level.block.EntityBlock;
-import net.minecraft.world.level.block.HorizontalDirectionalBlock;
-import net.minecraft.world.phys.shapes.BooleanOp;
-import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DirectionalBlock;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.BooleanOp;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -24,70 +35,130 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class RebarMeshGameTests {
     static final List<String> IDS = List.of("exposed_rebar_mesh", "corroded_rebar_mesh",
-            "spalled_reinforced_concrete_mesh", "severely_spalled_reinforced_concrete_mesh");
+            "spalled_reinforced_concrete_mesh", "severely_spalled_reinforced_concrete_mesh",
+            "broken_concrete", "broken_hollow_concrete", "spalled_brickwork", "rotten_timber");
+    private static final Map<String, Integer> VOLUMES = Map.of(
+            "exposed_rebar_mesh",1296,"corroded_rebar_mesh",1296,
+            "spalled_reinforced_concrete_mesh",3702,"severely_spalled_reinforced_concrete_mesh",3032,
+            "broken_concrete",3136,"broken_hollow_concrete",3168,"spalled_brickwork",3376,"rotten_timber",2992);
 
     @GameTest(template = "empty", templateNamespace = AshenFrontierCore.MOD_ID)
-    public static void cagesKeepHolesCoverAndCachedShapesInEveryDirection(GameTestHelper helper) throws Exception {
-        var level = helper.getLevel();
-        var pos = helper.absolutePos(new BlockPos(2, 2, 2));
-        var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "rebar-contact"));
-        int states = 0;
-        for (String id : IDS) {
-            var block = (RuinBlock) RelicContent.block(id);
-            var geometry = block.geometry;
-            int concrete = geometry.rebarFrom == 2 ? 2 : 0;
-            int budget = concrete == 0 ? 12 : 14;
-            helper.assertTrue(geometry.boxes.length <= budget && !(RelicContent.block(id) instanceof EntityBlock),
-                    "box予算または非BE契約が不正: " + id);
-            for (var direction : Direction.Plane.HORIZONTAL) {
-                var boxes = geometry.oriented(direction);
-                helper.assertTrue(boxes == geometry.oriented(direction), "回転座標を再計算した: " + id);
-                for (int i = 0; i < boxes.length; i++) {
-                    int[] b = boxes[i];
-                    for (int axis = 0; axis < 3; axis++) {
-                        helper.assertTrue(0 <= b[axis] && b[axis] < b[axis+3] && b[axis+3] <= 16,
-                                "1B包絡の外または空box: " + id);
-                        if (concrete == 2 && i >= concrete)
-                            helper.assertTrue(b[axis] >= 2 && b[axis+3] <= 14, "被り2/16Bを侵した: " + id);
-                    }
-                    if (i >= concrete) {
-                        int thin = 0;
-                        for (int axis = 0; axis < 3; axis++) if (b[axis+3]-b[axis] == 2) thin++;
-                        helper.assertTrue(thin == 2, "鉄筋の厚さが2/16Bでない: " + id);
-                    }
-                    for (int j = 0; j < i; j++) {
-                        int[] other = boxes[j];
-                        helper.assertTrue(!(b[0] < other[3] && other[0] < b[3] && b[1] < other[4]
-                                && other[1] < b[4] && b[2] < other[5] && other[2] < b[5]),
-                                "boxの重なり・RCへの鉄筋突き抜け: " + id);
-                    }
+    public static void directionalMaterialsKeepTheirUnionAndCachedShapes(GameTestHelper helper) {
+        var level=helper.getLevel();var pos=helper.absolutePos(new BlockPos(2,2,2));
+        var player=new FakePlayer(level,new GameProfile(UUID.randomUUID(),"mesh-contact"));
+        int states=0;
+        for(String id:IDS) {
+            var block=(RuinDirectionalBlock)RelicContent.block(id);var geometry=block.geometry;
+            int budget=id.contains("reinforced_concrete")?43:geometry.mesh()?27:16;
+            helper.assertTrue(geometry.boxes.length<=budget&&block.getStateDefinition().getPossibleStates().size()==6,"box/状態予算: "+id);
+            for(var direction:Direction.values()) {
+                var boxes=geometry.oriented(direction);
+                helper.assertTrue(boxes==geometry.oriented(direction)&&geometry.faces(direction)==geometry.faces(direction),"回転キャッシュ: "+id);
+                for(int[] b:boxes)for(int axis=0;axis<3;axis++)
+                    helper.assertTrue(0<=b[axis]&&b[axis]<b[axis+3]&&b[axis+3]<=16,"包絡: "+id);
+                var state=block.defaultBlockState().setValue(DirectionalBlock.FACING,direction);
+                var selected=state.getShape(level,pos);
+                var collision=state.getCollisionShape(level,pos);
+                var expected=geometry.shape(boxes);
+                helper.assertTrue(!Shapes.joinIsNotEmpty(selected,expected,BooleanOp.NOT_SAME)
+                        && !Shapes.joinIsNotEmpty(collision,expected,BooleanOp.NOT_SAME),"向きごとのbox和集合: "+state);
+                helper.assertTrue(selected==state.getShape(level,pos)&&selected==collision,"形状キャッシュ: "+state);
+                if(id.equals("broken_concrete")&&direction==Direction.DOWN) {
+                    var wrong=block.defaultBlockState().setValue(DirectionalBlock.FACING,Direction.NORTH);
+                    var north=wrong.getShape(level,pos);
+                    double northVolume=north.toAabbs().stream().mapToDouble(b->b.getXsize()*b.getYsize()*b.getZsize()).sum();
+                    double downVolume=selected.toAabbs().stream().mapToDouble(b->b.getXsize()*b.getYsize()*b.getZsize()).sum();
+                    helper.assertTrue(Math.abs(northVolume-downVolume)<1e-8
+                            && Shapes.joinIsNotEmpty(north,expected,BooleanOp.NOT_SAME)
+                            && Shapes.joinIsNotEmpty(wrong.getCollisionShape(level,pos),expected,BooleanOp.NOT_SAME),
+                            "負例: 同体積のdown取得先northを見逃す");
                 }
-                var state = block.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, direction);
-                var selected = state.getShape(level, pos);
-                helper.assertTrue(selected == state.getShape(level, pos) && selected == state.getCollisionShape(level, pos),
-                        "選択/衝突のキャッシュを共有していない: " + id);
-                helper.assertTrue(!Shapes.joinIsNotEmpty(selected, Block.box(7,7,7,9,9,9), BooleanOp.AND),
-                        "中心の穴に不可視衝突がある: " + id);
-                helper.assertTrue(!state.isRandomlyTicking(), "毎tick劣化を追加した: " + id);
-                player.setHealth(20);
-                state.entityInside(level, pos, player);
-                helper.assertTrue(player.getHealth() == 20, "鉄筋への接触傷害がある: " + id);
-                String model = id + (direction == Direction.NORTH ? "" : "_" + direction.getName());
-                try (var reader = new InputStreamReader(RebarMeshGameTests.class.getResourceAsStream(
-                        "/assets/ashen_frontier/models/block/" + model + ".json"), StandardCharsets.UTF_8)) {
-                    var data = JsonParser.parseReader(reader).getAsJsonObject();
-                    int quads = 0;
-                    for (var element : data.getAsJsonArray("elements"))
-                        quads += element.getAsJsonObject().getAsJsonObject("faces").size();
-                    helper.assertTrue(data.get("render_type").getAsString().equals("minecraft:cutout")
-                            && quads < budget*6, "cutoutまたは埋没面除去が不正: " + model);
-                    AshenFrontierCore.LOGGER.info("V2_MESH id={} facing={} boxes={} quads={} cached_boxes=true cached_shape=true",
-                            id, direction, boxes.length, quads);
-                }
+                double volume=selected.toAabbs().stream().mapToDouble(b->b.getXsize()*b.getYsize()*b.getZsize()).sum();
+                helper.assertTrue(Math.abs(volume*4096-VOLUMES.get(id))<1e-8,"和集合体積: "+state);
+                helper.assertTrue(Shapes.joinIsNotEmpty(selected,Shapes.block(),BooleanOp.NOT_SAME),"負例の不可視全面衝突を見逃す: "+state);
+                if(id.equals("exposed_rebar_mesh")||id.equals("corroded_rebar_mesh"))
+                    helper.assertTrue(!Shapes.joinIsNotEmpty(selected,Block.box(5,5,5,7,7,7),BooleanOp.AND),"格子中央の穴: "+state);
+                for(var rotation:Rotation.values())for(var mirror:Mirror.values())
+                    helper.assertTrue(state.mirror(mirror).rotate(rotation).getValue(DirectionalBlock.FACING)==rotation.rotate(mirror.mirror(direction)),
+                            "法線の回転/鏡映: "+state);
+                player.setHealth(20);state.entityInside(level,pos,player);
+                helper.assertTrue(player.getHealth()==20&&!state.isRandomlyTicking(),"接触傷害/時間進行: "+state);
                 states++;
             }
         }
-        AshenFrontierCore.LOGGER.info("V2_GEOMETRY states={} cached_rotations=16 cached_shapes=16 cover=2/16 holes=16", states);
+        for(var entry:RelicCatalog.entries()) {
+            var block=entry.block()?RelicContent.block(entry.id()):null;
+            helper.assertTrue((block instanceof RuinDirectionalBlock)==IDS.contains(entry.id()),"対象外へ6方向を追加: "+entry.id());
+        }
+        AshenFrontierCore.LOGGER.info("MESH_GEOMETRY states={} cached_rotations=48 cached_shapes=48 spatial_union=48 wrong_down_rejected=true volume_and_negative_full_box=true",states);
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", templateNamespace = AshenFrontierCore.MOD_ID)
+    public static void lookingDirectionPlacesSixFacesAndOldNbtKeepsItsValues(GameTestHelper helper) {
+        var level=helper.getLevel();var pos=helper.absolutePos(new BlockPos(2,2,2));
+        var player=new FakePlayer(level,new GameProfile(UUID.randomUUID(),"mesh-builder"));
+        player.setPos(pos.getX()+.5,pos.getY()+1,pos.getZ()-4);
+        level.setBlock(pos.below(),Blocks.STONE.defaultBlockState(),Block.UPDATE_ALL);
+        int placed=0,legacy=0;
+        for(String id:IDS)for(var facing:Direction.values()) {
+            var block=RelicContent.block(id);var looking=facing.getOpposite();
+            player.setYRot(switch(looking){case NORTH->180;case EAST->-90;case WEST->90;default->0;});
+            player.setXRot(looking==Direction.UP?-90:looking==Direction.DOWN?90:0);
+            player.yRotO=player.getYRot();player.xRotO=player.getXRot();player.setYHeadRot(player.getYRot());
+            player.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(block));
+            var hit=new BlockHitResult(Vec3.atCenterOf(pos.below()).add(0,.5,0),Direction.UP,pos.below(),false);
+            var context=new BlockPlaceContext(player,InteractionHand.MAIN_HAND,player.getMainHandItem(),hit);
+            helper.assertTrue(context.getNearestLookingDirection()==looking,"試験視線: "+looking+"/"+context.getNearestLookingDirection());
+            var result=player.getMainHandItem().useOn(context);
+            var state=level.getBlockState(pos);
+            helper.assertTrue(state.is(block)&&state.getValue(DirectionalBlock.FACING)==facing,"通常設置の露出法線: "+id+"/"+facing+" actual="+state+" result="+result);
+            for(var clicked:Direction.values()) {
+                var other=new BlockPlaceContext(player,InteractionHand.MAIN_HAND,new ItemStack(block),
+                        new BlockHitResult(Vec3.atCenterOf(pos.relative(clicked.getOpposite())),clicked,pos.relative(clicked.getOpposite()),false));
+                helper.assertTrue(block.getStateForPlacement(other).getValue(DirectionalBlock.FACING)==facing,"クリック面だけで向きを決めた");
+            }
+            var saved=new CompoundTag();saved.putString("Name","ashen_frontier:"+id);
+            var properties=new CompoundTag();properties.putString("facing",facing.getName());saved.put("Properties",properties);
+            var loaded=NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(),saved);
+            helper.assertTrue(loaded==state&&NbtUtils.writeBlockState(loaded).getCompound("Properties").getString("facing").equals(facing.getName()),"既存文字列の保存: "+id);
+            if(facing.getAxis().isHorizontal())legacy++;
+            level.removeBlock(pos,false);placed++;
+        }
+        AshenFrontierCore.LOGGER.info("MESH_PLACEMENT states={} old_facing={} click_faces=6",placed,legacy);
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", templateNamespace = AshenFrontierCore.MOD_ID)
+    public static void twoAndFourCellGridsKeepTheirPitchAndBoundaryBars(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var anchor=helper.absolutePos(BlockPos.ZERO);
+        var origin=new BlockPos(anchor.getX(),level.getMaxBuildHeight()-40,anchor.getZ());
+        var block=RelicContent.block("exposed_rebar_mesh");int rays=0;
+        for(var facing:Direction.values())for(int size:new int[]{2,4}) {
+            int axis=facing.getAxis().ordinal(),u=(axis+1)%3,v=(axis+2)%3;
+            for(int a=0;a<size;a++)for(int b=0;b<size;b++) {
+                int[] p={origin.getX(),origin.getY(),origin.getZ()};p[u]+=a;p[v]+=b;
+                level.setBlock(new BlockPos(p[0],p[1],p[2]),block.defaultBlockState().setValue(DirectionalBlock.FACING,facing),Block.UPDATE_CLIENTS);
+            }
+            for(int i=0;i<size*16;i++) {
+                double[] start={origin.getX(),origin.getY(),origin.getZ()};
+                start[axis]-=1;start[u]+=6/16.0;start[v]+=(i+.5)/16.0;
+                if(start[v]>=new double[]{origin.getX(),origin.getY(),origin.getZ()}[v]+size)continue;
+                double[] end=start.clone();end[axis]+=3;
+                var hit=level.clip(new ClipContext(new Vec3(start[0],start[1],start[2]),new Vec3(end[0],end[1],end[2]),
+                        ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,CollisionContext.empty()));
+                int pixel=i%16;
+                boolean bar=pixel>=3&&pixel<13&&(pixel-3)%4<2;
+                helper.assertTrue((hit.getType()!=HitResult.Type.MISS)==bar,"格子の間隔/境界: "+facing+"/"+size+"/"+i+" hit="+hit.getType()+"/"+hit.getBlockPos()+"/"+level.getBlockState(hit.getBlockPos())+" from="+new Vec3(start[0],start[1],start[2]));
+                rays++;
+            }
+            for(int a=0;a<size;a++)for(int b=0;b<size;b++) {
+                int[] p={origin.getX(),origin.getY(),origin.getZ()};p[u]+=a;p[v]+=b;
+                level.removeBlock(new BlockPos(p[0],p[1],p[2]),false);
+            }
+        }
+        AshenFrontierCore.LOGGER.info("MESH_ADJACENCY facings=6 grids=2,4 rays={}",rays);
         helper.succeed();
     }
 }
