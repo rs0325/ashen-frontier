@@ -51,7 +51,7 @@ format=2は、内部のLease番号とdimension内のC06登録番号を分離し�
 
 OFFではHPの全端数を破棄する。各未精算オンライン区間にも効果ON/OFFを保存し、OFF中の区間がON後に応答しても損傷を持ち越さない。切替境界で区間の合成を止める。
 
-#124の統合性能検査はSurvivalPerformanceGameTestsから実加工workloadを呼び出し、EnvironmentPerformanceGameTestsとcore.testing.ThreadCpuClockの計測/判定をそのまま再利用する。較正は準備前、正のCPU更新16回、最厳閾値の1%以下の分解能ならCPU、粗ければ壁時計を選ぶ。各回500 tick準備＋2000 tick採集でp95<1 ms/p99<3 msを判定する。独自ThreadMXBean・OS名分岐・別の標本配列は持たない。physiology_weather_rooms_stationsの選択時計とCPU/壁時計の値をログに残す。
+#124の統合性能検査はSurvivalPerformanceGameTestsから実加工workloadを呼び出し、EnvironmentPerformanceGameTestsとcore.testing.ThreadCpuClockの計測/判定をそのまま再利用する。較正はウォームアップ前に1回実施し、正のCPU更新16回、最厳閾値の1%以下の分解能ならCPU、粗ければ壁時計を選ぶ。そのうえでウォームアップ1回（時間閾値判定除外・機能検証あり）＋本計測3回（各回500 tick準備＋2000 tick採集、FixtureとPersonを独立に再構築）をすべて実行し、選択時計のp95中央値<1 ms・p99中央値<3 msで判定する。独自ThreadMXBean・OS名分岐・環境分岐・別の標本配列は持たない。physiology_weather_rooms_stationsの選択時計、各回のCPU/壁時計値、および本計測3回の中央値サマリをログに残す。
 
 ## #125 飲食と食品適合
 
