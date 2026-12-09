@@ -13,6 +13,7 @@ class RebarMeshModelTest {
     @Test
     void latticeUsesTwoBarsPerTransverseAxisAndReachesBlockEnds() throws Exception {
         var reference = json("catalog/directional-ruin-geometry.json");
+        assertEquals(15, reference.size());
         for (String id : new String[]{"exposed_rebar_mesh", "corroded_rebar_mesh",
                 "spalled_reinforced_concrete_mesh", "severely_spalled_reinforced_concrete_mesh"}) {
             var spec = reference.getAsJsonObject(id);
@@ -31,10 +32,26 @@ class RebarMeshModelTest {
                 assertTrue(actual.contains(java.util.List.of(low[0],low[1],low[2],high[0],high[1],high[2])), id);
             }
         }
-        var normal = reference.getAsJsonObject("spalled_reinforced_concrete_mesh").getAsJsonArray("boxes");
-        var severe = reference.getAsJsonObject("severely_spalled_reinforced_concrete_mesh").getAsJsonArray("boxes");
-        for (int i = 0; i < 16; i++)
-            assertTrue(severe.get(i).getAsJsonArray().get(2).getAsInt() > normal.get(i).getAsJsonArray().get(2).getAsInt());
+        assertEquals(16, reference.getAsJsonObject("lightly_spalled_reinforced_concrete_mesh").getAsJsonArray("boxes").size());
+        assertEquals(16, reference.getAsJsonObject("lightly_spalled_reinforced_concrete_mesh").get("concrete_boxes").getAsInt());
+        for (String[] stages : new String[][]{
+                {"lightly_spalled_reinforced_concrete_mesh", "spalled_reinforced_concrete_mesh", "severely_spalled_reinforced_concrete_mesh"},
+                {"lightly_broken_concrete", "broken_concrete", "severely_broken_concrete"},
+                {"lightly_broken_hollow_concrete", "broken_hollow_concrete", "severely_broken_hollow_concrete"},
+                {"lightly_spalled_brickwork", "spalled_brickwork", "severely_spalled_brickwork"}}) {
+            var light = reference.getAsJsonObject(stages[0]).getAsJsonArray("boxes");
+            var medium = reference.getAsJsonObject(stages[1]).getAsJsonArray("boxes");
+            var severe = reference.getAsJsonObject(stages[2]).getAsJsonArray("boxes");
+            for (int i = 0; i < 16; i++) {
+                int dl = light.get(i).getAsJsonArray().get(2).getAsInt();
+                int dm = medium.get(i).getAsJsonArray().get(2).getAsInt();
+                int ds = severe.get(i).getAsJsonArray().get(2).getAsInt();
+                assertTrue(dl <= dm && dm < ds, stages[0] + " cell " + i);
+                if (dm > 0) assertTrue(dl < dm, stages[0] + " positive cell " + i);
+            }
+        }
+        var lightRc = reference.getAsJsonObject("lightly_spalled_reinforced_concrete_mesh").getAsJsonArray("boxes");
+        for (int i = 0; i < 16; i++) assertTrue(lightRc.get(i).getAsJsonArray().get(2).getAsInt() <= 3);
     }
 
     private static final Map<String, String> PAIRS = Map.of(
@@ -56,9 +73,11 @@ class RebarMeshModelTest {
             assertTrue(RelicCatalog.isLegacy(old.id()));
             assertFalse(RelicCatalog.isLegacy(next.id()));
             assertEquals(old.id(), old.recovery());
-            assertEquals(next.id(), next.recovery());
+            boolean spalledRc = next.id().contains("reinforced_concrete");
+            assertEquals(spalledRc ? "concrete_rubble" : next.id(), next.recovery());
             assertEquals(old.hardness(), next.hardness());
-            assertEquals(old.massKg(), next.massKg());
+            assertEquals(next.id().equals("spalled_reinforced_concrete_mesh") ? 0.75
+                    : next.id().equals("severely_spalled_reinforced_concrete_mesh") ? 0.5 : old.massKg(), next.massKg());
             assertEquals(old.material(), next.material());
         }
     }
@@ -66,6 +85,7 @@ class RebarMeshModelTest {
     @Test
     void everyDirectionalFaceMatchesTheCompleteExposedBoundary() throws Exception {
         var reference = json("catalog/directional-ruin-geometry.json");
+        assertEquals(15, reference.size());
         for (var entry : reference.entrySet()) for (String facing : new String[]{"north","south","east","west","up","down"}) {
             var spec = entry.getValue().getAsJsonObject();
             var occupied = new int[16][16][16];

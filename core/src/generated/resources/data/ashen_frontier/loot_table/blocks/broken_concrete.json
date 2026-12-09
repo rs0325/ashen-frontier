@@ -16,7 +16,13 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "ashen_frontier:broken_concrete"
+          "functions": [
+            {
+              "count": 2,
+              "function": "minecraft:set_count"
+            }
+          ],
+          "name": "ashen_frontier:concrete_rubble"
         }
       ],
       "rolls": 1

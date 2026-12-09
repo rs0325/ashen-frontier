@@ -16,7 +16,17 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "ashen_frontier:broken_hollow_concrete"
+          "functions": [
+            {
+              "count": {
+                "type": "minecraft:uniform",
+                "max": 2,
+                "min": 1
+              },
+              "function": "minecraft:set_count"
+            }
+          ],
+          "name": "ashen_frontier:concrete_rubble"
         }
       ],
       "rolls": 1

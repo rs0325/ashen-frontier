@@ -1,0 +1,15 @@
+{
+  "parent": "ashen_frontier:item/display_block",
+  "children": {
+    "block": {
+      "parent": "ashen_frontier:block/lightly_broken_hollow_concrete"
+    }
+  },
+  "item_render_order": [
+    "block"
+  ],
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "ashen_frontier:block/lightly_broken_hollow_concrete"
+  }
+}

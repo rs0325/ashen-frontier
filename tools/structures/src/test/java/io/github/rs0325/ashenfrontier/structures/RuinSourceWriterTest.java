@@ -73,6 +73,11 @@ class RuinSourceWriterTest {
         var legacy=new java.util.LinkedHashMap<BlockPos,String>();
         for(int y=3;y<12;y++)legacy.put(new BlockPos(0,y,0),"ashen_frontier:spalled_reinforced_concrete[facing=north]");
         assertTrue(repeatedFace(legacy)>4,"負例は旧制作の階を貫く同形面");
+        for(String stage:new String[]{"lightly_spalled_reinforced_concrete_mesh","lightly_broken_concrete","severely_broken_concrete","lightly_broken_hollow_concrete","severely_broken_hollow_concrete","lightly_spalled_brickwork","severely_spalled_brickwork"}) {
+            var sample=new java.util.LinkedHashMap<BlockPos,String>();
+            for(int y=3;y<9;y++)sample.put(new BlockPos(0,y,0),"ashen_frontier:"+stage+"[facing=north]");
+            assertEquals(6,repeatedFace(sample),"新規段階の破断面連続を検出: "+stage);
+        }
         for(var base:plan.bases()) {
             var raw=JsonParser.parseString(Files.readString(root.resolve("upstream/lostcities/"+base.part()))).getAsJsonObject();
             var facade=new ArrayList<String>();

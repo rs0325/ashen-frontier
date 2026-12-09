@@ -12,9 +12,9 @@ coreの代表材・新形状の契約を先に確定し、種類を問わない�
 
 | 材料 | 分類数 | 軽い状態から重い状態への見た目 |
 |---|---:|---|
-| 鉄筋コンクリート | 6 | 健全→風化/汚れ→ひび→剥落/鉄筋露出→重腐食/断面欠損→RCがれき |
-| 無筋コンクリート/コンクリートブロック | 5 | 健全→汚れ/風化→ひび/目地抜け→欠け/破砕面→がれき。鉄筋を描かない |
-| 普通レンガ積み | 5 | 健全な目地→白華/汚れ→目地抜け/ひび→表層剥離/歯抜け→がれき |
+| 鉄筋コンクリート | 7 | 健全→風化/汚れ→ひび→軽度剥離（表面欠け）→中度剥離（鉄筋一部露出）→重度剥離（鉄筋広く露出）→RCがれき |
+| 無筋コンクリート/コンクリートブロック | 7 | 健全→汚れ/風化→ひび/目地抜け→軽度欠損→中度欠損→重度欠損→がれき（充実材・中空ブロックとも3段階）。鉄筋を描かない |
+| 普通レンガ積み | 7 | 健全な目地→白華/汚れ→目地抜け/ひび→軽度剥落→中度剥落→重度剥落→がれき |
 | アスファルト | 4 | 原形保持→退色/ひび→骨材脱落/端欠け→路盤露出を伴う舗装片 |
 | 鋼材/鉄骨 | 5 | 被覆保持→塗膜剥離/表面錆→孔食/層状錆→断面欠損/破断→金属がれき |
 | ガラス/窓 | 4 | 原形保持→汚れ/曇り→ひび→破損/欠落。枠の錆とガラスの破損は別 |
@@ -51,10 +51,10 @@ coreの代表材・新形状の契約を先に確定し、種類を問わない�
 | `exposed_rebar`、`corroded_exposed_rebar` | 2 | 裸鉄筋の露出/重腐食。短い固定格子・端部筋。重腐食は途切れた輪郭 |
 | `reinforced_concrete_rubble` | 1 | RCがれき。低い固定山形 |
 | `{intact,weathered,cracked}_concrete{,_stairs,_slab}` | 9 | 無筋の健全/風化/ひび。全面材・標準階段・ハーフ |
-| `broken_concrete`、`broken_hollow_concrete` | 2 | 同じ欠け分類の充実材/中空ブロック破断面。中空の全段階系列は作らない |
+| `lightly_broken_concrete`、`broken_concrete`、`severely_broken_concrete`、`lightly_broken_hollow_concrete`、`broken_hollow_concrete`、`severely_broken_hollow_concrete` | 6 | 無筋・中空ブロックの軽度/中度/重度欠損（6方向facing）。既存 `broken_concrete`・`broken_hollow_concrete` を中度に据え置き |
 | `concrete_rubble` | 1 | 無筋がれき |
 | `{intact,weathered,cracked}_brickwork{,_stairs,_slab}` | 9 | 普通レンガの健全/白華・汚れ/ひび・目地抜け |
-| `spalled_brickwork`、`brick_rubble` | 2 | 歯抜け・表層剥離、レンガがれき |
+| `lightly_spalled_brickwork`、`spalled_brickwork`、`severely_spalled_brickwork`、`brick_rubble` | 4 | 普通レンガの軽度/中度/重度剥落（6方向facing、既存 `spalled_brickwork` を中度に据え置き）、レンガがれき |
 | `intact_asphalt`、`weathered_asphalt`、`raveled_asphalt`、`asphalt_fragment` | 4 | 原形/退色ひび/骨材脱落は全面材、最後は低い舗装片。路盤は既存下地 |
 | `{intact,weathered,pitted,section_loss}_steel_beam`、`steel_rubble` | 5 | I形の柱/梁4外観を軸で配置、鋼がれき。トラスは部品の組合せで制作 |
 | `{clear,clouded,cracked,broken}_glass_window` | 4 | 独立した静的窓面4外観。cutoutを基本とする |
@@ -66,37 +66,44 @@ coreの代表材・新形状の契約を先に確定し、種類を問わない�
 | 新ID（名前空間省略） | 数 | 契約 |
 |---|---:|---|
 | exposed_rebar_mesh / corroded_rebar_mesh | 2 | 1B包絡のX/Y/Z立体井桁。太さ2px・端余白3px・中央空隙6px、横断座標3〜5/11〜13px。各軸4本、長手0〜16、12box。6方向facing |
-| spalled_reinforced_concrete_mesh / severely_spalled_reinforced_concrete_mesh | 2 | 不規則な段状の母材16box＋立体井桁12box。重度ほど広く深く剥離し、鉄筋は露出部だけ見える。最大28box。6方向facing |
+| lightly_spalled_reinforced_concrete_mesh / spalled_reinforced_concrete_mesh / severely_spalled_reinforced_concrete_mesh | 3 | 不規則な段状の母材16box（軽度はかぶり層内最大3pxで露出鉄筋0、中度・重度は立体井桁12boxを埋め計28box）。重度ほど広く深く剥離し鉄筋露出が増える。6方向facing |
 | {clear,clouded,cracked,broken}_glass_pane | 4 | バニラIronBarsBlock系を再利用し四方接続＋waterlogged。32状態/種、cutout。旧facing窓は保持 |
 | eroded_wood | 1 | 軸を持つ全面自然木、灰褐色・樹皮喪失。斧でoak_log 1、既存の1kg木材セルを1対1置換 |
 | decomposed_wood | 1 | 接地した最大1/2B高の塊、最大3box。手回収wood_scrap 1・1kg。既存木材セルを1対1置換 |
 
-対象廃墟ブロック（6方向立体8種・遺物鉄骨4種・中空外装8種・`RelicContent` の部分形状24種・四方接続板ガラス4種・旧窓4種の計52種）は見た目モデルと空文脈の形状キャッシュ（`CollisionContext.empty()`）・視界形状（`getVisualShape`）を維持したまま、選択枠線（`getShape`）とエンティティ文脈の衝突形状（`getCollisionShape`）をフルブロック（`Shapes.block()`）に統一する（#190）。空文脈がモデル形状のままであるため、`isCollisionShapeFullBlock`・`isFaceSturdy`・AO/照明・隣接接続・水没流出・スポーン可否を変えず、`noOcclusion()` と採光（水没時を除く `propagatesSkylightDown`）を保つ。標準形状ブロック（階段・ハーフ・柵・扉）と `NatureContent` の自然物（`decomposed_wood` 等）は対象外。原稿box数と外面JSON要素数を区別する。格子は原則1棟64セル以内。重複共面・半埋まりの内部面を除去して長方形に分け、裸鉄筋最大168quad、RC最大175quadとする（64セルで10,752/11,200quad、cull前）。接触傷害・毎tick劣化は加えない。旧露出2種・RC2種は002の見た目モデル（16モデル）・4方向・登録IDを保持し、新規一覧から外す。
+対象廃墟ブロック（6方向立体15種・遺物鉄骨4種・中空外装8種・`RelicContent` の部分形状24種・四方接続板ガラス4種・旧窓4種の計59種）は見た目モデルと空文脈の形状キャッシュ（`CollisionContext.empty()`）・視界形状（`getVisualShape`）を維持したまま、選択枠線（`getShape`）とエンティティ文脈の衝突形状（`getCollisionShape`）をフルブロック（`Shapes.block()`）に統一する（#190・#193）。空文脈がモデル形状のままであるため、`isCollisionShapeFullBlock`・`isFaceSturdy`・AO/照明・隣接接続・水没流出・スポーン可否を変えず、`noOcclusion()` と採光（水没時を除く `propagatesSkylightDown`）を保つ。標準形状ブロック（階段・ハーフ・柵・扉）と `NatureContent` の自然物（`decomposed_wood` 等）は対象外。原稿box数と外面JSON要素数を区別する。格子は原則1棟64セル以内。重複共面・半埋まりの内部面を除去して長方形に分け、裸鉄筋最大168quad、RC最大175quad（軽度48/中度110/重度175）とする（64セルで10,752/11,200quad、cull前）。接触傷害・毎tick劣化は加えない。旧露出2種・RC2種は002の見た目モデル（16モデル）・4方向・登録IDを保持し、新規一覧から外す。
 
-### #186 立体格子・崩れた剥離/欠損材と6方向【確定（#190改訂）】
+### #186 立体格子・崩れた剥離/欠損材と6方向【確定（#190・#193改訂）】
 
-対象は新mesh4種とbroken_concrete、broken_hollow_concrete、spalled_brickwork、rotten_timberの8ID。既存の状態名facingとnorth/south/east/west/up/downの6値を保持する。既定north、露出面の法線を表す。設置はgetNearestLookingDirection().getOpposite()。クリック面だけで決めない。facingだけでrollは持たず、水平回転/鏡映は法線へ適用する。上下向きの欠け模様の面内回転・完全鏡像を24姿勢として保存しない。
+対象は露出鉄筋2種、剥離・欠損4系統×3段階（12種）、`rotten_timber` の計15ID。既存の状態名facingとnorth/south/east/west/up/downの6値を保持する。既定north、露出面の法線を表す。設置はgetNearestLookingDirection().getOpposite()。クリック面だけで決めない。facingだけでrollは持たず、水平回転/鏡映は法線へ適用する。上下向きの欠け模様の面内回転・完全鏡像を24姿勢として保存しない。
 
 箱は16分割整数の(x0,y0,z0)→(x1,y1,z1)。北基準の露出面は小さいZ。S={3,11}とし、各a,b∈SについてX方向(0,a,b)→(16,a+2,b+2)、Y方向(a,0,b)→(a+2,16,b+2)、Z方向(a,b,0)→(a+2,b+2,16)を作る。各軸4本、計12box。鉄筋厚2px、両端余白3px、中央空隙6px（5〜11px）を全軸で満たす。腐食型も同じ寸法・連続性を保持し、既存の腐食テクスチャで区別する。交点は結合し、中央は空洞（代表(5,5,5)→(11,11,11)）。
 
-剥離RCと欠損4材は、露出面をX/Y各4pxの16領域に分ける。各領域の母材は(x,y,d)→(x+4,y+4,16)で、深さdを以下の表に固定する。各行はY=0/4/8/12、行内はX=0/4/8/12の順。外縁に母材が残り、隣り合う領域で深さを変え、直線の一括切断を避ける。中空材の深い中央窪みも奥の母材で閉じる。健全部はブロック端へ達する。
+剥離RCと欠損材は、露出面をX/Y各4pxの16領域に分ける。各領域の母材は(x,y,d)→(x+4,y+4,16)で、深さdを以下の表に固定する。各行はY=0/4/8/12、行内はX=0/4/8/12の順。外縁に母材が残り、隣り合う領域で深さを変え、直線の一括切断を避ける。同一系統内で全16セルが `d_軽度 <= d_中度 < d_重度`（かつ `d_中度 > 0` で `d_軽度 < d_中度`）を満たす。中空材の深い中央窪みも奥の母材で閉じる。健全部はブロック端へ達する。
 
-|材|深さd（Y昇順の4行）|母材box|
-|---|---|---:|
-|spalled_reinforced_concrete_mesh|0,1,3,0 / 2,5,6,2 / 1,4,5,3 / 0,2,1,0|16|
-|severely_spalled_reinforced_concrete_mesh|2,5,8,3 / 6,10,13,7 / 4,11,12,8 / 1,6,4,2|16|
-|broken_concrete|0,2,4,1 / 3,6,9,4 / 1,7,8,5 / 0,3,5,2|16|
-|broken_hollow_concrete|0,1,0,2 / 2,10,12,1 / 0,11,10,3 / 1,3,2,0|16|
-|spalled_brickwork|0,1,0,2 / 2,5,7,3 / 1,6,8,4 / 0,2,3,1|16|
-|rotten_timber|0,2,5,1 / 1,6,10,4 / 0,8,12,6 / 1,4,7,2|16|
+|材|深さd（Y昇順の4行）|母材box|quad上限|
+|---|---|---:|---:|
+|lightly_spalled_reinforced_concrete_mesh|0,0,2,0 / 1,2,3,1 / 0,3,1,2 / 0,1,0,0|16|48|
+|spalled_reinforced_concrete_mesh|0,1,3,0 / 2,5,6,2 / 1,4,5,3 / 0,2,1,0|16|110|
+|severely_spalled_reinforced_concrete_mesh|2,5,8,3 / 6,10,13,7 / 4,11,12,8 / 1,6,4,2|16|175|
+|lightly_broken_concrete|0,1,2,0 / 1,3,4,2 / 0,2,3,1 / 0,1,2,0|16|54|
+|broken_concrete|0,2,4,1 / 3,6,9,4 / 1,7,8,5 / 0,3,5,2|16|57|
+|severely_broken_concrete|2,5,7,3 / 5,11,14,8 / 3,10,12,7 / 1,6,8,4|16|57|
+|lightly_broken_hollow_concrete|0,0,0,1 / 1,3,4,0 / 0,4,3,2 / 0,2,1,0|16|48|
+|broken_hollow_concrete|0,1,0,2 / 2,10,12,1 / 0,11,10,3 / 1,3,2,0|16|58|
+|severely_broken_hollow_concrete|1,3,2,4 / 4,13,14,5 / 2,14,13,6 / 3,5,4,2|16|58|
+|lightly_spalled_brickwork|0,0,0,1 / 1,2,3,2 / 0,3,4,1 / 0,1,2,0|16|47|
+|spalled_brickwork|0,1,0,2 / 2,5,7,3 / 1,6,8,4 / 0,2,3,1|16|58|
+|severely_spalled_brickwork|1,4,3,5 / 4,10,12,7 / 3,11,13,8 / 2,5,6,3|16|58|
+|rotten_timber|0,2,5,1 / 1,6,10,4 / 0,8,12,6 / 1,4,7,2|16|57|
 
-RCは母材16boxに同じ立体井桁12boxを埋める（計28box）。通常は最大6px、重度は最大13pxまで剥離し、重度の全領域は通常より深い。通常の未剥離領域4/16に対し重度は全16領域が剥離する。母材を優先して内部面を除くため、健全部へ鉄筋表面が浮き出ない。長手0〜16への連続と交点/母材への埋まりを許容し、新RCには旧「全軸2〜14」「体積重複ゼロ」「中心は空洞」を適用しない。
+RCは軽度が母材16boxのみ（最大3px・かぶり層内、露出鉄筋0）、中度・重度が母材16boxに同じ立体井桁12boxを埋める（計28box）。中度は最大6px（未剥離4/16領域）、重度は最大13px（全16領域剥離）で、重度の全領域は中度より深い。母材を優先して内部面を除くため、健全部へ鉄筋表面が浮き出ない。長手0〜16への連続と交点/母材への埋まりを許容し、新RCには旧「全軸2〜14」「体積重複ゼロ」「中心は空洞」を適用しない。
 
 回転はnorth=(x,y,z)、east=(16-z,y,x)、south=(16-x,y,16-z)、west=(z,y,16-x)、up=(x,16-z,y)、down=(x,z,16-y)。各箱の頂点のmin/maxを取り、既存水平4回転と一致させる。
 
-RuinGeometryとRelicModelsの既存生成を拡張し、16³占有の外面だけを抽出する。母材優先で材を決め、同一平面・法線・材をv昇順→u昇順、u幅→v高の固定順で長方形へまとめ、北基準の面を6方向へ回す。UVは絶対座標から切り出す。標準JSONの単面要素を使い、独自の実行時レンダラーは作らない。露出/腐食/通常RC/重度RCのquad上限は168/168/110/175、欠損4材は57/58/58/57。
+RuinGeometryとRelicModelsの既存生成を拡張し、16³占有の外面だけを抽出する。母材優先で材を決め、同一平面・法線・材をv昇順→u昇順、u幅→v高の固定順で長方形へまとめ、北基準の面を6方向へ回す。UVは絶対座標から切り出す。標準JSONの単面要素を使い、独自の実行時レンダラーは作らない。露出/腐食のquad上限は168/168、剥離・欠損13材は上表のとおり。
 
-面材（板・薄板・波板・窓）、がれき・舗装片、梁、旧鉄筋/RC4ID、新接続pane、自然劣化木、全面材・階段・半段は6方向化の対象外。対象8形状だけDirectionalBlock系へ分け、既存の水平RuinBlockへ6方向を波及させない。新しい単独素材・回収規則・レシピ・質量・表示親は加えない。
+面材（板・薄板・波板・窓）、がれき・舗装片、梁、旧鉄筋/RC4ID、新接続pane、自然劣化木、全面材・階段・半段は6方向化の対象外。対象15形状だけDirectionalBlock系へ分け、既存の水平RuinBlockへ6方向を波及させない。新しい単独スクラップItem・レシピ・表示親は加えない。
 
 同梱earth_002の実配置は対象792セル（broken_concrete 308、broken_hollow_concrete 60、spalled_brickwork 380、rotten_timber 44）、新mesh4種は0。旧鉄筋/RC375セルは見た目モデルを保持。制作中のA原稿は中層/高層の剥離RC mesh各6、計12セル。保存ID・facing値・位置は維持する。既存NBT・製品索引・protection・署名を再生成せず、入口・初期素材ray・保護通路は既存GameTestで回帰検査する。新up/downを含む保存を旧版で読める保証はしない。
 
@@ -107,9 +114,10 @@ RuinGeometryとRelicModelsの既存生成を拡張し、16³占有の外面だ�
 
 ## 回収・時間変化（Q3・Q4）
 
-- 建築用の新材は適正工具による通常破壊の1回だけ自身のBlockItemを1個回収し、同じ外観で再設置できる。二重ハーフは2個、既存扉は下半分から1個など標準の例外を維持する。右クリック回収・BE削除時の追加dropは作らない。
+- 建築用の新材は原則として適正工具による通常破壊の1回だけ自身のBlockItemを1個回収し、同じ外観で再設置できる。二重ハーフは2個、既存扉は下半分から1個など標準の例外を維持する。右クリック回収・BE削除時の追加dropは作らない。
+- **剥離・剥落4系統×3段階（計12種、#193確定・案A）**は素材回収の段階差を直接表すため例外とし、ツルハシ（`#ashen_frontier:rock_tools`）で破壊するとブロック自身ではなく母材がれき（充実材: 軽度3・中度2・重度1、中空: 軽度2・中度1〜2・重度1、`concrete_rubble` または `brick_rubble`）と、鉄筋コンクリートの `steel_scrap`（中度50%・重度1個確定）を直接ドロップする。各ブロック自身の `MaterialData.mass_kg` も残存体積に合わせて段階化する（充実材 0.9 / 0.75 / 0.5 kg、中空 0.75 / 0.5 / 0.35 kg）。
 - 建築用新材の初回硬さは既存建材相当の2.0とし、外観段階による差は付けない。耐力の物理値とは解釈しない。木系だけaxe適性、ほかは既存建材のpickaxe適性に接続し、MiningRulesとloot/datagenを照合する。既存品の適性・回収は一括変更しない。
-- 自然劣化木2種は上表の単一回収を例外とし、旧wallは代表材1個へ統一する。裸鉄筋も自身を回収する。steel_scrapへの直結、RCから複数素材の同時回収、専用修理・一段戻し・製造/再資源化レシピは追加しない。暫定1 kgの素材会計を実体積の質量へ読み替えない。
+- 自然劣化木2種は上表の単一回収を例外とし、旧wallは代表材1個へ統一する。裸鉄筋も自身を回収する。新規の単独スクラップItem、専用修理・一段戻し・製造/再資源化レシピは追加しない。対象外建材の暫定1 kgの素材会計を実体積の質量へ読み替えない。
 - 損傷は生成時/設置時の静的状態。randomTick・ticker・ロード時の年齢加算・自然劣化・動的崩落はない。運搬・再訪・再起動で段階を進めない。地震/腐食被害は対策・上限・無効設定を含む別提案に残す。
 
 ## テクスチャ制作とデータ生成（Q5）
