@@ -108,8 +108,17 @@ public final class MiningGameTests {
                 if (entry.shape() == null && !entry.id().endsWith("_floor") && !RelicCatalog.isLegacyWall(entry.id())
                         && !entry.id().endsWith("_stairs") && !entry.id().endsWith("_slab")) continue;
                 boolean wood = entry.material().equals("wood");
+                int minCount = switch (entry.id()) {
+                    case "lightly_spalled_reinforced_concrete_mesh", "lightly_broken_concrete", "lightly_spalled_brickwork" -> 3;
+                    case "spalled_reinforced_concrete_mesh", "broken_concrete", "lightly_broken_hollow_concrete", "spalled_brickwork" -> 2;
+                    default -> 1;
+                };
+                int maxCount = entry.id().equals("broken_hollow_concrete") ? 2 : minCount;
+                double steelChance = entry.id().equals("spalled_reinforced_concrete_mesh") ? 0.5
+                        : entry.id().equals("severely_spalled_reinforced_concrete_mesh") ? 1.0 : 0;
                 mining.check(RelicContent.block(entry.id()), wood ? Items.IRON_AXE : Items.DIAMOND_PICKAXE,
-                        wood ? Items.IRON_PICKAXE : Items.IRON_AXE, RelicContent.item(entry.recovery()), false);
+                        wood ? Items.IRON_PICKAXE : Items.IRON_AXE, RelicContent.item(entry.recovery()),
+                        minCount, maxCount, steelChance, false);
             }
             AshenFrontierCore.LOGGER.info("採掘経路検証: {}通り成功", mining.checks);
         }
@@ -245,6 +254,12 @@ public final class MiningGameTests {
         }
 
         private void check(Block block, Item suitable, Item unsuitable, Item expectedDrop, boolean soft) {
+            check(block, suitable, unsuitable, expectedDrop, 1, 1, 0, soft);
+        }
+
+        private void check(Block block, Item suitable, Item unsuitable, Item expectedDrop,
+                           int minCount, int maxCount, double steelChance, boolean soft) {
+            var steelScrap = RelicContent.item("steel_scrap");
             for (var tool : List.of(ItemStack.EMPTY, new ItemStack(unsuitable), new ItemStack(suitable))) {
                 prepare(block, tool);
                 boolean allowed = soft || tool.is(suitable);
@@ -257,13 +272,22 @@ public final class MiningGameTests {
                 tick(300);
                 helper.assertTrue(state().isAir() == allowed, "実際の破壊結果が不正: " + context);
                 if (allowed) {
-                    helper.assertTrue(drops().size() == 1 && drops().getFirst().getItem().is(expectedDrop)
-                            && drops().getFirst().getItem().getCount() == 1, "ドロップが不正: " + context + " / " + drops());
+                    int primary = 0, scrap = 0;
+                    for (var entity : drops()) {
+                        var stack = entity.getItem();
+                        if (stack.is(expectedDrop)) primary += stack.getCount();
+                        else if (steelChance > 0 && stack.is(steelScrap)) scrap += stack.getCount();
+                        else helper.fail("想定外のドロップ: " + context + " / " + stack);
+                    }
+                    helper.assertTrue(primary >= minCount && primary <= maxCount
+                            && (steelChance == 0 ? scrap == 0 : steelChance >= 1.0 ? scrap == 1 : (scrap == 0 || scrap == 1)),
+                            "ドロップが不正: " + context + " / " + drops());
                     helper.assertTrue(progress >= 1 || cracks.stream().anyMatch(stage -> stage >= 0),
                             "ヒビ通知がない: " + context);
+                    int beforeTotal = primary + scrap;
                     player.gameMode.destroyBlock(pos);
-                    helper.assertTrue(drops().size() == 1 && drops().getFirst().getItem().getCount() == 1,
-                            "破壊済みの位置から二重に回収: " + context);
+                    int afterTotal = drops().stream().mapToInt(e -> e.getItem().getCount()).sum();
+                    helper.assertTrue(afterTotal == beforeTotal, "破壊済みの位置から二重に回収: " + context);
                 } else {
                     helper.assertTrue(cracks.stream().noneMatch(stage -> stage >= 0), "不適正工具でヒビが出る: " + context);
                     helper.assertTrue(!player.gameMode.destroyBlock(pos), "直接の破壊経路で適性を迂回できる: " + context);

@@ -128,19 +128,28 @@ public final class RuinGameTests {
             helper.assertTrue(Block.getDrops(placed, level, pos, null, null, bad).isEmpty()
                     && Block.getDrops(placed, level, pos, null, null, ItemStack.EMPTY).isEmpty(),
                     "不適正工具のlootがある: " + entry.id());
+            var spalled = NatureDataProvider.spalledLoot(entry.id());
             var drops = Block.getDrops(placed, level, pos, null, null, good);
-            helper.assertTrue(drops.size() == 1 && drops.getFirst().is(block.asItem()) && drops.getFirst().getCount() == 1,
-                    "自身を1回回収できない: " + entry.id());
+            if (spalled != null) {
+                verifySpalledDrops(helper, entry, spalled, drops);
+                if (spalled.minCount() != spalled.maxCount() || (spalled.steelScrapChance() > 0 && spalled.steelScrapChance() < 1.0)) {
+                    for (int trial = 0; trial < 16; trial++)
+                        verifySpalledDrops(helper, entry, spalled, Block.getDrops(placed, level, pos, null, null, good));
+                }
+            } else {
+                helper.assertTrue(drops.size() == 1 && drops.getFirst().is(block.asItem()) && drops.getFirst().getCount() == 1,
+                        "自身を1回回収できない: " + entry.id());
+            }
             level.removeBlock(pos, false);
             helper.assertTrue(level.getBlockState(pos).isAir(), "除去後の状態が残る: " + entry.id());
-            player.setItemInHand(InteractionHand.MAIN_HAND, drops.getFirst().copy());
+            player.setItemInHand(InteractionHand.MAIN_HAND, spalled != null ? new ItemStack(block) : drops.getFirst().copy());
             var recoveredContext = new BlockPlaceContext(player, InteractionHand.MAIN_HAND, player.getMainHandItem(),
                     new BlockHitResult(Vec3.atCenterOf(pos.below()), Direction.UP, pos.below(), false));
             player.getMainHandItem().useOn(recoveredContext);
             helper.assertTrue(level.getBlockState(pos).is(block), "回収Itemの実再設置に失敗: " + entry.id());
             level.removeBlock(pos, false);
         }
-        AshenFrontierCore.LOGGER.info("R1新建材: Codec・形状{}状態、工具・一回回収・実再設置72 ID", states);
+        AshenFrontierCore.LOGGER.info("R1新建材: Codec・形状{}状態、工具・回収・実再設置79 ID", states);
         helper.succeed();
     }
 
@@ -226,8 +235,13 @@ public final class RuinGameTests {
                         new ItemStack(entry.material().equals("wood") ? Items.IRON_AXE : Items.IRON_PICKAXE));
                 helper.assertTrue(player.gameMode.destroyBlock(pos), "保存済み建材を採掘できない: " + entry.id());
                 var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(.5));
-                helper.assertTrue(drops.size() == 1 && drops.getFirst().getItem().is(RelicContent.item(entry.recovery()))
-                        && drops.getFirst().getItem().getCount() == 1, "保存済み建材の一回回収が不正: " + entry.id());
+                var spalled = NatureDataProvider.spalledLoot(entry.id());
+                if (spalled != null) {
+                    verifySpalledDrops(helper, entry, spalled, drops.stream().map(ItemEntity::getItem).toList());
+                } else {
+                    helper.assertTrue(drops.size() == 1 && drops.getFirst().getItem().is(RelicContent.item(entry.recovery()))
+                            && drops.getFirst().getItem().getCount() == 1, "保存済み建材の一回回収が不正: " + entry.id());
+                }
                 drops.forEach(ItemEntity::discard);
             }
             file = directory.resolve("after-recovery.nbt");
@@ -281,7 +295,7 @@ public final class RuinGameTests {
                 checkedStates++;
             }
         }
-        helper.assertTrue(targets == 52, "対象廃墟ブロック種数: " + targets);
+        helper.assertTrue(targets == 59, "対象廃墟ブロック種数: " + targets);
         for (String id : new String[]{"exposed_rebar_mesh", "concrete_rubble", "clear_glass_pane", "reinforced_concrete_window"}) {
             var state = RelicContent.block(id).defaultBlockState();
             for (var face : Direction.values())
@@ -304,5 +318,22 @@ public final class RuinGameTests {
                 && eroded.getShape(level, pos) == Shapes.block(), "自然物eroded_woodの不透明フルブロックが壊れた");
         AshenFrontierCore.LOGGER.info("RUIN_FULL_BLOCK targets={} states={} nature_preserved=true", targets, checkedStates);
         helper.succeed();
+    }
+
+    static void verifySpalledDrops(GameTestHelper helper, NatureCatalog.Entry entry,
+                                   NatureDataProvider.SpalledLoot spalled, java.util.List<ItemStack> drops) {
+        int rubble = 0, scrap = 0;
+        var expectedRubble = RelicContent.item(entry.recovery());
+        var expectedScrap = RelicContent.item("steel_scrap");
+        for (var stack : drops) {
+            if (stack.is(expectedRubble)) rubble += stack.getCount();
+            else if (stack.is(expectedScrap)) scrap += stack.getCount();
+            else helper.fail("想定外の剥落回収アイテム: " + entry.id() + " -> " + stack);
+        }
+        helper.assertTrue(rubble >= spalled.minCount() && rubble <= spalled.maxCount(),
+                "剥落母材がれき個数が範囲外: " + entry.id() + " actual=" + rubble);
+        if (spalled.steelScrapChance() == 0) helper.assertTrue(scrap == 0, "鉄筋なしの材から鉄くずが出た: " + entry.id());
+        else if (spalled.steelScrapChance() >= 1.0) helper.assertTrue(scrap == 1, "重度RCの鉄くずが確定1個でない: " + entry.id());
+        else helper.assertTrue(scrap == 0 || scrap == 1, "中度RCの鉄くずが0〜1個でない: " + entry.id());
     }
 }

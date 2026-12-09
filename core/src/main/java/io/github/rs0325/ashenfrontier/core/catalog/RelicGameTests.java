@@ -132,8 +132,14 @@ public final class RelicGameTests {
                     : new ItemStack(entry.material().equals("wood") ? Items.IRON_AXE
                             : Items.IRON_PICKAXE);
             var drops = Block.getDrops(state, helper.getLevel(), BlockPos.ZERO, null, null, tool);
-            helper.assertTrue(drops.size() == 1 && drops.getFirst().is(RelicContent.item(entry.recovery()))
-                    && drops.getFirst().getCount() == 1 && !RemovedItems.isRemoved(drops.getFirst()), "回収lootが不一致: " + entry.id());
+            var spalled = NatureDataProvider.spalledLoot(entry.id());
+            if (spalled != null) {
+                RuinGameTests.verifySpalledDrops(helper, entry, spalled, drops);
+                for (var stack : drops) helper.assertTrue(!RemovedItems.isRemoved(stack), "削除品を回収: " + entry.id());
+            } else {
+                helper.assertTrue(drops.size() == 1 && drops.getFirst().is(RelicContent.item(entry.recovery()))
+                        && drops.getFirst().getCount() == 1 && !RemovedItems.isRemoved(drops.getFirst()), "回収lootが不一致: " + entry.id());
+            }
             if (entry.kind().equals("equipment")) helper.assertTrue(Block.getDrops(state, helper.getLevel(), BlockPos.ZERO,
                     null, null, ItemStack.EMPTY).isEmpty(), "工具なしのloot: " + entry.id());
             if (block instanceof DoorBlock) helper.assertTrue(Block.getDrops(state.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER),

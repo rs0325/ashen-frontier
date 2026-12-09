@@ -35,12 +35,26 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class RebarMeshGameTests {
     static final List<String> IDS = List.of("exposed_rebar_mesh", "corroded_rebar_mesh",
-            "spalled_reinforced_concrete_mesh", "severely_spalled_reinforced_concrete_mesh",
-            "broken_concrete", "broken_hollow_concrete", "spalled_brickwork", "rotten_timber");
-    private static final Map<String, Integer> VOLUMES = Map.of(
-            "exposed_rebar_mesh",640,"corroded_rebar_mesh",640,
-            "spalled_reinforced_concrete_mesh",3613,"severely_spalled_reinforced_concrete_mesh",2716,
-            "broken_concrete",3136,"broken_hollow_concrete",3168,"spalled_brickwork",3376,"rotten_timber",2992);
+            "lightly_spalled_reinforced_concrete_mesh", "spalled_reinforced_concrete_mesh", "severely_spalled_reinforced_concrete_mesh",
+            "lightly_broken_concrete", "broken_concrete", "severely_broken_concrete",
+            "lightly_broken_hollow_concrete", "broken_hollow_concrete", "severely_broken_hollow_concrete",
+            "lightly_spalled_brickwork", "spalled_brickwork", "severely_spalled_brickwork",
+            "rotten_timber");
+    private static final Map<String, Integer> VOLUMES = Map.ofEntries(
+            Map.entry("exposed_rebar_mesh", 640), Map.entry("corroded_rebar_mesh", 640),
+            Map.entry("lightly_spalled_reinforced_concrete_mesh", 3840),
+            Map.entry("spalled_reinforced_concrete_mesh", 3613),
+            Map.entry("severely_spalled_reinforced_concrete_mesh", 2716),
+            Map.entry("lightly_broken_concrete", 3744),
+            Map.entry("broken_concrete", 3136),
+            Map.entry("severely_broken_concrete", 2400),
+            Map.entry("lightly_broken_hollow_concrete", 3760),
+            Map.entry("broken_hollow_concrete", 3168),
+            Map.entry("severely_broken_hollow_concrete", 2576),
+            Map.entry("lightly_spalled_brickwork", 3776),
+            Map.entry("spalled_brickwork", 3376),
+            Map.entry("severely_spalled_brickwork", 2544),
+            Map.entry("rotten_timber", 2992));
 
     @GameTest(template = "empty", templateNamespace = AshenFrontierCore.MOD_ID)
     public static void directionalMaterialsKeepTheirGeometryAndFullBlockShapes(GameTestHelper helper) {
@@ -50,7 +64,7 @@ public final class RebarMeshGameTests {
         int states=0;
         for(String id:IDS) {
             var block=(RuinDirectionalBlock)RelicContent.block(id);var geometry=block.geometry;
-            int budget=id.contains("reinforced_concrete")?28:geometry.mesh()?12:16;
+            int budget=id.equals("lightly_spalled_reinforced_concrete_mesh")?16:id.contains("reinforced_concrete")?28:geometry.mesh()?12:16;
             helper.assertTrue(geometry.boxes.length<=budget&&block.getStateDefinition().getPossibleStates().size()==6,"box/状態予算: "+id);
             for(var direction:Direction.values()) {
                 var boxes=geometry.oriented(direction);
@@ -93,7 +107,7 @@ public final class RebarMeshGameTests {
             var block=entry.block()?RelicContent.block(entry.id()):null;
             helper.assertTrue((block instanceof RuinDirectionalBlock)==IDS.contains(entry.id()),"対象外へ6方向を追加: "+entry.id());
         }
-        AshenFrontierCore.LOGGER.info("MESH_GEOMETRY states={} cached_rotations=48 context_shapes=48 model_volumes=48 wrong_down_rejected=true",states);
+        AshenFrontierCore.LOGGER.info("MESH_GEOMETRY states={} cached_rotations=90 context_shapes=90 model_volumes=90 wrong_down_rejected=true",states);
         helper.succeed();
     }
 

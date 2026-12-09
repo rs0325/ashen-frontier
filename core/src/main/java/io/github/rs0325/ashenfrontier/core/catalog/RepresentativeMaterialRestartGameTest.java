@@ -70,7 +70,7 @@ public final class RepresentativeMaterialRestartGameTest {
         var chunk = ChunkSerializer.read(level, level.getPoiManager(),
                 new RegionStorageInfo("directional_ruin_test", level.dimension(), "chunk"), pos, tag);
         var expected = tag.getList("ExpectedDirectional", Tag.TAG_COMPOUND);
-        helper.assertTrue(expected.size() == 48, "8材の6facingを別JVMへ保存");
+        helper.assertTrue(expected.size() == 90, "15材の6facingを別JVMへ保存");
         int horizontal = 0;
         for (int i = 0; i < expected.size(); i++) {
             var row = expected.getCompound(i);
@@ -79,8 +79,8 @@ public final class RepresentativeMaterialRestartGameTest {
             helper.assertTrue(actual == state, "別JVMで欠損材のfacingが変化: " + state);
             if (state.getValue(net.minecraft.world.level.block.DirectionalBlock.FACING).getAxis().isHorizontal()) horizontal++;
         }
-        helper.assertTrue(horizontal == 32, "既存4値を8材で維持");
-        AshenFrontierCore.LOGGER.info("MESH_RESTART states=48 old_facing=32 separate_jvm=true");
+        helper.assertTrue(horizontal == 60, "既存4値を15材で維持");
+        AshenFrontierCore.LOGGER.info("MESH_RESTART states=90 old_facing=60 separate_jvm=true");
         helper.succeed();
     }
 

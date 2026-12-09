@@ -37,7 +37,7 @@
       "mass_kg": 1.0
     },
     "ashen_frontier:broken_concrete": {
-      "mass_kg": 1.0
+      "mass_kg": 0.75
     },
     "ashen_frontier:broken_glass_pane": {
       "mass_kg": 1.0
@@ -46,7 +46,7 @@
       "mass_kg": 1.0
     },
     "ashen_frontier:broken_hollow_concrete": {
-      "mass_kg": 1.0
+      "mass_kg": 0.5
     },
     "ashen_frontier:cable_fragment": {
       "mass_kg": 1.0
@@ -493,6 +493,18 @@
     "ashen_frontier:iron_scrap": {
       "mass_kg": 1.0
     },
+    "ashen_frontier:lightly_broken_concrete": {
+      "mass_kg": 0.9
+    },
+    "ashen_frontier:lightly_broken_hollow_concrete": {
+      "mass_kg": 0.75
+    },
+    "ashen_frontier:lightly_spalled_brickwork": {
+      "mass_kg": 0.9
+    },
+    "ashen_frontier:lightly_spalled_reinforced_concrete_mesh": {
+      "mass_kg": 0.9
+    },
     "ashen_frontier:lignite": {
       "mass_kg": 1.0
     },
@@ -795,11 +807,20 @@
     "ashen_frontier:sensor": {
       "mass_kg": 1.0
     },
+    "ashen_frontier:severely_broken_concrete": {
+      "mass_kg": 0.5
+    },
+    "ashen_frontier:severely_broken_hollow_concrete": {
+      "mass_kg": 0.35
+    },
+    "ashen_frontier:severely_spalled_brickwork": {
+      "mass_kg": 0.5
+    },
     "ashen_frontier:severely_spalled_reinforced_concrete": {
       "mass_kg": 1.0
     },
     "ashen_frontier:severely_spalled_reinforced_concrete_mesh": {
-      "mass_kg": 1.0
+      "mass_kg": 0.5
     },
     "ashen_frontier:shale": {
       "mass_kg": 1.0
@@ -841,13 +862,13 @@
       "mass_kg": 1.0
     },
     "ashen_frontier:spalled_brickwork": {
-      "mass_kg": 1.0
+      "mass_kg": 0.75
     },
     "ashen_frontier:spalled_reinforced_concrete": {
       "mass_kg": 1.0
     },
     "ashen_frontier:spalled_reinforced_concrete_mesh": {
-      "mass_kg": 1.0
+      "mass_kg": 0.75
     },
     "ashen_frontier:split_timber": {
       "mass_kg": 1.0

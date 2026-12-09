@@ -16,7 +16,37 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "ashen_frontier:spalled_reinforced_concrete_mesh"
+          "functions": [
+            {
+              "count": 2,
+              "function": "minecraft:set_count"
+            }
+          ],
+          "name": "ashen_frontier:concrete_rubble"
+        }
+      ],
+      "rolls": 1
+    },
+    {
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        },
+        {
+          "condition": "minecraft:match_tool",
+          "predicate": {
+            "items": "#ashen_frontier:rock_tools"
+          }
+        },
+        {
+          "chance": 0.5,
+          "condition": "minecraft:random_chance"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "ashen_frontier:steel_scrap"
         }
       ],
       "rolls": 1
