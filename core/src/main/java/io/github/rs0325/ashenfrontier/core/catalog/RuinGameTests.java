@@ -76,7 +76,7 @@ public final class RuinGameTests {
                 var emptyCollision = loaded.getCollisionShape(level, pos);
                 var entityCollision = loaded.getCollisionShape(level, pos, CollisionContext.of(player));
                 boolean fullTarget = block instanceof RuinDirectionalBlock || block instanceof RuinBlock
-                        || block instanceof RuinBeamBlock || block instanceof RuinPaneBlock;
+                        || block instanceof RuinBeamBlock;
                 if (fullTarget) {
                     helper.assertTrue(selected == Shapes.block() && entityCollision == Shapes.block(),
                             "対象廃墟ブロックの枠線/エンティティ衝突がフルブロックでない: " + state);
@@ -273,10 +273,8 @@ public final class RuinGameTests {
             if (!entry.block()) continue;
             var block = RelicContent.block(entry.id());
             if (!(block instanceof RuinDirectionalBlock || block instanceof RuinBeamBlock
-                    || block instanceof RelicCasingBlock || block instanceof RuinBlock
-                    || block instanceof RuinPaneBlock || block instanceof RuinWindowBlock)) continue;
+                    || block instanceof RelicCasingBlock || block instanceof RuinBlock)) continue;
             targets++;
-            boolean paneLike = block instanceof RuinPaneBlock || block instanceof RuinWindowBlock;
             for (var state : block.getStateDefinition().getPossibleStates()) {
                 var emptyCollision = state.getCollisionShape(level, pos);
                 var visual = state.getVisualShape(level, pos, entityContext);
@@ -286,7 +284,7 @@ public final class RuinGameTests {
                 helper.assertTrue(!state.isCollisionShapeFullBlock(level, pos)
                         && Shapes.joinIsNotEmpty(emptyCollision, Shapes.block(), BooleanOp.NOT_SAME),
                         "空文脈衝突がフルブロック化している: " + state);
-                helper.assertTrue(paneLike ? visual.isEmpty() : visual == emptyCollision,
+                helper.assertTrue(visual == emptyCollision,
                         "視界形状が変更前と一致しない: " + state);
                 helper.assertTrue(!state.canOcclude() && state.getShadeBrightness(level, pos) == 1.0F
                         && state.propagatesSkylightDown(level, pos) == state.getFluidState().isEmpty()
@@ -295,7 +293,7 @@ public final class RuinGameTests {
                 checkedStates++;
             }
         }
-        helper.assertTrue(targets == 59, "対象廃墟ブロック種数: " + targets);
+        helper.assertTrue(targets == 51, "対象廃墟ブロック種数: " + targets);
         for (String id : new String[]{"exposed_rebar_mesh", "concrete_rubble", "clear_glass_pane", "reinforced_concrete_window"}) {
             var state = RelicContent.block(id).defaultBlockState();
             for (var face : Direction.values())

@@ -9,6 +9,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceBlock;
+import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -85,7 +86,7 @@ public final class RelicContent {
             return entry.shape().endsWith("beam") ? new RuinBeamBlock(geometry, properties.noOcclusion())
                     : new RuinBlock(geometry, properties.noOcclusion(), true);
         }
-        if (id.endsWith("_window")) return new RuinWindowBlock(properties.noOcclusion());
+        if (id.endsWith("_window")) return new IronBarsBlock(properties.noOcclusion());
         if (id.endsWith("_casing")) return new RelicCasingBlock(properties.noOcclusion());
         return new Block(properties);
     }

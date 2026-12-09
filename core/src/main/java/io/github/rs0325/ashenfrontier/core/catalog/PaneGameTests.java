@@ -14,6 +14,7 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DirectionalBlock;
+import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.PipeBlock;
 import net.minecraft.world.level.block.Rotation;
@@ -81,12 +82,12 @@ public final class PaneGameTests {
                 }
                 var shape = state.getShape(level, pos);
                 var emptyCollision = state.getCollisionShape(level, pos);
-                helper.assertTrue(shape == Shapes.block() && state.getCollisionShape(level, pos, entityContext) == Shapes.block(),
-                        "paneの枠線/エンティティ衝突がフルブロックでない: " + state);
-                helper.assertTrue(!Shapes.joinIsNotEmpty(rendered, emptyCollision, BooleanOp.NOT_SAME),
-                        "multipartと空文脈衝突が一致しない: " + state);
-                helper.assertTrue(emptyCollision == state.setValue(RuinPaneBlock.WATERLOGGED,
-                        !state.getValue(RuinPaneBlock.WATERLOGGED)).getCollisionShape(level, pos), "水と形状キャッシュを共有しない");
+                helper.assertTrue(shape == emptyCollision && emptyCollision == state.getCollisionShape(level, pos, entityContext)
+                        && !Shapes.joinIsNotEmpty(rendered, shape, BooleanOp.NOT_SAME),
+                        "paneのmultipartと枠線/衝突が一致しない: " + state);
+                var flipped = state.setValue(RuinPaneBlock.WATERLOGGED, !state.getValue(RuinPaneBlock.WATERLOGGED));
+                helper.assertTrue(shape == flipped.getShape(level, pos) && emptyCollision == flipped.getCollisionShape(level, pos),
+                        "水と形状キャッシュを共有しない");
                 helper.assertTrue(!state.isCollisionShapeFullBlock(level, pos) && !state.canOcclude()
                         && state.getVisualShape(level, pos, entityContext).isEmpty()
                         && state.getShadeBrightness(level, pos) == 1.0F
@@ -177,7 +178,12 @@ public final class PaneGameTests {
                 RelicContent.block("perforated_steel_sheet").defaultBlockState(), Blocks.AIR.defaultBlockState()};
         for (String id : new String[]{"reinforced_concrete_window", "corroded_steel_window",
                 "shielding_window", "composite_window"}) {
-            var window = (RuinWindowBlock) RelicContent.block(id);
+            var window = (IronBarsBlock) RelicContent.block(id);
+            var defaultWindow = window.defaultBlockState();
+            helper.assertTrue(!Shapes.joinIsNotEmpty(defaultWindow.getShape(level, pos),
+                    defaultWindow.getCollisionShape(level, pos, CollisionContext.of(player)), BooleanOp.NOT_SAME)
+                    && Shapes.joinIsNotEmpty(defaultWindow.getShape(level, pos), Shapes.block(), BooleanOp.NOT_SAME),
+                    "旧窓の枠線/エンティティ衝突がバニラ板ガラス相当でない: " + id);
             for (var otherState : windowAllowed) {
                 level.setBlock(pos.north(), otherState, Block.UPDATE_ALL);
                 helper.assertTrue(window.attachsTo(otherState, otherState.isFaceSturdy(level, pos.north(), Direction.SOUTH)),
@@ -196,7 +202,7 @@ public final class PaneGameTests {
                 RelicContent.block("reinforced_concrete_window")};
         for (var neighborBlock : nonSturdy) {
             level.setBlock(pos.north(), neighborBlock.defaultBlockState(), Block.UPDATE_ALL);
-            boolean paneNeighbor = neighborBlock instanceof RuinPaneBlock || neighborBlock instanceof RuinWindowBlock;
+            boolean paneNeighbor = neighborBlock instanceof IronBarsBlock;
             for (var vanilla : new Block[]{Blocks.GLASS_PANE, Blocks.IRON_BARS, Blocks.OAK_FENCE,
                     RelicContent.block("concrete_fence"), Blocks.COBBLESTONE_WALL}) {
                 player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(vanilla));
