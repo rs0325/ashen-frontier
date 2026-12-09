@@ -113,22 +113,65 @@ public final class NatureGameTests {
 
     @GameTest(template = "empty", templateNamespace = AshenFrontierCore.MOD_ID)
     public static void creativeTabContainsCurrentCoreItemsOnce(GameTestHelper helper) {
-        var tab = CoreCreativeTab.CONTENTS.get();
-        tab.buildContents(new net.minecraft.world.item.CreativeModeTab.ItemDisplayParameters(
-                net.minecraft.world.flag.FeatureFlags.VANILLA_SET, true, helper.getLevel().registryAccess()));
-        var displayed = tab.getDisplayItems().stream().map(ItemStack::getItem).toList();
+        var params = new net.minecraft.world.item.CreativeModeTab.ItemDisplayParameters(
+                net.minecraft.world.flag.FeatureFlags.VANILLA_SET, true, helper.getLevel().registryAccess());
+        var tabs = java.util.List.of(
+                CoreCreativeTab.BUILDING_BLOCKS.get(),
+                CoreCreativeTab.NATURAL_BLOCKS.get(),
+                CoreCreativeTab.FUNCTIONAL_BLOCKS.get(),
+                CoreCreativeTab.TOOLS.get(),
+                CoreCreativeTab.MATERIALS.get());
+        var displayed = new java.util.ArrayList<net.minecraft.world.item.Item>();
+        var seen = new java.util.HashSet<net.minecraft.world.item.Item>();
+        for (var tab : tabs) {
+            tab.buildContents(params);
+            for (var stack : tab.getDisplayItems()) {
+                helper.assertTrue(seen.add(stack.getItem()),
+                        "タブ間でアイテムが重複: " + BuiltInRegistries.ITEM.getKey(stack.getItem()));
+                displayed.add(stack.getItem());
+            }
+        }
         var expected = BuiltInRegistries.ITEM.stream()
                 .filter(item -> BuiltInRegistries.ITEM.getKey(item).getNamespace().equals(AshenFrontierCore.NAMESPACE))
                 .filter(item -> !RelicCatalog.isLegacy(BuiltInRegistries.ITEM.getKey(item).getPath())).toList();
-        helper.assertTrue(displayed.size() == expected.size() && new java.util.HashSet<>(displayed).containsAll(expected),
-                "旧壁・旧鉄筋/RCを除くcoreアイテムを重複・欠落なく専用タブへ表示");
+        helper.assertTrue(displayed.size() == expected.size() && seen.containsAll(expected),
+                "旧壁・旧鉄筋/RCを除く全アイテムを5タブへ重複・欠落なく表示: actual=" + displayed.size() + " expected=" + expected.size());
         helper.assertTrue(displayed.stream().noneMatch(item ->
                 RelicCatalog.isLegacy(BuiltInRegistries.ITEM.getKey(item).getPath())), "旧壁・旧鉄筋/RCが新一覧へ表示された");
         helper.assertTrue(displayed.stream().noneMatch(item -> item.getDefaultInstance().is(
                 net.minecraft.tags.ItemTags.create(AshenFrontierCore.id("removed_items")))), "削除対象のバニラ要素を追加しない");
-        AshenFrontierCore.LOGGER.info("CREATIVE_CONTENTS count={} ids={}", displayed.size(),
-                displayed.stream().map(item -> BuiltInRegistries.ITEM.getKey(item).toString()).toList());
+
+        var buildingIds = CoreCreativeTab.BUILDING_BLOCKS.get().getDisplayItems().stream()
+                .map(stack -> BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath()).toList();
+        helper.assertTrue(buildingIds.size() == 109, "建築ブロック件数: " + buildingIds.size());
+        helper.assertTrue(CoreCreativeTab.NATURAL_BLOCKS.get().getDisplayItems().size() == 73, "自然ブロック件数");
+        assertAscendingOrder(helper, buildingIds,
+                "reinforced_concrete_floor", "weathered_reinforced_concrete",
+                "cracked_reinforced_concrete", "lightly_spalled_reinforced_concrete_mesh",
+                "spalled_reinforced_concrete_mesh", "severely_spalled_reinforced_concrete_mesh",
+                "reinforced_concrete_rubble");
+        assertAscendingOrder(helper, buildingIds,
+                "concrete_floor", "weathered_concrete", "cracked_concrete",
+                "lightly_broken_concrete", "broken_concrete", "severely_broken_concrete", "concrete_rubble");
+        assertAscendingOrder(helper, buildingIds,
+                "exposed_rebar_mesh", "corroded_rebar_mesh", "thinned_rebar_mesh", "broken_rebar_mesh");
+        assertAscendingOrder(helper, buildingIds,
+                "intact_brickwork", "weathered_brickwork", "cracked_brickwork",
+                "lightly_spalled_brickwork", "spalled_brickwork", "severely_spalled_brickwork", "brick_rubble");
+        assertAscendingOrder(helper, buildingIds,
+                "intact_steel_beam", "weathered_steel_beam", "pitted_steel_beam",
+                "corroded_steel_floor", "section_loss_steel_beam", "steel_rubble");
+        AshenFrontierCore.LOGGER.info("CREATIVE_CONTENTS total={} building={}", displayed.size(), buildingIds.size());
         helper.succeed();
+    }
+
+    private static void assertAscendingOrder(GameTestHelper helper, java.util.List<String> ids, String... sequence) {
+        int prev = -1;
+        for (String id : sequence) {
+            int idx = ids.indexOf(id);
+            helper.assertTrue(idx > prev, "建築ブロックの並び順不整合: " + id + " idx=" + idx + " prev=" + prev);
+            prev = idx;
+        }
     }
 
     @GameTest(template = "empty", templateNamespace = AshenFrontierCore.MOD_ID)

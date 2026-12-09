@@ -14,6 +14,7 @@ public final class AshenFrontierPrimitive {
     public AshenFrontierPrimitive(IEventBus bus) {
         PotteryProperties.register(bus);
         PrimitiveContent.register(bus);
+        bus.addListener(PrimitiveContent::addCreativeTabContents);
         PotteryActions.register();
         AssemblyRecipe.register(bus);
         PrimitiveActions.register();
