@@ -32,7 +32,7 @@ class NatureCatalogTest {
             assertEquals(entry.en(), english.get(key).getAsString());
             assertEquals(entry.ja(), japanese.get(key).getAsString());
             assertEquals(entry.massKg(), materials.getAsJsonObject("ashen_frontier:" + id).get("mass_kg").getAsDouble());
-            resource("assets/ashen_frontier/textures/" + (entry.block() ? "block/" : "item/") + id + ".png");
+            resource("assets/ashen_frontier/textures/" + (entry.block() ? "block/" + RelicCatalog.textureId(id) : "item/" + id) + ".png");
             json("assets/ashen_frontier/models/item/" + id + ".json");
             if (entry.block()) {
                 json("assets/ashen_frontier/blockstates/" + id + ".json");
@@ -42,7 +42,7 @@ class NatureCatalogTest {
                 assertNotNull(RelicCatalog.require(entry.recovery()));
             }
         }
-        assertEquals(129, RelicCatalog.entries().stream().filter(e -> e.kind().equals("structure")).count());
+        assertEquals(125, RelicCatalog.entries().stream().filter(e -> e.kind().equals("structure")).count());
         assertEquals(32, RelicCatalog.entries().stream().filter(e -> e.kind().equals("equipment")).count());
         assertEquals(50, RelicCatalog.entries().stream().filter(e -> e.kind().equals("item")).count());
     }

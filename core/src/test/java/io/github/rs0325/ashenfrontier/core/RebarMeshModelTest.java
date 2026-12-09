@@ -13,7 +13,7 @@ class RebarMeshModelTest {
     @Test
     void latticeUsesTwoBarsPerTransverseAxisAndReachesBlockEnds() throws Exception {
         var reference = json("catalog/directional-ruin-geometry.json");
-        assertEquals(15, reference.size());
+        assertEquals(17, reference.size());
         for (String id : new String[]{"exposed_rebar_mesh", "corroded_rebar_mesh",
                 "spalled_reinforced_concrete_mesh", "severely_spalled_reinforced_concrete_mesh"}) {
             var spec = reference.getAsJsonObject(id);
@@ -34,6 +34,16 @@ class RebarMeshModelTest {
         }
         assertEquals(16, reference.getAsJsonObject("lightly_spalled_reinforced_concrete_mesh").getAsJsonArray("boxes").size());
         assertEquals(16, reference.getAsJsonObject("lightly_spalled_reinforced_concrete_mesh").get("concrete_boxes").getAsInt());
+        assertTrue(reference.getAsJsonObject("thinned_rebar_mesh").getAsJsonArray("boxes").size() <= 16);
+        assertEquals(0, reference.getAsJsonObject("thinned_rebar_mesh").get("concrete_boxes").getAsInt());
+        assertTrue(reference.getAsJsonObject("broken_rebar_mesh").getAsJsonArray("boxes").size() <= 14);
+        assertEquals(0, reference.getAsJsonObject("broken_rebar_mesh").get("concrete_boxes").getAsInt());
+        int vExposed = voxelVolume(reference.getAsJsonObject("exposed_rebar_mesh"));
+        int vCorroded = voxelVolume(reference.getAsJsonObject("corroded_rebar_mesh"));
+        int vThinned = voxelVolume(reference.getAsJsonObject("thinned_rebar_mesh"));
+        int vBroken = voxelVolume(reference.getAsJsonObject("broken_rebar_mesh"));
+        assertTrue(vExposed == vCorroded && vCorroded > vThinned && vThinned > vBroken,
+                "露出鉄筋4段階の体積単調減少: " + vExposed + "/" + vCorroded + "/" + vThinned + "/" + vBroken);
         for (String[] stages : new String[][]{
                 {"lightly_spalled_reinforced_concrete_mesh", "spalled_reinforced_concrete_mesh", "severely_spalled_reinforced_concrete_mesh"},
                 {"lightly_broken_concrete", "broken_concrete", "severely_broken_concrete"},
@@ -74,10 +84,16 @@ class RebarMeshModelTest {
             assertFalse(RelicCatalog.isLegacy(next.id()));
             assertEquals(old.id(), old.recovery());
             boolean spalledRc = next.id().contains("reinforced_concrete");
-            assertEquals(spalledRc ? "concrete_rubble" : next.id(), next.recovery());
+            assertEquals(spalledRc ? "concrete_rubble" : "steel_scrap", next.recovery());
             assertEquals(old.hardness(), next.hardness());
-            assertEquals(next.id().equals("spalled_reinforced_concrete_mesh") ? 0.75
-                    : next.id().equals("severely_spalled_reinforced_concrete_mesh") ? 0.5 : old.massKg(), next.massKg());
+            double expectedMass = switch (next.id()) {
+                case "exposed_rebar_mesh" -> 0.45;
+                case "corroded_rebar_mesh" -> 0.4;
+                case "spalled_reinforced_concrete_mesh" -> 0.75;
+                case "severely_spalled_reinforced_concrete_mesh" -> 0.5;
+                default -> old.massKg();
+            };
+            assertEquals(expectedMass, next.massKg());
             assertEquals(old.material(), next.material());
         }
     }
@@ -85,7 +101,7 @@ class RebarMeshModelTest {
     @Test
     void everyDirectionalFaceMatchesTheCompleteExposedBoundary() throws Exception {
         var reference = json("catalog/directional-ruin-geometry.json");
-        assertEquals(15, reference.size());
+        assertEquals(17, reference.size());
         for (var entry : reference.entrySet()) for (String facing : new String[]{"north","south","east","west","up","down"}) {
             var spec = entry.getValue().getAsJsonObject();
             var occupied = new int[16][16][16];
@@ -177,6 +193,23 @@ class RebarMeshModelTest {
             }
         }
         return expected.equals(actual);
+    }
+
+    private static int voxelVolume(JsonObject spec) {
+        boolean[][][] occupied = new boolean[16][16][16];
+        for (var value : spec.getAsJsonArray("boxes")) {
+            var b = value.getAsJsonArray();
+            for (int x = b.get(0).getAsInt(); x < b.get(3).getAsInt(); x++)
+                for (int y = b.get(1).getAsInt(); y < b.get(4).getAsInt(); y++)
+                    for (int z = b.get(2).getAsInt(); z < b.get(5).getAsInt(); z++)
+                        occupied[x][y][z] = true;
+        }
+        int volume = 0;
+        for (int x = 0; x < 16; x++)
+            for (int y = 0; y < 16; y++)
+                for (int z = 0; z < 16; z++)
+                    if (occupied[x][y][z]) volume++;
+        return volume;
     }
 
     private JsonObject json(String path) throws Exception {

@@ -183,9 +183,10 @@ def main():
             ruins_draw.text((rx,ry+87),id[29:],fill="white")
             ruins_draw.text((rx,ry+105),"16px / 4x / tiling",fill="#bbbbbb")
             ruin_index += 1
-        target = OUT / ("item" if kind == "item" else "block") / f"{id}.png"
-        target.parent.mkdir(parents=True, exist_ok=True)
-        image.save(target)
+        if entry.get("shape") not in {"stairs", "slab"}:
+            target = OUT / ("item" if kind == "item" else "block") / f"{id}.png"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            image.save(target)
         if id.endswith("_window") or id.endswith("_glass_pane"):
             icon = Image.new("RGBA", (16, 16))
             icon.alpha_composite(image.resize((12, 12), Image.Resampling.NEAREST), (2, 2))
@@ -197,7 +198,7 @@ def main():
         draw.text((px+2, py+68), id[:29], fill="white")
         draw.text((px+2, py+82), id[29:], fill="white")
     rows = ["# 劣化建材の登録・画像・回収対応表", "",
-            "確定（ユーザー承認 2026-11-27、#156）。relics.jsonからgenerate.pyで再生成する。既存IDは変更せず、旧64件を保持し、#170で鉄筋かご4件、#171で接続窓4件、#193で剥離・剥落の軽度/重度7件を追加する（計79件）。外観分類と既存品の再利用は[設計16](design/16-m2-ruins.md)を参照。", "",
+            "確定（ユーザー承認 2026-11-27 #156、2026-12-09 #202改訂）。relics.jsonからgenerate.pyで再生成する。#156の64件から#202でコンクリート・RCの健全重複6件を代表材へ統合し、#170で鉄筋かご4件、#171で接続窓4件、#193で剥離・剥落の軽度/重度7件、#202で露出鉄筋かご2件を追加する（計75件）。外観分類と既存品の再利用は[設計16](design/16-m2-ruins.md)を参照。", "",
             "| ID（ashen_frontier:） | 日本語名 | shape | 原稿セル | 回収先（同名前空間） | 工具 | 画像 |",
             "|---|---|---|---:|---|---|---|"]
     for entry in ENTRIES:
@@ -205,23 +206,28 @@ def main():
             continue
         id = entry["id"]
         tool = "axe" if entry["material"] == "wood" else "pickaxe"
-        rows.append(f'| {id} | {entry["ja"]} | {entry["shape"]} | {entry["sprite"]} | {entry["recovery"]} | {tool} | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/{id}.png) |')
-    rows += ["", "全件が硬さ2.0、Blockと同名BlockItem。対象外の建材は暫定素材会計1 kg・自身1個回収（二重ハーフは2個）。#193の剥離・剥落4系統×3段階（計12種）は残存体積に応じた `mass_kg`（充実材 0.9 / 0.75 / 0.5 kg、中空 0.75 / 0.5 / 0.35 kg）を持ち、適正工具（ツルハシ）での採掘時に母材がれき（軽度3・中度2・重度1、中空は軽度2・中度1〜2・重度1）と鉄筋コンクリートの `steel_scrap`（中度50%・重度1個確定）を直接回収する。損傷は静的、専用修理なし。"]
-    rows += ["", "## 床壁の代表材（#169）", "",
-             "全面材は既存floor IDを代表とする。旧wallは登録・保存・設置を維持し、適正工具で代表材1個へ回収する。新規一覧から除外し、002の原稿・資産は再生成しない。非GitHub配布は未確認。", "",
+        tex_id = id.removesuffix("_stairs").removesuffix("_slab") if entry.get("shape") in {"stairs", "slab"} else id
+        rows.append(f'| {id} | {entry["ja"]} | {entry["shape"]} | {entry["sprite"]} | {entry["recovery"]} | {tool} | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/{tex_id}.png) |')
+    rows += ["", "全件が硬さ2.0、Blockと同名BlockItem。全構成物（`kind == \"structure\"`）に採掘工具条件（木系 `#ashen_frontier:wood_tools`、その他 `#ashen_frontier:rock_tools`）を統一付与し、階段・ハーフの重複同一PNG 14枚を廃止して母材テクスチャを共有する（#202）。対象外の建材は暫定素材会計1 kg・自身1個回収（二重ハーフは2個）。#193の剥離・剥落4系統×3段階（計12種）は残存体積に応じた `mass_kg`（充実材 0.9 / 0.75 / 0.5 kg、中空 0.75 / 0.5 / 0.35 kg）を持ち、適正工具（ツルハシ）での採掘時に母材がれき（軽度3・中度2・重度1、中空は軽度2・中度1〜2・重度1）と鉄筋コンクリートの `steel_scrap`（中度50%・重度1個確定）を直接回収する。#202の露出鉄筋かご4段階（`exposed` / `corroded` / `thinned` / `broken`）は段階質量（`0.45 / 0.40 / 0.30 / 0.15 kg`）を持ち、ツルハシ採掘時に `steel_scrap`（`3 / 2〜3 / 2 / 1個`）を直接回収する。損傷は静的、専用修理なし。"]
+    rows += ["", "## 床壁の代表材（#169・#202）", "",
+             "全面材は既存floor IDを代表とする。旧wallは登録・保存・設置を維持し、適正工具で代表材1個へ回収する。新規一覧から除外し、002の原稿・資産は再生成しない。未リリースかつ同梱NBTで未使用の `intact_{concrete,reinforced_concrete}{,_stairs,_slab}` 6 IDは#202で代表材（`{concrete,reinforced_concrete}_{floor,stairs,slab}`）へ統合削除し、`tools/structures` 取り込み時の自動正規化辞書で互換を維持する。", "",
              "| 代表ID | 旧ID | 日本語 / English | 回収数 |", "|---|---|---|---:|"]
     for name, entry in materials.items():
         rows.append(f'| {entry["id"]} | {name}_wall | {entry["ja"]} / {entry["en"]} | 1 |')
     rows += ["", "8組は硬さ2.0・pickaxe適性・暫定素材会計1 kg。階段/半段のIDは独立のまま、上下/側面画像のみ共有する。二重半段の回収数は2個。旧wall用PNGも代表材上面と同じ原稿から再生成する。"]
-    rows += ["", "## 鉄筋かごの新旧対応（#170・#186・#190）", "",
-             "Issueの4仮IDをそのまま採用。mesh接尾辞は旧平面形状と区別でき、既存の材質・損傷接頭辞を維持するため。旧4IDの見た目モデル・空文脈形状・登録・水平facing・保存・自身回収は変更せず、新規一覧/003制作から除外する。選択枠線とエンティティ衝突は対象廃墟ブロック（旧4IDを含む）でフルブロック（`Shapes.block()`）に統一する（#190）。", "",
-             "| 旧ID | 新ID（仮IDから変更なし） | 英名 / 日名 | box上限 |", "|---|---|---|---:|"]
-    for old, new in [("exposed_rebar", "exposed_rebar_mesh"), ("corroded_exposed_rebar", "corroded_rebar_mesh"),
-                     ("spalled_reinforced_concrete", "spalled_reinforced_concrete_mesh"),
-                     ("severely_spalled_reinforced_concrete", "severely_spalled_reinforced_concrete_mesh")]:
+    rows += ["", "## 鉄筋かごの新旧対応と4段階化（#170・#186・#190・#202）", "",
+             "Issueの4仮IDをそのまま採用し、#202で露出鉄筋かごを4段階（`exposed` / `corroded` / `thinned` / `broken`）へ拡張する。mesh接尾辞は旧平面形状と区別でき、既存の材質・損傷接頭辞を維持するため。旧4IDの見た目モデル・空文脈形状・登録・水平facing・保存・自身回収は変更せず、新規一覧/003制作から除外する。選択枠線とエンティティ衝突は対象廃墟ブロック（旧4IDを含む計53種）でフルブロック（`Shapes.block()`）に統一する（#190・#202）。", "",
+             "| 旧ID | 新ID | 英名 / 日名 | box上限 | `mass_kg` | ツルハシ回収 |", "|---|---|---|---:|---:|---|"]
+    for old, new, budget, loot_desc in [
+            ("exposed_rebar", "exposed_rebar_mesh", 12, "`steel_scrap` 3個"),
+            ("corroded_exposed_rebar", "corroded_rebar_mesh", 12, "`steel_scrap` 2〜3個"),
+            ("—", "thinned_rebar_mesh", 16, "`steel_scrap` 2個"),
+            ("—", "broken_rebar_mesh", 14, "`steel_scrap` 1個"),
+            ("spalled_reinforced_concrete", "spalled_reinforced_concrete_mesh", 28, "`concrete_rubble` 2個＋`steel_scrap` 50%"),
+            ("severely_spalled_reinforced_concrete", "severely_spalled_reinforced_concrete_mesh", 28, "`concrete_rubble` 1個＋`steel_scrap` 1個")]:
         entry = next(e for e in ENTRIES if e["id"] == new)
-        rows.append(f'| {old} | {new} | {entry["en"]} / {entry["ja"]} | {28 if "rc_mesh" in entry["shape"] else 12} |')
-    rows += ["", "裸鉄筋2種は硬さ2.0、pickaxe適性、暫定会計1 kg、自身のBlockItemを1個回収。鉄筋は各軸2×2本の井桁（太さ2px、横断座標3〜5/11〜13px、12box）。剥離RCは軽度（母材16box・露出鉄筋0、`lightly_spalled_reinforced_concrete_mesh`）・中度・重度（母材16box＋鉄筋12box、28box）の3段階とし、#193の段階質量（0.9 / 0.75 / 0.5 kg）と母材がれき＋`steel_scrap`の直接回収を適用する。格子セルは制作側で1棟原則64個以内とし、既存earth_002の原稿・NBT・索引・署名は変更しない。"]
+        rows.append(f'| {old} | {new} | {entry["en"]} / {entry["ja"]} | {budget} | {entry["mass_kg"]} | {loot_desc} |')
+    rows += ["", "露出鉄筋かご4段階は硬さ2.0、pickaxe適性、6方向facing、`cutout`・`noOcclusion()`。`exposed`・`corroded` は各軸2×2本の完全井桁（太さ2px、横断座標3〜5/11〜13px、12box、quad上限168）、`thinned` は奥側 `z=11..16` の2px断面を保ちつつ露出側 `z=0..11` を1×2px/1×1pxへ細径化（16box、quad上限180）、`broken` は露出側 `z=0..6` で複数鉄筋が破断・欠落し奥側格子と不揃いな破断端筋が残る非対称形状（14box以内、quad上限168）。体積は `V_1 = V_2 > V_3 > V_4` を満たす。剥離RCは軽度（母材16box・露出鉄筋0、`lightly_spalled_reinforced_concrete_mesh`）・中度・重度（母材16box＋鉄筋12box、28box）の3段階とし、#193の段階質量（0.9 / 0.75 / 0.5 kg）と母材がれき＋`steel_scrap`の直接回収を適用する。格子セルは制作側で4段階合計1棟原則64個以内とし、既存earth_002の原稿・NBT・索引・署名は変更しない。"]
     rows += ["", "## 接続窓の新旧対応（#171）", "",
              "仮IDをそのまま採用。glass_paneは既存のglass_windowと区別でき、材質・劣化の接頭辞を維持する。旧4IDの登録・facing・形状・保存・自身回収を保持し、isLegacyで新一覧からのみ除外する。", "",
              "| 旧ID | 新ID（仮IDから変更なし） | English / 日本語 |", "|---|---|---|"]

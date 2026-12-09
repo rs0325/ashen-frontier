@@ -24,7 +24,22 @@ import java.util.HashSet;
 /** 入力アダプター共通の、原点正規化前のブロック集合。 */
 public record StructureInput(BlockPos size, BlockPos offset, List<Cell> cells) {
     public static final int DATA_VERSION = 3955;
+    private static final Map<String, String> LEGACY_ID_ALIASES = Map.of(
+            "ashen_frontier:intact_concrete", "ashen_frontier:concrete_floor",
+            "ashen_frontier:intact_concrete_stairs", "ashen_frontier:concrete_stairs",
+            "ashen_frontier:intact_concrete_slab", "ashen_frontier:concrete_slab",
+            "ashen_frontier:intact_reinforced_concrete", "ashen_frontier:reinforced_concrete_floor",
+            "ashen_frontier:intact_reinforced_concrete_stairs", "ashen_frontier:reinforced_concrete_stairs",
+            "ashen_frontier:intact_reinforced_concrete_slab", "ashen_frontier:reinforced_concrete_slab"
+    );
     public record Cell(BlockPos pos, BlockState state, CompoundTag nbt) {}
+
+    static String normalizeStateText(String text) {
+        int bracket = text.indexOf('[');
+        String id = bracket < 0 ? text : text.substring(0, bracket);
+        String normalized = LEGACY_ID_ALIASES.get(id);
+        return normalized == null ? text : (bracket < 0 ? normalized : normalized + text.substring(bracket));
+    }
 
     public static void version(CompoundTag tag) {
         if (tag.getInt("DataVersion") != DATA_VERSION)
@@ -33,7 +48,7 @@ public record StructureInput(BlockPos size, BlockPos offset, List<Cell> cells) {
 
     public static BlockState state(String text) {
         try {
-            return BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK.asLookup(), text, false).blockState();
+            return BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK.asLookup(), normalizeStateText(text), false).blockState();
         } catch (CommandSyntaxException e) {
             throw new IllegalArgumentException("未対応のブロック状態: " + text, e);
         }
@@ -68,7 +83,13 @@ public record StructureInput(BlockPos size, BlockPos offset, List<Cell> cells) {
         if (!tag.contains("blocks", Tag.TAG_LIST) || !tag.contains("palette", Tag.TAG_LIST))
             throw new IllegalArgumentException("構造物NBTにはblocksとpaletteが必要です");
         if (tag.contains("palettes")) throw new IllegalArgumentException("複数paletteは事前に1つへ確定してください");
-        var palette = tag.getList("palette", Tag.TAG_COMPOUND).stream().map(t -> state((CompoundTag)t)).toList();
+        var paletteTag = tag.getList("palette", Tag.TAG_COMPOUND);
+        for (int i = 0; i < paletteTag.size(); i++) {
+            var entry = paletteTag.getCompound(i);
+            String normalized = LEGACY_ID_ALIASES.get(entry.getString("Name"));
+            if (normalized != null) entry.putString("Name", normalized);
+        }
+        var palette = paletteTag.stream().map(t -> state((CompoundTag)t)).toList();
         var size = listPos(tag.getList("size", Tag.TAG_INT));
         List<Cell> cells = new ArrayList<>();
         for (var entry : tag.getList("blocks", Tag.TAG_COMPOUND)) {

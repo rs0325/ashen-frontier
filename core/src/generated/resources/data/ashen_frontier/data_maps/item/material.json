@@ -48,6 +48,9 @@
     "ashen_frontier:broken_hollow_concrete": {
       "mass_kg": 0.5
     },
+    "ashen_frontier:broken_rebar_mesh": {
+      "mass_kg": 0.15
+    },
     "ashen_frontier:cable_fragment": {
       "mass_kg": 1.0
     },
@@ -166,7 +169,7 @@
       "mass_kg": 1.0
     },
     "ashen_frontier:corroded_rebar_mesh": {
-      "mass_kg": 1.0
+      "mass_kg": 0.4
     },
     "ashen_frontier:corroded_steel_cable_casing": {
       "mass_kg": 1.0
@@ -355,7 +358,7 @@
       "mass_kg": 1.0
     },
     "ashen_frontier:exposed_rebar_mesh": {
-      "mass_kg": 1.0
+      "mass_kg": 0.45
     },
     "ashen_frontier:fallen_branch": {
       "mass_kg": 1.0
@@ -467,24 +470,6 @@
       "mass_kg": 1.0
     },
     "ashen_frontier:intact_brickwork_stairs": {
-      "mass_kg": 1.0
-    },
-    "ashen_frontier:intact_concrete": {
-      "mass_kg": 1.0
-    },
-    "ashen_frontier:intact_concrete_slab": {
-      "mass_kg": 1.0
-    },
-    "ashen_frontier:intact_concrete_stairs": {
-      "mass_kg": 1.0
-    },
-    "ashen_frontier:intact_reinforced_concrete": {
-      "mass_kg": 1.0
-    },
-    "ashen_frontier:intact_reinforced_concrete_slab": {
-      "mass_kg": 1.0
-    },
-    "ashen_frontier:intact_reinforced_concrete_stairs": {
       "mass_kg": 1.0
     },
     "ashen_frontier:intact_steel_beam": {
@@ -896,6 +881,9 @@
     },
     "ashen_frontier:talus_layer": {
       "mass_kg": 0.125
+    },
+    "ashen_frontier:thinned_rebar_mesh": {
+      "mass_kg": 0.3
     },
     "ashen_frontier:tidal_mud": {
       "mass_kg": 1.0

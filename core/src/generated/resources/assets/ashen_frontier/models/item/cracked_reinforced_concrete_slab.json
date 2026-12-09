@@ -10,6 +10,6 @@
   ],
   "loader": "neoforge:composite",
   "textures": {
-    "particle": "ashen_frontier:block/cracked_reinforced_concrete_slab"
+    "particle": "ashen_frontier:block/cracked_reinforced_concrete"
   }
 }

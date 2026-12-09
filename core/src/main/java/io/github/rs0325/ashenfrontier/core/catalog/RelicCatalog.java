@@ -32,8 +32,10 @@ public final class RelicCatalog {
         };
     }
 
-    /** 同じ劣化段階の鉄骨・鋼板・波板に共通の材質画像IDを返す。登録IDは変更しない。 */
-    static String textureId(String id) {
+    /** 同じ劣化段階の鉄骨・鋼板・波板および階段・ハーフに共通の材質画像IDを返す。登録IDは変更しない。 */
+    public static String textureId(String id) {
+        String base = id.replaceFirst("_(stairs|slab)$", "");
+        if (!base.equals(id) && ENTRIES.stream().anyMatch(entry -> entry.id().equals(base))) return base;
         return switch (id) {
             case "coated_steel_sheet", "coated_corrugated_steel_sheet" -> "intact_steel_beam";
             case "rusted_steel_sheet", "rusted_corrugated_steel_sheet" -> "weathered_steel_beam";

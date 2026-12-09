@@ -12,8 +12,21 @@ def ruin_tile(entry, atlas):
             bounds = ((x+.05)*w/8, (y+.15)*h/5, (x+.40)*w/8, (y+.75)*h/5)
         else:
             bounds = ((x+.12)*w/8, (y+.12)*h/5, (x+.88)*w/8, (y+.88)*h/5)
-        return ImageEnhance.Color(atlas.crop(tuple(round(v) for v in bounds)).convert("RGB")
+        tile = ImageEnhance.Color(atlas.crop(tuple(round(v) for v in bounds)).convert("RGB")
                 .resize((16,16),Image.Resampling.BOX)).enhance(.72).convert("RGBA")
+        if entry["id"] == "thinned_rebar_mesh":
+            # 断面減少段階：暗赤黒錆へトーンを落とし、腐食段階と識別できるようにする。
+            for py in range(16):
+                for px in range(16):
+                    r, g, b, _ = tile.getpixel((px, py))
+                    tile.putpixel((px, py), (max(0, int(r * 0.78)), max(0, int(g * 0.68)), max(0, int(b * 0.66)), 255))
+        elif entry["id"] == "broken_rebar_mesh":
+            # 破断段階：重度黒褐色錆へさらに暗化・低彩度化する。
+            for py in range(16):
+                for px in range(16):
+                    r, g, b, _ = tile.getpixel((px, py))
+                    tile.putpixel((px, py), (max(0, int(r * 0.60)), max(0, int(g * 0.56)), max(0, int(b * 0.54)), 255))
+        return tile
     x, y = index % 8, index // 8
     w, h = atlas.size
     # セルの罫線がタイル端に残らないよう、各辺の内側3%だけを切り取る。
@@ -22,9 +35,9 @@ def ruin_tile(entry, atlas):
     tile = ImageEnhance.Color(tile).enhance(.72).convert("RGBA")
     id = entry["id"]
     draw = ImageDraw.Draw(tile)
-    if id.startswith(("intact_reinforced_concrete", "weathered_reinforced_concrete")):
-        # 原稿の健全/風化面に混入した鉄筋模様は対応する無筋面で置き直し、冷灰色へ調整する。
-        base = 5 if id.startswith("intact") else 6
+    if id.startswith("weathered_reinforced_concrete"):
+        # 原稿の風化面に混入した鉄筋模様は対応する無筋面で置き直し、冷灰色へ調整する。
+        base = 6
         tile = atlas.crop((round((base+.03)*w/8),round(.03*h/5),round((base+.97)*w/8),round(.97*h/5))).convert("RGB").resize((16,16),Image.Resampling.BOX).convert("RGBA")
         for py in range(16):
             for px in range(16):

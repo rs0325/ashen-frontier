@@ -35,6 +35,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class RebarMeshGameTests {
     static final List<String> IDS = List.of("exposed_rebar_mesh", "corroded_rebar_mesh",
+            "thinned_rebar_mesh", "broken_rebar_mesh",
             "lightly_spalled_reinforced_concrete_mesh", "spalled_reinforced_concrete_mesh", "severely_spalled_reinforced_concrete_mesh",
             "lightly_broken_concrete", "broken_concrete", "severely_broken_concrete",
             "lightly_broken_hollow_concrete", "broken_hollow_concrete", "severely_broken_hollow_concrete",
@@ -42,6 +43,7 @@ public final class RebarMeshGameTests {
             "rotten_timber");
     private static final Map<String, Integer> VOLUMES = Map.ofEntries(
             Map.entry("exposed_rebar_mesh", 640), Map.entry("corroded_rebar_mesh", 640),
+            Map.entry("thinned_rebar_mesh", 419), Map.entry("broken_rebar_mesh", 296),
             Map.entry("lightly_spalled_reinforced_concrete_mesh", 3840),
             Map.entry("spalled_reinforced_concrete_mesh", 3613),
             Map.entry("severely_spalled_reinforced_concrete_mesh", 2716),
@@ -64,7 +66,8 @@ public final class RebarMeshGameTests {
         int states=0;
         for(String id:IDS) {
             var block=(RuinDirectionalBlock)RelicContent.block(id);var geometry=block.geometry;
-            int budget=id.equals("lightly_spalled_reinforced_concrete_mesh")?16:id.contains("reinforced_concrete")?28:geometry.mesh()?12:16;
+            int budget=id.equals("lightly_spalled_reinforced_concrete_mesh")?16:id.contains("reinforced_concrete")?28
+                    :id.equals("thinned_rebar_mesh")?16:id.equals("broken_rebar_mesh")?14:geometry.mesh()?12:16;
             helper.assertTrue(geometry.boxes.length<=budget&&block.getStateDefinition().getPossibleStates().size()==6,"box/状態予算: "+id);
             for(var direction:Direction.values()) {
                 var boxes=geometry.oriented(direction);
@@ -93,7 +96,7 @@ public final class RebarMeshGameTests {
                 }
                 double volume=modelShape.toAabbs().stream().mapToDouble(b->b.getXsize()*b.getYsize()*b.getZsize()).sum();
                 helper.assertTrue(Math.abs(volume*4096-VOLUMES.get(id))<1e-8,"モデル和集合体積: "+state);
-                if(id.equals("exposed_rebar_mesh")||id.equals("corroded_rebar_mesh"))
+                if(id.endsWith("_rebar_mesh"))
                     helper.assertTrue(!Shapes.joinIsNotEmpty(modelShape,Block.box(5,5,5,11,11,11),BooleanOp.AND),"格子中央の穴: "+state);
                 for(var rotation:Rotation.values())for(var mirror:Mirror.values())
                     helper.assertTrue(state.mirror(mirror).rotate(rotation).getValue(DirectionalBlock.FACING)==rotation.rotate(mirror.mirror(direction)),
@@ -107,7 +110,7 @@ public final class RebarMeshGameTests {
             var block=entry.block()?RelicContent.block(entry.id()):null;
             helper.assertTrue((block instanceof RuinDirectionalBlock)==IDS.contains(entry.id()),"対象外へ6方向を追加: "+entry.id());
         }
-        AshenFrontierCore.LOGGER.info("MESH_GEOMETRY states={} cached_rotations=90 context_shapes=90 model_volumes=90 wrong_down_rejected=true",states);
+        AshenFrontierCore.LOGGER.info("MESH_GEOMETRY states={} cached_rotations=102 context_shapes=102 model_volumes=102 wrong_down_rejected=true",states);
         helper.succeed();
     }
 

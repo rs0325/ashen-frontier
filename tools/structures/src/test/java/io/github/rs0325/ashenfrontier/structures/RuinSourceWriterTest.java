@@ -3,12 +3,23 @@ package io.github.rs0325.ashenfrontier.structures;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonObject;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.SimpleBitStorage;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.storage.RegionFile;
+import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 class RuinSourceWriterTest {
@@ -369,6 +380,137 @@ class RuinSourceWriterTest {
         RuinSourceWriter.importBuildingNbt(wallNbt, "north", "wall_dup", out, "wall", "none");
         assertThrows(IllegalArgumentException.class,
                 () -> RuinSourceWriter.importBuildingNbt(wallNbt, "north", "wall_dup", out, "wall", "none"));
+    }
+
+    @Test
+    void deletedIntactConcreteAliasesNormalizeAcrossMcaNbtAndSponge(@TempDir Path temp) throws Exception {
+        var cases = Map.of(
+                "ashen_frontier:intact_concrete", "ashen_frontier:concrete_floor",
+                "ashen_frontier:intact_concrete_stairs[facing=east,half=top,shape=inner_left,waterlogged=true]",
+                "ashen_frontier:concrete_stairs[facing=east,half=top,shape=inner_left,waterlogged=true]",
+                "ashen_frontier:intact_concrete_slab[type=top,waterlogged=false]",
+                "ashen_frontier:concrete_slab[type=top,waterlogged=false]",
+                "ashen_frontier:intact_reinforced_concrete", "ashen_frontier:reinforced_concrete_floor",
+                "ashen_frontier:intact_reinforced_concrete_stairs[facing=south,half=bottom,shape=outer_right,waterlogged=false]",
+                "ashen_frontier:reinforced_concrete_stairs[facing=south,half=bottom,shape=outer_right,waterlogged=false]",
+                "ashen_frontier:intact_reinforced_concrete_slab[type=double,waterlogged=false]",
+                "ashen_frontier:reinforced_concrete_slab[type=double,waterlogged=false]"
+        );
+        for (var entry : cases.entrySet()) {
+            assertEquals(StructureInput.state(entry.getValue()), StructureInput.state(entry.getKey()), entry.getKey());
+        }
+
+        // 旧 intact_* パレットを含む単一 .nbt の正規化を検証する
+        var nbtTag = new CompoundTag();
+        nbtTag.putInt("DataVersion", StructureInput.DATA_VERSION);
+        nbtTag.put("size", StructureInput.ints(6, 1, 1));
+        var palette = new ListTag();
+        var blocks = new ListTag();
+        var orderedKeys = new ArrayList<>(cases.keySet());
+        for (int i = 0; i < orderedKeys.size(); i++) {
+            String spec = orderedKeys.get(i);
+            palette.add(rawPaletteEntry(spec));
+            var cellTag = new CompoundTag();
+            cellTag.put("pos", StructureInput.ints(i, 0, 0));
+            cellTag.putInt("state", i);
+            blocks.add(cellTag);
+        }
+        nbtTag.put("palette", palette);
+        nbtTag.put("blocks", blocks);
+        nbtTag.put("entities", new ListTag());
+        var nbtPath = temp.resolve("legacy-intact.nbt");
+        NbtIo.writeCompressed(nbtTag, nbtPath);
+        var loadedNbt = StructureInput.vanilla(nbtPath);
+        assertEquals(6, loadedNbt.cells().size());
+        for (int i = 0; i < orderedKeys.size(); i++) {
+            assertEquals(StructureInput.state(cases.get(orderedKeys.get(i))), loadedNbt.cells().get(i).state(), orderedKeys.get(i));
+        }
+
+        // 旧 intact_* パレットキーを含む Sponge v3 .schem の正規化を検証する
+        var schem = new CompoundTag();
+        schem.putInt("Version", 3);
+        schem.putInt("DataVersion", StructureInput.DATA_VERSION);
+        schem.putShort("Width", (short) 6);
+        schem.putShort("Height", (short) 1);
+        schem.putShort("Length", (short) 1);
+        var spongeBlocks = new CompoundTag();
+        var spongePalette = new CompoundTag();
+        byte[] spongeData = new byte[6];
+        for (int i = 0; i < orderedKeys.size(); i++) {
+            spongePalette.putInt(orderedKeys.get(i), i);
+            spongeData[i] = (byte) i;
+        }
+        spongeBlocks.put("Palette", spongePalette);
+        spongeBlocks.putByteArray("Data", spongeData);
+        spongeBlocks.put("BlockEntities", new ListTag());
+        schem.put("Blocks", spongeBlocks);
+        var schemPath = temp.resolve("legacy-intact.schem");
+        NbtIo.writeCompressed(schem, schemPath);
+        var loadedSponge = StructureInput.sponge(schemPath);
+        assertEquals(6, loadedSponge.cells().size());
+        for (int i = 0; i < orderedKeys.size(); i++) {
+            assertEquals(StructureInput.state(cases.get(orderedKeys.get(i))), loadedSponge.cells().get(i).state(), orderedKeys.get(i));
+        }
+
+        // セクションの block_states に旧 intact_* パレットを含む MCA ワールド切り出しの正規化を検証する
+        var mcaWorld = temp.resolve("legacy-mca-world");
+        var regionDir = mcaWorld.resolve("region");
+        Files.createDirectories(regionDir);
+        var info = new RegionStorageInfo("test",
+                ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse("minecraft:overworld")), "chunk");
+        var cpos = new ChunkPos(0, 0);
+        try (var region = new RegionFile(info, regionDir.resolve("r.0.0.mca"), regionDir, false)) {
+            var chunkTag = new CompoundTag();
+            chunkTag.putInt("DataVersion", StructureInput.DATA_VERSION);
+            chunkTag.putInt("xPos", 0);
+            chunkTag.putInt("zPos", 0);
+            chunkTag.putString("Status", "minecraft:full");
+            var section = new CompoundTag();
+            section.putByte("Y", (byte) 0);
+            var storage = new SimpleBitStorage(4, 4096);
+            var sectionPalette = new ListTag();
+            sectionPalette.add(rawPaletteEntry("minecraft:air"));
+            for (int i = 0; i < orderedKeys.size(); i++) {
+                sectionPalette.add(rawPaletteEntry(orderedKeys.get(i)));
+                storage.set(i, i + 1);
+            }
+            var data = new CompoundTag();
+            data.put("palette", sectionPalette);
+            data.putLongArray("data", storage.getRaw());
+            section.put("block_states", data);
+            var sections = new ListTag();
+            sections.add(section);
+            chunkTag.put("sections", sections);
+            chunkTag.put("block_entities", new ListTag());
+            try (var stream = region.getChunkDataOutputStream(cpos)) {
+                NbtIo.write(chunkTag, stream);
+            }
+        }
+        var mcaOut = temp.resolve("legacy-mca-out");
+        RuinSourceWriter.extractBuilding(mcaWorld, new int[]{0, 0, 0, 5, 0, 0}, "north", "legacy_norm", mcaOut);
+        var extracted = StructureInput.vanilla(mcaOut.resolve("legacy_norm.nbt"));
+        var extractedMap = toCellMap(extracted.cells());
+        for (int i = 0; i < orderedKeys.size(); i++) {
+            assertEquals(StructureInput.state(cases.get(orderedKeys.get(i))),
+                    extractedMap.get(new BlockPos(i, 0, 0)).state(), orderedKeys.get(i));
+        }
+    }
+
+    private static CompoundTag rawPaletteEntry(String spec) {
+        var entry = new CompoundTag();
+        int bracket = spec.indexOf('[');
+        if (bracket < 0) {
+            entry.putString("Name", spec);
+            return entry;
+        }
+        entry.putString("Name", spec.substring(0, bracket));
+        var props = new CompoundTag();
+        for (String pair : spec.substring(bracket + 1, spec.length() - 1).split(",")) {
+            String[] kv = pair.split("=", 2);
+            props.putString(kv[0], kv[1]);
+        }
+        entry.put("Properties", props);
+        return entry;
     }
 
     private record PartSpec(String kind, BlockPos inputSize, BlockPos expectedSize, java.util.List<StructureInput.Cell> cells) {}

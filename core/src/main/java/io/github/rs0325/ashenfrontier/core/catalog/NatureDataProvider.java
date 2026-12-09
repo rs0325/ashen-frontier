@@ -61,7 +61,7 @@ public final class NatureDataProvider implements DataProvider {
             String recovery = "ashen_frontier:" + entry.recovery();
             String condition = entry.kind().equals("equipment")
                     ? ",{\"condition\":\"minecraft:match_tool\",\"predicate\":{\"items\":\"#ashen_frontier:simple_tools\"}}" : "";
-            if (entry.shape() != null || id.endsWith("_floor") || RelicCatalog.isLegacyWall(id)) condition += ",{\"condition\":\"minecraft:match_tool\",\"predicate\":{\"items\":\"#ashen_frontier:"
+            if (entry.kind().equals("structure")) condition += ",{\"condition\":\"minecraft:match_tool\",\"predicate\":{\"items\":\"#ashen_frontier:"
                     + (entry.material().equals("wood") ? "wood_tools" : "rock_tools") + "\"}}";
             if (id.endsWith("_door")) condition += ",{\"condition\":\"minecraft:block_state_property\",\"block\":\"ashen_frontier:"
                     + id + "\",\"properties\":{\"half\":\"lower\"}}";
@@ -289,6 +289,10 @@ public final class NatureDataProvider implements DataProvider {
 
     static SpalledLoot spalledLoot(String id) {
         return switch (id) {
+            case "exposed_rebar_mesh" -> new SpalledLoot(3, 3, 0);
+            case "corroded_rebar_mesh" -> new SpalledLoot(2, 3, 0);
+            case "thinned_rebar_mesh" -> new SpalledLoot(2, 2, 0);
+            case "broken_rebar_mesh" -> new SpalledLoot(1, 1, 0);
             case "lightly_spalled_reinforced_concrete_mesh", "lightly_broken_concrete", "lightly_spalled_brickwork" -> new SpalledLoot(3, 3, 0);
             case "spalled_reinforced_concrete_mesh" -> new SpalledLoot(2, 2, 0.5);
             case "severely_spalled_reinforced_concrete_mesh" -> new SpalledLoot(1, 1, 1.0);
