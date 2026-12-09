@@ -42,5 +42,7 @@ public final class StructureTool {
         if (!major.isBlank()) MajorFacilityAuthor.write(Path.of(major), event.getLookupProvider().join());
         String placement = System.getProperty("ashen_frontier.ruinPlacement", "");
         if (!placement.isBlank()) RuinPlacementAuthor.write(Path.of(placement), event.getLookupProvider().join());
+        String modular = System.getProperty("ashen_frontier.modularRuinConfig", "");
+        if (!modular.isBlank()) ModularRuinGenerator.generate(Path.of(modular), event.getLookupProvider().join());
     }
 }

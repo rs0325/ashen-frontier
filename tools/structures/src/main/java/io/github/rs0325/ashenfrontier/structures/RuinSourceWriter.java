@@ -494,7 +494,7 @@ final class RuinSourceWriter {
         return null;
     }
 
-    private static String mostFrequent(Map<String, Integer> counts) {
+    static String mostFrequent(Map<String, Integer> counts) {
         return counts.entrySet().stream()
                 .max(Comparator.<Map.Entry<String, Integer>>comparingInt(Map.Entry::getValue)
                         .thenComparing(Map.Entry::getKey, Comparator.reverseOrder()))
