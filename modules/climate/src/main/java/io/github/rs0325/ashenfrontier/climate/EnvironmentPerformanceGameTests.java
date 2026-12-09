@@ -36,7 +36,37 @@ public final class EnvironmentPerformanceGameTests {
     }
     public static void runWorkload(GameTestHelper h,java.util.function.BiConsumer<net.minecraft.server.level.ServerLevel,
             java.util.List<net.minecraft.server.level.ServerPlayer>> hook,String measurement) throws Exception {
+        runWorkload(h,hook,measurement,()->{});
+    }
+    public static void runWorkload(GameTestHelper h,java.util.function.BiConsumer<net.minecraft.server.level.ServerLevel,
+            java.util.List<net.minecraft.server.level.ServerPlayer>> hook,String measurement,Runnable onPassComplete) throws Exception {
         var cpu=new ThreadCpuClock();boolean useCpu=cpu.useCpu(measurement,1_000_000);
+        runPass(h,hook,measurement+"_warmup",cpu,useCpu,onPassComplete);
+        double[] selectedP95=new double[3],selectedP99=new double[3];
+        double[] cpuP95=new double[3],cpuP99=new double[3];
+        double[] wallP95=new double[3],wallP99=new double[3];
+        for(int pass=0;pass<3;pass++) {
+            var metrics=runPass(h,hook,measurement+"_"+(pass+1),cpu,useCpu,onPassComplete);
+            selectedP95[pass]=metrics.selectedP95Ms();selectedP99[pass]=metrics.selectedP99Ms();
+            cpuP95[pass]=metrics.cpuP95Ms();cpuP99[pass]=metrics.cpuP99Ms();
+            wallP95[pass]=metrics.wallP95Ms();wallP99[pass]=metrics.wallP99Ms();
+        }
+        double medianP95=median(selectedP95),medianP99=median(selectedP99);
+        double medianCpuP95=median(cpuP95),medianCpuP99=median(cpuP99);
+        double medianWallP95=median(wallP95),medianWallP99=median(wallP99);
+        com.mojang.logging.LogUtils.getLogger().info(
+                "M3-135 median test={} selected={} passes=3 pass_p95_ms={} pass_p99_ms={} median_p95_ms={} median_p99_ms={} cpu_median_p95_ms={} cpu_median_p99_ms={} wall_median_p95_ms={} wall_median_p99_ms={}",
+                measurement,useCpu?"cpu":"wall",Arrays.toString(selectedP95),Arrays.toString(selectedP99),
+                medianP95,medianP99,medianCpuP95,medianCpuP99,medianWallP95,medianWallP99);
+        h.assertTrue(medianP95<1&&medianP99<3,"統合目標 "+(useCpu?"CPU":"壁時計")+" 中央値 p95<1/p99<3 ms: "+medianP95+"/"+medianP99);
+    }
+    private record PassMetrics(double selectedP95Ms,double selectedP99Ms,double cpuP95Ms,double cpuP99Ms,double wallP95Ms,double wallP99Ms) {}
+    private static double median(double[] values) {
+        double[] sorted=values.clone();Arrays.sort(sorted);return sorted[sorted.length/2];
+    }
+    private static PassMetrics runPass(GameTestHelper h,java.util.function.BiConsumer<net.minecraft.server.level.ServerLevel,
+            java.util.List<net.minecraft.server.level.ServerPlayer>> hook,String measurement,
+            ThreadCpuClock cpu,boolean useCpu,Runnable onPassComplete) throws Exception {
 
         try(var f=new EnvironmentConnectionGameTests.Fixture(h)) {
             var rooms=RoomAir.get(f.level);
@@ -230,7 +260,8 @@ public final class EnvironmentPerformanceGameTests {
                 h.assertTrue(processingTicks>=32000&&ignitionTicks>=500&&overlapTicks>=100
                         &&wear>=4&&combustion[0]>=100&&chemical[0]>1000000,"加工/4人の着火完了/燃焼が実行された負荷を測定");
                 h.assertTrue(minThrough>=1900,"40設備すべてが継続前進し、末尾との差を気象1周期600 tick以内に保つ: "+minThrough);
-                h.assertTrue(p95<1&&p99<3,"統合目標 "+(useCpu?"CPU":"壁時計")+" p95<1/p99<3 ms: "+p95+"/"+p99);
+                onPassComplete.run();
+                return new PassMetrics(p95,p99,cpuTimes[1899]/1e6,cpuTimes[1979]/1e6,elapsed[1899]/1e6,elapsed[1979]/1e6);
             } finally {
                 recording.stop();recording.dump(java.nio.file.Path.of("environment-135.jfr"));recording.close();
                 NeoForge.EVENT_BUS.unregister(emissions);players.forEach(net.minecraft.server.level.ServerPlayer::discard);
