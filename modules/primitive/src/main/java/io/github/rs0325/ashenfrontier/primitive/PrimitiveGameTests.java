@@ -43,6 +43,57 @@ import java.util.UUID;
 @PrefixGameTestTemplate(false)
 public class PrimitiveGameTests {
     @GameTest(template = "empty", templateNamespace = AshenFrontierPrimitive.MOD_ID)
+    public static void fiveCreativeTabsIncludeAll319ItemsWithPrimitiveOrder(GameTestHelper helper) {
+        var params = new net.minecraft.world.item.CreativeModeTab.ItemDisplayParameters(
+                net.minecraft.world.flag.FeatureFlags.VANILLA_SET, true, helper.getLevel().registryAccess());
+        var building = io.github.rs0325.ashenfrontier.core.catalog.CoreCreativeTab.BUILDING_BLOCKS.get();
+        var natural = io.github.rs0325.ashenfrontier.core.catalog.CoreCreativeTab.NATURAL_BLOCKS.get();
+        var functional = io.github.rs0325.ashenfrontier.core.catalog.CoreCreativeTab.FUNCTIONAL_BLOCKS.get();
+        var tools = io.github.rs0325.ashenfrontier.core.catalog.CoreCreativeTab.TOOLS.get();
+        var materials = io.github.rs0325.ashenfrontier.core.catalog.CoreCreativeTab.MATERIALS.get();
+        var all = new java.util.HashSet<Item>();
+        for (var tab : java.util.List.of(building, natural, functional, tools, materials)) {
+            tab.buildContents(params);
+            for (var stack : tab.getDisplayItems()) {
+                check(all.add(stack.getItem()), "タブ間でアイテムが重複: "
+                        + net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()));
+            }
+        }
+        check(building.getDisplayItems().size() == 109, "building_blocks件数=" + building.getDisplayItems().size());
+        check(natural.getDisplayItems().size() == 73, "natural_blocks件数=" + natural.getDisplayItems().size());
+        check(functional.getDisplayItems().size() == 36, "functional_blocks件数=" + functional.getDisplayItems().size());
+        check(tools.getDisplayItems().size() == 22, "tools件数=" + tools.getDisplayItems().size());
+        check(materials.getDisplayItems().size() == 79, "materials件数=" + materials.getDisplayItems().size());
+        check(all.size() == 319, "5タブ合計319件: " + all.size());
+
+        var expected = net.minecraft.core.registries.BuiltInRegistries.ITEM.stream()
+                .filter(item -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).getNamespace().equals(AshenFrontierCore.NAMESPACE))
+                .filter(item -> !io.github.rs0325.ashenfrontier.core.catalog.RelicCatalog.isLegacy(
+                        net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).getPath()))
+                .toList();
+        check(all.containsAll(expected) && all.size() == expected.size(), "非legacy全319件が漏れなく含まれる");
+
+        var funcIds = functional.getDisplayItems().stream()
+                .map(s -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).getPath()).toList();
+        check(funcIds.subList(0, 4).equals(java.util.List.of("knapping_surface", "hearth", "drying_rack", "water_filter")),
+                "functional_blocks先頭にprimitive設備4件: " + funcIds.subList(0, 4));
+        var toolIds = tools.getDisplayItems().stream()
+                .map(s -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).getPath()).toList();
+        check(toolIds.subList(0, 11).equals(java.util.List.of(
+                "stone_hammer", "simple_wrench", "contamination_meter",
+                "chopper", "biface", "stone_flake", "hafted_axe",
+                "stone_adze", "digging_stick", "fire_drill", "ceramic_pot")),
+                "tools内の工具順序: " + toolIds.subList(0, 11));
+        var matIds = materials.getDisplayItems().stream()
+                .map(s -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).getPath()).toList();
+        check(matIds.subList(matIds.size() - 8, matIds.size()).equals(java.util.List.of(
+                "cordage", "fiber_cloth", "tool_handle", "tinder",
+                "green_pot", "dried_pot", "ceramic_lid", "ceramic_tube")),
+                "materials末尾にprimitive中間材8件");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", templateNamespace = AshenFrontierPrimitive.MOD_ID)
     public static void stoneRecipesWithSharedAttributeSourcesRemainLoaded(GameTestHelper helper) {
         for(var name:new String[]{"chopper","chopper_flint","biface"}) {
             var holder=helper.getLevel().getRecipeManager().byKey(id("primitive/"+name));

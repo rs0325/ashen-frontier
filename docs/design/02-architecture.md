@@ -57,6 +57,21 @@ M3 Q1〜Q8は全て推奨案で承認済み。[14](14-m3-climate-survival.md)を
 | 互換性チェック | 許可リスト外のModを検出して警告する |
 | 救済 | 詰み回避用のコマンド・設定 |
 
+### クリエイティブタブ構成と後続モジュール登録規則
+
+`core` は `CoreCreativeTab` に以下の5つの共通タブを登録する。アイコンにはすべて `core` 所有アイテムを使用し、`core` から機能Modへの逆依存を作らない。
+
+| タブID（`ashen_frontier:`） | 表示名（英 / 日） | アイコン（`core`） | 主な所属対象 |
+|---|---|---|---|
+| `building_blocks` | Building Blocks / 建築ブロック | `reinforced_concrete_floor` | 非稼働建材（`relics.json` 非legacy `structure` 109件：素材系統 → 劣化度 → 形状順） |
+| `natural_blocks` | Natural Blocks / 自然ブロック | `gneiss` | 自然地形ブロック・土壌・作物・自然配置物（`nature.json` 非legacyブロック73件） |
+| `functional_blocks` | Functional Blocks / 機能ブロック | `damaged_steam_engine` | 自製設備（`primitive` 4件→後続モジュール順）、動力・炉・ボイラー・コンベア・レール等の設置機械/設備、旧文明設備32件 |
+| `tools` | Tools & Utilities / ツール・実用 | `simple_wrench` | 工具・武器防具・計測器・着火具・実用容器・作業衣類・医療品・食品・密封容器・資料・車両Item |
+| `materials` | Materials / アイテム（素材） | `steel_scrap` | 採取素材・種子・石炭・原鉱・回収素材・インゴット・未設置部品・薬品・中間材 |
+
+- `core` 以外の機能Mod（`primitive`, `agriculture`, `fauna`, `kinetics`, `metallurgy`, `steam`, `logistics`, `armory`, `vehicles` 等）は `BuiltInRegistries.ITEM` の一括走査に頼らず、`BuildCreativeModeTabContentsEvent` で上記5共通タブへ自モジュールのアイテムを順序付きで追加する。
+- `RelicCatalog.isLegacy` で除外される旧IDおよび削除バニラ品はどのタブにも登録しない。
+
 ## 他Modとの関係
 
 - **許可リスト【確定】:** JEI、EMI、Sodium、Iris。OptiFineはNeoForge 1.21.1向けの版が確認できないため対象にせず、描画最適化はSodium・Irisで代替する。外部の情報表示Mod（ミニマップ、Jadeなど）は許可リストの対象外とする。Ashen Frontier内蔵のミニマップ・全体マップは個人端末とは別に誰でも使える（2026-11-22決定、Issue #80）。

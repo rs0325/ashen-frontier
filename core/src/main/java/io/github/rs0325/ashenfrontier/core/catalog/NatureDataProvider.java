@@ -33,8 +33,16 @@ public final class NatureDataProvider implements DataProvider {
         List<CompletableFuture<?>> writes = new ArrayList<>();
         JsonObject english = new JsonObject();
         JsonObject japanese = new JsonObject();
-        english.addProperty("itemGroup.ashen_frontier.contents", "Ashen Frontier");
-        japanese.addProperty("itemGroup.ashen_frontier.contents", "アシェン・フロンティア");
+        english.addProperty("itemGroup.ashen_frontier.building_blocks", "Building Blocks");
+        japanese.addProperty("itemGroup.ashen_frontier.building_blocks", "建築ブロック");
+        english.addProperty("itemGroup.ashen_frontier.natural_blocks", "Natural Blocks");
+        japanese.addProperty("itemGroup.ashen_frontier.natural_blocks", "自然ブロック");
+        english.addProperty("itemGroup.ashen_frontier.functional_blocks", "Functional Blocks");
+        japanese.addProperty("itemGroup.ashen_frontier.functional_blocks", "機能ブロック");
+        english.addProperty("itemGroup.ashen_frontier.tools", "Tools & Utilities");
+        japanese.addProperty("itemGroup.ashen_frontier.tools", "ツール・実用");
+        english.addProperty("itemGroup.ashen_frontier.materials", "Materials");
+        japanese.addProperty("itemGroup.ashen_frontier.materials", "アイテム（素材）");
         english.addProperty("tooltip.ashen_frontier.recovery", "Recovers: %s");
         japanese.addProperty("tooltip.ashen_frontier.recovery", "回収先: %s");
         JsonArray pickaxe = new JsonArray();

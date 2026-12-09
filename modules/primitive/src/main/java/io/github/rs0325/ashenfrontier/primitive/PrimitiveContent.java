@@ -2,20 +2,26 @@ package io.github.rs0325.ashenfrontier.primitive;
 
 import io.github.rs0325.ashenfrontier.core.AshenFrontierCore;
 import io.github.rs0325.ashenfrontier.core.ItemProperties;
+import io.github.rs0325.ashenfrontier.core.catalog.CoreCreativeTab;
+import io.github.rs0325.ashenfrontier.core.catalog.RelicContent;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicProperties;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /** 自製する手作業品の登録。自然素材・初期工具はcoreの既存IDを使う。 */
@@ -84,4 +90,33 @@ public final class PrimitiveContent {
     static boolean owns(Item item) { return ENTRIES.values().stream().anyMatch(holder -> holder.get() == item); }
 
     public static Item item(String id) { return ENTRIES.get(id).get(); }
+
+    public static void addCreativeTabContents(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey().equals(CoreCreativeTab.FUNCTIONAL_BLOCKS.getKey())) {
+            var anchor = event.getParentEntries().stream().findFirst().orElse(null);
+            insertBeforeOrAccept(event, anchor, List.of("knapping_surface", "hearth", "drying_rack", "water_filter"));
+        } else if (event.getTabKey().equals(CoreCreativeTab.TOOLS.getKey())) {
+            var anchor = RelicContent.item("work_jacket").getDefaultInstance();
+            var exists = event.getParentEntries().stream().anyMatch(stack -> ItemStack.isSameItem(stack, anchor));
+            insertBeforeOrAccept(event, exists ? anchor : null, List.of(
+                    "chopper", "biface", "stone_flake", "hafted_axe",
+                    "stone_adze", "digging_stick", "fire_drill", "ceramic_pot"));
+        } else if (event.getTabKey().equals(CoreCreativeTab.MATERIALS.getKey())) {
+            for (String id : List.of("cordage", "fiber_cloth", "tool_handle", "tinder",
+                    "green_pot", "dried_pot", "ceramic_lid", "ceramic_tube")) {
+                event.accept(item(id));
+            }
+        }
+    }
+
+    private static void insertBeforeOrAccept(BuildCreativeModeTabContentsEvent event, ItemStack anchor, List<String> ids) {
+        for (String id : ids) {
+            var stack = item(id).getDefaultInstance();
+            if (anchor != null) {
+                event.insertBefore(anchor, stack, CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
+            } else {
+                event.accept(stack);
+            }
+        }
+    }
 }
