@@ -7,10 +7,27 @@ import org.junit.jupiter.api.Test;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
+import java.util.Map;
 import javax.imageio.ImageIO;
 import static org.junit.jupiter.api.Assertions.*;
 
 class RuinCatalogTest {
+    private record SpalledSpec(String recovery, double massKg, int minCount, int maxCount, double steelChance) {}
+
+    private static final Map<String, SpalledSpec> SPALLED = Map.ofEntries(
+            Map.entry("lightly_spalled_reinforced_concrete_mesh", new SpalledSpec("concrete_rubble", 0.9, 3, 3, 0)),
+            Map.entry("spalled_reinforced_concrete_mesh", new SpalledSpec("concrete_rubble", 0.75, 2, 2, 0.5)),
+            Map.entry("severely_spalled_reinforced_concrete_mesh", new SpalledSpec("concrete_rubble", 0.5, 1, 1, 1.0)),
+            Map.entry("lightly_broken_concrete", new SpalledSpec("concrete_rubble", 0.9, 3, 3, 0)),
+            Map.entry("broken_concrete", new SpalledSpec("concrete_rubble", 0.75, 2, 2, 0)),
+            Map.entry("severely_broken_concrete", new SpalledSpec("concrete_rubble", 0.5, 1, 1, 0)),
+            Map.entry("lightly_broken_hollow_concrete", new SpalledSpec("concrete_rubble", 0.75, 2, 2, 0)),
+            Map.entry("broken_hollow_concrete", new SpalledSpec("concrete_rubble", 0.5, 1, 2, 0)),
+            Map.entry("severely_broken_hollow_concrete", new SpalledSpec("concrete_rubble", 0.35, 1, 1, 0)),
+            Map.entry("lightly_spalled_brickwork", new SpalledSpec("brick_rubble", 0.9, 3, 3, 0)),
+            Map.entry("spalled_brickwork", new SpalledSpec("brick_rubble", 0.75, 2, 2, 0)),
+            Map.entry("severely_spalled_brickwork", new SpalledSpec("brick_rubble", 0.5, 1, 1, 0)));
+
     @Test
     void newMaterialsHaveCorrectToolsStaticLootAndSixteenPixelAssets() throws Exception {
         var pickaxe = values("data/minecraft/tags/block/mineable/pickaxe.json");
@@ -19,13 +36,39 @@ class RuinCatalogTest {
         for (var entry : RelicCatalog.entries()) {
             if (entry.shape() == null) continue;
             String id = "ashen_frontier:" + entry.id();
-            assertEquals(entry.id(), entry.recovery());
+            var spalled = SPALLED.get(entry.id());
+            assertEquals(spalled != null ? spalled.recovery() : entry.id(), entry.recovery(), id);
             assertEquals(2, entry.hardness());
-            assertEquals(1, entry.massKg());
+            assertEquals(spalled != null ? spalled.massKg() : 1.0, entry.massKg(), id);
             assertTrue(entry.material().equals("wood") ? axe.contains(id) && !pickaxe.contains(id)
                     : pickaxe.contains(id) && !axe.contains(id), id);
-            var loot = json("data/ashen_frontier/loot_table/blocks/" + entry.id() + ".json").toString();
+            var lootJson = json("data/ashen_frontier/loot_table/blocks/" + entry.id() + ".json");
+            var loot = lootJson.toString();
             assertTrue(loot.contains(entry.material().equals("wood") ? "wood_tools" : "rock_tools"), id);
+            if (spalled != null) {
+                var pools = lootJson.getAsJsonArray("pools");
+                assertEquals(spalled.steelChance() > 0 ? 2 : 1, pools.size(), id);
+                var primary = pools.get(0).getAsJsonObject().getAsJsonArray("entries").get(0).getAsJsonObject();
+                assertEquals("ashen_frontier:" + spalled.recovery(), primary.get("name").getAsString(), id);
+                if (spalled.minCount() != spalled.maxCount()) {
+                    var countObj = primary.getAsJsonArray("functions").get(0).getAsJsonObject().getAsJsonObject("count");
+                    assertEquals("minecraft:uniform", countObj.get("type").getAsString(), id);
+                    assertEquals(spalled.minCount(), countObj.get("min").getAsInt(), id);
+                    assertEquals(spalled.maxCount(), countObj.get("max").getAsInt(), id);
+                } else if (spalled.minCount() > 1) {
+                    assertEquals(spalled.minCount(), primary.getAsJsonArray("functions").get(0).getAsJsonObject().get("count").getAsInt(), id);
+                } else {
+                    assertFalse(primary.has("functions"), id);
+                }
+                if (spalled.steelChance() > 0) {
+                    var bonusPool = pools.get(1).getAsJsonObject();
+                    assertEquals("ashen_frontier:steel_scrap",
+                            bonusPool.getAsJsonArray("entries").get(0).getAsJsonObject().get("name").getAsString(), id);
+                    if (spalled.steelChance() < 1.0) {
+                        assertTrue(bonusPool.getAsJsonArray("conditions").toString().contains("\"chance\":" + spalled.steelChance()), id);
+                    }
+                }
+            }
             var png = getClass().getResource("/assets/ashen_frontier/textures/block/" + entry.id() + ".png");
             assertNotNull(png, id);
             var image = ImageIO.read(png);
@@ -38,7 +81,7 @@ class RuinCatalogTest {
             }
             count++;
         }
-        assertEquals(72, count);
+        assertEquals(79, count);
     }
 
     private HashSet<String> values(String path) throws Exception {

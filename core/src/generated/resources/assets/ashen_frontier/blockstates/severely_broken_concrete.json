@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "ashen_frontier:block/severely_broken_concrete_down"
+    },
+    "facing=east": {
+      "model": "ashen_frontier:block/severely_broken_concrete_east"
+    },
+    "facing=north": {
+      "model": "ashen_frontier:block/severely_broken_concrete"
+    },
+    "facing=south": {
+      "model": "ashen_frontier:block/severely_broken_concrete_south"
+    },
+    "facing=up": {
+      "model": "ashen_frontier:block/severely_broken_concrete_up"
+    },
+    "facing=west": {
+      "model": "ashen_frontier:block/severely_broken_concrete_west"
+    }
+  }
+}

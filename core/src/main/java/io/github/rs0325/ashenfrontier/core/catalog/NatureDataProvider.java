@@ -68,9 +68,25 @@ public final class NatureDataProvider implements DataProvider {
             String functions = id.endsWith("_slab")
                     ? ",\"functions\":[{\"function\":\"minecraft:set_count\",\"count\":2,\"conditions\":[{\"condition\":\"minecraft:block_state_property\",\"block\":\"ashen_frontier:"
                     + id + "\",\"properties\":{\"type\":\"double\"}}]}]" : "";
+            var spalled = spalledLoot(id);
+            String extraPool = "";
+            if (spalled != null) {
+                if (spalled.minCount() != spalled.maxCount()) {
+                    functions = ",\"functions\":[{\"function\":\"minecraft:set_count\",\"count\":{\"type\":\"minecraft:uniform\",\"min\":"
+                            + spalled.minCount() + ",\"max\":" + spalled.maxCount() + "}}]";
+                } else if (spalled.minCount() > 1) {
+                    functions = ",\"functions\":[{\"function\":\"minecraft:set_count\",\"count\":" + spalled.minCount() + "}]";
+                }
+                if (spalled.steelScrapChance() > 0) {
+                    String chance = spalled.steelScrapChance() < 1.0
+                            ? ",{\"condition\":\"minecraft:random_chance\",\"chance\":" + spalled.steelScrapChance() + "}" : "";
+                    extraPool = ",{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"ashen_frontier:steel_scrap\"}],\"conditions\":[{\"condition\":\"minecraft:survives_explosion\"}"
+                            + condition + chance + "]}";
+                }
+            }
             save(writes, output, "data/ashen_frontier/loot_table/blocks/" + id,
                     "{\"type\":\"minecraft:block\",\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"" + recovery
-                            + "\"" + functions + "}],\"conditions\":[{\"condition\":\"minecraft:survives_explosion\"}" + condition + "]}]}");
+                            + "\"" + functions + "}],\"conditions\":[{\"condition\":\"minecraft:survives_explosion\"}" + condition + "]}" + extraPool + "]}");
         }
         for (var pair : Map.of(
                 "stored_salvage", new String[]{"Stored salvage: processing belongs to later technology", "保管・分解用: 加工は後続技術で解放"},
@@ -267,6 +283,20 @@ public final class NatureDataProvider implements DataProvider {
 
     private void save(List<CompletableFuture<?>> writes, CachedOutput output, String path, String json) {
         writes.add(DataProvider.saveStable(output, JsonParser.parseString(json), root.resolve(path + ".json")));
+    }
+
+    record SpalledLoot(int minCount, int maxCount, double steelScrapChance) {}
+
+    static SpalledLoot spalledLoot(String id) {
+        return switch (id) {
+            case "lightly_spalled_reinforced_concrete_mesh", "lightly_broken_concrete", "lightly_spalled_brickwork" -> new SpalledLoot(3, 3, 0);
+            case "spalled_reinforced_concrete_mesh" -> new SpalledLoot(2, 2, 0.5);
+            case "severely_spalled_reinforced_concrete_mesh" -> new SpalledLoot(1, 1, 1.0);
+            case "broken_concrete", "lightly_broken_hollow_concrete", "spalled_brickwork" -> new SpalledLoot(2, 2, 0);
+            case "broken_hollow_concrete" -> new SpalledLoot(1, 2, 0);
+            case "severely_broken_concrete", "severely_broken_hollow_concrete", "severely_spalled_brickwork" -> new SpalledLoot(1, 1, 0);
+            default -> null;
+        };
     }
 
     @Override
