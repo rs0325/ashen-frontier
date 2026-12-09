@@ -12,16 +12,23 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** 回転できる静的な破断材。衝突・選択とモデルは同じ固定boxを使う。 */
+/** 回転できる静的な破断材。廃墟建材は枠線・エンティティ衝突をフルブロックとし、自然物はモデルと同じ固定boxを使う。 */
 final class RuinBlock extends HorizontalDirectionalBlock {
     final RuinGeometry geometry;
+    private final boolean fullBlock;
     private final VoxelShape[] shapes = new VoxelShape[4];
 
     RuinBlock(RuinGeometry geometry, Properties properties) {
+        this(geometry, properties, false);
+    }
+
+    RuinBlock(RuinGeometry geometry, Properties properties, boolean fullBlock) {
         super(properties);
         this.geometry = geometry;
+        this.fullBlock = fullBlock;
         for (var direction : Direction.Plane.HORIZONTAL) {
             shapes[direction.get2DDataValue()] = geometry.shape(geometry.oriented(direction));
         }
@@ -29,7 +36,7 @@ final class RuinBlock extends HorizontalDirectionalBlock {
     }
 
     @Override protected MapCodec<? extends HorizontalDirectionalBlock> codec() {
-        return simpleCodec(properties -> new RuinBlock(geometry, properties));
+        return simpleCodec(properties -> new RuinBlock(geometry, properties, fullBlock));
     }
 
     @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
@@ -41,7 +48,19 @@ final class RuinBlock extends HorizontalDirectionalBlock {
     }
 
     @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return fullBlock ? Shapes.block() : shapes[state.getValue(FACING).get2DDataValue()];
+    }
+
+    @Override protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return fullBlock && context != CollisionContext.empty() ? Shapes.block() : shapes[state.getValue(FACING).get2DDataValue()];
+    }
+
+    @Override protected VoxelShape getVisualShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return shapes[state.getValue(FACING).get2DDataValue()];
+    }
+
+    @Override protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
+        return fullBlock || super.propagatesSkylightDown(state, level, pos);
     }
 
     @Override protected BlockState rotate(BlockState state, Rotation rotation) {

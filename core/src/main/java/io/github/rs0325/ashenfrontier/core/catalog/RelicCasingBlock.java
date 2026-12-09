@@ -14,5 +14,10 @@ final class RelicCasingBlock extends Block {
             box(3, 0, 0, 13, 3, 16), box(3, 13, 0, 13, 16, 16));
 
     RelicCasingBlock(Properties properties) { super(properties); }
-    @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return SHAPE; }
+    @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return Shapes.block(); }
+    @Override protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return context == CollisionContext.empty() ? SHAPE : Shapes.block();
+    }
+    @Override protected VoxelShape getVisualShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return SHAPE; }
+    @Override protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return true; }
 }

@@ -32,6 +32,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.BooleanOp;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -72,21 +73,32 @@ public final class RuinGameTests {
                 helper.assertTrue(state == loaded, "保存往復で向き/形状が変化: " + state);
                 level.setBlock(pos, loaded, Block.UPDATE_CLIENTS);
                 var selected = loaded.getShape(level, pos);
-                var collision = loaded.getCollisionShape(level, pos);
-                helper.assertTrue(!selected.isEmpty() && !Shapes.joinIsNotEmpty(selected, collision, BooleanOp.NOT_SAME),
-                        "選択と衝突が不一致: " + state);
+                var emptyCollision = loaded.getCollisionShape(level, pos);
+                var entityCollision = loaded.getCollisionShape(level, pos, CollisionContext.of(player));
+                boolean fullTarget = block instanceof RuinDirectionalBlock || block instanceof RuinBlock
+                        || block instanceof RuinBeamBlock || block instanceof RuinPaneBlock;
+                if (fullTarget) {
+                    helper.assertTrue(selected == Shapes.block() && entityCollision == Shapes.block(),
+                            "対象廃墟ブロックの枠線/エンティティ衝突がフルブロックでない: " + state);
+                } else {
+                    helper.assertTrue(!selected.isEmpty() && !Shapes.joinIsNotEmpty(selected, emptyCollision, BooleanOp.NOT_SAME),
+                            "選択と衝突が不一致: " + state);
+                }
                 helper.assertTrue(!loaded.isRandomlyTicking() && level.getBlockEntity(pos) == null,
                         "新建材に時間進行がある: " + entry.id());
                 var rotated = state;
                 for (int i = 0; i < 4; i++) rotated = rotated.rotate(Rotation.CLOCKWISE_90);
                 helper.assertTrue(rotated == state, "4回転後に形状が戻らない: " + state);
                 String model = null;
-                if (block instanceof RuinBlock) {
+                VoxelShape expectedModel = null;
+                if (block instanceof RuinBlock ruin) {
                     var direction = state.getValue(HorizontalDirectionalBlock.FACING);
                     model = entry.id() + (direction == Direction.NORTH ? "" : "_" + direction.getName());
-                } else if (block instanceof RuinBeamBlock) {
+                    expectedModel = ruin.geometry.shape(ruin.geometry.oriented(direction));
+                } else if (block instanceof RuinBeamBlock beam) {
                     var axis = state.getValue(RotatedPillarBlock.AXIS);
                     model = entry.id() + (axis == Direction.Axis.Y ? "" : "_" + axis.getName());
+                    expectedModel = beam.geometry.shape(beam.geometry.along(axis));
                 }
                 if (model != null) {
                     var resource = RuinGameTests.class.getResourceAsStream("/assets/ashen_frontier/models/block/" + model + ".json");
@@ -102,8 +114,10 @@ public final class RuinGameTests {
                                     from.get(2).getAsDouble(), to.get(0).getAsDouble(), to.get(1).getAsDouble(), to.get(2).getAsDouble()));
                         }
                     }
-                    helper.assertTrue(!Shapes.joinIsNotEmpty(rendered, collision, BooleanOp.NOT_SAME),
-                            "生成モデルと実衝突が不一致: " + state);
+                    helper.assertTrue(!Shapes.joinIsNotEmpty(rendered, expectedModel, BooleanOp.NOT_SAME)
+                            && !Shapes.joinIsNotEmpty(rendered, emptyCollision, BooleanOp.NOT_SAME)
+                            && loaded.getVisualShape(level, pos, CollisionContext.of(player)) == emptyCollision,
+                            "生成モデルと空文脈衝突/視界が不一致: " + state);
                 }
                 states++;
             }
@@ -235,18 +249,60 @@ public final class RuinGameTests {
     }
 
     @GameTest(template = "empty", templateNamespace = AshenFrontierCore.MOD_ID)
-    public static void missingMaterialIsAlsoMissingFromCollision(GameTestHelper helper) {
+    public static void ruinBlocksUseFullBlockShapeWhileExclusionsKeepPartialShapes(GameTestHelper helper) {
+        var level = helper.getLevel();
         var pos = helper.absolutePos(new BlockPos(2, 2, 2));
-        for (String id : new String[]{"exposed_rebar", "broken_glass_window", "broken_hollow_concrete", "perforated_steel_sheet"}) {
-            var state = RelicContent.block(id).defaultBlockState();
-            var probe = switch (id) {
-                case "exposed_rebar" -> new AABB(.45,.45,.45,.55,.55,.55);
-                case "broken_hollow_concrete" -> new AABB(.27,.45,.45,.36,.55,.55);
-                default -> new AABB(.55,.60,.46,.65,.70,.54);
-            };
-            helper.assertTrue(!Shapes.joinIsNotEmpty(state.getCollisionShape(helper.getLevel(), pos),
-                    Shapes.create(probe), BooleanOp.AND), "欠落部に衝突が残っている: " + id);
+        var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "ruin-shape"));
+        var entityContext = CollisionContext.of(player);
+        int targets = 0, checkedStates = 0;
+        for (var entry : RelicCatalog.entries()) {
+            if (!entry.block()) continue;
+            var block = RelicContent.block(entry.id());
+            if (!(block instanceof RuinDirectionalBlock || block instanceof RuinBeamBlock
+                    || block instanceof RelicCasingBlock || block instanceof RuinBlock
+                    || block instanceof RuinPaneBlock || block instanceof RuinWindowBlock)) continue;
+            targets++;
+            boolean paneLike = block instanceof RuinPaneBlock || block instanceof RuinWindowBlock;
+            for (var state : block.getStateDefinition().getPossibleStates()) {
+                var emptyCollision = state.getCollisionShape(level, pos);
+                var visual = state.getVisualShape(level, pos, entityContext);
+                helper.assertTrue(state.getShape(level, pos) == Shapes.block()
+                        && state.getCollisionShape(level, pos, entityContext) == Shapes.block(),
+                        "対象廃墟ブロックの枠線/エンティティ衝突がフルブロックでない: " + state);
+                helper.assertTrue(!state.isCollisionShapeFullBlock(level, pos)
+                        && Shapes.joinIsNotEmpty(emptyCollision, Shapes.block(), BooleanOp.NOT_SAME),
+                        "空文脈衝突がフルブロック化している: " + state);
+                helper.assertTrue(paneLike ? visual.isEmpty() : visual == emptyCollision,
+                        "視界形状が変更前と一致しない: " + state);
+                helper.assertTrue(!state.canOcclude() && state.getShadeBrightness(level, pos) == 1.0F
+                        && state.propagatesSkylightDown(level, pos) == state.getFluidState().isEmpty()
+                        && !state.isSuffocating(level, pos) && !state.isViewBlocking(level, pos),
+                        "対象廃墟ブロックの透過/明度/採光/非窒息が壊れた: " + state);
+                checkedStates++;
+            }
         }
+        helper.assertTrue(targets == 52, "対象廃墟ブロック種数: " + targets);
+        for (String id : new String[]{"exposed_rebar_mesh", "concrete_rubble", "clear_glass_pane", "reinforced_concrete_window"}) {
+            var state = RelicContent.block(id).defaultBlockState();
+            for (var face : Direction.values())
+                helper.assertTrue(!state.isFaceSturdy(level, pos, face), "非支持面がisFaceSturdyになった: " + id + "/" + face);
+        }
+        var brokenNorth = RelicContent.block("broken_concrete").defaultBlockState();
+        helper.assertTrue(brokenNorth.isFaceSturdy(level, pos, Direction.SOUTH)
+                && !brokenNorth.isFaceSturdy(level, pos, Direction.NORTH), "broken_concreteの健全面/欠損面支持");
+        var beamY = RelicContent.block("intact_steel_beam").defaultBlockState();
+        helper.assertTrue(beamY.isFaceSturdy(level, pos, Direction.NORTH)
+                && !beamY.isFaceSturdy(level, pos, Direction.EAST), "intact_steel_beamのフランジ/側面支持");
+        for (var state : NatureContent.block("decomposed_wood").getStateDefinition().getPossibleStates()) {
+            var shape = state.getShape(level, pos);
+            helper.assertTrue(Shapes.joinIsNotEmpty(shape, Shapes.block(), BooleanOp.NOT_SAME)
+                    && shape.max(Direction.Axis.Y) == 0.5, "自然物decomposed_woodの部分形状が壊れた: " + state);
+        }
+        var eroded = NatureContent.block("eroded_wood").defaultBlockState();
+        helper.assertTrue(eroded.canOcclude() && !eroded.propagatesSkylightDown(level, pos)
+                && eroded.isCollisionShapeFullBlock(level, pos)
+                && eroded.getShape(level, pos) == Shapes.block(), "自然物eroded_woodの不透明フルブロックが壊れた");
+        AshenFrontierCore.LOGGER.info("RUIN_FULL_BLOCK targets={} states={} nature_preserved=true", targets, checkedStates);
         helper.succeed();
     }
 }

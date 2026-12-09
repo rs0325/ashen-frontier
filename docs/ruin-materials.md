@@ -96,18 +96,18 @@
 
 8組は硬さ2.0・pickaxe適性・暫定素材会計1 kg。階段/半段のIDは独立のまま、上下/側面画像のみ共有する。二重半段の回収数は2個。旧wall用PNGも代表材上面と同じ原稿から再生成する。
 
-## 鉄筋かごの新旧対応（#170）
+## 鉄筋かごの新旧対応（#170・#186・#190）
 
-Issueの4仮IDをそのまま採用。mesh接尾辞は旧平面形状と区別でき、既存の材質・損傷接頭辞を維持するため。旧4IDの形状・衝突・保存・自身回収は変更せず、新規一覧/003制作から除外する。
+Issueの4仮IDをそのまま採用。mesh接尾辞は旧平面形状と区別でき、既存の材質・損傷接頭辞を維持するため。旧4IDの見た目モデル・空文脈形状・登録・水平facing・保存・自身回収は変更せず、新規一覧/003制作から除外する。選択枠線とエンティティ衝突は対象廃墟ブロック（旧4IDを含む）でフルブロック（`Shapes.block()`）に統一する（#190）。
 
 | 旧ID | 新ID（仮IDから変更なし） | 英名 / 日名 | box上限 |
 |---|---|---|---:|
 | exposed_rebar | exposed_rebar_mesh | Exposed Rebar Cage / 露出鉄筋かご | 12 |
 | corroded_exposed_rebar | corroded_rebar_mesh | Corroded Rebar Cage / 腐食した露出鉄筋かご | 12 |
-| spalled_reinforced_concrete | spalled_reinforced_concrete_mesh | Spalled Reinforced Concrete Cage / 鉄筋かごが露出した剥離RC | 14 |
-| severely_spalled_reinforced_concrete | severely_spalled_reinforced_concrete_mesh | Severely Spalled Reinforced Concrete Cage / 鉄筋かごが露出した重度剥離RC | 14 |
+| spalled_reinforced_concrete | spalled_reinforced_concrete_mesh | Spalled Reinforced Concrete Cage / 鉄筋かごが露出した剥離RC | 28 |
+| severely_spalled_reinforced_concrete | severely_spalled_reinforced_concrete_mesh | Severely Spalled Reinforced Concrete Cage / 鉄筋かごが露出した重度剥離RC | 28 |
 
-新4種は硬さ2.0、pickaxe適性、暫定会計1 kg、自身のBlockItemを1個回収。被りは2/16B。格子セルは制作側で1棟原則64個以内とし、既存earth_002の原稿・NBT・索引・署名は変更しない。
+新4種は硬さ2.0、pickaxe適性、暫定会計1 kg、自身のBlockItemを1個回収。鉄筋は各軸2×2本の井桁（太さ2px、横断座標3〜5/11〜13px、12box）、剥離RCは母材16box＋鉄筋12box（28box）。格子セルは制作側で1棟原則64個以内とし、既存earth_002の原稿・NBT・索引・署名は変更しない。
 
 ## 接続窓の新旧対応（#171）
 
@@ -121,4 +121,4 @@ Issueの4仮IDをそのまま採用。mesh接尾辞は旧平面形状と区別�
 | broken_glass_window | broken_glass_pane | Broken Glass Pane / 割れて欠けた板ガラス |
 
 各32状態（N/E/S/W＋waterlogged）、硬さ2.0、pickaxe、暫定1 kg、自身1個回収。新4種・旧glass_window4種・バニラ無色/着色paneを許可し、他は全面衝突と支持面がある材だけに接続する。鉄柵・鉄筋・低い壁へ一律接続しない。旧RC/鋼製windowは許可窓に含めない。
-multipartは中央桟1boxと北腕1box（破損は上下枠2box）を共有し、腕を4方向に回す。四方向時の破損形状は9boxで、各部分モデルは最大2box。接続16形状を水と共用してキャッシュ。NBT変換は全棟で解決してから既存48B断片/チャンク索引へ分割し、waterlogged=false。earth_002は再生成しない。
+multipartは中央桟1boxと北腕1box（破損は上下枠2box）を共有し、腕を4方向に回す。四方向時の破損モデルは9boxで、各部分モデルは最大2box。空文脈の接続16形状を水と共用してキャッシュし、選択枠線とエンティティ衝突は四方接続板ガラス4種および旧窓4種（`IronBarsBlock` 系列）も含めフルブロック（`Shapes.block()`）に統一する（#190）。NBT変換は全棟で解決してから既存48B断片/チャンク索引へ分割し、waterlogged=false。earth_002は再生成しない。
