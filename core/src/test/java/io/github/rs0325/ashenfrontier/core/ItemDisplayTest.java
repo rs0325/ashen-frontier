@@ -21,7 +21,7 @@ class ItemDisplayTest {
     private static final String[] GROUPS = {"block","detail","window","small"};
     private static final String[] CONTEXTS = {"ground","firstperson_righthand","firstperson_lefthand",
             "thirdperson_righthand","thirdperson_lefthand","gui"};
-    private static final double[][] SCALES = {{.25,.40,.375,.625},{.20,.25,.25,.625},{.50,.68,.55,1},{.35,.45,.40,1}};
+    private static final double[][] SCALES = {{.25,.40,.375,.625},{.25,.40,.375,.625},{.50,.68,.55,1},{.50,.68,.55,1}};
     private static final Set<String> DETAILS = Set.of("concrete_fence", "reinforced_concrete_fence", "corroded_steel_fence", "corroded_steel_pipe_casing", "corroded_steel_cable_casing", "firebrick_pipe_casing", "insulation_pipe_casing", "insulation_cable_casing", "chemical_tile_pipe_casing", "composite_fence", "composite_pipe_casing", "composite_cable_casing", "damaged_reactor_casing", "spalled_reinforced_concrete", "severely_spalled_reinforced_concrete", "exposed_rebar", "corroded_exposed_rebar", "split_timber_board", "rotten_timber_board", "intact_steel_beam", "weathered_steel_beam", "pitted_steel_beam", "section_loss_steel_beam", "coated_steel_sheet", "coated_corrugated_steel_sheet", "rusted_steel_sheet", "rusted_corrugated_steel_sheet", "perforated_steel_sheet", "perforated_corrugated_steel_sheet", "remnant_steel_sheet", "remnant_corrugated_steel_sheet", "exposed_rebar_mesh", "corroded_rebar_mesh", "spalled_reinforced_concrete_mesh", "severely_spalled_reinforced_concrete_mesh");
 
     @Test void allCatalogItemsInheritExactlyOneCompleteDisplay() throws Exception {
@@ -37,6 +37,11 @@ class ItemDisplayTest {
         parent.getAsJsonObject("display").getAsJsonObject("ground").getAsJsonArray("scale").set(0,new com.google.gson.JsonPrimitive(.51));
         changed.put("window",parent);
         assertTrue(invalid(models,changed).contains("window/ground/scale"), "指定値1つの変異を拒否する");
+        var changedTrans = new LinkedHashMap<String,JsonObject>(parents);
+        var blockParent = parents.get("block").deepCopy();
+        blockParent.getAsJsonObject("display").getAsJsonObject("firstperson_righthand").getAsJsonArray("translation").set(2,new com.google.gson.JsonPrimitive(-4));
+        changedTrans.put("block",blockParent);
+        assertTrue(invalid(models,changedTrans).contains("block/firstperson_righthand/translation"), "一人称translationの変異を拒否する");
         var removed = new LinkedHashMap<String,JsonObject>(models);
         removed.remove("exposed_rebar_mesh");
         assertTrue(invalid(removed,parents).contains("exposed_rebar_mesh/missing"), "分類から1件欠落した負例を拒否する");
@@ -60,7 +65,7 @@ class ItemDisplayTest {
                 double[] rotation=first ? (g>=2 ? new double[]{0,-90,25} : new double[]{0,context.endsWith("lefthand")?225:45,0})
                         : third ? (g>=2 ? new double[]{0,0,0}:new double[]{75,45,0})
                         : context.equals("gui")&&g<2 ? new double[]{30,225,0}:new double[]{0,0,0};
-                double[] translation=first ? (g>=2 ? new double[]{1.13,3.2,-4}:new double[]{0,0,-4})
+                double[] translation=first ? (g>=2 ? new double[]{1.13,3.2,1.13}:new double[]{0,0,0})
                         : third ? new double[]{0,g>=2?3:2.5,g>=2?1:0}
                         : context.equals("ground")?new double[]{0,g>=2?2:3,0}:new double[]{0,0,0};
                 for (String field : new String[]{"scale","rotation","translation"}) {
