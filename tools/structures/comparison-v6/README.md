@@ -1,4 +1,4 @@
-# 原稿の切り出し・パーツ取り込みとV3固定資料（#174・#198）
+# 原稿の切り出し・パーツ取り込みとV3固定資料（#174・#198・#199）
 
 廃墟は素材回収が目的で、用途・種類による分類はしない。V3追加281棟は、手作りパーツからのモジュラー合成棟（75〜80%）と1棟丸ごとの個別建築原稿（20〜25%）を混在させる。原稿の受領・切り出し・取り込み・製品統合は#188で行う。A原稿・A/B比較は使わない。
 
@@ -29,6 +29,17 @@
 - 標準角トリミング：北正面回転後に`corner`が`18×5×18`（`roof_corner`が`18×2×18`）の場合、`X=0..7, Z=0..12`の標準角`8×5×13`（`roof_corner`は`8×2×13`）へ自動トリミングする。
 - 規格寸法・開口検査：パーツ種別ごとの確定寸法（`wall`: `10×5×6`、`corner`: `8×5×13`、`ground_entry`: `10×5×6`、`roof_wall`: `10×2×6`、`roof_corner`: `8×2×13`）と一致しない場合はエラーとする。`ground_entry`は手前縁石（`Z=0, Y=1`）の切り欠きと正面から室内へ通じる幅2B×高さ2B以上の通行開口（#190・#195の実衝突形状基準）を検査し開口座標を記録する。
 - メタデータJSON：`kind`・`size_xyz`・4象限`damage_mask`・主床材／主構造材ID・除去制御ブロック座標・入力SHA-256を記録する。`full`では従来の`north_opening_candidates_xyz`等を維持する。通常Entityは取り込み対象外。
+
+## モジュラー廃墟合成・最大30°逆写像傾斜プール生成（#199）
+
+`#198` で取り込んだ `<partsDir>/parts/<kind>/<name>.{nbt,json}` から、コーナーWangタイル破損縁一致・中央床充填・屋上2B補完・下部基礎スカート・最大30°の3D回転逆写像傾斜・向き丸め・板ガラス/柵接続解決・上空余剰AIR疎化を行い、既存 `StructureConverter` で48³断片と `FacilityManifest` を生成する。
+
+- `modularRuinConfig`：プール生成設定JSON（`partsDir`・`outputDir`・`mapVersion`・`idPrefix`・`poolSize`・`damageProbability`・`maxExcavationAirAboveFloor`・`rights`・任意 `variants`）
+
+例：
+`./gradlew :world:1.21.1:runStructureConvert -PmodularRuinConfig=build/modular-config.json`
+
+出力先は `<outputDir>/converted/<variant>/data/...`・`pool-manifests.json`・`pool-report.json`。既存出力先は上書きしない。
 
 ## V3固定資料
 

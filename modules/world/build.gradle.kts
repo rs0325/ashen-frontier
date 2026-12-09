@@ -122,6 +122,8 @@ neoForge {
         systemProperty("ashen_frontier.majorFacilities", providers.gradleProperty("majorFacilities").orElse("").get())
         systemProperty("ashen_frontier.ruinPlacement", providers.gradleProperty("ruinPlacement")
             .map { rootDir.resolve(it).absolutePath }.orElse("").get())
+        systemProperty("ashen_frontier.modularRuinConfig", providers.gradleProperty("modularRuinConfig")
+            .map { rootDir.resolve(it).absolutePath }.orElse("").get())
         programArguments.addAll("--mod", "ashen_frontier_world", "--all",
                 "--output", layout.buildDirectory.dir("structure-datagen").get().asFile.absolutePath)
     }
