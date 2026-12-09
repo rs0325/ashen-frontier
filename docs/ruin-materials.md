@@ -1,44 +1,38 @@
 # 劣化建材の登録・画像・回収対応表
 
-確定（ユーザー承認 2026-11-27、#156）。relics.jsonからgenerate.pyで再生成する。既存IDは変更せず、旧64件を保持し、#170で鉄筋かご4件、#171で接続窓4件、#193で剥離・剥落の軽度/重度7件を追加する（計79件）。外観分類と既存品の再利用は[設計16](design/16-m2-ruins.md)を参照。
+確定（ユーザー承認 2026-11-27 #156、2026-12-09 #202改訂）。relics.jsonからgenerate.pyで再生成する。#156の64件から#202でコンクリート・RCの健全重複6件を代表材へ統合し、#170で鉄筋かご4件、#171で接続窓4件、#193で剥離・剥落の軽度/重度7件、#202で露出鉄筋かご2件を追加する（計75件）。外観分類と既存品の再利用は[設計16](design/16-m2-ruins.md)を参照。
 
 | ID（ashen_frontier:） | 日本語名 | shape | 原稿セル | 回収先（同名前空間） | 工具 | 画像 |
 |---|---|---|---:|---|---|---|
-| intact_reinforced_concrete | 健全な鉄筋コンクリート | cube | 0 | intact_reinforced_concrete | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/intact_reinforced_concrete.png) |
-| intact_reinforced_concrete_stairs | 健全な鉄筋コンクリートの階段 | stairs | 0 | intact_reinforced_concrete_stairs | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/intact_reinforced_concrete_stairs.png) |
-| intact_reinforced_concrete_slab | 健全な鉄筋コンクリートのハーフ | slab | 0 | intact_reinforced_concrete_slab | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/intact_reinforced_concrete_slab.png) |
 | weathered_reinforced_concrete | 風化した鉄筋コンクリート | cube | 1 | weathered_reinforced_concrete | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/weathered_reinforced_concrete.png) |
-| weathered_reinforced_concrete_stairs | 風化した鉄筋コンクリートの階段 | stairs | 1 | weathered_reinforced_concrete_stairs | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/weathered_reinforced_concrete_stairs.png) |
-| weathered_reinforced_concrete_slab | 風化した鉄筋コンクリートのハーフ | slab | 1 | weathered_reinforced_concrete_slab | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/weathered_reinforced_concrete_slab.png) |
+| weathered_reinforced_concrete_stairs | 風化した鉄筋コンクリートの階段 | stairs | 1 | weathered_reinforced_concrete_stairs | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/weathered_reinforced_concrete.png) |
+| weathered_reinforced_concrete_slab | 風化した鉄筋コンクリートのハーフ | slab | 1 | weathered_reinforced_concrete_slab | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/weathered_reinforced_concrete.png) |
 | cracked_reinforced_concrete | ひび割れた鉄筋コンクリート | cube | 2 | cracked_reinforced_concrete | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/cracked_reinforced_concrete.png) |
-| cracked_reinforced_concrete_stairs | ひび割れた鉄筋コンクリートの階段 | stairs | 2 | cracked_reinforced_concrete_stairs | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/cracked_reinforced_concrete_stairs.png) |
-| cracked_reinforced_concrete_slab | ひび割れた鉄筋コンクリートのハーフ | slab | 2 | cracked_reinforced_concrete_slab | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/cracked_reinforced_concrete_slab.png) |
-| intact_concrete | 健全な無筋コンクリート | cube | 5 | intact_concrete | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/intact_concrete.png) |
-| intact_concrete_stairs | 健全な無筋コンクリートの階段 | stairs | 5 | intact_concrete_stairs | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/intact_concrete_stairs.png) |
-| intact_concrete_slab | 健全な無筋コンクリートのハーフ | slab | 5 | intact_concrete_slab | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/intact_concrete_slab.png) |
-| weathered_concrete | 風化した無筋コンクリート | cube | 6 | weathered_concrete | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/weathered_concrete.png) |
-| weathered_concrete_stairs | 風化した無筋コンクリートの階段 | stairs | 6 | weathered_concrete_stairs | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/weathered_concrete_stairs.png) |
-| weathered_concrete_slab | 風化した無筋コンクリートのハーフ | slab | 6 | weathered_concrete_slab | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/weathered_concrete_slab.png) |
-| cracked_concrete | ひび割れた無筋コンクリート | cube | 7 | cracked_concrete | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/cracked_concrete.png) |
-| cracked_concrete_stairs | ひび割れた無筋コンクリートの階段 | stairs | 7 | cracked_concrete_stairs | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/cracked_concrete_stairs.png) |
-| cracked_concrete_slab | ひび割れた無筋コンクリートのハーフ | slab | 7 | cracked_concrete_slab | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/cracked_concrete_slab.png) |
-| intact_brickwork | 健全なレンガ積み | cube | 10 | intact_brickwork | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/intact_brickwork.png) |
-| intact_brickwork_stairs | 健全なレンガ積みの階段 | stairs | 10 | intact_brickwork_stairs | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/intact_brickwork_stairs.png) |
-| intact_brickwork_slab | 健全なレンガ積みのハーフ | slab | 10 | intact_brickwork_slab | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/intact_brickwork_slab.png) |
+| cracked_reinforced_concrete_stairs | ひび割れた鉄筋コンクリートの階段 | stairs | 2 | cracked_reinforced_concrete_stairs | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/cracked_reinforced_concrete.png) |
+| cracked_reinforced_concrete_slab | ひび割れた鉄筋コンクリートのハーフ | slab | 2 | cracked_reinforced_concrete_slab | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/cracked_reinforced_concrete.png) |
+| weathered_concrete | 風化したコンクリート | cube | 6 | weathered_concrete | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/weathered_concrete.png) |
+| weathered_concrete_stairs | 風化したコンクリートの階段 | stairs | 6 | weathered_concrete_stairs | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/weathered_concrete.png) |
+| weathered_concrete_slab | 風化したコンクリートのハーフ | slab | 6 | weathered_concrete_slab | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/weathered_concrete.png) |
+| cracked_concrete | ひび割れたコンクリート | cube | 7 | cracked_concrete | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/cracked_concrete.png) |
+| cracked_concrete_stairs | ひび割れたコンクリートの階段 | stairs | 7 | cracked_concrete_stairs | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/cracked_concrete.png) |
+| cracked_concrete_slab | ひび割れたコンクリートのハーフ | slab | 7 | cracked_concrete_slab | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/cracked_concrete.png) |
+| intact_brickwork | レンガ積み | cube | 10 | intact_brickwork | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/intact_brickwork.png) |
+| intact_brickwork_stairs | レンガ積みの階段 | stairs | 10 | intact_brickwork_stairs | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/intact_brickwork.png) |
+| intact_brickwork_slab | レンガ積みのハーフ | slab | 10 | intact_brickwork_slab | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/intact_brickwork.png) |
 | weathered_brickwork | 風化したレンガ積み | cube | 11 | weathered_brickwork | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/weathered_brickwork.png) |
-| weathered_brickwork_stairs | 風化したレンガ積みの階段 | stairs | 11 | weathered_brickwork_stairs | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/weathered_brickwork_stairs.png) |
-| weathered_brickwork_slab | 風化したレンガ積みのハーフ | slab | 11 | weathered_brickwork_slab | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/weathered_brickwork_slab.png) |
+| weathered_brickwork_stairs | 風化したレンガ積みの階段 | stairs | 11 | weathered_brickwork_stairs | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/weathered_brickwork.png) |
+| weathered_brickwork_slab | 風化したレンガ積みのハーフ | slab | 11 | weathered_brickwork_slab | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/weathered_brickwork.png) |
 | cracked_brickwork | ひび割れたレンガ積み | cube | 12 | cracked_brickwork | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/cracked_brickwork.png) |
-| cracked_brickwork_stairs | ひび割れたレンガ積みの階段 | stairs | 12 | cracked_brickwork_stairs | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/cracked_brickwork_stairs.png) |
-| cracked_brickwork_slab | ひび割れたレンガ積みのハーフ | slab | 12 | cracked_brickwork_slab | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/cracked_brickwork_slab.png) |
+| cracked_brickwork_stairs | ひび割れたレンガ積みの階段 | stairs | 12 | cracked_brickwork_stairs | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/cracked_brickwork.png) |
+| cracked_brickwork_slab | ひび割れたレンガ積みのハーフ | slab | 12 | cracked_brickwork_slab | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/cracked_brickwork.png) |
 | spalled_reinforced_concrete | 剥落した鉄筋コンクリート | spalled_rc | 3 | spalled_reinforced_concrete | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/spalled_reinforced_concrete.png) |
 | severely_spalled_reinforced_concrete | 断面が欠損した鉄筋コンクリート | severe_rc | 4 | severely_spalled_reinforced_concrete | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/severely_spalled_reinforced_concrete.png) |
 | exposed_rebar | むき出しの鉄筋 | rebar | 14 | exposed_rebar | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/exposed_rebar.png) |
 | corroded_exposed_rebar | 重腐食したむき出しの鉄筋 | corroded_rebar | 15 | corroded_exposed_rebar | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/corroded_exposed_rebar.png) |
 | reinforced_concrete_rubble | 鉄筋コンクリートがれき | rc_rubble | 32 | reinforced_concrete_rubble | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/reinforced_concrete_rubble.png) |
-| lightly_broken_concrete | 表面が欠けた無筋コンクリート | lightly_broken_concrete | 8 | concrete_rubble | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/lightly_broken_concrete.png) |
-| broken_concrete | 欠けた無筋コンクリート | broken_concrete | 8 | concrete_rubble | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/broken_concrete.png) |
-| severely_broken_concrete | 大きく欠損した無筋コンクリート | severely_broken_concrete | 8 | concrete_rubble | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/severely_broken_concrete.png) |
+| lightly_broken_concrete | 表面が欠けたコンクリート | lightly_broken_concrete | 8 | concrete_rubble | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/lightly_broken_concrete.png) |
+| broken_concrete | 欠けたコンクリート | broken_concrete | 8 | concrete_rubble | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/broken_concrete.png) |
+| severely_broken_concrete | 大きく欠損したコンクリート | severely_broken_concrete | 8 | concrete_rubble | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/severely_broken_concrete.png) |
 | lightly_broken_hollow_concrete | 表面が欠けた中空コンクリートブロック | lightly_hollow_concrete | 9 | concrete_rubble | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/lightly_broken_hollow_concrete.png) |
 | broken_hollow_concrete | 割れた中空コンクリートブロック | hollow_concrete | 9 | concrete_rubble | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/broken_hollow_concrete.png) |
 | severely_broken_hollow_concrete | 大きく割れた中空コンクリートブロック | severely_hollow_concrete | 9 | concrete_rubble | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/severely_broken_hollow_concrete.png) |
@@ -47,7 +41,7 @@
 | spalled_brickwork | 表面が剥落したレンガ積み | broken_brick | 13 | brick_rubble | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/spalled_brickwork.png) |
 | severely_spalled_brickwork | 大きく剥落したレンガ積み | severely_broken_brick | 13 | brick_rubble | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/severely_spalled_brickwork.png) |
 | brick_rubble | レンガがれき | rubble | 33 | brick_rubble | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/brick_rubble.png) |
-| intact_asphalt | 原形を保つアスファルト | cube | 16 | intact_asphalt | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/intact_asphalt.png) |
+| intact_asphalt | アスファルト | cube | 16 | intact_asphalt | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/intact_asphalt.png) |
 | weathered_asphalt | 退色してひび割れたアスファルト | cube | 17 | weathered_asphalt | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/weathered_asphalt.png) |
 | raveled_asphalt | 骨材が脱落したアスファルト | cube | 18 | raveled_asphalt | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/raveled_asphalt.png) |
 | asphalt_fragment | アスファルトの舗装片 | asphalt_fragment | 19 | asphalt_fragment | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/asphalt_fragment.png) |
@@ -74,8 +68,10 @@
 | perforated_corrugated_steel_sheet | 穴の開いた波板鋼板 | perforated_corrugated | 22 | perforated_corrugated_steel_sheet | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/perforated_corrugated_steel_sheet.png) |
 | remnant_steel_sheet | 残片の鋼板 | remnant_sheet | 23 | remnant_steel_sheet | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/remnant_steel_sheet.png) |
 | remnant_corrugated_steel_sheet | 残片の波板鋼板 | remnant_corrugated | 23 | remnant_corrugated_steel_sheet | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/remnant_corrugated_steel_sheet.png) |
-| exposed_rebar_mesh | 露出鉄筋かご | rebar_mesh | 14 | exposed_rebar_mesh | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/exposed_rebar_mesh.png) |
-| corroded_rebar_mesh | 腐食した露出鉄筋かご | corroded_rebar_mesh | 15 | corroded_rebar_mesh | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/corroded_rebar_mesh.png) |
+| exposed_rebar_mesh | 露出鉄筋かご | rebar_mesh | 14 | steel_scrap | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/exposed_rebar_mesh.png) |
+| corroded_rebar_mesh | 腐食した露出鉄筋かご | corroded_rebar_mesh | 15 | steel_scrap | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/corroded_rebar_mesh.png) |
+| thinned_rebar_mesh | 断面が痩せた露出鉄筋かご | thinned_rebar_mesh | 15 | steel_scrap | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/thinned_rebar_mesh.png) |
+| broken_rebar_mesh | 破断した露出鉄筋かご | broken_rebar_mesh | 15 | steel_scrap | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/broken_rebar_mesh.png) |
 | lightly_spalled_reinforced_concrete_mesh | 表面が欠けた鉄筋コンクリート | lightly_spalled_rc_mesh | 3 | concrete_rubble | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/lightly_spalled_reinforced_concrete_mesh.png) |
 | spalled_reinforced_concrete_mesh | 鉄筋が一部露出した剥離RC | spalled_rc_mesh | 3 | concrete_rubble | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/spalled_reinforced_concrete_mesh.png) |
 | severely_spalled_reinforced_concrete_mesh | 鉄筋かごが露出した重度剥離RC | severe_rc_mesh | 4 | concrete_rubble | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/severely_spalled_reinforced_concrete_mesh.png) |
@@ -84,11 +80,11 @@
 | cracked_glass_pane | ひび割れた板ガラス | pane | 26 | cracked_glass_pane | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/cracked_glass_pane.png) |
 | broken_glass_pane | 割れて欠けた板ガラス | pane | 27 | broken_glass_pane | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/broken_glass_pane.png) |
 
-全件が硬さ2.0、Blockと同名BlockItem。対象外の建材は暫定素材会計1 kg・自身1個回収（二重ハーフは2個）。#193の剥離・剥落4系統×3段階（計12種）は残存体積に応じた `mass_kg`（充実材 0.9 / 0.75 / 0.5 kg、中空 0.75 / 0.5 / 0.35 kg）を持ち、適正工具（ツルハシ）での採掘時に母材がれき（軽度3・中度2・重度1、中空は軽度2・中度1〜2・重度1）と鉄筋コンクリートの `steel_scrap`（中度50%・重度1個確定）を直接回収する。損傷は静的、専用修理なし。
+全件が硬さ2.0、Blockと同名BlockItem。全構成物（`kind == "structure"`）に採掘工具条件（木系 `#ashen_frontier:wood_tools`、その他 `#ashen_frontier:rock_tools`）を統一付与し、階段・ハーフの重複同一PNG 14枚を廃止して母材テクスチャを共有する（#202）。対象外の建材は暫定素材会計1 kg・自身1個回収（二重ハーフは2個）。#193の剥離・剥落4系統×3段階（計12種）は残存体積に応じた `mass_kg`（充実材 0.9 / 0.75 / 0.5 kg、中空 0.75 / 0.5 / 0.35 kg）を持ち、適正工具（ツルハシ）での採掘時に母材がれき（軽度3・中度2・重度1、中空は軽度2・中度1〜2・重度1）と鉄筋コンクリートの `steel_scrap`（中度50%・重度1個確定）を直接回収する。#202の露出鉄筋かご4段階（`exposed` / `corroded` / `thinned` / `broken`）は段階質量（`0.45 / 0.40 / 0.30 / 0.15 kg`）を持ち、ツルハシ採掘時に `steel_scrap`（`3 / 2〜3 / 2 / 1個`）を直接回収する。損傷は静的、専用修理なし。
 
-## 床壁の代表材（#169）
+## 床壁の代表材（#169・#202）
 
-全面材は既存floor IDを代表とする。旧wallは登録・保存・設置を維持し、適正工具で代表材1個へ回収する。新規一覧から除外し、002の原稿・資産は再生成しない。非GitHub配布は未確認。
+全面材は既存floor IDを代表とする。旧wallは登録・保存・設置を維持し、適正工具で代表材1個へ回収する。新規一覧から除外し、002の原稿・資産は再生成しない。未リリースかつ同梱NBTで未使用の `intact_{concrete,reinforced_concrete}{,_stairs,_slab}` 6 IDは#202で代表材（`{concrete,reinforced_concrete}_{floor,stairs,slab}`）へ統合削除し、`tools/structures` 取り込み時の自動正規化辞書で互換を維持する。
 
 | 代表ID | 旧ID | 日本語 / English | 回収数 |
 |---|---|---|---:|
@@ -103,18 +99,20 @@
 
 8組は硬さ2.0・pickaxe適性・暫定素材会計1 kg。階段/半段のIDは独立のまま、上下/側面画像のみ共有する。二重半段の回収数は2個。旧wall用PNGも代表材上面と同じ原稿から再生成する。
 
-## 鉄筋かごの新旧対応（#170・#186・#190）
+## 鉄筋かごの新旧対応と4段階化（#170・#186・#190・#202）
 
-Issueの4仮IDをそのまま採用。mesh接尾辞は旧平面形状と区別でき、既存の材質・損傷接頭辞を維持するため。旧4IDの見た目モデル・空文脈形状・登録・水平facing・保存・自身回収は変更せず、新規一覧/003制作から除外する。選択枠線とエンティティ衝突は対象廃墟ブロック（旧4IDを含む）でフルブロック（`Shapes.block()`）に統一する（#190）。
+Issueの4仮IDをそのまま採用し、#202で露出鉄筋かごを4段階（`exposed` / `corroded` / `thinned` / `broken`）へ拡張する。mesh接尾辞は旧平面形状と区別でき、既存の材質・損傷接頭辞を維持するため。旧4IDの見た目モデル・空文脈形状・登録・水平facing・保存・自身回収は変更せず、新規一覧/003制作から除外する。選択枠線とエンティティ衝突は対象廃墟ブロック（旧4IDを含む計53種）でフルブロック（`Shapes.block()`）に統一する（#190・#202）。
 
-| 旧ID | 新ID（仮IDから変更なし） | 英名 / 日名 | box上限 |
-|---|---|---|---:|
-| exposed_rebar | exposed_rebar_mesh | Exposed Rebar Cage / 露出鉄筋かご | 12 |
-| corroded_exposed_rebar | corroded_rebar_mesh | Corroded Rebar Cage / 腐食した露出鉄筋かご | 12 |
-| spalled_reinforced_concrete | spalled_reinforced_concrete_mesh | Spalled Reinforced Concrete Cage / 鉄筋が一部露出した剥離RC | 28 |
-| severely_spalled_reinforced_concrete | severely_spalled_reinforced_concrete_mesh | Severely Spalled Reinforced Concrete Cage / 鉄筋かごが露出した重度剥離RC | 28 |
+| 旧ID | 新ID | 英名 / 日名 | box上限 | `mass_kg` | ツルハシ回収 |
+|---|---|---|---:|---:|---|
+| exposed_rebar | exposed_rebar_mesh | Exposed Rebar Cage / 露出鉄筋かご | 12 | 0.45 | `steel_scrap` 3個 |
+| corroded_exposed_rebar | corroded_rebar_mesh | Corroded Rebar Cage / 腐食した露出鉄筋かご | 12 | 0.4 | `steel_scrap` 2〜3個 |
+| — | thinned_rebar_mesh | Section-Loss Rebar Cage / 断面が痩せた露出鉄筋かご | 16 | 0.3 | `steel_scrap` 2個 |
+| — | broken_rebar_mesh | Broken Rebar Cage / 破断した露出鉄筋かご | 14 | 0.15 | `steel_scrap` 1個 |
+| spalled_reinforced_concrete | spalled_reinforced_concrete_mesh | Spalled Reinforced Concrete Cage / 鉄筋が一部露出した剥離RC | 28 | 0.75 | `concrete_rubble` 2個＋`steel_scrap` 50% |
+| severely_spalled_reinforced_concrete | severely_spalled_reinforced_concrete_mesh | Severely Spalled Reinforced Concrete Cage / 鉄筋かごが露出した重度剥離RC | 28 | 0.5 | `concrete_rubble` 1個＋`steel_scrap` 1個 |
 
-裸鉄筋2種は硬さ2.0、pickaxe適性、暫定会計1 kg、自身のBlockItemを1個回収。鉄筋は各軸2×2本の井桁（太さ2px、横断座標3〜5/11〜13px、12box）。剥離RCは軽度（母材16box・露出鉄筋0、`lightly_spalled_reinforced_concrete_mesh`）・中度・重度（母材16box＋鉄筋12box、28box）の3段階とし、#193の段階質量（0.9 / 0.75 / 0.5 kg）と母材がれき＋`steel_scrap`の直接回収を適用する。格子セルは制作側で1棟原則64個以内とし、既存earth_002の原稿・NBT・索引・署名は変更しない。
+露出鉄筋かご4段階は硬さ2.0、pickaxe適性、6方向facing、`cutout`・`noOcclusion()`。`exposed`・`corroded` は各軸2×2本の完全井桁（太さ2px、横断座標3〜5/11〜13px、12box、quad上限168）、`thinned` は奥側 `z=11..16` の2px断面を保ちつつ露出側 `z=0..11` を1×2px/1×1pxへ細径化（16box、quad上限180）、`broken` は露出側 `z=0..6` で複数鉄筋が破断・欠落し奥側格子と不揃いな破断端筋が残る非対称形状（14box以内、quad上限168）。体積は `V_1 = V_2 > V_3 > V_4` を満たす。剥離RCは軽度（母材16box・露出鉄筋0、`lightly_spalled_reinforced_concrete_mesh`）・中度・重度（母材16box＋鉄筋12box、28box）の3段階とし、#193の段階質量（0.9 / 0.75 / 0.5 kg）と母材がれき＋`steel_scrap`の直接回収を適用する。格子セルは制作側で4段階合計1棟原則64個以内とし、既存earth_002の原稿・NBT・索引・署名は変更しない。
 
 ## 接続窓の新旧対応（#171）
 

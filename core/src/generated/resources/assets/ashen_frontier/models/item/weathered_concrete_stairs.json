@@ -10,6 +10,6 @@
   ],
   "loader": "neoforge:composite",
   "textures": {
-    "particle": "ashen_frontier:block/weathered_concrete_stairs"
+    "particle": "ashen_frontier:block/weathered_concrete"
   }
 }

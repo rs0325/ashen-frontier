@@ -1,0 +1,15 @@
+{
+  "parent": "ashen_frontier:item/display_detail",
+  "children": {
+    "block": {
+      "parent": "ashen_frontier:block/thinned_rebar_mesh"
+    }
+  },
+  "item_render_order": [
+    "block"
+  ],
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "ashen_frontier:block/thinned_rebar_mesh"
+  }
+}

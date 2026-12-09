@@ -149,7 +149,7 @@ public final class RuinGameTests {
             helper.assertTrue(level.getBlockState(pos).is(block), "回収Itemの実再設置に失敗: " + entry.id());
             level.removeBlock(pos, false);
         }
-        AshenFrontierCore.LOGGER.info("R1新建材: Codec・形状{}状態、工具・回収・実再設置79 ID", states);
+        AshenFrontierCore.LOGGER.info("R1新建材: Codec・形状{}状態、工具・回収・実再設置75 ID", states);
         helper.succeed();
     }
 
@@ -293,7 +293,7 @@ public final class RuinGameTests {
                 checkedStates++;
             }
         }
-        helper.assertTrue(targets == 51, "対象廃墟ブロック種数: " + targets);
+        helper.assertTrue(targets == 53, "対象廃墟ブロック種数: " + targets);
         for (String id : new String[]{"exposed_rebar_mesh", "concrete_rubble", "clear_glass_pane", "reinforced_concrete_window"}) {
             var state = RelicContent.block(id).defaultBlockState();
             for (var face : Direction.values())

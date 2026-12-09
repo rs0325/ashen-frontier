@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "ashen_frontier:block/thinned_rebar_mesh_down"
+    },
+    "facing=east": {
+      "model": "ashen_frontier:block/thinned_rebar_mesh_east"
+    },
+    "facing=north": {
+      "model": "ashen_frontier:block/thinned_rebar_mesh"
+    },
+    "facing=south": {
+      "model": "ashen_frontier:block/thinned_rebar_mesh_south"
+    },
+    "facing=up": {
+      "model": "ashen_frontier:block/thinned_rebar_mesh_up"
+    },
+    "facing=west": {
+      "model": "ashen_frontier:block/thinned_rebar_mesh_west"
+    }
+  }
+}

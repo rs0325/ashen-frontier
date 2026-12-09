@@ -127,7 +127,7 @@ public final class RelicGameTests {
             if (!entry.block()) continue;
             var block = RelicContent.block(entry.id());
             var state = block.defaultBlockState();
-            var tool = entry.shape() == null && !entry.id().endsWith("_floor") && !RelicCatalog.isLegacyWall(entry.id())
+            var tool = entry.kind().equals("equipment")
                     ? new ItemStack(RelicContent.item("simple_wrench"))
                     : new ItemStack(entry.material().equals("wood") ? Items.IRON_AXE
                             : Items.IRON_PICKAXE);
@@ -140,8 +140,9 @@ public final class RelicGameTests {
                 helper.assertTrue(drops.size() == 1 && drops.getFirst().is(RelicContent.item(entry.recovery()))
                         && drops.getFirst().getCount() == 1 && !RemovedItems.isRemoved(drops.getFirst()), "回収lootが不一致: " + entry.id());
             }
-            if (entry.kind().equals("equipment")) helper.assertTrue(Block.getDrops(state, helper.getLevel(), BlockPos.ZERO,
-                    null, null, ItemStack.EMPTY).isEmpty(), "工具なしのloot: " + entry.id());
+            if (entry.kind().equals("equipment") || entry.kind().equals("structure"))
+                helper.assertTrue(Block.getDrops(state, helper.getLevel(), BlockPos.ZERO,
+                        null, null, ItemStack.EMPTY).isEmpty(), "工具なしのloot: " + entry.id());
             if (block instanceof DoorBlock) helper.assertTrue(Block.getDrops(state.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER),
                     helper.getLevel(), BlockPos.ZERO, null, null, tool).isEmpty(), "扉の上半分から二重回収: " + entry.id());
             if (block instanceof SlabBlock) helper.assertTrue(Block.getDrops(state.setValue(SlabBlock.TYPE, SlabType.DOUBLE),

@@ -10,6 +10,6 @@
   ],
   "loader": "neoforge:composite",
   "textures": {
-    "particle": "ashen_frontier:block/intact_brickwork_stairs"
+    "particle": "ashen_frontier:block/intact_brickwork"
   }
 }

@@ -88,7 +88,7 @@ public final class RelicModels extends BlockStateProvider {
     @Override protected void registerStatesAndModels() {
         for (var entry : Stream.concat(RelicCatalog.entries().stream(), NatureCatalog.entries().stream().filter(e -> e.shape() != null)).toList()) {
             String id = entry.id();
-            var texture = modLoc((entry.block() ? "block/" : "item/") + id);
+            var texture = modLoc((entry.block() ? "block/" : "item/") + RelicCatalog.textureId(id));
             if (!entry.block()) {
                 flatItem(entry);
                 continue;

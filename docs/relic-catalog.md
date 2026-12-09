@@ -1,6 +1,6 @@
 # 遺物の登録と後続契約
 
-Issue #56の正本入力は`core/src/main/resources/catalog/relics.json`。`nature.json`のID・列は変更せず、同じ`NatureCatalog.Entry`形式で分けている。登録・datagen・素材生成が同じ入力を読む。構成物129ブロック（既存50＋#156の64＋#170の4＋#171の4＋#193の7）、旧設備32ブロック、単独Item50（容器3・資料1・簡易工具2を含む）、BlockItem161、計211 Item。
+Issue #56の正本入力は`core/src/main/resources/catalog/relics.json`。`nature.json`のID・列は変更せず、同じ`NatureCatalog.Entry`形式で分けている。登録・datagen・素材生成が同じ入力を読む。構成物125ブロック（既存50＋#156の64−#202の健全重複6＋#170の4＋#171の4＋#193の7＋#202の鉄筋2）、旧設備32ブロック、単独Item50（容器3・資料1・簡易工具2を含む）、BlockItem157、計207 Item。
 
 分類は`structure`・`equipment`・`item`。既存列の`behavior`で装飾、非稼働設備、保管・分解材、生活物資、食料、容器、資料、簡易工具を区別する。日用品の着用・医療・飲用効果はM3/M4、食料2品は通常の食事動作のみ。Tier 0〜10の代表群を登録し、Tier 11〜12の完成遺物は含めない。配置先の地域は決定しない。
 
@@ -8,13 +8,13 @@ Issue #56の正本入力は`core/src/main/resources/catalog/relics.json`。`natu
 
 登録はDeferredRegister、形状・接続・扉の上下処理とモデル生成はMinecraft/NeoForge標準、破壊適性は`MiningRules`、品質は`NatureProperties.QUALITY`、知識は`ResearchManager.reportKnowledge`を使う。新規依存なし。外装だけは中空モデルと空文脈形状用の専用Blockを使い、選択枠線とエンティティ衝突は他の対象廃墟ブロックと同じフルブロックに統一する（#190）。外部ケイパビリティ・ネットワーク・設備tickerは持たない。
 
-原則として各Itemの`MaterialData`はBと同じ暫定会計単位1 kg。例外として#193の剥離・剥落4系統×3段階（計12種）は残存体積比に応じた段階質量（充実材 0.9 / 0.75 / 0.5 kg、中空 0.75 / 0.5 / 0.35 kg）を持つ。内容物のkg量と容器自身の会計質量は別であり、実体積から求めた質量ではない。未調査の硬度・密度・比熱等は設定しない。新しい現実の物性値の採用はなく、追加のドメイン知識・出典はない。
+原則として各Itemの`MaterialData`はBと同じ暫定会計単位1 kg。例外として#193の剥離・剥落4系統×3段階（計12種）は残存体積比に応じた段階質量（充実材 0.9 / 0.75 / 0.5 kg、中空 0.75 / 0.5 / 0.35 kg）を、#202の露出鉄筋かご4段階（計4種）は段階質量（0.45 / 0.40 / 0.30 / 0.15 kg）を持つ。内容物のkg量と容器自身の会計質量は別であり、実体積から求めた質量ではない。未調査の硬度・密度・比熱等は設定しない。新しい現実の物性値の採用はなく、追加のドメイン知識・出典はない。
 
 ## 回収と配置
 
 64追加ID・形状・原稿セル・画像・回収・工具の[全件対応表](ruin-materials.md)はカタログから再生成する。
 
-**劣化建材追加は確定（ユーザー承認 2026-11-27、#156）。** 64追加行はshapeで標準/固定部分形状を選び、木はaxe・他はpickaxe、lootにも同じ工具条件を付けて自身を一回回収する。既存行の適性/回収は、後述の床壁代表化を除いて不変。全件表・38外観分類・保存契約は[設計16](design/16-m2-ruins.md)。既存行のshape未指定は従来形状を表す。
+**劣化建材追加は確定（ユーザー承認 2026-11-27、#156）。** 64追加行はshapeで標準/固定部分形状を選び、木はaxe・他はpickaxe、lootにも同じ工具条件を付けて自身を一回回収する。既存行の適性/回収は、後述の床壁代表化・#193の剥離剥落12種・#202の全構成物工具条件統一および露出鉄筋4段階の直接回収を除いて不変。全件表・38外観分類・保存契約は[設計16](design/16-m2-ruins.md)。既存行のshape未指定は従来形状を表す。
 
 - `RelicCatalog.entries()` / `require(String)`で分類・回収先・担当ドメイン・用途を読む。未知IDは制作エラー。
 - RelicCatalog.entries()は旧IDを含む全登録を返す。新規の一覧・003制作ではisLegacyWall(String)がtrueのIDを除く。クリエイティブタブとJEI/EMIの一覧も同じ8IDを除外する。
@@ -23,17 +23,17 @@ Issue #56の正本入力は`core/src/main/resources/catalog/relics.json`。`natu
 - `RelicContent.block(String)` / `item(String)`は登録後に呼ぶ。共有名前空間は`ashen_frontier`。
 - 全32設備は`damaged_*`のまま、core所有の`RelicEquipmentEntity`（type: `ashen_frontier:relic_equipment`）を保持する。状態は水平向きのみ。後続は別IDへ置換せず機能を足す。
 - 設備は`needs_simple_tool`ブロックタグ、`stone_hammer`と`simple_wrench`は`simple_tools`Itemタグ。一般の回収は適正工具でブロックを破壊する1回だけ。追加の右クリック回収やBE削除時のドロップを作らない。lootにも工具条件を設け、爆発等の工具なし回収を防ぐ。
-- 構成物はpickaxe適性。扉は下半分から1個、二重ハーフは2個を回収する。
+- 構成物（`kind == "structure"`）は全件へ採掘工具条件（木系 `#ashen_frontier:wood_tools`、その他 `#ashen_frontier:rock_tools`）を統一付与する（#202）。扉は下半分から1個、二重ハーフは2個を回収する。階段・ハーフの重複同一PNG 14枚を廃止し、`RelicCatalog.textureId(String)` で母材テクスチャを共有する。未リリースかつ同梱NBTで未使用の `intact_{concrete,reinforced_concrete}{,_stairs,_slab}` 6 IDは#202で代表材（`{concrete,reinforced_concrete}_{floor,stairs,slab}`）へ統合削除し、`tools/structures` の `StructureInput` で自動正規化する。
 - 柵・扉・階段・ハーフはカタログからMinecraft標準のBlock/Itemタグ（`fences`・`doors`・`stairs`・`slabs`）も生成する。4種類の柵は非木製の同族として相互接続する。「壁」は全面の壁材Blockなので低いWallBlock用の`walls`には入れず、窓はIronBarsBlockの型による接続を使う。
 - `recovery`は一般回収時に1個得るItem ID。loot倍率・初回開封・内部インベントリはG2の責務。保管容器は現時点では非稼働の外観であり、収納GUIやランダムlootを持たない。
 
-## 立体鉄筋かご・剥離3段階（#170・#186・#190・#193）
+## 立体鉄筋かご4段階・剥離3段階（#170・#186・#190・#193・#202）
 
-新4IDはIssueの仮IDをそのまま採用し、旧IDとの[対応表](ruin-materials.md)を生成する。旧露出2種・RC2種は同じ登録・水平facing・見た目モデル・自身回収のまま保存でき、新一覧・003制作からだけ除外する。isLegacy(String)はV1の旧wallも含めた一覧用判定で、isLegacyWall(String)の壁専用契約は変えない。entries()/require()は旧IDも返す。
+新4IDはIssueの仮IDをそのまま採用し、#202で露出鉄筋かごを4段階（`exposed` / `corroded` / `thinned` / `broken`）へ拡張して旧IDとの[対応表](ruin-materials.md)を生成する。旧露出2種・RC2種は同じ登録・水平facing・見た目モデル・自身回収のまま保存でき、新一覧・003制作からだけ除外する。isLegacy(String)はV1の旧wallも含めた一覧用判定で、isLegacyWall(String)の壁専用契約は変えない。entries()/require()は旧IDも返す。
 
-モデルはRuinGeometryの16分割整数boxから外面を抽出して生成し、露出鉄筋2種・剥離RC3種はcutout・6方向facingとする。鉄筋は各軸2×2本の井桁（太さ2px、横断座標3〜5/11〜13px、12box）、剥離RCは軽度（母材16box・露出鉄筋0、`lightly_spalled_reinforced_concrete_mesh`）・中度・重度（不規則な段状母材16box＋鉄筋12box、計28box）の3段階とし、無筋コンクリート・中空ブロック・普通レンガ積みも軽度/中度/重度の3段階（各母材16box・6方向facing）へ拡張する（計12種、新規7ID追加）。重複共面・内部面を除いたquad上限は露出/腐食168、剥離RC軽度48/中度110/重度175、その他欠損材47〜58。選択枠線（`getShape`）とエンティティ文脈の衝突形状（`getCollisionShape`）は対象廃墟ブロック（6方向15種・遺物鉄骨4種・中空外装8種・`RelicContent` の部分形状24種の計51種）でフルブロック（`Shapes.block()`）に統一し、空文脈の形状・視界形状・`noOcclusion()`・採光・既存の接続契約を保つ（#190・#193）。板ガラス4種・旧窓4種（`IronBarsBlock` 系列）はバニラ板ガラスと同じく接続状態に応じた細い形状を保つ（#195）。
+モデルはRuinGeometryの16分割整数boxから外面を抽出して生成し、露出鉄筋4種・剥離RC3種はcutout・6方向facingとする。鉄筋は`exposed`・`corroded`が各軸2×2本の井桁（太さ2px、横断座標3〜5/11〜13px、12box）、`thinned`が奥側 `z=11..16` を2pxに保ち露出側を細径化（16box）、`broken`が露出側 `z=0..6` で破断・欠落した非対称形状（14box以内）。剥離RCは軽度（母材16box・露出鉄筋0、`lightly_spalled_reinforced_concrete_mesh`）・中度・重度（不規則な段状母材16box＋鉄筋12box、計28box）の3段階とし、無筋コンクリート・中空ブロック・普通レンガ積みも軽度/中度/重度の3段階（各母材16box・6方向facing）へ拡張する（計12種）。重複共面・内部面を除いたquad上限は露出/腐食/破断168・断面減少180、剥離RC軽度48/中度110/重度175、その他欠損材47〜58。選択枠線（`getShape`）とエンティティ文脈の衝突形状（`getCollisionShape`）は対象廃墟ブロック（6方向17種・遺物鉄骨4種・中空外装8種・`RelicContent` の部分形状24種の計53種）でフルブロック（`Shapes.block()`）に統一し、空文脈の形状・視界形状・`noOcclusion()`・採光・既存の接続契約を保つ（#190・#193・#202）。板ガラス4種・旧窓4種（`IronBarsBlock` 系列）はバニラ板ガラスと同じく接続状態に応じた細い形状を保つ（#195）。
 
-裸鉄筋2種は硬さ2.0、pickaxe適性、暫定1 kg、自身を通常破壊で1個回収する。剥離・剥落12種（#193・案A）は硬さ2.0、pickaxe適性、段階質量（充実材 0.9 / 0.75 / 0.5 kg、中空 0.75 / 0.5 / 0.35 kg）とし、ツルハシ採掘時に母材がれき（軽度3・中度2・重度1、中空は軽度2・中度1〜2・重度1）と鉄筋コンクリートの`steel_scrap`（中度50%・重度1個確定）を直接ドロップする。BlockEntity/tick/接触傷害・強度・動的崩壊・新スクラップ・保存自動移行は加えない。earth_002の原稿・同梱資産と署名は保持し、1棟原則64格子セル以内の配置は後続003制作へ引き継ぐ。
+露出鉄筋かご4段階（#202・案A）は硬さ2.0、pickaxe適性、段階質量（0.45 / 0.40 / 0.30 / 0.15 kg）とし、ツルハシ採掘時に `steel_scrap`（3 / 2〜3 / 2 / 1個）を直接ドロップする。剥離・剥落12種（#193・案A）は硬さ2.0、pickaxe適性、段階質量（充実材 0.9 / 0.75 / 0.5 kg、中空 0.75 / 0.5 / 0.35 kg）とし、ツルハシ採掘時に母材がれき（軽度3・中度2・重度1、中空は軽度2・中度1〜2・重度1）と鉄筋コンクリートの`steel_scrap`（中度50%・重度1個確定）を直接ドロップする。BlockEntity/tick/接触傷害・強度・動的崩壊・新スクラップ・保存自動移行は加えない。earth_002の原稿・同梱資産と署名は保持し、1棟原則64格子セル以内の配置は4段階合計で後続003制作へ引き継ぐ。
 
 ## 容器と資料
 
@@ -54,6 +54,6 @@ G2はカタログの`behavior`と上記容器・資料factoryを使って有限l
 
 ## 素材
 
-#156の原稿40面・プロンプト・指定画素の手調整・16px再生成はtools/relic-assets/ruins-source-atlas.png、ruins-prompt.txt、ruins.pyとgenerate.py。建材の形状間で同じ材質図柄を共有し、全196件のpreview.pngで確認する。
+#156の原稿40面・プロンプト・指定画素の手調整・16px再生成はtools/relic-assets/ruins-source-atlas.png、ruins-prompt.txt、ruins.pyとgenerate.py。建材の形状間で同じ材質図柄を共有し、全207件のpreview.pngで確認する。
 
 組込みGPT imageの原本・プロンプト・Pillow変換・市松背景の確認シートは`tools/relic-assets/`。Itemは50品それぞれ異なる図柄で、縮小前に原本のマゼンタ背景を除去する。構成物の材質は形状間で共有する。基本16px、設備は全面を筐体で埋めた32pxの前面・側面・上面を持つ。設備の各面は`equipment-preview.png`でも確認できる。外部素材の転載なし。登録・形状モデル・翻訳・loot・材料データは`:core:1.21.1:runData`で生成し、`.cache/`を除いてGit管理する。

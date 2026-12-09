@@ -109,11 +109,15 @@ public final class MiningGameTests {
                         && !entry.id().endsWith("_stairs") && !entry.id().endsWith("_slab")) continue;
                 boolean wood = entry.material().equals("wood");
                 int minCount = switch (entry.id()) {
-                    case "lightly_spalled_reinforced_concrete_mesh", "lightly_broken_concrete", "lightly_spalled_brickwork" -> 3;
-                    case "spalled_reinforced_concrete_mesh", "broken_concrete", "lightly_broken_hollow_concrete", "spalled_brickwork" -> 2;
+                    case "exposed_rebar_mesh", "lightly_spalled_reinforced_concrete_mesh", "lightly_broken_concrete", "lightly_spalled_brickwork" -> 3;
+                    case "corroded_rebar_mesh", "thinned_rebar_mesh", "spalled_reinforced_concrete_mesh", "broken_concrete", "lightly_broken_hollow_concrete", "spalled_brickwork" -> 2;
                     default -> 1;
                 };
-                int maxCount = entry.id().equals("broken_hollow_concrete") ? 2 : minCount;
+                int maxCount = switch (entry.id()) {
+                    case "corroded_rebar_mesh" -> 3;
+                    case "broken_hollow_concrete" -> 2;
+                    default -> minCount;
+                };
                 double steelChance = entry.id().equals("spalled_reinforced_concrete_mesh") ? 0.5
                         : entry.id().equals("severely_spalled_reinforced_concrete_mesh") ? 1.0 : 0;
                 mining.check(RelicContent.block(entry.id()), wood ? Items.IRON_AXE : Items.DIAMOND_PICKAXE,

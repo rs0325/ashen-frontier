@@ -15,6 +15,10 @@ class RuinCatalogTest {
     private record SpalledSpec(String recovery, double massKg, int minCount, int maxCount, double steelChance) {}
 
     private static final Map<String, SpalledSpec> SPALLED = Map.ofEntries(
+            Map.entry("exposed_rebar_mesh", new SpalledSpec("steel_scrap", 0.45, 3, 3, 0)),
+            Map.entry("corroded_rebar_mesh", new SpalledSpec("steel_scrap", 0.4, 2, 3, 0)),
+            Map.entry("thinned_rebar_mesh", new SpalledSpec("steel_scrap", 0.3, 2, 2, 0)),
+            Map.entry("broken_rebar_mesh", new SpalledSpec("steel_scrap", 0.15, 1, 1, 0)),
             Map.entry("lightly_spalled_reinforced_concrete_mesh", new SpalledSpec("concrete_rubble", 0.9, 3, 3, 0)),
             Map.entry("spalled_reinforced_concrete_mesh", new SpalledSpec("concrete_rubble", 0.75, 2, 2, 0.5)),
             Map.entry("severely_spalled_reinforced_concrete_mesh", new SpalledSpec("concrete_rubble", 0.5, 1, 1, 1.0)),
@@ -33,6 +37,12 @@ class RuinCatalogTest {
         var pickaxe = values("data/minecraft/tags/block/mineable/pickaxe.json");
         var axe = values("data/minecraft/tags/block/mineable/axe.json");
         int count = 0;
+        for (var entry : RelicCatalog.entries()) {
+            if (!entry.kind().equals("structure")) continue;
+            var lootStr = json("data/ashen_frontier/loot_table/blocks/" + entry.id() + ".json").toString();
+            assertTrue(lootStr.contains(entry.material().equals("wood") ? "wood_tools" : "rock_tools"),
+                    "構成物の工具条件欠落: " + entry.id());
+        }
         for (var entry : RelicCatalog.entries()) {
             if (entry.shape() == null) continue;
             String id = "ashen_frontier:" + entry.id();
@@ -69,8 +79,14 @@ class RuinCatalogTest {
                     }
                 }
             }
-            var png = getClass().getResource("/assets/ashen_frontier/textures/block/" + entry.id() + ".png");
+            String textureId = RelicCatalog.textureId(entry.id());
+            var png = getClass().getResource("/assets/ashen_frontier/textures/block/" + textureId + ".png");
             assertNotNull(png, id);
+            if (entry.shape().equals("stairs") || entry.shape().equals("slab")) {
+                assertNotEquals(entry.id(), textureId, "階段・ハーフは母材画像を共有する: " + id);
+                assertNull(getClass().getResource("/assets/ashen_frontier/textures/block/" + entry.id() + ".png"),
+                        "重複PNGが残存: " + id);
+            }
             var image = ImageIO.read(png);
             assertEquals(16, image.getWidth(), id);
             assertEquals(16, image.getHeight(), id);
@@ -81,7 +97,7 @@ class RuinCatalogTest {
             }
             count++;
         }
-        assertEquals(79, count);
+        assertEquals(75, count);
     }
 
     private HashSet<String> values(String path) throws Exception {

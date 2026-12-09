@@ -16,7 +16,17 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "ashen_frontier:corroded_rebar_mesh"
+          "functions": [
+            {
+              "count": {
+                "type": "minecraft:uniform",
+                "max": 3,
+                "min": 2
+              },
+              "function": "minecraft:set_count"
+            }
+          ],
+          "name": "ashen_frontier:steel_scrap"
         }
       ],
       "rolls": 1
