@@ -52,14 +52,23 @@ public final class RelicModels extends BlockStateProvider {
             String faceTexture = i >= geometry.rebarFrom ? "#rebar" : "#all";
             boolean window = id.endsWith("_glass_window") || id.endsWith("_glass_pane");
             var frontAxis = boxes[0][3] - boxes[0][0] == 2 ? Direction.Axis.X : Direction.Axis.Z;
-            model.element().from(b[0], b[1], b[2]).to(b[3], b[4], b[5])
-                    .allFaces((direction, face) -> {
-                        face.texture(geometry == RuinGeometry.ERODED_WOOD && direction.getAxis() == axis ? "#end" : faceTexture);
-                        if (geometry == RuinGeometry.ERODED_WOOD && axis != Direction.Axis.Y && direction.getAxis() != axis)
-                            face.rotation(direction.getAxis() == Direction.Axis.Y && axis == Direction.Axis.Z ? FaceRotation.ZERO : FaceRotation.CLOCKWISE_90);
-                        if (window && (direction.getAxis() != frontAxis || geometry == RuinGeometry.PANE_POST
-                                || geometry == RuinGeometry.BROKEN_PANE_ARM)) face.uvs(0, 0, 1, 1);
-                    }).end();
+            var element = model.element().from(b[0], b[1], b[2]).to(b[3], b[4], b[5]);
+            for (var direction : Direction.values()) {
+                if (geometry == RuinGeometry.BROKEN_PANE_ARM
+                        && ((i == 2 && direction == Direction.DOWN) || (i == 3 && direction == Direction.UP))) continue;
+                var face = element.face(direction)
+                        .texture(geometry == RuinGeometry.ERODED_WOOD && direction.getAxis() == axis ? "#end" : faceTexture);
+                if (geometry == RuinGeometry.ERODED_WOOD && axis != Direction.Axis.Y && direction.getAxis() != axis)
+                    face.rotation(direction.getAxis() == Direction.Axis.Y && axis == Direction.Axis.Z ? FaceRotation.ZERO : FaceRotation.CLOCKWISE_90);
+                if (geometry == RuinGeometry.BROKEN_PANE_ARM) {
+                    if (i < 2) face.uvs(0, 0, 1, 1);
+                    else if (direction.getAxis() != frontAxis) face.uvs(2, 11, 3, 12);
+                } else if (window && (direction.getAxis() != frontAxis || geometry == RuinGeometry.PANE_POST)) {
+                    face.uvs(0, 0, 1, 1);
+                }
+                face.end();
+            }
+            element.end();
         }
         return model;
     }

@@ -67,7 +67,7 @@ coreの代表材・新形状の契約を先に確定し、種類を問わない�
 |---|---:|---|
 | exposed_rebar_mesh / corroded_rebar_mesh | 2 | 1B包絡のX/Y/Z立体井桁。太さ2px・端余白3px・中央空隙6px、横断座標3〜5/11〜13px。各軸4本、長手0〜16、12box。6方向facing |
 | lightly_spalled_reinforced_concrete_mesh / spalled_reinforced_concrete_mesh / severely_spalled_reinforced_concrete_mesh | 3 | 不規則な段状の母材16box（軽度はかぶり層内最大3pxで露出鉄筋0、中度・重度は立体井桁12boxを埋め計28box）。重度ほど広く深く剥離し鉄筋露出が増える。6方向facing |
-| {clear,clouded,cracked,broken}_glass_pane | 4 | バニラIronBarsBlock系を再利用し四方接続＋waterlogged。32状態/種、cutout。旧facing窓は保持 |
+| {clear,clouded,cracked,broken}_glass_pane | 4 | バニラIronBarsBlock系を再利用し四方接続＋waterlogged。32状態/種、cutout（`broken` の腕は上下枠2box＋コーナー残片2boxの4box、四方向時17box）。旧facing窓は保持 |
 | eroded_wood | 1 | 軸を持つ全面自然木、灰褐色・樹皮喪失。斧でoak_log 1、既存の1kg木材セルを1対1置換 |
 | decomposed_wood | 1 | 接地した最大1/2B高の塊、最大3box。手回収wood_scrap 1・1kg。既存木材セルを1対1置換 |
 

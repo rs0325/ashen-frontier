@@ -229,7 +229,7 @@ def main():
         entry = next(e for e in ENTRIES if e["id"] == kind + "_glass_pane")
         rows.append(f'| {kind}_glass_window | {entry["id"]} | {entry["en"]} / {entry["ja"]} |')
     rows += ["", "各32状態（N/E/S/W＋waterlogged）、硬さ2.0、pickaxe、暫定1 kg、自身1個回収。新4種・旧glass_window4種・バニラ無色/着色paneを許可し、他は全面衝突と支持面がある材だけに接続する。鉄柵・鉄筋・低い壁へ一律接続しない。旧RC/鋼製windowは許可窓に含めない。",
-             "multipartは中央桟1boxと北腕1box（破損は上下枠2box）を共有し、腕を4方向に回す。四方向時の破損モデルは9boxで、各部分モデルは最大2box。接続16形状を水と共用してキャッシュし、選択枠線とエンティティ衝突は四方接続板ガラス4種および旧窓4種（`IronBarsBlock` 系列）ともバニラ板ガラスと同じ接続状態に応じた細い形状とする（#195）。NBT変換は全棟で解決してから既存48B断片/チャンク索引へ分割し、waterlogged=false。earth_002は再生成しない。"]
+             "multipartは中央桟1boxと北腕1box（破損は上下枠2box＋コーナーガラス残片2boxの4box）を共有し、腕を4方向に回す。四方向時の破損モデルは17boxで、各部分モデルは最大4box。接続16形状を水と共用してキャッシュし、選択枠線とエンティティ衝突は四方接続板ガラス4種および旧窓4種（`IronBarsBlock` 系列）ともバニラ板ガラスと同じ接続状態に応じた細い形状とする（#195）。NBT変換は全棟で解決してから既存48B断片/チャンク索引へ分割し、waterlogged=false。earth_002は再生成しない。"]
     (ROOT / "docs/ruin-materials.md").write_text("\n".join(rows)+"\n", encoding="utf-8", newline="\n")
     sheet.save(HERE / "preview.png")
     equipment_sheet.save(HERE / "equipment-preview.png")
