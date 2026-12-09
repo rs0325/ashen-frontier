@@ -6,13 +6,27 @@ import com.google.gson.JsonArray;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.IronBarsBlock;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.TransparentBlock;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import io.github.rs0325.ashenfrontier.world.structure.FacilityManifest;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicCatalog;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -144,57 +158,356 @@ final class RuinSourceWriter {
         }
         Files.writeString(output.resolve("templates.json"), StructureConverter.JSON.toJson(manifests));
     }
+    enum PartKind {
+        FULL("full", null, null),
+        WALL("wall", new BlockPos(10, 5, 6), null),
+        CORNER("corner", new BlockPos(8, 5, 13), new BlockPos(18, 5, 18)),
+        GROUND_ENTRY("ground_entry", new BlockPos(10, 5, 6), null),
+        ROOF_WALL("roof_wall", new BlockPos(10, 2, 6), null),
+        ROOF_CORNER("roof_corner", new BlockPos(8, 2, 13), new BlockPos(18, 2, 18));
+
+        private final String key;
+        private final BlockPos expectedSize;
+        private final BlockPos trimmableSize;
+
+        PartKind(String key, BlockPos expectedSize, BlockPos trimmableSize) {
+            this.key = key;
+            this.expectedSize = expectedSize;
+            this.trimmableSize = trimmableSize;
+        }
+
+        String key() { return key; }
+        BlockPos expectedSize() { return expectedSize; }
+        BlockPos trimmableSize() { return trimmableSize; }
+
+        static PartKind parse(String raw) {
+            if (raw == null || raw.isBlank()) return FULL;
+            for (var value : values()) if (value.key.equals(raw)) return value;
+            throw new IllegalArgumentException("未対応の種別です: " + raw);
+        }
+    }
+
+    record DamageMask(boolean tl, boolean tr, boolean bl, boolean br) {
+        static final DamageMask NONE = new DamageMask(false, false, false, false);
+
+        boolean any() { return tl || tr || bl || br; }
+
+        static DamageMask parse(String raw) {
+            if (raw == null || raw.isBlank()) return NONE;
+            String[] tokens = raw.split("\\+", -1);
+            boolean tl = false, tr = false, bl = false, br = false;
+            for (String token : tokens) {
+                switch (token) {
+                    case "none" -> {
+                        if (tokens.length > 1) throw new IllegalArgumentException("noneは他の破損タグと併用できません: " + raw);
+                        return NONE;
+                    }
+                    case "tl" -> tl = true;
+                    case "tr" -> tr = true;
+                    case "bl" -> bl = true;
+                    case "br" -> br = true;
+                    case "t" -> { tl = true; tr = true; }
+                    case "b" -> { bl = true; br = true; }
+                    case "l" -> { tl = true; bl = true; }
+                    case "r" -> { tr = true; br = true; }
+                    case "all" -> { tl = true; tr = true; bl = true; br = true; }
+                    default -> throw new IllegalArgumentException("未対応の破損タグです: " + raw);
+                }
+            }
+            return new DamageMask(tl, tr, bl, br);
+        }
+
+        JsonObject toJson() {
+            var json = new JsonObject();
+            json.addProperty("tl", tl);
+            json.addProperty("tr", tr);
+            json.addProperty("bl", bl);
+            json.addProperty("br", br);
+            return json;
+        }
+    }
+
+    private static final CollisionContext ENTITY_COLLISION = new CollisionContext() {
+        @Override public boolean isDescending() { return false; }
+        @Override public boolean isAbove(VoxelShape shape, BlockPos pos, boolean canAscend) { return false; }
+        @Override public boolean isHoldingItem(Item item) { return false; }
+        @Override public boolean canStandOnFluid(FluidState state, FluidState fluid) { return false; }
+    };
+
     /** 作業用ワールドの対角2点（両端包含）を切り出す。北正面へ回転し、寸法と北面の開口候補を記録する。 */
-    static void extractBuilding(Path world,int[] corners,String front,String name,Path output) throws IOException {
-        if(!name.matches("[a-z0-9_-]+"))throw new IllegalArgumentException("棟名は英小文字・数字・_・-です");
-        var rotation=switch(front) {
-            case "north"->net.minecraft.world.level.block.Rotation.NONE;
-            case "east"->net.minecraft.world.level.block.Rotation.COUNTERCLOCKWISE_90;
-            case "south"->net.minecraft.world.level.block.Rotation.CLOCKWISE_180;
-            case "west"->net.minecraft.world.level.block.Rotation.CLOCKWISE_90;
-            default->throw new IllegalArgumentException("正面はnorth/east/south/westです");
+    static void extractBuilding(Path world, int[] corners, String front, String name, Path output) throws IOException {
+        extractBuilding(world, corners, front, name, output, "full", "none");
+    }
+
+    /** 作業用ワールドの対角2点（両端包含）を種別・破損タグ付きで切り出す。 */
+    static void extractBuilding(Path world, int[] corners, String front, String name, Path output,
+                                String kindRaw, String damageRaw) throws IOException {
+        validateName(name);
+        var kind = PartKind.parse(kindRaw);
+        var damage = parseDamage(kind, damageRaw);
+        var rotation = parseRotation(front);
+        if (corners == null || corners.length != 6) throw new IllegalArgumentException("対角2点は座標6要素です");
+        var targetDir = outputDirectory(output, kind);
+        var file = targetDir.resolve(name + ".nbt");
+        var reportFile = targetDir.resolve(name + ".json");
+        ensureNotExists(file, reportFile);
+        int[] range = new int[6];
+        for (int i = 0; i < 3; i++) {
+            range[i] = Math.min(corners[i], corners[i + 3]);
+            range[i + 3] = Math.max(corners[i], corners[i + 3]);
+        }
+        var scratch = Files.createTempDirectory("ashen-region-");
+        RegionInput.Result region;
+        try {
+            region = RegionInput.read(world.resolve("region"), scratch, range, "minecraft:overworld");
+        } finally {
+            Files.deleteIfExists(scratch);
+        }
+        var report = new JsonObject();
+        report.addProperty("building", name);
+        report.addProperty("kind", kind.key());
+        report.addProperty("source", "mca");
+        report.addProperty("front_before", front);
+        report.addProperty("rotation", rotation.name());
+        report.add("source_corners_xyz", StructureConverter.JSON.toJsonTree(range));
+        report.add("region_sha256", StructureConverter.JSON.toJsonTree(region.hashes()));
+        normalizeAndWrite(region.input(), rotation, kind, damage, report, targetDir, file, reportFile, true);
+    }
+
+    /** Structure Block等で保存された単一.nbtファイルを北正面正規化して取り込む。 */
+    static void importBuildingNbt(Path nbtPath, String frontRaw, String name, Path output,
+                                  String kindRaw, String damageRaw) throws IOException {
+        validateName(name);
+        var kind = PartKind.parse(kindRaw);
+        var damage = parseDamage(kind, damageRaw);
+        String front = (frontRaw == null || frontRaw.isBlank()) ? "north" : frontRaw;
+        var rotation = parseRotation(front);
+        if (nbtPath == null || !Files.isRegularFile(nbtPath)) {
+            throw new IllegalArgumentException("入力NBTファイルが見つかりません: " + nbtPath);
+        }
+        var targetDir = outputDirectory(output, kind);
+        var file = targetDir.resolve(name + ".nbt");
+        var reportFile = targetDir.resolve(name + ".json");
+        ensureNotExists(file, reportFile);
+        var input = StructureInput.vanilla(nbtPath);
+        String hash = RegionInput.hash(nbtPath);
+        var report = new JsonObject();
+        report.addProperty("building", name);
+        report.addProperty("kind", kind.key());
+        report.addProperty("source", "nbt");
+        report.addProperty("front_before", front);
+        report.addProperty("rotation", rotation.name());
+        report.addProperty("source_nbt", nbtPath.getFileName().toString());
+        report.addProperty("input_sha256", hash);
+        normalizeAndWrite(input, rotation, kind, damage, report, targetDir, file, reportFile, false);
+    }
+
+    private static void validateName(String name) {
+        if (name == null || !name.matches("[a-z0-9_-]+")) {
+            throw new IllegalArgumentException("棟名は英小文字・数字・_・-です");
+        }
+    }
+
+    private static DamageMask parseDamage(PartKind kind, String damageRaw) {
+        var mask = DamageMask.parse(damageRaw);
+        if (kind == PartKind.FULL && mask.any()) {
+            throw new IllegalArgumentException("full種別には破損タグを指定できません: " + damageRaw);
+        }
+        return mask;
+    }
+
+    private static Rotation parseRotation(String front) {
+        if (front == null) throw new IllegalArgumentException("正面はnorth/east/south/westです");
+        return switch (front) {
+            case "north" -> Rotation.NONE;
+            case "east" -> Rotation.COUNTERCLOCKWISE_90;
+            case "south" -> Rotation.CLOCKWISE_180;
+            case "west" -> Rotation.CLOCKWISE_90;
+            default -> throw new IllegalArgumentException("正面はnorth/east/south/westです");
         };
-        if(corners.length!=6)throw new IllegalArgumentException("対角2点は座標6要素です");
-        var file=output.resolve(name+".nbt");var reportFile=output.resolve(name+".json");
-        if(Files.exists(file)||Files.exists(reportFile))throw new IllegalArgumentException("既存の切り出し出力は上書きしません");
-        int[] range=new int[6];
-        for(int i=0;i<3;i++){range[i]=Math.min(corners[i],corners[i+3]);range[i+3]=Math.max(corners[i],corners[i+3]);}
-        Files.createDirectories(output);
-        var region=RegionInput.read(world.resolve("region"),output,range,"minecraft:overworld");
-        var input=region.input();
-        var corner=net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.transform(
-                input.size().offset(-1,0,-1),net.minecraft.world.level.block.Mirror.NONE,rotation,BlockPos.ZERO);
-        int minX=Math.min(0,corner.getX()),minZ=Math.min(0,corner.getZ());
-        var size=new BlockPos(Math.abs(corner.getX())+1,input.size().getY(),Math.abs(corner.getZ())+1);
-        var cells=new ArrayList<StructureInput.Cell>();var states=new java.util.HashMap<BlockPos,BlockState>();
-        for(var cell:input.cells()) {
-            var local=net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.transform(
-                    cell.pos().subtract(input.offset()),net.minecraft.world.level.block.Mirror.NONE,rotation,BlockPos.ZERO).offset(-minX,0,-minZ);
-            var nbt=cell.nbt()==null?null:cell.nbt().copy();
-            if(nbt!=null){nbt.putInt("x",local.getX());nbt.putInt("y",local.getY());nbt.putInt("z",local.getZ());}
-            var state=cell.state().rotate(rotation);cells.add(new StructureInput.Cell(local,state,nbt));states.put(local,state);
+    }
+
+    private static Path outputDirectory(Path output, PartKind kind) {
+        return kind == PartKind.FULL ? output : output.resolve("parts").resolve(kind.key());
+    }
+
+    private static void ensureNotExists(Path file, Path reportFile) {
+        if (Files.exists(file) || Files.exists(reportFile)) {
+            throw new IllegalArgumentException("既存の切り出し出力は上書きしません");
         }
-        StructureInput.checked(new StructureInput(size,BlockPos.ZERO,cells));
-        var openings=new JsonArray();
-        for(int y=1;y<size.getY()-1;y++)for(int x=0;x<size.getX();x++) {
-            var foot=new BlockPos(x,y,0);boolean clear=true;
-            for(int z=0;z<Math.min(2,size.getZ());z++)for(int dy=0;dy<2;dy++) {
-                var at=foot.offset(0,dy,z);var state=states.get(at);
-                if(!state.getFluidState().isEmpty()||!state.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE,at).isEmpty())clear=false;
+    }
+
+    private static void normalizeAndWrite(StructureInput input, Rotation rotation, PartKind kind, DamageMask damage,
+                                          JsonObject report, Path targetDir, Path file, Path reportFile,
+                                          boolean fromMca) throws IOException {
+        var corner = StructureTemplate.transform(input.size().offset(-1, 0, -1), Mirror.NONE, rotation, BlockPos.ZERO);
+        int minX = Math.min(0, corner.getX()), minZ = Math.min(0, corner.getZ());
+        var size = new BlockPos(Math.abs(corner.getX()) + 1, input.size().getY(), Math.abs(corner.getZ()) + 1);
+        BlockPos trimmedFrom = null;
+        if (kind.trimmableSize() != null && size.equals(kind.trimmableSize())) {
+            trimmedFrom = size;
+            size = kind.expectedSize();
+        }
+        if (kind.expectedSize() != null && !size.equals(kind.expectedSize())) {
+            var exp = kind.expectedSize();
+            throw new IllegalArgumentException("種別 " + kind.key() + " の規格寸法 "
+                    + exp.getX() + "x" + exp.getY() + "x" + exp.getZ()
+                    + " と一致しません: " + size.getX() + "x" + size.getY() + "x" + size.getZ());
+        }
+
+        var cells = new ArrayList<StructureInput.Cell>();
+        var states = new HashMap<BlockPos, BlockState>();
+        var removedControl = new ArrayList<BlockPos>();
+        for (var cell : input.cells()) {
+            var local = StructureTemplate.transform(cell.pos().subtract(input.offset()), Mirror.NONE, rotation, BlockPos.ZERO)
+                    .offset(-minX, 0, -minZ);
+            if (trimmedFrom != null && (local.getX() >= size.getX() || local.getZ() >= size.getZ())) continue;
+            var state = cell.state().rotate(rotation);
+            var nbt = cell.nbt() == null ? null : cell.nbt().copy();
+            if (state.is(Blocks.STRUCTURE_BLOCK) || state.is(Blocks.JIGSAW)) {
+                state = Blocks.AIR.defaultBlockState();
+                nbt = null;
+                removedControl.add(local);
+            } else if (nbt != null) {
+                nbt.putInt("x", local.getX());
+                nbt.putInt("y", local.getY());
+                nbt.putInt("z", local.getZ());
             }
-            var below=foot.below();
-            if(clear&&!states.get(below).getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE,below).isEmpty()) {
-                var xyz=new JsonArray();xyz.add(x);xyz.add(y);xyz.add(0);openings.add(xyz);
+            cells.add(new StructureInput.Cell(local, state, nbt));
+            states.put(local, state);
+        }
+        StructureInput.checked(new StructureInput(size, BlockPos.ZERO, cells));
+
+        removedControl.sort(Comparator.comparingInt((BlockPos p) -> p.getX())
+                .thenComparingInt(p -> p.getY())
+                .thenComparingInt(p -> p.getZ()));
+        var removedJson = new JsonArray();
+        for (var p : removedControl) removedJson.add(xyzArray(p));
+
+        report.add("size_xyz", StructureConverter.JSON.toJsonTree(new int[]{size.getX(), size.getY(), size.getZ()}));
+        if (trimmedFrom != null) {
+            report.add("trimmed_from_size_xyz",
+                    StructureConverter.JSON.toJsonTree(new int[]{trimmedFrom.getX(), trimmedFrom.getY(), trimmedFrom.getZ()}));
+        }
+        report.add("damage_mask", damage.toJson());
+        report.addProperty("primary_floor_block", primaryBlock(cells, true));
+        report.addProperty("primary_structure_block", primaryBlock(cells, false));
+        report.add("removed_control_blocks_xyz", removedJson);
+
+        if (kind == PartKind.GROUND_ENTRY) {
+            var entryOpenings = findGroundEntryOpenings(size, states);
+            if (entryOpenings.isEmpty()) {
+                throw new IllegalArgumentException(
+                        "ground_entryには手前縁石の切り欠きと正面から室内へ通じる幅2B×高さ2B以上の通行開口が必要です");
+            }
+            report.add("entrance_openings_xyz", entryOpenings);
+        }
+
+        if (kind == PartKind.FULL) {
+            var openings = new JsonArray();
+            for (int y = 1; y < size.getY() - 1; y++) for (int x = 0; x < size.getX(); x++) {
+                var foot = new BlockPos(x, y, 0);
+                boolean clear = true;
+                for (int z = 0; z < Math.min(2, size.getZ()); z++) for (int dy = 0; dy < 2; dy++) {
+                    var at = foot.offset(0, dy, z);
+                    if (!isPassable(stateAt(states, at), at)) clear = false;
+                }
+                var below = foot.below();
+                if (clear && hasSolidSupport(stateAt(states, below), below)) openings.add(xyzArray(foot));
+            }
+            report.add("north_opening_candidates_xyz", openings);
+            report.addProperty("entrance_note", "開口候補は入口の断定や合否判定ではない。北面の実画像でユーザーと確認する。");
+            report.addProperty("entities_note", fromMca
+                    ? "RegionInputはregionのブロックとBlockEntityを読む。別保存の通常Entityは切り出し対象外。"
+                    : "単一NBT取り込みはブロックとBlockEntityを読む。通常Entityは取り込み対象外。");
+        }
+
+        Files.createDirectories(targetDir);
+        NbtIo.writeCompressed(StructureConverter.templateTag(size, cells), file);
+        Files.writeString(reportFile, StructureConverter.JSON.toJson(report) + "\n");
+    }
+
+    private static BlockState stateAt(Map<BlockPos, BlockState> states, BlockPos pos) {
+        return states.getOrDefault(pos, Blocks.STRUCTURE_VOID.defaultBlockState());
+    }
+
+    private static boolean isPassable(BlockState state, BlockPos pos) {
+        return state.getFluidState().isEmpty()
+                && state.getCollisionShape(EmptyBlockGetter.INSTANCE, pos, ENTITY_COLLISION).isEmpty();
+    }
+
+    private static boolean hasSolidSupport(BlockState state, BlockPos pos) {
+        return state.getFluidState().isEmpty()
+                && !state.getCollisionShape(EmptyBlockGetter.INSTANCE, pos, ENTITY_COLLISION).isEmpty();
+    }
+
+    private static JsonArray findGroundEntryOpenings(BlockPos size, Map<BlockPos, BlockState> states) {
+        var openings = new JsonArray();
+        for (int x = 0; x <= size.getX() - 2; x++) {
+            boolean open = true;
+            for (int z = 0; z < size.getZ() && open; z++) {
+                for (int dx = 0; dx < 2 && open; dx++) {
+                    var floorPos = new BlockPos(x + dx, 0, z);
+                    if (!hasSolidSupport(stateAt(states, floorPos), floorPos)) {
+                        open = false;
+                        break;
+                    }
+                    for (int dy = 1; dy <= 2; dy++) {
+                        var pos = new BlockPos(x + dx, dy, z);
+                        if (!isPassable(stateAt(states, pos), pos)) {
+                            open = false;
+                            break;
+                        }
+                    }
+                }
+            }
+            if (open) openings.add(xyzArray(new BlockPos(x, 1, 0)));
+        }
+        return openings;
+    }
+
+    private static String primaryBlock(List<StructureInput.Cell> cells, boolean floorOnly) {
+        var nonGlass = new HashMap<String, Integer>();
+        var allSolid = new HashMap<String, Integer>();
+        var fallbackAll = new HashMap<String, Integer>();
+        for (var cell : cells) {
+            var state = cell.state();
+            if (!hasSolidSupport(state, cell.pos())) continue;
+            String id = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
+            boolean glassLike = state.getBlock() instanceof TransparentBlock || state.getBlock() instanceof IronBarsBlock;
+            if (floorOnly) {
+                if (cell.pos().getY() == 0) {
+                    if (!glassLike) nonGlass.merge(id, 1, Integer::sum);
+                    allSolid.merge(id, 1, Integer::sum);
+                }
+            } else {
+                if (!glassLike) fallbackAll.merge(id, 1, Integer::sum);
+                if (cell.pos().getY() >= 1) {
+                    if (!glassLike) nonGlass.merge(id, 1, Integer::sum);
+                    allSolid.merge(id, 1, Integer::sum);
+                }
             }
         }
-        var report=new JsonObject();report.addProperty("building",name);report.addProperty("front_before",front);report.addProperty("rotation",rotation.name());
-        report.add("source_corners_xyz",StructureConverter.JSON.toJsonTree(range));
-        report.add("size_xyz",StructureConverter.JSON.toJsonTree(new int[]{size.getX(),size.getY(),size.getZ()}));
-        report.add("region_sha256",StructureConverter.JSON.toJsonTree(region.hashes()));report.add("north_opening_candidates_xyz",openings);
-        report.addProperty("entrance_note","開口候補は入口の断定や合否判定ではない。北面の実画像でユーザーと確認する。");
-        report.addProperty("entities_note","RegionInputはregionのブロックとBlockEntityを読む。別保存の通常Entityは切り出し対象外。");
-        NbtIo.writeCompressed(StructureConverter.templateTag(size,cells),file);
-        Files.writeString(reportFile,StructureConverter.JSON.toJson(report)+"\n");
+        if (!nonGlass.isEmpty()) return mostFrequent(nonGlass);
+        if (!allSolid.isEmpty()) return mostFrequent(allSolid);
+        if (!floorOnly && !fallbackAll.isEmpty()) return mostFrequent(fallbackAll);
+        return null;
+    }
+
+    private static String mostFrequent(Map<String, Integer> counts) {
+        return counts.entrySet().stream()
+                .max(Comparator.<Map.Entry<String, Integer>>comparingInt(Map.Entry::getValue)
+                        .thenComparing(Map.Entry::getKey, Comparator.reverseOrder()))
+                .map(Map.Entry::getKey)
+                .orElse(null);
+    }
+
+    private static JsonArray xyzArray(BlockPos pos) {
+        var xyz = new JsonArray();
+        xyz.add(pos.getX());
+        xyz.add(pos.getY());
+        xyz.add(pos.getZ());
+        return xyz;
     }
 
 }

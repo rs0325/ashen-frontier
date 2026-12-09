@@ -108,7 +108,8 @@ neoForge {
     runs.register("structureConvert") {
         data()
         systemProperty("ashen_frontier.buildingWorld", providers.gradleProperty("buildingWorld").map { rootDir.resolve(it).absolutePath }.orElse("").get())
-        for (key in listOf("buildingCorners", "buildingFront", "buildingName")) {
+        systemProperty("ashen_frontier.buildingNbt", providers.gradleProperty("buildingNbt").map { rootDir.resolve(it).absolutePath }.orElse("").get())
+        for (key in listOf("buildingCorners", "buildingFront", "buildingName", "buildingKind", "buildingDamage")) {
             systemProperty("ashen_frontier.$key", providers.gradleProperty(key).orElse("").get())
         }
         systemProperty("ashen_frontier.buildingOutput", providers.gradleProperty("buildingOutput").map { rootDir.resolve(it).absolutePath }

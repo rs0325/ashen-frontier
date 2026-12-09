@@ -12,11 +12,24 @@ public final class StructureTool {
     @SubscribeEvent
     public static void gather(GatherDataEvent event) throws IOException {
         String world=System.getProperty("ashen_frontier.buildingWorld","");
-        if(!world.isBlank()) {
-            int[] corners=java.util.Arrays.stream(System.getProperty("ashen_frontier.buildingCorners").split(",")).mapToInt(Integer::parseInt).toArray();
-            RuinSourceWriter.extractBuilding(Path.of(world),corners,System.getProperty("ashen_frontier.buildingFront"),
-                    System.getProperty("ashen_frontier.buildingName"),
-                    Path.of(System.getProperty("ashen_frontier.buildingOutput")));
+        String nbt=System.getProperty("ashen_frontier.buildingNbt","");
+        if(!world.isBlank()&&!nbt.isBlank()) {
+            throw new IllegalArgumentException("buildingWorldとbuildingNbtは同時に指定できません");
+        }
+        if(!world.isBlank()||!nbt.isBlank()) {
+            String front=System.getProperty("ashen_frontier.buildingFront","");
+            String name=System.getProperty("ashen_frontier.buildingName","");
+            String kind=System.getProperty("ashen_frontier.buildingKind","");
+            String damage=System.getProperty("ashen_frontier.buildingDamage","");
+            Path output=Path.of(System.getProperty("ashen_frontier.buildingOutput"));
+            if(!world.isBlank()) {
+                String cornersRaw=System.getProperty("ashen_frontier.buildingCorners","");
+                int[] corners=cornersRaw.isBlank()?new int[0]
+                        :java.util.Arrays.stream(cornersRaw.split(",")).mapToInt(Integer::parseInt).toArray();
+                RuinSourceWriter.extractBuilding(Path.of(world),corners,front,name,output,kind,damage);
+            } else {
+                RuinSourceWriter.importBuildingNbt(Path.of(nbt),front,name,output,kind,damage);
+            }
         }
         String config = System.getProperty("ashen_frontier.structureConfig", "");
         if (!config.isBlank()) new StructureConverter(event.getLookupProvider().join()).convert(Path.of(config));
