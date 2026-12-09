@@ -66,13 +66,23 @@ class RepresentativeMaterialTest {
             var wall = json("assets/ashen_frontier/models/block/" + material + "_wall.json");
             assertEquals(floor, wall, material);
             var textures = floor.getAsJsonObject("textures");
-            assertEquals("ashen_frontier:block/" + material + "_floor_top", textures.get("top").getAsString());
-            assertEquals(textures.get("top"), textures.get("bottom"));
-            assertEquals("ashen_frontier:block/" + material + "_floor_side", textures.get("side").getAsString());
-            for (String face : new String[]{"top", "side"}) {
-                var image = ImageIO.read(getClass().getResource("/assets/ashen_frontier/textures/block/" + material + "_floor_" + face + ".png"));
+            if (material.equals("concrete") || material.equals("reinforced_concrete")) {
+                assertEquals("minecraft:block/cube_all", floor.get("parent").getAsString(), material);
+                assertEquals("ashen_frontier:block/" + material + "_floor", textures.get("all").getAsString(), material);
+                assertNull(getClass().getResource("/assets/ashen_frontier/textures/block/" + material + "_floor_top.png"), material);
+                assertNull(getClass().getResource("/assets/ashen_frontier/textures/block/" + material + "_floor_side.png"), material);
+                var image = ImageIO.read(getClass().getResource("/assets/ashen_frontier/textures/block/" + material + "_floor.png"));
                 assertEquals(16, image.getWidth());
                 assertEquals(16, image.getHeight());
+            } else {
+                assertEquals("ashen_frontier:block/" + material + "_floor_top", textures.get("top").getAsString());
+                assertEquals(textures.get("top"), textures.get("bottom"));
+                assertEquals("ashen_frontier:block/" + material + "_floor_side", textures.get("side").getAsString());
+                for (String face : new String[]{"top", "side"}) {
+                    var image = ImageIO.read(getClass().getResource("/assets/ashen_frontier/textures/block/" + material + "_floor_" + face + ".png"));
+                    assertEquals(16, image.getWidth());
+                    assertEquals(16, image.getHeight());
+                }
             }
         }
     }

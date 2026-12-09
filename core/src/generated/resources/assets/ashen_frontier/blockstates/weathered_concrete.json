@@ -1,7 +1,22 @@
 {
   "variants": {
-    "": {
-      "model": "ashen_frontier:block/weathered_concrete"
-    }
+    "": [
+      {
+        "model": "ashen_frontier:block/weathered_concrete",
+        "weight": 4
+      },
+      {
+        "model": "ashen_frontier:block/weathered_concrete_v2",
+        "weight": 3
+      },
+      {
+        "model": "ashen_frontier:block/weathered_concrete_v3",
+        "weight": 3
+      },
+      {
+        "model": "ashen_frontier:block/weathered_concrete_v4",
+        "weight": 2
+      }
+    ]
   }
 }

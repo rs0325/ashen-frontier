@@ -1,8 +1,6 @@
 {
-  "parent": "minecraft:block/cube_bottom_top",
+  "parent": "minecraft:block/cube_all",
   "textures": {
-    "bottom": "ashen_frontier:block/concrete_floor_top",
-    "side": "ashen_frontier:block/concrete_floor_side",
-    "top": "ashen_frontier:block/concrete_floor_top"
+    "all": "ashen_frontier:block/concrete_floor"
   }
 }
