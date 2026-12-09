@@ -1,6 +1,7 @@
 package io.github.rs0325.ashenfrontier.core.catalog;
 
 import io.github.rs0325.ashenfrontier.core.AshenFrontierCore;
+import java.util.Set;
 import java.util.stream.Stream;
 import net.minecraft.data.PackOutput;
 import net.minecraft.core.Direction;
@@ -23,6 +24,13 @@ import net.neoforged.neoforge.data.event.GatherDataEvent;
 
 /** Vanillaの形状・状態モデル生成を使い、向きや接続の組合せを手書きしない。 */
 public final class RelicModels extends BlockStateProvider {
+    private static final Set<String> UNIFIED_FLOOR_MATERIALS = Set.of("concrete", "reinforced_concrete");
+    private static final Set<String> VARIANT_CUBE_IDS = Set.of(
+            "cracked_concrete", "cracked_reinforced_concrete", "cracked_brickwork",
+            "weathered_concrete", "weathered_reinforced_concrete", "weathered_brickwork",
+            "weathered_asphalt", "raveled_asphalt");
+    private static final int[] VARIANT_WEIGHTS = {4, 3, 3, 2};
+
     private RelicModels(PackOutput output, ExistingFileHelper files) { super(output, AshenFrontierCore.NAMESPACE, files); }
 
     public static void gatherData(GatherDataEvent event) {
@@ -95,10 +103,16 @@ public final class RelicModels extends BlockStateProvider {
             }
             var block = entry.kind().equals("natural") ? NatureContent.block(id) : RelicContent.block(id);
             String material = id.replaceFirst("_(floor|wall|stairs|slab)$", "");
-            boolean shared = RelicCatalog.entries().stream().anyMatch(e -> e.id().equals(material + "_floor"));
+            boolean unifiedMaterial = UNIFIED_FLOOR_MATERIALS.contains(material);
+            boolean shared = !unifiedMaterial && RelicCatalog.entries().stream().anyMatch(e -> e.id().equals(material + "_floor"));
+            var unifiedTex = modLoc("block/" + material + "_floor");
             var top = modLoc("block/" + material + "_floor_top");
             var side = modLoc("block/" + material + "_floor_side");
-            if (block instanceof StairBlock stairs && shared) stairsBlock(stairs, side, top, top);
+            if (block instanceof StairBlock stairs && unifiedMaterial) stairsBlock(stairs, unifiedTex);
+            else if (block instanceof SlabBlock slab && unifiedMaterial) slabBlock(slab, unifiedTex, unifiedTex);
+            else if (unifiedMaterial && (id.endsWith("_floor") || RelicCatalog.isLegacyWall(id)))
+                simpleBlock(block, models().cubeAll(id, unifiedTex));
+            else if (block instanceof StairBlock stairs && shared) stairsBlock(stairs, side, top, top);
             else if (block instanceof SlabBlock slab && shared) slabBlock(slab, modLoc("block/" + material + "_floor"), side, top, top);
             else if (shared && (id.endsWith("_floor") || RelicCatalog.isLegacyWall(id)))
                 simpleBlock(block, models().cubeBottomTop(id, side, top, top));
@@ -162,6 +176,15 @@ public final class RelicModels extends BlockStateProvider {
             } else if (block instanceof RelicEquipmentBlock) {
                 horizontalBlock(block, models().orientable(id, modLoc("block/" + id + "_side"), texture,
                         modLoc("block/" + id + "_top")));
+            } else if (VARIANT_CUBE_IDS.contains(id)) {
+                var builder = ConfiguredModel.builder();
+                for (int v = 0; v < VARIANT_WEIGHTS.length; v++) {
+                    if (v > 0) builder = builder.nextModel();
+                    String variantName = v == 0 ? id : id + "_v" + (v + 1);
+                    builder = builder.modelFile(models().cubeAll(variantName, modLoc("block/" + variantName)))
+                            .weight(VARIANT_WEIGHTS[v]);
+                }
+                getVariantBuilder(block).partialState().setModels(builder.build());
             } else simpleBlock(block);
             if (entry.kind().equals("natural")) continue;
             if (ItemDisplay.of(entry).flat) flatItem(entry);

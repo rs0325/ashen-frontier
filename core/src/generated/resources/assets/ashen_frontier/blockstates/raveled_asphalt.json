@@ -1,7 +1,22 @@
 {
   "variants": {
-    "": {
-      "model": "ashen_frontier:block/raveled_asphalt"
-    }
+    "": [
+      {
+        "model": "ashen_frontier:block/raveled_asphalt",
+        "weight": 4
+      },
+      {
+        "model": "ashen_frontier:block/raveled_asphalt_v2",
+        "weight": 3
+      },
+      {
+        "model": "ashen_frontier:block/raveled_asphalt_v3",
+        "weight": 3
+      },
+      {
+        "model": "ashen_frontier:block/raveled_asphalt_v4",
+        "weight": 2
+      }
+    ]
   }
 }

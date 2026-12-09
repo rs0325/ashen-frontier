@@ -5,7 +5,9 @@ import math
 import random
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageOps
-from ruins import ruin_tile
+from ruins import VARIANT_COUNT, VARIANT_CUBE_IDS, concrete_base_tile, flatten_and_seamless, ruin_tile
+
+UNIFIED_FLOOR_MATERIALS = frozenset(("concrete", "reinforced_concrete"))
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -73,6 +75,7 @@ def checker(size):
 
 def material_faces(atlas, entry):
     # 額縁・ボルト・露出鉄筋を除いた原稿領域から、上下と鉛直面を作る。
+    name = entry["id"].removesuffix("_floor")
     index = entry["sprite"]
     regions = [(0, .10, .10, .90, .90), (0, .10, .10, .90, .90),
                (2, .15, .15, .85, .85), (3, .10, .10, .90, .90),
@@ -83,18 +86,10 @@ def material_faces(atlas, entry):
     tile = tile.crop((round(x0*tile.width), round(y0*tile.height),
                       round(x1*tile.width), round(y1*tile.height)))
     tile = tile.convert("RGB").resize((16, 16), Image.Resampling.BOX).convert("RGBA")
-    if index == 1:
-        for y in range(16):
-            for x in range(16):
-                r, g, b, a = tile.getpixel((x, y))
-                tile.putpixel((x, y), (max(0, r-8), max(0, g-5), b, a))
-    # 対辺を同じ色へ寄せ、毎ブロックの境界に暗線が連続しないようにする。
-    for axis in range(2):
-        for t in range(16):
-            a, b = ((0, t), (15, t)) if axis == 0 else ((t, 0), (t, 15))
-            color = tuple((u+v)//2 for u, v in zip(tile.getpixel(a), tile.getpixel(b)))
-            tile.putpixel(a, color)
-            tile.putpixel(b, color)
+    if name in UNIFIED_FLOOR_MATERIALS:
+        unified = concrete_base_tile(tile, pcon=(name == "reinforced_concrete"))
+        return unified, unified.copy()
+    tile = flatten_and_seamless(tile, margin=3, lowfreq_strength=0.65)
     top, side = tile.copy(), tile.copy()
     for x, y in [(3, 4), (4, 4), (10, 11), (11, 10), (12, 10)]:
         r, g, b, a = top.getpixel((x, y))
@@ -126,8 +121,14 @@ def main():
     material_sheet = Image.new("RGB", (8*180, 200), "#282828")
     material_draw = ImageDraw.Draw(material_sheet)
     for i, (name, (top, side)) in enumerate(faces.items()):
-        for suffix, image in (("top", top), ("side", side)):
-            image.save(OUT / "block" / f"{name}_floor_{suffix}.png")
+        if name in UNIFIED_FLOOR_MATERIALS:
+            for suffix in ("top", "side"):
+                old = OUT / "block" / f"{name}_floor_{suffix}.png"
+                if old.exists():
+                    old.unlink()
+        else:
+            for suffix, image in (("top", top), ("side", side)):
+                image.save(OUT / "block" / f"{name}_floor_{suffix}.png")
         material_sheet.paste(top.convert("RGB"), (i*180, 0))
         material_sheet.paste(top.resize((64,64), Image.Resampling.NEAREST).convert("RGB"), (i*180+20, 0))
         for y in range(4):
@@ -135,12 +136,21 @@ def main():
                 material_sheet.paste(top.convert("RGB"), (i*180+x*16, 80+y*16))
                 material_sheet.paste(side.convert("RGB"), (i*180+82+x*16, 80+y*16))
         material_draw.text((i*180, 152), name[:24], fill="white")
-        material_draw.text((i*180, 170), "16px / 4x / 4x4 top-side", fill="white")
+        label = "16px / 4x / 4x4 unified" if name in UNIFIED_FLOOR_MATERIALS else "16px / 4x / 4x4 top-side"
+        material_draw.text((i*180, 170), label, fill="white")
     material_sheet.save(HERE / "materials-preview.png")
+    concrete_base = faces["concrete"][0]
+    variant_count = 0
     for i, entry in enumerate(ENTRIES):
         id, kind = entry["id"], entry["kind"]
+        variants = None
         if entry.get("shape") is not None:
-            image = ruin_tile(entry, ruins)
+            image = ruin_tile(entry, ruins, variant=0, concrete_base=concrete_base)
+            if id in VARIANT_CUBE_IDS:
+                variants = [image] + [ruin_tile(entry, ruins, variant=v, concrete_base=concrete_base) for v in range(1, VARIANT_COUNT)]
+                for v in range(1, VARIANT_COUNT):
+                    variants[v].save(OUT / "block" / f"{id}_v{v+1}.png")
+                    variant_count += 1
         elif kind == "item":
             image = item_sprite(cell(items, entry["sprite"], 8, 8))
             digest = hashlib.sha256(image.tobytes()).hexdigest()
@@ -178,10 +188,11 @@ def main():
             ruins_sheet.paste(enlarged.convert("RGB"), (rx+22,ry))
             for ty in range(2):
                 for tx in range(2):
-                    ruins_sheet.paste(image.convert("RGB"),(rx+94+tx*16,ry+ty*16))
+                    tile_img = variants[(ty * 2 + tx) % len(variants)] if variants else image
+                    ruins_sheet.paste(tile_img.convert("RGB"),(rx+94+tx*16,ry+ty*16))
             ruins_draw.text((rx,ry+72),id[:29],fill="white")
             ruins_draw.text((rx,ry+87),id[29:],fill="white")
-            ruins_draw.text((rx,ry+105),"16px / 4x / tiling",fill="#bbbbbb")
+            ruins_draw.text((rx,ry+105),"16px / 4x / 2x2 variants" if variants else "16px / 4x / tiling",fill="#bbbbbb")
             ruin_index += 1
         if entry.get("shape") not in {"stairs", "slab"}:
             target = OUT / ("item" if kind == "item" else "block") / f"{id}.png"
@@ -198,7 +209,7 @@ def main():
         draw.text((px+2, py+68), id[:29], fill="white")
         draw.text((px+2, py+82), id[29:], fill="white")
     rows = ["# 劣化建材の登録・画像・回収対応表", "",
-            "確定（ユーザー承認 2026-11-27 #156、2026-12-09 #202改訂）。relics.jsonからgenerate.pyで再生成する。#156の64件から#202でコンクリート・RCの健全重複6件を代表材へ統合し、#170で鉄筋かご4件、#171で接続窓4件、#193で剥離・剥落の軽度/重度7件、#202で露出鉄筋かご2件を追加する（計75件）。外観分類と既存品の再利用は[設計16](design/16-m2-ruins.md)を参照。", "",
+            "確定（ユーザー承認 2026-11-27 #156、2026-12-09 #202・#203改訂）。relics.jsonからgenerate.pyで再生成する。#156の64件から#202でコンクリート・RCの健全重複6件を代表材へ統合し、#170で鉄筋かご4件、#171で接続窓4件、#193で剥離・剥落の軽度/重度7件、#202で露出鉄筋かご2件を追加する（計75件）。外観分類と既存品の再利用は[設計16](design/16-m2-ruins.md)を参照。", "",
             "| ID（ashen_frontier:） | 日本語名 | shape | 原稿セル | 回収先（同名前空間） | 工具 | 画像 |",
             "|---|---|---|---:|---|---|---|"]
     for entry in ENTRIES:
@@ -214,7 +225,12 @@ def main():
              "| 代表ID | 旧ID | 日本語 / English | 回収数 |", "|---|---|---|---:|"]
     for name, entry in materials.items():
         rows.append(f'| {entry["id"]} | {name}_wall | {entry["ja"]} / {entry["en"]} | 1 |')
-    rows += ["", "8組は硬さ2.0・pickaxe適性・暫定素材会計1 kg。階段/半段のIDは独立のまま、上下/側面画像のみ共有する。二重半段の回収数は2個。旧wall用PNGも代表材上面と同じ原稿から再生成する。"]
+    rows += ["", "8組は硬さ2.0・pickaxe適性・暫定素材会計1 kg。階段/半段のIDは独立のまま、画像のみ共有する。二重半段の回収数は2個。旧wall用PNGも代表材と同じ原稿から再生成する。コンクリート・鉄筋コンクリートは#203で `_floor_top` / `_floor_side` 分離を廃止し、全面共通の中明度セメント灰（HSV `H=38°–50°, V=54.2–55.8%, S=5.5–7.0%`、`cube_all`）へ統一する（他6組は `_floor_top` / `_floor_side` を維持）。"]
+    rows += ["", "## 境界連続化・複数variant・RC鉄筋位置着色（#203）", "",
+             "CTM等の外部Modや隣接参照BlockStateは追加せず、全タイル建材へ低周波照明勾配除去＋トーラス周期コサインブレンド（同種隣接平均 `ΔRGB ≤ 3.0`）および異段階間の外縁1〜2px母材色フェードを適用する。",
+             "- 複数variant全面 `cube`（各4種・重み付き配列 `4:3:3:2`・追加24 PNG/モデル）：`cracked_{concrete,reinforced_concrete,brickwork}`、`weathered_{concrete,reinforced_concrete,brickwork,asphalt}`、`raveled_asphalt`。階段・ハーフは基準1枚を維持する。",
+             "- `cracked_*` は偶数16px回転ズレを防ぐため全variantを固定主軸アンカー通過の別PNG（コンクリートは辺中央 `8`、RCは `#190` 鉄筋座標 `{3, 12}`、レンガは共通4段ランニングボンド目地グリッド）として生成し、アンカー端1〜2pxを浅くフェードする。`brickwork` 系は面内回転を禁止する。",
+             "- RCは `#190` 立体鉄筋座標 `{3, 4, 11, 12}` に合わせ、健全は `{3, 12}` 基準の極薄Pコン跡（`ΔV ≈ 1.5%`）のみ、風化は鉄筋沿い湿潤帯＋交点淡錆、ひびは鉄筋直上ひび＋錆汁縁、剥離RC 3段階は個別母材PNGで `{2..5, 10..13}` の錆汁・酸化鉄汚染を軽度→中度→重度へ段階化する。"]
     rows += ["", "## 鉄筋かごの新旧対応と4段階化（#170・#186・#190・#202）", "",
              "Issueの4仮IDをそのまま採用し、#202で露出鉄筋かごを4段階（`exposed` / `corroded` / `thinned` / `broken`）へ拡張する。mesh接尾辞は旧平面形状と区別でき、既存の材質・損傷接頭辞を維持するため。旧4IDの見た目モデル・空文脈形状・登録・水平facing・保存・自身回収は変更せず、新規一覧/003制作から除外する。選択枠線とエンティティ衝突は対象廃墟ブロック（旧4IDを含む計53種）でフルブロック（`Shapes.block()`）に統一する（#190・#202）。", "",
              "| 旧ID | 新ID | 英名 / 日名 | box上限 | `mass_kg` | ツルハシ回収 |", "|---|---|---|---:|---:|---|"]
@@ -240,7 +256,7 @@ def main():
     sheet.save(HERE / "preview.png")
     equipment_sheet.save(HERE / "equipment-preview.png")
     ruins_sheet.save(HERE / "ruins-preview.png")
-    print(f"素材{len(ENTRIES)}件、個別アイテム{len(hashes)}件、設備3面{equipment_index}件を生成")
+    print(f"素材{len(ENTRIES)}件、個別アイテム{len(hashes)}件、設備3面{equipment_index}件、追加variant{variant_count}件を生成")
 
 
 if __name__ == "__main__":

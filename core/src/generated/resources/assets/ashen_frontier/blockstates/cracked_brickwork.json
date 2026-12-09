@@ -1,7 +1,22 @@
 {
   "variants": {
-    "": {
-      "model": "ashen_frontier:block/cracked_brickwork"
-    }
+    "": [
+      {
+        "model": "ashen_frontier:block/cracked_brickwork",
+        "weight": 4
+      },
+      {
+        "model": "ashen_frontier:block/cracked_brickwork_v2",
+        "weight": 3
+      },
+      {
+        "model": "ashen_frontier:block/cracked_brickwork_v3",
+        "weight": 3
+      },
+      {
+        "model": "ashen_frontier:block/cracked_brickwork_v4",
+        "weight": 2
+      }
+    ]
   }
 }
