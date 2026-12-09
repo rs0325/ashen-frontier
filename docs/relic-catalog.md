@@ -31,7 +31,7 @@ Issue #56の正本入力は`core/src/main/resources/catalog/relics.json`。`natu
 
 新4IDはIssueの仮IDをそのまま採用し、旧IDとの[対応表](ruin-materials.md)を生成する。旧露出2種・RC2種は同じ登録・水平facing・見た目モデル・自身回収のまま保存でき、新一覧・003制作からだけ除外する。isLegacy(String)はV1の旧wallも含めた一覧用判定で、isLegacyWall(String)の壁専用契約は変えない。entries()/require()は旧IDも返す。
 
-モデルはRuinGeometryの16分割整数boxから外面を抽出して生成し、新4種はcutout・6方向facingとする。鉄筋は各軸2×2本の井桁（太さ2px、横断座標3〜5/11〜13px、12box）、剥離RC2種は不規則な段状母材16box＋鉄筋12box（計28box）。重複共面・内部面を除いたquad上限は露出/腐食168、通常RC110、重度RC175。選択枠線（`getShape`）とエンティティ文脈の衝突形状（`getCollisionShape`）は対象廃墟ブロック（6方向8種・遺物鉄骨4種・中空外装8種・`RelicContent` の部分形状24種・四方接続板ガラス4種・旧窓4種の計52種）でフルブロック（`Shapes.block()`）に統一し、空文脈の形状・視界形状・`noOcclusion()`・採光・既存の接続契約を保つ（#190）。
+モデルはRuinGeometryの16分割整数boxから外面を抽出して生成し、新4種はcutout・6方向facingとする。鉄筋は各軸2×2本の井桁（太さ2px、横断座標3〜5/11〜13px、12box）、剥離RC2種は不規則な段状母材16box＋鉄筋12box（計28box）。重複共面・内部面を除いたquad上限は露出/腐食168、通常RC110、重度RC175。選択枠線（`getShape`）とエンティティ文脈の衝突形状（`getCollisionShape`）は対象廃墟ブロック（6方向8種・遺物鉄骨4種・中空外装8種・`RelicContent` の部分形状24種の計44種）でフルブロック（`Shapes.block()`）に統一し、空文脈の形状・視界形状・`noOcclusion()`・採光・既存の接続契約を保つ（#190）。板ガラス4種・旧窓4種（`IronBarsBlock` 系列）はバニラ板ガラスと同じく接続状態に応じた細い形状を保つ（#195）。
 
 新4種も硬さ2.0、pickaxe適性、暫定1 kg、自身を通常破壊で1個回収する。BlockEntity/tick/接触傷害・強度・動的崩壊・新スクラップ・保存自動移行は加えない。earth_002の原稿・同梱資産と署名は保持し、1棟原則64格子セル以内の配置は後続003制作へ引き継ぐ。
 

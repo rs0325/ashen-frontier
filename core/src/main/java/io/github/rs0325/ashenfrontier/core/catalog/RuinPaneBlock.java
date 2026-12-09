@@ -10,11 +10,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.StainedGlassPaneBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
-import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** 標準paneの状態・水・回転を使い、接続先と破損形状を維持しつつ枠線・エンティティ衝突をフルブロックにする。 */
+/** 標準paneの状態・水・回転を使い、接続先と破損した実形状だけを限定する。 */
 public final class RuinPaneBlock extends IronBarsBlock {
     final RuinGeometry arm;
 
@@ -29,18 +27,6 @@ public final class RuinPaneBlock extends IronBarsBlock {
             shapeByIndex[mask] = shape;
             collisionShapeByIndex[mask] = shape;
         }
-    }
-
-    @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return Shapes.block();
-    }
-
-    @Override protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return context == CollisionContext.empty() ? super.getCollisionShape(state, level, pos, context) : Shapes.block();
-    }
-
-    @Override protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
-        return !state.getValue(WATERLOGGED);
     }
 
     /** 制作時と設置時に同じ接続先を判定する。faceは相手から窓へ向く支持面。 */
