@@ -196,4 +196,325 @@ class RuinSourceWriterTest {
             assertEquals(before.get("rotation"),after.get("rotation"));
         }
     }
+
+    @Test
+    void modularPartsImportFromAllFourDirectionsViaMcaAndNbt(@TempDir Path temp) throws Exception {
+        var fronts = java.util.List.of("north", "east", "south", "west");
+        var inverse = java.util.Map.of(
+                "north", net.minecraft.world.level.block.Rotation.NONE,
+                "east", net.minecraft.world.level.block.Rotation.CLOCKWISE_90,
+                "south", net.minecraft.world.level.block.Rotation.CLOCKWISE_180,
+                "west", net.minecraft.world.level.block.Rotation.COUNTERCLOCKWISE_90
+        );
+        var specs = java.util.List.of(
+                new PartSpec("wall", new BlockPos(10, 5, 6), new BlockPos(10, 5, 6), syntheticWall(false)),
+                new PartSpec("ground_entry", new BlockPos(10, 5, 6), new BlockPos(10, 5, 6), syntheticWall(true)),
+                new PartSpec("corner", new BlockPos(8, 5, 13), new BlockPos(8, 5, 13), syntheticCorner(5, false)),
+                new PartSpec("roof_wall", new BlockPos(10, 2, 6), new BlockPos(10, 2, 6), syntheticRoofWall()),
+                new PartSpec("roof_corner", new BlockPos(8, 2, 13), new BlockPos(8, 2, 13), syntheticCorner(2, false))
+        );
+        var outRoot = temp.resolve("out");
+        for (var spec : specs) {
+            var expectedCells = toCellMap(spec.cells());
+            for (String front : fronts) {
+                var rot = inverse.get(front);
+                var rotated = rotateForInput(spec.inputSize(), spec.cells(), rot);
+
+                var world = temp.resolve("world-" + spec.kind() + "-" + front);
+                writeSyntheticWorld(world, rotated.size(), rotated.cells());
+                String mcaName = spec.kind() + "_mca_" + front;
+                RuinSourceWriter.extractBuilding(world,
+                        new int[]{0, 0, 0, rotated.size().getX() - 1, rotated.size().getY() - 1, rotated.size().getZ() - 1},
+                        front, mcaName, outRoot, spec.kind(), "tl+br");
+                var mcaDir = outRoot.resolve("parts").resolve(spec.kind());
+                var mcaResult = StructureInput.vanilla(mcaDir.resolve(mcaName + ".nbt"));
+                assertEquals(spec.expectedSize(), mcaResult.size(), mcaName);
+                assertCellMapsEqual(expectedCells, toCellMap(mcaResult.cells()), mcaName);
+                var mcaJson = JsonParser.parseString(Files.readString(mcaDir.resolve(mcaName + ".json"))).getAsJsonObject();
+                assertEquals(spec.kind(), mcaJson.get("kind").getAsString());
+                assertEquals("mca", mcaJson.get("source").getAsString());
+                assertEquals("ashen_frontier:cracked_concrete", mcaJson.get("primary_floor_block").getAsString());
+                assertEquals("ashen_frontier:weathered_concrete", mcaJson.get("primary_structure_block").getAsString());
+                var mask = mcaJson.getAsJsonObject("damage_mask");
+                assertTrue(mask.get("tl").getAsBoolean() && !mask.get("tr").getAsBoolean()
+                        && !mask.get("bl").getAsBoolean() && mask.get("br").getAsBoolean());
+
+                var nbtIn = temp.resolve(spec.kind() + "-" + front + ".nbt");
+                net.minecraft.nbt.NbtIo.writeCompressed(StructureConverter.templateTag(rotated.size(), rotated.cells()), nbtIn);
+                String nbtName = spec.kind() + "_nbt_" + front;
+                RuinSourceWriter.importBuildingNbt(nbtIn, front.equals("north") ? "" : front, nbtName, outRoot, spec.kind(), "none");
+                var nbtResult = StructureInput.vanilla(mcaDir.resolve(nbtName + ".nbt"));
+                assertEquals(spec.expectedSize(), nbtResult.size(), nbtName);
+                assertCellMapsEqual(expectedCells, toCellMap(nbtResult.cells()), nbtName);
+                var nbtJson = JsonParser.parseString(Files.readString(mcaDir.resolve(nbtName + ".json"))).getAsJsonObject();
+                assertEquals("nbt", nbtJson.get("source").getAsString());
+                assertEquals(RegionInput.hash(nbtIn), nbtJson.get("input_sha256").getAsString());
+                if (spec.kind().equals("ground_entry")) {
+                    var openings = nbtJson.getAsJsonArray("entrance_openings_xyz");
+                    assertTrue(openings.size() >= 1);
+                    var first = openings.get(0).getAsJsonArray();
+                    assertEquals(1, first.get(0).getAsInt());
+                    assertEquals(1, first.get(1).getAsInt());
+                    assertEquals(0, first.get(2).getAsInt());
+                }
+            }
+        }
+    }
+
+    @Test
+    void oversizedCornerAutoTrimsAndCleansesControlBlocks(@TempDir Path temp) throws Exception {
+        for (int height : new int[]{5, 2}) {
+            String kind = height == 5 ? "corner" : "roof_corner";
+            var full18 = syntheticCorner(height, true);
+            var controlNbt = new net.minecraft.nbt.CompoundTag();
+            controlNbt.putString("id", "minecraft:structure_block");
+            controlNbt.putString("mode", "SAVE");
+            var jigsawNbt = new net.minecraft.nbt.CompoundTag();
+            jigsawNbt.putString("id", "minecraft:jigsaw");
+
+            var withControl = new ArrayList<StructureInput.Cell>();
+            for (var cell : full18) {
+                if (cell.pos().equals(new BlockPos(0, 1, 0))) {
+                    withControl.add(new StructureInput.Cell(cell.pos(), StructureInput.state("minecraft:structure_block[mode=save]"), controlNbt));
+                } else if (cell.pos().equals(new BlockPos(2, 1, 2))) {
+                    withControl.add(new StructureInput.Cell(cell.pos(), StructureInput.state("minecraft:jigsaw[orientation=north_up]"), jigsawNbt));
+                } else {
+                    withControl.add(cell);
+                }
+            }
+            var inputSize = new BlockPos(18, height, 18);
+            var rotated = rotateForInput(inputSize, withControl, net.minecraft.world.level.block.Rotation.CLOCKWISE_90);
+            var nbtIn = temp.resolve(kind + "_18.nbt");
+            net.minecraft.nbt.NbtIo.writeCompressed(StructureConverter.templateTag(rotated.size(), rotated.cells()), nbtIn);
+
+            var out = temp.resolve("trim-out");
+            RuinSourceWriter.importBuildingNbt(nbtIn, "east", kind + "_trimmed", out, kind, "t");
+
+            var partDir = out.resolve("parts").resolve(kind);
+            var result = StructureInput.vanilla(partDir.resolve(kind + "_trimmed.nbt"));
+            assertEquals(new BlockPos(8, height, 13), result.size());
+            var actualMap = toCellMap(result.cells());
+            assertEquals(8 * height * 13, actualMap.size());
+            for (var orig : full18) {
+                var p = orig.pos();
+                if (p.getX() >= 8 || p.getZ() >= 13) continue;
+                var cell = actualMap.get(p);
+                assertNotNull(cell, "trimmed cell missing at " + p);
+                if (p.equals(new BlockPos(0, 1, 0)) || p.equals(new BlockPos(2, 1, 2))) {
+                    assertEquals(net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), cell.state());
+                    assertNull(cell.nbt());
+                } else {
+                    assertEquals(orig.state(), cell.state(), "mismatch at " + p);
+                }
+            }
+            var json = JsonParser.parseString(Files.readString(partDir.resolve(kind + "_trimmed.json"))).getAsJsonObject();
+            assertEquals(18, json.getAsJsonArray("trimmed_from_size_xyz").get(0).getAsInt());
+            assertEquals(2, json.getAsJsonArray("removed_control_blocks_xyz").size());
+            var mask = json.getAsJsonObject("damage_mask");
+            assertTrue(mask.get("tl").getAsBoolean() && mask.get("tr").getAsBoolean()
+                    && !mask.get("bl").getAsBoolean() && !mask.get("br").getAsBoolean());
+        }
+    }
+
+    @Test
+    void damageMaskAndNegativeValidationRejectInvalidInputs(@TempDir Path temp) throws Exception {
+        assertEquals(new RuinSourceWriter.DamageMask(false, false, false, false), RuinSourceWriter.DamageMask.parse(""));
+        assertEquals(new RuinSourceWriter.DamageMask(false, false, false, false), RuinSourceWriter.DamageMask.parse("none"));
+        assertEquals(new RuinSourceWriter.DamageMask(true, true, false, false), RuinSourceWriter.DamageMask.parse("t"));
+        assertEquals(new RuinSourceWriter.DamageMask(false, false, true, true), RuinSourceWriter.DamageMask.parse("b"));
+        assertEquals(new RuinSourceWriter.DamageMask(true, false, true, false), RuinSourceWriter.DamageMask.parse("l"));
+        assertEquals(new RuinSourceWriter.DamageMask(false, true, false, true), RuinSourceWriter.DamageMask.parse("r"));
+        assertEquals(new RuinSourceWriter.DamageMask(true, true, true, true), RuinSourceWriter.DamageMask.parse("all"));
+        assertEquals(new RuinSourceWriter.DamageMask(true, false, false, true), RuinSourceWriter.DamageMask.parse("tl+br"));
+        for (String bad : java.util.List.of("foo", "tl+", "+tl", "tl++tr", "none+tl", "TL")) {
+            assertThrows(IllegalArgumentException.class, () -> RuinSourceWriter.DamageMask.parse(bad), "bad tag: " + bad);
+        }
+
+        var out = temp.resolve("neg-out");
+        var wallNbt = temp.resolve("wall.nbt");
+        net.minecraft.nbt.NbtIo.writeCompressed(StructureConverter.templateTag(new BlockPos(10, 5, 6), syntheticWall(false)), wallNbt);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> RuinSourceWriter.importBuildingNbt(wallNbt, "north", "bad_kind", out, "unknown_kind", "none"));
+        assertThrows(IllegalArgumentException.class,
+                () -> RuinSourceWriter.importBuildingNbt(wallNbt, "north", "full_dmg", out, "full", "tl"));
+        assertThrows(IllegalArgumentException.class,
+                () -> RuinSourceWriter.importBuildingNbt(wallNbt, "north", "wrong_dim_corner", out, "corner", "none"));
+        assertThrows(IllegalArgumentException.class,
+                () -> RuinSourceWriter.importBuildingNbt(wallNbt, "north", "wrong_dim_roof", out, "roof_wall", "none"));
+        assertThrows(IllegalArgumentException.class,
+                () -> RuinSourceWriter.importBuildingNbt(temp.resolve("missing.nbt"), "north", "missing", out, "wall", "none"));
+
+        // ground_entry negative cases: blocked by curb, #190 rebar mesh, #195 pane, or missing floor
+        assertThrows(IllegalArgumentException.class,
+                () -> RuinSourceWriter.importBuildingNbt(wallNbt, "north", "blocked_wall", out, "ground_entry", "none"));
+        for (String blocker : java.util.List.of(
+                "ashen_frontier:weathered_concrete",
+                "ashen_frontier:exposed_rebar_mesh[facing=north]",
+                "ashen_frontier:cracked_glass_pane")) {
+            var blocked = replaceCell(syntheticWall(true), new BlockPos(1, 1, 4), blocker);
+            var blockedNbt = temp.resolve("blocked_" + blocker.hashCode() + ".nbt");
+            net.minecraft.nbt.NbtIo.writeCompressed(StructureConverter.templateTag(new BlockPos(10, 5, 6), blocked), blockedNbt);
+            assertThrows(IllegalArgumentException.class,
+                    () -> RuinSourceWriter.importBuildingNbt(blockedNbt, "north", "entry_blocked", out, "ground_entry", "none"),
+                    "should reject blocker: " + blocker);
+        }
+        var curbNotCut = replaceCell(syntheticWall(true), new BlockPos(1, 1, 0), "ashen_frontier:weathered_concrete");
+        var curbNbt = temp.resolve("curb_not_cut.nbt");
+        net.minecraft.nbt.NbtIo.writeCompressed(StructureConverter.templateTag(new BlockPos(10, 5, 6), curbNotCut), curbNbt);
+        assertThrows(IllegalArgumentException.class,
+                () -> RuinSourceWriter.importBuildingNbt(curbNbt, "north", "curb_blocked", out, "ground_entry", "none"));
+
+        // Overwrite rejection for parts
+        RuinSourceWriter.importBuildingNbt(wallNbt, "north", "wall_dup", out, "wall", "none");
+        assertThrows(IllegalArgumentException.class,
+                () -> RuinSourceWriter.importBuildingNbt(wallNbt, "north", "wall_dup", out, "wall", "none"));
+    }
+
+    private record PartSpec(String kind, BlockPos inputSize, BlockPos expectedSize, java.util.List<StructureInput.Cell> cells) {}
+
+    private static java.util.List<StructureInput.Cell> syntheticWall(boolean withGroundEntry) {
+        var cells = new ArrayList<StructureInput.Cell>();
+        var floor = StructureInput.state("ashen_frontier:cracked_concrete");
+        var pillar = StructureInput.state("ashen_frontier:weathered_concrete");
+        var glass = StructureInput.state("minecraft:tinted_glass");
+        var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        for (int y = 0; y < 5; y++) for (int z = 0; z < 6; z++) for (int x = 0; x < 10; x++) {
+            var state = air;
+            if (y == 0) state = floor;
+            else if (z == 0 && y == 1) state = pillar;
+            else if (x >= 5 && z >= 3) state = pillar;
+            else if (x == 7 && (z == 1 || z == 2)) state = pillar;
+            else if (x < 5 && z == 4) state = glass;
+            if (withGroundEntry && (x == 1 || x == 2) && (y == 1 || y == 2)) state = air;
+            cells.add(new StructureInput.Cell(new BlockPos(x, y, z), state, null));
+        }
+        return cells;
+    }
+
+    private static java.util.List<StructureInput.Cell> syntheticRoofWall() {
+        var cells = new ArrayList<StructureInput.Cell>();
+        var floor = StructureInput.state("ashen_frontier:cracked_concrete");
+        var parapet = StructureInput.state("ashen_frontier:weathered_concrete");
+        var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        for (int y = 0; y < 2; y++) for (int z = 0; z < 6; z++) for (int x = 0; x < 10; x++) {
+            var state = y == 0 ? floor : (z == 0 ? parapet : air);
+            cells.add(new StructureInput.Cell(new BlockPos(x, y, z), state, null));
+        }
+        return cells;
+    }
+
+    private static java.util.List<StructureInput.Cell> syntheticCorner(int height, boolean full18) {
+        int sx = full18 ? 18 : 8, sz = full18 ? 18 : 13;
+        var cells = new ArrayList<StructureInput.Cell>();
+        var floor = StructureInput.state("ashen_frontier:cracked_concrete");
+        var pillar = StructureInput.state("ashen_frontier:weathered_concrete");
+        var glass = StructureInput.state("minecraft:tinted_glass");
+        var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        for (int y = 0; y < height; y++) for (int z = 0; z < sz; z++) for (int x = 0; x < sx; x++) {
+            var state = air;
+            if (y == 0) state = floor;
+            else if ((z == 0 || x == 0) && y == 1) state = pillar;
+            else if (height == 5 && x >= 3 && x <= 7 && z >= 3 && z <= 7) state = pillar;
+            else if (height == 5 && x == 4 && z >= 8 && z <= 12) state = glass;
+            else if (height == 5 && full18 && (x >= 8 || z >= 13)) state = pillar;
+            cells.add(new StructureInput.Cell(new BlockPos(x, y, z), state, null));
+        }
+        return cells;
+    }
+
+    private static java.util.List<StructureInput.Cell> replaceCell(java.util.List<StructureInput.Cell> cells, BlockPos target, String stateStr) {
+        var replacement = StructureInput.state(stateStr);
+        var out = new ArrayList<StructureInput.Cell>(cells.size());
+        for (var cell : cells) {
+            out.add(cell.pos().equals(target) ? new StructureInput.Cell(target, replacement, null) : cell);
+        }
+        return out;
+    }
+
+    private static StructureInput rotateForInput(BlockPos size, java.util.List<StructureInput.Cell> cells,
+                                                 net.minecraft.world.level.block.Rotation rotation) {
+        var corner = net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.transform(
+                size.offset(-1, 0, -1), net.minecraft.world.level.block.Mirror.NONE, rotation, BlockPos.ZERO);
+        int minX = Math.min(0, corner.getX()), minZ = Math.min(0, corner.getZ());
+        var newSize = new BlockPos(Math.abs(corner.getX()) + 1, size.getY(), Math.abs(corner.getZ()) + 1);
+        var out = new ArrayList<StructureInput.Cell>(cells.size());
+        for (var cell : cells) {
+            var pos = net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.transform(
+                    cell.pos(), net.minecraft.world.level.block.Mirror.NONE, rotation, BlockPos.ZERO).offset(-minX, 0, -minZ);
+            out.add(new StructureInput.Cell(pos, cell.state().rotate(rotation), cell.nbt() == null ? null : cell.nbt().copy()));
+        }
+        return new StructureInput(newSize, BlockPos.ZERO, out);
+    }
+
+    private static java.util.Map<BlockPos, StructureInput.Cell> toCellMap(java.util.List<StructureInput.Cell> cells) {
+        var map = new java.util.HashMap<BlockPos, StructureInput.Cell>();
+        for (var cell : cells) map.put(cell.pos(), cell);
+        return map;
+    }
+
+    private static void assertCellMapsEqual(java.util.Map<BlockPos, StructureInput.Cell> expected,
+                                            java.util.Map<BlockPos, StructureInput.Cell> actual, String label) {
+        assertEquals(expected.size(), actual.size(), label);
+        for (var entry : expected.entrySet()) {
+            var got = actual.get(entry.getKey());
+            assertNotNull(got, label + " missing " + entry.getKey());
+            assertEquals(entry.getValue().state(), got.state(), label + " at " + entry.getKey());
+        }
+    }
+
+    private static void writeSyntheticWorld(Path worldDir, BlockPos size, java.util.List<StructureInput.Cell> cells) throws Exception {
+        var regionDir = worldDir.resolve("region");
+        Files.createDirectories(regionDir);
+        var info = new net.minecraft.world.level.chunk.storage.RegionStorageInfo("test",
+                net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
+                        net.minecraft.resources.ResourceLocation.parse("minecraft:overworld")), "chunk");
+        var chunks = new java.util.LinkedHashMap<net.minecraft.world.level.ChunkPos, java.util.List<StructureInput.Cell>>();
+        for (var cell : cells) {
+            chunks.computeIfAbsent(new net.minecraft.world.level.ChunkPos(cell.pos()), k -> new ArrayList<>()).add(cell);
+        }
+        for (var entry : chunks.entrySet()) {
+            var cpos = entry.getKey();
+            var path = regionDir.resolve("r." + cpos.getRegionX() + "." + cpos.getRegionZ() + ".mca");
+            try (var region = new net.minecraft.world.level.chunk.storage.RegionFile(info, path, regionDir, false)) {
+                var tag = new net.minecraft.nbt.CompoundTag();
+                tag.putInt("DataVersion", StructureInput.DATA_VERSION);
+                tag.putInt("xPos", cpos.x);
+                tag.putInt("zPos", cpos.z);
+                tag.putString("Status", "minecraft:full");
+                var sections = new net.minecraft.nbt.ListTag();
+                var beList = new net.minecraft.nbt.ListTag();
+                for (int sy = 0; sy <= Math.floorDiv(size.getY() - 1, 16); sy++) {
+                    var section = new net.minecraft.nbt.CompoundTag();
+                    section.putByte("Y", (byte) sy);
+                    var storage = new net.minecraft.util.SimpleBitStorage(4, 4096);
+                    var sectionPalette = new net.minecraft.nbt.ListTag();
+                    var sectionStates = new ArrayList<net.minecraft.world.level.block.state.BlockState>();
+                    sectionStates.add(net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                    for (var cell : entry.getValue()) {
+                        if (Math.floorDiv(cell.pos().getY(), 16) != sy) continue;
+                        int idx = sectionStates.indexOf(cell.state());
+                        if (idx < 0) { idx = sectionStates.size(); sectionStates.add(cell.state()); }
+                        storage.set((cell.pos().getY() & 15) * 256 + (cell.pos().getZ() & 15) * 16 + (cell.pos().getX() & 15), idx);
+                        if (cell.nbt() != null) {
+                            var be = cell.nbt().copy();
+                            be.putInt("x", cell.pos().getX()); be.putInt("y", cell.pos().getY()); be.putInt("z", cell.pos().getZ());
+                            beList.add(be);
+                        }
+                    }
+                    sectionStates.forEach(s -> sectionPalette.add(net.minecraft.nbt.NbtUtils.writeBlockState(s)));
+                    var data = new net.minecraft.nbt.CompoundTag();
+                    data.put("palette", sectionPalette);
+                    if (sectionStates.size() > 1) data.putLongArray("data", storage.getRaw());
+                    section.put("block_states", data);
+                    sections.add(section);
+                }
+                tag.put("sections", sections);
+                tag.put("block_entities", beList);
+                try (var stream = region.getChunkDataOutputStream(cpos)) {
+                    net.minecraft.nbt.NbtIo.write(tag, stream);
+                }
+            }
+        }
+    }
 }
