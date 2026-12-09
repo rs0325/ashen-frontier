@@ -38,18 +38,19 @@ public final class RebarMeshGameTests {
             "spalled_reinforced_concrete_mesh", "severely_spalled_reinforced_concrete_mesh",
             "broken_concrete", "broken_hollow_concrete", "spalled_brickwork", "rotten_timber");
     private static final Map<String, Integer> VOLUMES = Map.of(
-            "exposed_rebar_mesh",1296,"corroded_rebar_mesh",1296,
-            "spalled_reinforced_concrete_mesh",3702,"severely_spalled_reinforced_concrete_mesh",3032,
+            "exposed_rebar_mesh",640,"corroded_rebar_mesh",640,
+            "spalled_reinforced_concrete_mesh",3613,"severely_spalled_reinforced_concrete_mesh",2716,
             "broken_concrete",3136,"broken_hollow_concrete",3168,"spalled_brickwork",3376,"rotten_timber",2992);
 
     @GameTest(template = "empty", templateNamespace = AshenFrontierCore.MOD_ID)
-    public static void directionalMaterialsKeepTheirUnionAndCachedShapes(GameTestHelper helper) {
+    public static void directionalMaterialsKeepTheirGeometryAndFullBlockShapes(GameTestHelper helper) {
         var level=helper.getLevel();var pos=helper.absolutePos(new BlockPos(2,2,2));
         var player=new FakePlayer(level,new GameProfile(UUID.randomUUID(),"mesh-contact"));
+        var entityContext=CollisionContext.of(player);
         int states=0;
         for(String id:IDS) {
             var block=(RuinDirectionalBlock)RelicContent.block(id);var geometry=block.geometry;
-            int budget=id.contains("reinforced_concrete")?43:geometry.mesh()?27:16;
+            int budget=id.contains("reinforced_concrete")?28:geometry.mesh()?12:16;
             helper.assertTrue(geometry.boxes.length<=budget&&block.getStateDefinition().getPossibleStates().size()==6,"box/状態予算: "+id);
             for(var direction:Direction.values()) {
                 var boxes=geometry.oriented(direction);
@@ -58,26 +59,28 @@ public final class RebarMeshGameTests {
                     helper.assertTrue(0<=b[axis]&&b[axis]<b[axis+3]&&b[axis+3]<=16,"包絡: "+id);
                 var state=block.defaultBlockState().setValue(DirectionalBlock.FACING,direction);
                 var selected=state.getShape(level,pos);
-                var collision=state.getCollisionShape(level,pos);
-                var expected=geometry.shape(boxes);
-                helper.assertTrue(!Shapes.joinIsNotEmpty(selected,expected,BooleanOp.NOT_SAME)
-                        && !Shapes.joinIsNotEmpty(collision,expected,BooleanOp.NOT_SAME),"向きごとのbox和集合: "+state);
-                helper.assertTrue(selected==state.getShape(level,pos)&&selected==collision,"形状キャッシュ: "+state);
+                var entityCollision=state.getCollisionShape(level,pos,entityContext);
+                var emptyCollision=state.getCollisionShape(level,pos);
+                var visual=state.getVisualShape(level,pos,entityContext);
+                var modelShape=geometry.shape(boxes);
+                helper.assertTrue(selected==Shapes.block()&&entityCollision==Shapes.block(),"フルブロック枠線/エンティティ衝突: "+state);
+                helper.assertTrue(!Shapes.joinIsNotEmpty(emptyCollision,modelShape,BooleanOp.NOT_SAME)
+                        && emptyCollision==state.getCollisionShape(level,pos) && visual==emptyCollision,"空文脈/視界のモデル形状キャッシュ: "+state);
+                helper.assertTrue(!state.isCollisionShapeFullBlock(level,pos)&&!state.canOcclude()
+                        &&state.getShadeBrightness(level,pos)==1.0F&&state.propagatesSkylightDown(level,pos)
+                        &&!state.isSuffocating(level,pos)&&!state.isViewBlocking(level,pos),"AO/透過/採光/明度/非窒息: "+state);
                 if(id.equals("broken_concrete")&&direction==Direction.DOWN) {
-                    var wrong=block.defaultBlockState().setValue(DirectionalBlock.FACING,Direction.NORTH);
-                    var north=wrong.getShape(level,pos);
-                    double northVolume=north.toAabbs().stream().mapToDouble(b->b.getXsize()*b.getYsize()*b.getZsize()).sum();
-                    double downVolume=selected.toAabbs().stream().mapToDouble(b->b.getXsize()*b.getYsize()*b.getZsize()).sum();
+                    var northShape=geometry.shape(geometry.oriented(Direction.NORTH));
+                    double northVolume=northShape.toAabbs().stream().mapToDouble(b->b.getXsize()*b.getYsize()*b.getZsize()).sum();
+                    double downVolume=modelShape.toAabbs().stream().mapToDouble(b->b.getXsize()*b.getYsize()*b.getZsize()).sum();
                     helper.assertTrue(Math.abs(northVolume-downVolume)<1e-8
-                            && Shapes.joinIsNotEmpty(north,expected,BooleanOp.NOT_SAME)
-                            && Shapes.joinIsNotEmpty(wrong.getCollisionShape(level,pos),expected,BooleanOp.NOT_SAME),
+                            && Shapes.joinIsNotEmpty(northShape,modelShape,BooleanOp.NOT_SAME),
                             "負例: 同体積のdown取得先northを見逃す");
                 }
-                double volume=selected.toAabbs().stream().mapToDouble(b->b.getXsize()*b.getYsize()*b.getZsize()).sum();
-                helper.assertTrue(Math.abs(volume*4096-VOLUMES.get(id))<1e-8,"和集合体積: "+state);
-                helper.assertTrue(Shapes.joinIsNotEmpty(selected,Shapes.block(),BooleanOp.NOT_SAME),"負例の不可視全面衝突を見逃す: "+state);
+                double volume=modelShape.toAabbs().stream().mapToDouble(b->b.getXsize()*b.getYsize()*b.getZsize()).sum();
+                helper.assertTrue(Math.abs(volume*4096-VOLUMES.get(id))<1e-8,"モデル和集合体積: "+state);
                 if(id.equals("exposed_rebar_mesh")||id.equals("corroded_rebar_mesh"))
-                    helper.assertTrue(!Shapes.joinIsNotEmpty(selected,Block.box(5,5,5,7,7,7),BooleanOp.AND),"格子中央の穴: "+state);
+                    helper.assertTrue(!Shapes.joinIsNotEmpty(modelShape,Block.box(5,5,5,11,11,11),BooleanOp.AND),"格子中央の穴: "+state);
                 for(var rotation:Rotation.values())for(var mirror:Mirror.values())
                     helper.assertTrue(state.mirror(mirror).rotate(rotation).getValue(DirectionalBlock.FACING)==rotation.rotate(mirror.mirror(direction)),
                             "法線の回転/鏡映: "+state);
@@ -90,7 +93,7 @@ public final class RebarMeshGameTests {
             var block=entry.block()?RelicContent.block(entry.id()):null;
             helper.assertTrue((block instanceof RuinDirectionalBlock)==IDS.contains(entry.id()),"対象外へ6方向を追加: "+entry.id());
         }
-        AshenFrontierCore.LOGGER.info("MESH_GEOMETRY states={} cached_rotations=48 cached_shapes=48 spatial_union=48 wrong_down_rejected=true volume_and_negative_full_box=true",states);
+        AshenFrontierCore.LOGGER.info("MESH_GEOMETRY states={} cached_rotations=48 context_shapes=48 model_volumes=48 wrong_down_rejected=true",states);
         helper.succeed();
     }
 
@@ -130,11 +133,13 @@ public final class RebarMeshGameTests {
     }
 
     @GameTest(template = "empty", templateNamespace = AshenFrontierCore.MOD_ID)
-    public static void twoAndFourCellGridsKeepTheirPitchAndBoundaryBars(GameTestHelper helper) {
+    public static void twoAndFourCellGridsKeepFullBlockHitAndTwoByTwoModelPitch(GameTestHelper helper) {
         var level=helper.getLevel();
         var anchor=helper.absolutePos(BlockPos.ZERO);
         var origin=new BlockPos(anchor.getX(),level.getMaxBuildHeight()-40,anchor.getZ());
-        var block=RelicContent.block("exposed_rebar_mesh");int rays=0;
+        var player=new FakePlayer(level,new GameProfile(UUID.randomUUID(),"mesh-ray"));
+        var entityContext=CollisionContext.of(player);
+        var block=(RuinDirectionalBlock)RelicContent.block("exposed_rebar_mesh");int rays=0;
         for(var facing:Direction.values())for(int size:new int[]{2,4}) {
             int axis=facing.getAxis().ordinal(),u=(axis+1)%3,v=(axis+2)%3;
             for(int a=0;a<size;a++)for(int b=0;b<size;b++) {
@@ -146,11 +151,19 @@ public final class RebarMeshGameTests {
                 start[axis]-=1;start[u]+=6/16.0;start[v]+=(i+.5)/16.0;
                 if(start[v]>=new double[]{origin.getX(),origin.getY(),origin.getZ()}[v]+size)continue;
                 double[] end=start.clone();end[axis]+=3;
-                var hit=level.clip(new ClipContext(new Vec3(start[0],start[1],start[2]),new Vec3(end[0],end[1],end[2]),
-                        ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,CollisionContext.empty()));
+                var from=new Vec3(start[0],start[1],start[2]);
+                var to=new Vec3(end[0],end[1],end[2]);
+                for(var mode:new ClipContext.Block[]{ClipContext.Block.COLLIDER,ClipContext.Block.OUTLINE}) {
+                    var hit=level.clip(new ClipContext(from,to,mode,ClipContext.Fluid.NONE,entityContext));
+                    helper.assertTrue(hit.getType()==HitResult.Type.BLOCK&&level.getBlockState(hit.getBlockPos()).is(block),
+                            "エンティティ文脈のフルブロック選択/衝突が隙間越しに抜けた: "+facing+"/"+size+"/"+i+"/"+mode);
+                }
                 int pixel=i%16;
-                boolean bar=pixel>=3&&pixel<13&&(pixel-3)%4<2;
-                helper.assertTrue((hit.getType()!=HitResult.Type.MISS)==bar,"格子の間隔/境界: "+facing+"/"+size+"/"+i+" hit="+hit.getType()+"/"+hit.getBlockPos()+"/"+level.getBlockState(hit.getBlockPos())+" from="+new Vec3(start[0],start[1],start[2]));
+                boolean bar=(pixel>=3&&pixel<5)||(pixel>=11&&pixel<13);
+                var emptyHit=level.clip(new ClipContext(from,to,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,CollisionContext.empty()));
+                var visualHit=level.clip(new ClipContext(from,to,ClipContext.Block.VISUAL,ClipContext.Fluid.NONE,entityContext));
+                helper.assertTrue((emptyHit.getType()!=HitResult.Type.MISS)==bar
+                        &&(visualHit.getType()!=HitResult.Type.MISS)==bar,"空文脈/視界の2x2井桁間隔/境界: "+facing+"/"+size+"/"+i);
                 rays++;
             }
             for(int a=0;a<size;a++)for(int b=0;b<size;b++) {

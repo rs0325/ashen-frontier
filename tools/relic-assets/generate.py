@@ -213,15 +213,15 @@ def main():
     for name, entry in materials.items():
         rows.append(f'| {entry["id"]} | {name}_wall | {entry["ja"]} / {entry["en"]} | 1 |')
     rows += ["", "8組は硬さ2.0・pickaxe適性・暫定素材会計1 kg。階段/半段のIDは独立のまま、上下/側面画像のみ共有する。二重半段の回収数は2個。旧wall用PNGも代表材上面と同じ原稿から再生成する。"]
-    rows += ["", "## 鉄筋かごの新旧対応（#170）", "",
-             "Issueの4仮IDをそのまま採用。mesh接尾辞は旧平面形状と区別でき、既存の材質・損傷接頭辞を維持するため。旧4IDの形状・衝突・保存・自身回収は変更せず、新規一覧/003制作から除外する。", "",
+    rows += ["", "## 鉄筋かごの新旧対応（#170・#186・#190）", "",
+             "Issueの4仮IDをそのまま採用。mesh接尾辞は旧平面形状と区別でき、既存の材質・損傷接頭辞を維持するため。旧4IDの見た目モデル・空文脈形状・登録・水平facing・保存・自身回収は変更せず、新規一覧/003制作から除外する。選択枠線とエンティティ衝突は対象廃墟ブロック（旧4IDを含む）でフルブロック（`Shapes.block()`）に統一する（#190）。", "",
              "| 旧ID | 新ID（仮IDから変更なし） | 英名 / 日名 | box上限 |", "|---|---|---|---:|"]
     for old, new in [("exposed_rebar", "exposed_rebar_mesh"), ("corroded_exposed_rebar", "corroded_rebar_mesh"),
                      ("spalled_reinforced_concrete", "spalled_reinforced_concrete_mesh"),
                      ("severely_spalled_reinforced_concrete", "severely_spalled_reinforced_concrete_mesh")]:
         entry = next(e for e in ENTRIES if e["id"] == new)
-        rows.append(f'| {old} | {new} | {entry["en"]} / {entry["ja"]} | {14 if "rc_mesh" in entry["shape"] else 12} |')
-    rows += ["", "新4種は硬さ2.0、pickaxe適性、暫定会計1 kg、自身のBlockItemを1個回収。被りは2/16B。格子セルは制作側で1棟原則64個以内とし、既存earth_002の原稿・NBT・索引・署名は変更しない。"]
+        rows.append(f'| {old} | {new} | {entry["en"]} / {entry["ja"]} | {28 if "rc_mesh" in entry["shape"] else 12} |')
+    rows += ["", "新4種は硬さ2.0、pickaxe適性、暫定会計1 kg、自身のBlockItemを1個回収。鉄筋は各軸2×2本の井桁（太さ2px、横断座標3〜5/11〜13px、12box）、剥離RCは母材16box＋鉄筋12box（28box）。格子セルは制作側で1棟原則64個以内とし、既存earth_002の原稿・NBT・索引・署名は変更しない。"]
     rows += ["", "## 接続窓の新旧対応（#171）", "",
              "仮IDをそのまま採用。glass_paneは既存のglass_windowと区別でき、材質・劣化の接頭辞を維持する。旧4IDの登録・facing・形状・保存・自身回収を保持し、isLegacyで新一覧からのみ除外する。", "",
              "| 旧ID | 新ID（仮IDから変更なし） | English / 日本語 |", "|---|---|---|"]
@@ -229,7 +229,7 @@ def main():
         entry = next(e for e in ENTRIES if e["id"] == kind + "_glass_pane")
         rows.append(f'| {kind}_glass_window | {entry["id"]} | {entry["en"]} / {entry["ja"]} |')
     rows += ["", "各32状態（N/E/S/W＋waterlogged）、硬さ2.0、pickaxe、暫定1 kg、自身1個回収。新4種・旧glass_window4種・バニラ無色/着色paneを許可し、他は全面衝突と支持面がある材だけに接続する。鉄柵・鉄筋・低い壁へ一律接続しない。旧RC/鋼製windowは許可窓に含めない。",
-             "multipartは中央桟1boxと北腕1box（破損は上下枠2box）を共有し、腕を4方向に回す。四方向時の破損形状は9boxで、各部分モデルは最大2box。接続16形状を水と共用してキャッシュ。NBT変換は全棟で解決してから既存48B断片/チャンク索引へ分割し、waterlogged=false。earth_002は再生成しない。"]
+             "multipartは中央桟1boxと北腕1box（破損は上下枠2box）を共有し、腕を4方向に回す。四方向時の破損モデルは9boxで、各部分モデルは最大2box。空文脈の接続16形状を水と共用してキャッシュし、選択枠線とエンティティ衝突は四方接続板ガラス4種および旧窓4種（`IronBarsBlock` 系列）も含めフルブロック（`Shapes.block()`）に統一する（#190）。NBT変換は全棟で解決してから既存48B断片/チャンク索引へ分割し、waterlogged=false。earth_002は再生成しない。"]
     (ROOT / "docs/ruin-materials.md").write_text("\n".join(rows)+"\n", encoding="utf-8", newline="\n")
     sheet.save(HERE / "preview.png")
     equipment_sheet.save(HERE / "equipment-preview.png")

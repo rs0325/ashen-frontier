@@ -6,7 +6,7 @@ Issue #56の正本入力は`core/src/main/resources/catalog/relics.json`。`natu
 
 ## 既存機能の利用
 
-登録はDeferredRegister、形状・接続・扉の上下処理とモデル生成はMinecraft/NeoForge標準、破壊適性は`MiningRules`、品質は`NatureProperties.QUALITY`、知識は`ResearchManager.reportKnowledge`を使う。新規依存なし。外装だけは中空の衝突形状とモデルが必要なので専用Blockを使う。外部ケイパビリティ・ネットワーク・設備tickerは持たない。
+登録はDeferredRegister、形状・接続・扉の上下処理とモデル生成はMinecraft/NeoForge標準、破壊適性は`MiningRules`、品質は`NatureProperties.QUALITY`、知識は`ResearchManager.reportKnowledge`を使う。新規依存なし。外装だけは中空モデルと空文脈形状用の専用Blockを使い、選択枠線とエンティティ衝突は他の対象廃墟ブロックと同じフルブロックに統一する（#190）。外部ケイパビリティ・ネットワーク・設備tickerは持たない。
 
 全Itemの`MaterialData`はBと同じ暫定会計単位1 kg。内容物のkg量と容器自身の会計質量は別であり、実体積から求めた質量ではない。未調査の硬度・密度・比熱等は設定しない。新しい現実の物性値の採用はなく、追加のドメイン知識・出典はない。
 
@@ -27,11 +27,11 @@ Issue #56の正本入力は`core/src/main/resources/catalog/relics.json`。`natu
 - 柵・扉・階段・ハーフはカタログからMinecraft標準のBlock/Itemタグ（`fences`・`doors`・`stairs`・`slabs`）も生成する。4種類の柵は非木製の同族として相互接続する。「壁」は全面の壁材Blockなので低いWallBlock用の`walls`には入れず、窓はIronBarsBlockの型による接続を使う。
 - `recovery`は一般回収時に1個得るItem ID。loot倍率・初回開封・内部インベントリはG2の責務。保管容器は現時点では非稼働の外観であり、収納GUIやランダムlootを持たない。
 
-## 立体鉄筋かご（#170）
+## 立体鉄筋かご（#170・#186・#190）
 
-新4IDはIssueの仮IDをそのまま採用し、旧IDとの[対応表](ruin-materials.md)を生成する。旧露出2種・RC2種は同じ登録・水平facing・形状・衝突・自身回収のまま保存でき、新一覧・003制作からだけ除外する。isLegacy(String)はV1の旧wallも含めた一覧用判定で、isLegacyWall(String)の壁専用契約は変えない。entries()/require()は旧IDも返す。
+新4IDはIssueの仮IDをそのまま採用し、旧IDとの[対応表](ruin-materials.md)を生成する。旧露出2種・RC2種は同じ登録・水平facing・見た目モデル・自身回収のまま保存でき、新一覧・003制作からだけ除外する。isLegacy(String)はV1の旧wallも含めた一覧用判定で、isLegacyWall(String)の壁専用契約は変えない。entries()/require()は旧IDも返す。
 
-モデル/選択/衝突はRuinGeometryの同じ整数boxを使う。新4種はcutout、露出12/RC14box以内、鉄筋厚さ2/16B、RC内は各軸2〜14/16。腐食は短縮/欠落で表し、コンクリート2塊と鉄筋の体積は重ならない。中心に空間があり不可視全面衝突を持たない。4方向の座標と選択/衝突形状はキャッシュし、取得時に再生成しない。完全埋没した接合面をモデルから除く。部分接面は体積に隠れるためboxを分割しない。実面数と64セル時の上限は作業の検証記録へ残す。
+モデルはRuinGeometryの16分割整数boxから外面を抽出して生成し、新4種はcutout・6方向facingとする。鉄筋は各軸2×2本の井桁（太さ2px、横断座標3〜5/11〜13px、12box）、剥離RC2種は不規則な段状母材16box＋鉄筋12box（計28box）。重複共面・内部面を除いたquad上限は露出/腐食168、通常RC110、重度RC175。選択枠線（`getShape`）とエンティティ文脈の衝突形状（`getCollisionShape`）は対象廃墟ブロック（6方向8種・遺物鉄骨4種・中空外装8種・`RelicContent` の部分形状24種・四方接続板ガラス4種・旧窓4種の計52種）でフルブロック（`Shapes.block()`）に統一し、空文脈の形状・視界形状・`noOcclusion()`・採光・既存の接続契約を保つ（#190）。
 
 新4種も硬さ2.0、pickaxe適性、暫定1 kg、自身を通常破壊で1個回収する。BlockEntity/tick/接触傷害・強度・動的崩壊・新スクラップ・保存自動移行は加えない。earth_002の原稿・同梱資産と署名は保持し、1棟原則64格子セル以内の配置は後続003制作へ引き継ぐ。
 

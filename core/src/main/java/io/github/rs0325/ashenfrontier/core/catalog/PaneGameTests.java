@@ -13,13 +13,18 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.PipeBlock;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.WallSide;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.BooleanOp;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -37,6 +42,7 @@ public final class PaneGameTests {
     public static void allConnectionsWaterModelsAndTransforms(GameTestHelper helper) throws Exception {
         var level = helper.getLevel();
         var pos = helper.absolutePos(new BlockPos(2, 2, 2));
+        var entityContext = CollisionContext.of(new FakePlayer(level, new GameProfile(UUID.randomUUID(), "pane-shape")));
         int checked = 0;
         for (String kind : new String[]{"clear", "clouded", "cracked", "broken"}) {
             String id = kind + "_glass_pane";
@@ -74,10 +80,19 @@ public final class PaneGameTests {
                     }
                 }
                 var shape = state.getShape(level, pos);
-                helper.assertTrue(!Shapes.joinIsNotEmpty(rendered, shape, BooleanOp.NOT_SAME)
-                        && shape == state.getCollisionShape(level, pos), "multipartと選択/衝突が一致しない: " + state);
-                helper.assertTrue(shape == state.setValue(RuinPaneBlock.WATERLOGGED,
-                        !state.getValue(RuinPaneBlock.WATERLOGGED)).getShape(level, pos), "水と形状キャッシュを共有しない");
+                var emptyCollision = state.getCollisionShape(level, pos);
+                helper.assertTrue(shape == Shapes.block() && state.getCollisionShape(level, pos, entityContext) == Shapes.block(),
+                        "paneの枠線/エンティティ衝突がフルブロックでない: " + state);
+                helper.assertTrue(!Shapes.joinIsNotEmpty(rendered, emptyCollision, BooleanOp.NOT_SAME),
+                        "multipartと空文脈衝突が一致しない: " + state);
+                helper.assertTrue(emptyCollision == state.setValue(RuinPaneBlock.WATERLOGGED,
+                        !state.getValue(RuinPaneBlock.WATERLOGGED)).getCollisionShape(level, pos), "水と形状キャッシュを共有しない");
+                helper.assertTrue(!state.isCollisionShapeFullBlock(level, pos) && !state.canOcclude()
+                        && state.getVisualShape(level, pos, entityContext).isEmpty()
+                        && state.getShadeBrightness(level, pos) == 1.0F
+                        && state.propagatesSkylightDown(level, pos) == !state.getValue(RuinPaneBlock.WATERLOGGED)
+                        && !state.isSuffocating(level, pos) && !state.isViewBlocking(level, pos),
+                        "paneのAO/視界/透過/明度/採光/非窒息が壊れた: " + state);
                 helper.assertTrue(state.getFluidState().isSource() == state.getValue(RuinPaneBlock.WATERLOGGED)
                         && !state.isRandomlyTicking() && !state.hasBlockEntity(), "標準水状態と静的窓");
                 for (var rotation : Rotation.values()) for (var mirror : Mirror.values()) {
@@ -96,7 +111,7 @@ public final class PaneGameTests {
                         case SOUTH -> Block.box(7, 6, 11, 9, 10, 14);
                         default -> Block.box(2, 6, 7, 5, 10, 9);
                     };
-                    helper.assertTrue(!Shapes.joinIsNotEmpty(shape, hole, BooleanOp.AND), "破損開口の不可視衝突");
+                    helper.assertTrue(!Shapes.joinIsNotEmpty(emptyCollision, hole, BooleanOp.AND), "破損モデル開口が消えた");
                 }
                 checked++;
             }
@@ -118,6 +133,8 @@ public final class PaneGameTests {
                 RelicContent.block("cracked_glass_window"), RelicContent.block("broken_glass_window"),
                 Blocks.GLASS_PANE, Blocks.RED_STAINED_GLASS_PANE, Blocks.STONE, RelicContent.block("concrete_floor"),
                 Blocks.IRON_BARS, RelicContent.block("exposed_rebar_mesh"), RelicContent.block("exposed_rebar"),
+                RelicContent.block("broken_concrete"), RelicContent.block("intact_steel_beam"),
+                RelicContent.block("corroded_steel_pipe_casing"), RelicContent.block("perforated_steel_sheet"),
                 Blocks.COBBLESTONE_WALL, Blocks.OAK_FENCE, Blocks.OAK_SLAB, Blocks.AIR,
                 RelicContent.block("reinforced_concrete_window")};
         for (String kind : new String[]{"clear", "clouded", "cracked", "broken"}) {
@@ -147,7 +164,69 @@ public final class PaneGameTests {
                 cases++;
             }
         }
-        AshenFrontierCore.LOGGER.info("V3 pane: 許可/拒否20相手×4方向×4種={}件の設置/水/近傍破壊", cases);
+        AshenFrontierCore.LOGGER.info("V3 pane: 許可/拒否{}相手×4方向×4種={}件の設置/水/近傍破壊", candidates.length, cases);
+        var windowAllowed = new BlockState[]{Blocks.STONE.defaultBlockState(),
+                RelicContent.block("concrete_floor").defaultBlockState(),
+                Blocks.GLASS_PANE.defaultBlockState(), Blocks.IRON_BARS.defaultBlockState(),
+                RelicContent.block("clear_glass_pane").defaultBlockState(),
+                RelicContent.block("corroded_steel_window").defaultBlockState(),
+                RelicContent.block("broken_concrete").defaultBlockState().setValue(DirectionalBlock.FACING, Direction.NORTH)};
+        var windowDenied = new BlockState[]{RelicContent.block("exposed_rebar_mesh").defaultBlockState(),
+                RelicContent.block("broken_concrete").defaultBlockState().setValue(DirectionalBlock.FACING, Direction.SOUTH),
+                RelicContent.block("concrete_rubble").defaultBlockState(),
+                RelicContent.block("perforated_steel_sheet").defaultBlockState(), Blocks.AIR.defaultBlockState()};
+        for (String id : new String[]{"reinforced_concrete_window", "corroded_steel_window",
+                "shielding_window", "composite_window"}) {
+            var window = (RuinWindowBlock) RelicContent.block(id);
+            for (var otherState : windowAllowed) {
+                level.setBlock(pos.north(), otherState, Block.UPDATE_ALL);
+                helper.assertTrue(window.attachsTo(otherState, otherState.isFaceSturdy(level, pos.north(), Direction.SOUTH)),
+                        "旧窓の許可接続が壊れた: " + id + "/" + otherState);
+            }
+            for (var otherState : windowDenied) {
+                level.setBlock(pos.north(), otherState, Block.UPDATE_ALL);
+                helper.assertTrue(!window.attachsTo(otherState, otherState.isFaceSturdy(level, pos.north(), Direction.SOUTH)),
+                        "旧窓が非支持面へ誤接続した: " + id + "/" + otherState);
+            }
+            level.removeBlock(pos.north(), false);
+        }
+        // バニラ側（glass_pane/iron_bars/fence/wall）からの接続が変わらないことを検証する。
+        var nonSturdy = new Block[]{RelicContent.block("exposed_rebar_mesh"), RelicContent.block("concrete_rubble"),
+                RelicContent.block("perforated_steel_sheet"), RelicContent.block("clear_glass_pane"),
+                RelicContent.block("reinforced_concrete_window")};
+        for (var neighborBlock : nonSturdy) {
+            level.setBlock(pos.north(), neighborBlock.defaultBlockState(), Block.UPDATE_ALL);
+            boolean paneNeighbor = neighborBlock instanceof RuinPaneBlock || neighborBlock instanceof RuinWindowBlock;
+            for (var vanilla : new Block[]{Blocks.GLASS_PANE, Blocks.IRON_BARS, Blocks.OAK_FENCE,
+                    RelicContent.block("concrete_fence"), Blocks.COBBLESTONE_WALL}) {
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(vanilla));
+                var placed = vanilla.getStateForPlacement(new BlockPlaceContext(player, InteractionHand.MAIN_HAND,
+                        player.getMainHandItem(), new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, true)));
+                boolean connected = vanilla instanceof WallBlock
+                        ? placed.getValue(WallBlock.NORTH_WALL) != WallSide.NONE
+                        : placed.getValue(PipeBlock.NORTH);
+                boolean expected = (vanilla == Blocks.GLASS_PANE || vanilla == Blocks.IRON_BARS
+                        || vanilla == Blocks.COBBLESTONE_WALL) && paneNeighbor;
+                helper.assertTrue(connected == expected, "相手側からの接続が変化: " + vanilla + " -> " + neighborBlock);
+            }
+            level.removeBlock(pos.north(), false);
+        }
+        // 水没した板ガラス・旧窓から水が隣接の空気へ流れ出ること。
+        var waterPos = helper.absolutePos(new BlockPos(2, 3, 2));
+        level.setBlock(waterPos.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(waterPos.north().below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        for (var wall : new Direction[]{Direction.EAST, Direction.SOUTH, Direction.WEST})
+            level.setBlock(waterPos.relative(wall), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        for (String id : new String[]{"clear_glass_pane", "reinforced_concrete_window"}) {
+            level.setBlock(waterPos.north(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            var waterlogged = RelicContent.block(id).defaultBlockState().setValue(RuinPaneBlock.WATERLOGGED, true);
+            level.setBlock(waterPos, waterlogged, Block.UPDATE_ALL);
+            Fluids.WATER.tick(level, waterPos, waterlogged.getFluidState());
+            helper.assertTrue(!level.getFluidState(waterPos.north()).isEmpty(),
+                    "水没した窓から水が流れない: " + id);
+            level.setBlock(waterPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            level.setBlock(waterPos.north(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        }
         helper.succeed();
     }
 }
