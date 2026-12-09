@@ -39,7 +39,19 @@ class PaneModelTest {
             for (String part : new String[]{"_post", "_arm"}) {
                 var original = json("assets/ashen_frontier/models/block/" + id + part + ".json");
                 assertEquals("minecraft:cutout", original.get("render_type").getAsString());
-                assertEquals(part.equals("_arm") && kind.equals("broken") ? 2 : 1, original.getAsJsonArray("elements").size());
+                assertEquals(part.equals("_arm") && kind.equals("broken") ? 4 : 1, original.getAsJsonArray("elements").size());
+                if (part.equals("_arm") && kind.equals("broken")) {
+                    var elements = original.getAsJsonArray("elements");
+                    for (int idx = 2; idx < 4; idx++) {
+                        var faces = elements.get(idx).getAsJsonObject().getAsJsonObject("faces");
+                        for (String front : new String[]{"east", "west"})
+                            assertFalse(faces.getAsJsonObject(front).has("uv"), "残片正面のUV固定を解除すること: " + idx + "/" + front);
+                        for (var entry : faces.entrySet()) {
+                            if (entry.getKey().equals("east") || entry.getKey().equals("west")) continue;
+                            assertTrue(entry.getValue().getAsJsonObject().has("uv"), "破断端面にUVが必要: " + idx + "/" + entry.getKey());
+                        }
+                    }
+                }
                 for (int variant = 0; variant < 2; variant++) {
                     var elements = original.deepCopy().getAsJsonArray("elements");
                     if (variant == 1)
