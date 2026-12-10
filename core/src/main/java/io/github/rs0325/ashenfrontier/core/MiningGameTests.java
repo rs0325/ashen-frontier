@@ -3,6 +3,7 @@ package io.github.rs0325.ashenfrontier.core;
 import com.mojang.authlib.GameProfile;
 import io.github.rs0325.ashenfrontier.core.catalog.NatureCatalog;
 import io.github.rs0325.ashenfrontier.core.catalog.NatureContent;
+import io.github.rs0325.ashenfrontier.core.catalog.NatureDataProvider;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicContent;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicCatalog;
 import net.minecraft.core.BlockPos;
@@ -108,18 +109,10 @@ public final class MiningGameTests {
                 if (entry.shape() == null && !entry.id().endsWith("_floor") && !RelicCatalog.isLegacyWall(entry.id())
                         && !entry.id().endsWith("_stairs") && !entry.id().endsWith("_slab")) continue;
                 boolean wood = entry.material().equals("wood");
-                int minCount = switch (entry.id()) {
-                    case "exposed_rebar_mesh", "lightly_spalled_reinforced_concrete_mesh", "lightly_broken_concrete", "lightly_spalled_brickwork" -> 3;
-                    case "corroded_rebar_mesh", "thinned_rebar_mesh", "spalled_reinforced_concrete_mesh", "broken_concrete", "lightly_broken_hollow_concrete", "spalled_brickwork" -> 2;
-                    default -> 1;
-                };
-                int maxCount = switch (entry.id()) {
-                    case "corroded_rebar_mesh" -> 3;
-                    case "broken_hollow_concrete" -> 2;
-                    default -> minCount;
-                };
-                double steelChance = entry.id().equals("spalled_reinforced_concrete_mesh") ? 0.5
-                        : entry.id().equals("severely_spalled_reinforced_concrete_mesh") ? 1.0 : 0;
+                var spalled = NatureDataProvider.spalledLoot(entry.id());
+                int minCount = spalled != null ? spalled.minCount() : 1;
+                int maxCount = spalled != null ? spalled.maxCount() : 1;
+                double steelChance = spalled != null ? spalled.steelScrapChance() : 0;
                 mining.check(RelicContent.block(entry.id()), wood ? Items.IRON_AXE : Items.DIAMOND_PICKAXE,
                         wood ? Items.IRON_PICKAXE : Items.IRON_AXE, RelicContent.item(entry.recovery()),
                         minCount, maxCount, steelChance, false);

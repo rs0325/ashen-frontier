@@ -17,27 +17,38 @@ class CoreCreativeTabTest {
         long expectedCount = RelicCatalog.entries().stream()
                 .filter(e -> e.kind().equals("structure") && !RelicCatalog.isLegacy(e.id()))
                 .count();
-        assertEquals(123, expectedCount);
-        assertEquals(123, ids.size());
-        assertEquals(123, new HashSet<>(ids).size());
+        assertEquals(143, expectedCount);
+        assertEquals(143, ids.size());
+        assertEquals(143, new HashSet<>(ids).size());
 
         assertSequence(ids,
                 "reinforced_concrete_floor", "reinforced_concrete_stairs", "reinforced_concrete_slab",
                 "reinforced_concrete_fence", "reinforced_concrete_window",
                 "weathered_reinforced_concrete", "cracked_reinforced_concrete",
-                "lightly_spalled_reinforced_concrete_mesh", "spalled_reinforced_concrete_mesh",
-                "severely_spalled_reinforced_concrete_mesh", "reinforced_concrete_rubble");
+                "lightly_spalled_reinforced_concrete_mesh",
+                "lightly_spalled_reinforced_concrete_stairs", "lightly_spalled_reinforced_concrete_slab",
+                "spalled_reinforced_concrete_mesh",
+                "spalled_reinforced_concrete_stairs", "spalled_reinforced_concrete_slab",
+                "severely_spalled_reinforced_concrete_mesh",
+                "severely_spalled_reinforced_concrete_stairs", "severely_spalled_reinforced_concrete_slab",
+                "reinforced_concrete_rubble");
         assertSequence(ids,
                 "concrete_floor", "concrete_stairs", "concrete_slab", "concrete_fence",
                 "weathered_concrete", "cracked_concrete",
-                "lightly_broken_concrete", "lightly_broken_hollow_concrete",
-                "broken_concrete", "broken_hollow_concrete",
-                "severely_broken_concrete", "severely_broken_hollow_concrete", "concrete_rubble");
+                "lightly_broken_concrete", "lightly_broken_concrete_stairs", "lightly_broken_concrete_slab",
+                "lightly_broken_hollow_concrete",
+                "broken_concrete", "broken_concrete_stairs", "broken_concrete_slab",
+                "broken_hollow_concrete",
+                "severely_broken_concrete", "severely_broken_concrete_stairs", "severely_broken_concrete_slab",
+                "severely_broken_hollow_concrete", "concrete_rubble");
         assertSequence(ids,
                 "exposed_rebar_mesh", "corroded_rebar_mesh", "thinned_rebar_mesh", "broken_rebar_mesh");
         assertSequence(ids,
                 "intact_brickwork", "weathered_brickwork", "cracked_brickwork",
-                "lightly_spalled_brickwork", "spalled_brickwork", "severely_spalled_brickwork", "brick_rubble");
+                "lightly_spalled_brickwork", "lightly_spalled_brickwork_stairs", "lightly_spalled_brickwork_slab",
+                "spalled_brickwork", "spalled_brickwork_stairs", "spalled_brickwork_slab",
+                "severely_spalled_brickwork", "severely_spalled_brickwork_stairs", "severely_spalled_brickwork_slab",
+                "brick_rubble");
         assertSequence(ids,
                 "intact_steel_beam", "coated_steel_sheet", "coated_corrugated_steel_sheet",
                 "weathered_steel_beam", "rusted_steel_sheet",
@@ -51,7 +62,7 @@ class CoreCreativeTabTest {
         assertSequence(ids,
                 "weathered_timber", "weathered_timber_stairs", "weathered_timber_slab",
                 "split_timber", "split_timber_stairs", "split_timber_slab", "split_timber_board",
-                "rotten_timber", "rotten_timber_board", "timber_rubble");
+                "rotten_timber", "rotten_timber_stairs", "rotten_timber_slab", "rotten_timber_board", "timber_rubble");
         assertSequence(ids,
                 "clear_glass", "clear_glass_pane",
                 "clouded_glass", "clouded_glass_pane",

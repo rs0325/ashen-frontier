@@ -12,7 +12,12 @@ import javax.imageio.ImageIO;
 import static org.junit.jupiter.api.Assertions.*;
 
 class RuinCatalogTest {
-    private record SpalledSpec(String recovery, double massKg, int minCount, int maxCount, double steelChance) {}
+    private record SpalledSpec(String recovery, double massKg, int minCount, int maxCount, double steelChance,
+                               int doubleCount, double doubleSteelChance) {
+        SpalledSpec(String recovery, double massKg, int minCount, int maxCount, double steelChance) {
+            this(recovery, massKg, minCount, maxCount, steelChance, minCount, steelChance);
+        }
+    }
 
     private static final Map<String, SpalledSpec> SPALLED = Map.ofEntries(
             Map.entry("exposed_rebar_mesh", new SpalledSpec("steel_scrap", 0.45, 3, 3, 0)),
@@ -30,7 +35,25 @@ class RuinCatalogTest {
             Map.entry("severely_broken_hollow_concrete", new SpalledSpec("concrete_rubble", 0.35, 1, 1, 0)),
             Map.entry("lightly_spalled_brickwork", new SpalledSpec("brick_rubble", 0.9, 3, 3, 0)),
             Map.entry("spalled_brickwork", new SpalledSpec("brick_rubble", 0.75, 2, 2, 0)),
-            Map.entry("severely_spalled_brickwork", new SpalledSpec("brick_rubble", 0.5, 1, 1, 0)));
+            Map.entry("severely_spalled_brickwork", new SpalledSpec("brick_rubble", 0.5, 1, 1, 0)),
+            Map.entry("lightly_spalled_reinforced_concrete_stairs", new SpalledSpec("concrete_rubble", 0.68, 2, 2, 0)),
+            Map.entry("lightly_spalled_reinforced_concrete_slab", new SpalledSpec("concrete_rubble", 0.45, 1, 2, 0, 3, 0)),
+            Map.entry("spalled_reinforced_concrete_stairs", new SpalledSpec("concrete_rubble", 0.56, 1, 2, 0.375)),
+            Map.entry("spalled_reinforced_concrete_slab", new SpalledSpec("concrete_rubble", 0.38, 1, 1, 0.25, 2, 0.5)),
+            Map.entry("severely_spalled_reinforced_concrete_stairs", new SpalledSpec("concrete_rubble", 0.38, 1, 1, 0.75)),
+            Map.entry("severely_spalled_reinforced_concrete_slab", new SpalledSpec("concrete_rubble", 0.25, 1, 1, 0.5, 1, 1.0)),
+            Map.entry("lightly_broken_concrete_stairs", new SpalledSpec("concrete_rubble", 0.68, 2, 2, 0)),
+            Map.entry("lightly_broken_concrete_slab", new SpalledSpec("concrete_rubble", 0.45, 1, 2, 0, 3, 0)),
+            Map.entry("broken_concrete_stairs", new SpalledSpec("concrete_rubble", 0.56, 1, 2, 0)),
+            Map.entry("broken_concrete_slab", new SpalledSpec("concrete_rubble", 0.38, 1, 1, 0, 2, 0)),
+            Map.entry("severely_broken_concrete_stairs", new SpalledSpec("concrete_rubble", 0.38, 1, 1, 0)),
+            Map.entry("severely_broken_concrete_slab", new SpalledSpec("concrete_rubble", 0.25, 1, 1, 0, 1, 0)),
+            Map.entry("lightly_spalled_brickwork_stairs", new SpalledSpec("brick_rubble", 0.68, 2, 2, 0)),
+            Map.entry("lightly_spalled_brickwork_slab", new SpalledSpec("brick_rubble", 0.45, 1, 2, 0, 3, 0)),
+            Map.entry("spalled_brickwork_stairs", new SpalledSpec("brick_rubble", 0.56, 1, 2, 0)),
+            Map.entry("spalled_brickwork_slab", new SpalledSpec("brick_rubble", 0.38, 1, 1, 0, 2, 0)),
+            Map.entry("severely_spalled_brickwork_stairs", new SpalledSpec("brick_rubble", 0.38, 1, 1, 0)),
+            Map.entry("severely_spalled_brickwork_slab", new SpalledSpec("brick_rubble", 0.25, 1, 1, 0, 1, 0)));
 
     @Test
     void newMaterialsHaveCorrectToolsStaticLootAndSixteenPixelAssets() throws Exception {
@@ -56,21 +79,47 @@ class RuinCatalogTest {
             var loot = lootJson.toString();
             assertTrue(loot.contains(entry.material().equals("wood") ? "wood_tools" : "rock_tools"), id);
             if (spalled != null) {
+                boolean isSlab = entry.id().endsWith("_slab");
                 var pools = lootJson.getAsJsonArray("pools");
-                assertEquals(spalled.steelChance() > 0 ? 2 : 1, pools.size(), id);
+                int expectedPools = 1 + (isSlab ? (spalled.steelChance() > 0 ? 1 : 0) + (spalled.doubleSteelChance() > 0 ? 1 : 0)
+                        : (spalled.steelChance() > 0 ? 1 : 0));
+                assertEquals(expectedPools, pools.size(), id);
                 var primary = pools.get(0).getAsJsonObject().getAsJsonArray("entries").get(0).getAsJsonObject();
                 assertEquals("ashen_frontier:" + spalled.recovery(), primary.get("name").getAsString(), id);
+                boolean hasDoubleOverride = isSlab && (spalled.doubleCount() != spalled.minCount() || spalled.minCount() != spalled.maxCount());
+                int fnIndex = 0;
                 if (spalled.minCount() != spalled.maxCount()) {
-                    var countObj = primary.getAsJsonArray("functions").get(0).getAsJsonObject().getAsJsonObject("count");
+                    var countObj = primary.getAsJsonArray("functions").get(fnIndex++).getAsJsonObject().getAsJsonObject("count");
                     assertEquals("minecraft:uniform", countObj.get("type").getAsString(), id);
                     assertEquals(spalled.minCount(), countObj.get("min").getAsInt(), id);
                     assertEquals(spalled.maxCount(), countObj.get("max").getAsInt(), id);
                 } else if (spalled.minCount() > 1) {
-                    assertEquals(spalled.minCount(), primary.getAsJsonArray("functions").get(0).getAsJsonObject().get("count").getAsInt(), id);
-                } else {
-                    assertFalse(primary.has("functions"), id);
+                    assertEquals(spalled.minCount(), primary.getAsJsonArray("functions").get(fnIndex++).getAsJsonObject().get("count").getAsInt(), id);
                 }
-                if (spalled.steelChance() > 0) {
+                if (hasDoubleOverride) {
+                    var doubleFn = primary.getAsJsonArray("functions").get(fnIndex++).getAsJsonObject();
+                    assertEquals(spalled.doubleCount(), doubleFn.get("count").getAsInt(), id);
+                    assertTrue(doubleFn.getAsJsonArray("conditions").toString().contains("\"type\":\"double\""), id);
+                }
+                if (fnIndex == 0) {
+                    assertFalse(primary.has("functions"), id);
+                } else {
+                    assertEquals(fnIndex, primary.getAsJsonArray("functions").size(), id);
+                }
+                if (isSlab && (spalled.steelChance() > 0 || spalled.doubleSteelChance() > 0)) {
+                    var singleBonus = pools.get(1).getAsJsonObject();
+                    assertEquals("ashen_frontier:steel_scrap",
+                            singleBonus.getAsJsonArray("entries").get(0).getAsJsonObject().get("name").getAsString(), id);
+                    assertTrue(singleBonus.getAsJsonArray("conditions").toString().contains("\"chance\":" + spalled.steelChance()), id);
+                    assertTrue(singleBonus.getAsJsonArray("conditions").toString().contains("minecraft:inverted"), id);
+                    var doubleBonus = pools.get(2).getAsJsonObject();
+                    assertEquals("ashen_frontier:steel_scrap",
+                            doubleBonus.getAsJsonArray("entries").get(0).getAsJsonObject().get("name").getAsString(), id);
+                    assertTrue(doubleBonus.getAsJsonArray("conditions").toString().contains("\"type\":\"double\""), id);
+                    if (spalled.doubleSteelChance() < 1.0) {
+                        assertTrue(doubleBonus.getAsJsonArray("conditions").toString().contains("\"chance\":" + spalled.doubleSteelChance()), id);
+                    }
+                } else if (spalled.steelChance() > 0) {
                     var bonusPool = pools.get(1).getAsJsonObject();
                     assertEquals("ashen_frontier:steel_scrap",
                             bonusPool.getAsJsonArray("entries").get(0).getAsJsonObject().get("name").getAsString(), id);
@@ -98,7 +147,7 @@ class RuinCatalogTest {
             }
             count++;
         }
-        assertEquals(89, count);
+        assertEquals(109, count);
     }
 
     private HashSet<String> values(String path) throws Exception {

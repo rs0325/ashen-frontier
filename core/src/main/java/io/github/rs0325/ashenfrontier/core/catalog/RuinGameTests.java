@@ -24,7 +24,11 @@ import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.level.block.state.properties.StairsShape;
 import net.minecraft.world.level.chunk.storage.ChunkSerializer;
 import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -86,6 +90,9 @@ public final class RuinGameTests {
                 }
                 helper.assertTrue(!loaded.isRandomlyTicking() && level.getBlockEntity(pos) == null,
                         "新建材に時間進行がある: " + entry.id());
+                if (RuinGeometry.forCarvedStairOrSlab(entry) != null) {
+                    helper.assertTrue(!loaded.canOcclude(), "立体欠損階段・ハーフにnoOcclusionがない: " + entry.id());
+                }
                 if (block instanceof RuinGlassBlock) {
                     var otherGlass = RelicContent.block(entry.id().equals("broken_glass") ? "clear_glass" : "broken_glass").defaultBlockState();
                     helper.assertTrue(!loaded.canOcclude() && loaded.propagatesSkylightDown(level, pos)
@@ -155,6 +162,25 @@ public final class RuinGameTests {
                 helper.assertTrue(drops.size() == 1 && drops.getFirst().is(block.asItem()) && drops.getFirst().getCount() == 1,
                         "自身を1回回収できない: " + entry.id());
             }
+            if (block instanceof SlabBlock && RuinGeometry.forCarvedStairOrSlab(entry) != null) {
+                var doubleState = block.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
+                helper.assertTrue(Block.getDrops(doubleState, level, pos, null, null, bad).isEmpty()
+                        && Block.getDrops(doubleState, level, pos, null, null, ItemStack.EMPTY).isEmpty(),
+                        "二重ハーフの不適正工具lootがある: " + entry.id());
+                var doubleDrops = Block.getDrops(doubleState, level, pos, null, null, good);
+                if (spalled != null) {
+                    var doubleLoot = new NatureDataProvider.SpalledLoot(
+                            spalled.doubleCount(), spalled.doubleCount(), spalled.doubleSteelScrapChance());
+                    verifySpalledDrops(helper, entry, doubleLoot, doubleDrops);
+                    if (doubleLoot.steelScrapChance() > 0 && doubleLoot.steelScrapChance() < 1.0) {
+                        for (int trial = 0; trial < 16; trial++)
+                            verifySpalledDrops(helper, entry, doubleLoot, Block.getDrops(doubleState, level, pos, null, null, good));
+                    }
+                } else {
+                    helper.assertTrue(doubleDrops.size() == 1 && doubleDrops.getFirst().is(block.asItem())
+                            && doubleDrops.getFirst().getCount() == 2, "腐朽木二重ハーフを2個回収できない: " + entry.id());
+                }
+            }
             level.removeBlock(pos, false);
             helper.assertTrue(level.getBlockState(pos).isAir(), "除去後の状態が残る: " + entry.id());
             player.setItemInHand(InteractionHand.MAIN_HAND, spalled != null ? new ItemStack(block) : drops.getFirst().copy());
@@ -164,7 +190,36 @@ public final class RuinGameTests {
             helper.assertTrue(level.getBlockState(pos).is(block), "回収Itemの実再設置に失敗: " + entry.id());
             level.removeBlock(pos, false);
         }
-        AshenFrontierCore.LOGGER.info("R1新建材: Codec・形状{}状態、工具・回収・実再設置89 ID", states);
+        // 立体欠損階段の角接続（outer/inner）とハーフの二重ハーフ結合を確認
+        var carvedStair = RelicContent.block("spalled_reinforced_concrete_stairs");
+        var eastPos = pos.east();
+        level.setBlock(eastPos, carvedStair.defaultBlockState().setValue(StairBlock.FACING, Direction.SOUTH), Block.UPDATE_ALL);
+        var placedCorner = carvedStair.defaultBlockState().setValue(StairBlock.FACING, Direction.EAST);
+        level.setBlock(pos, placedCorner, Block.UPDATE_ALL);
+        var updatedOuter = placedCorner.updateShape(Direction.EAST, level.getBlockState(eastPos), level, pos, eastPos);
+        helper.assertTrue(updatedOuter.getValue(StairBlock.SHAPE) == StairsShape.OUTER_RIGHT,
+                "立体欠損階段の外角接続が不正: " + updatedOuter);
+        level.removeBlock(eastPos, false);
+        var westPos = pos.west();
+        level.setBlock(westPos, carvedStair.defaultBlockState().setValue(StairBlock.FACING, Direction.SOUTH), Block.UPDATE_ALL);
+        var updatedInner = placedCorner.updateShape(Direction.WEST, level.getBlockState(westPos), level, pos, westPos);
+        helper.assertTrue(updatedInner.getValue(StairBlock.SHAPE) == StairsShape.INNER_RIGHT,
+                "立体欠損階段の内角接続が不正: " + updatedInner);
+        level.removeBlock(pos, false);
+        level.removeBlock(westPos, false);
+
+        var carvedSlab = RelicContent.block("spalled_reinforced_concrete_slab");
+        level.setBlock(pos, carvedSlab.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM), Block.UPDATE_ALL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(carvedSlab));
+        var combineContext = new BlockPlaceContext(player, InteractionHand.MAIN_HAND, player.getMainHandItem(),
+                new BlockHitResult(new Vec3(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5), Direction.UP, pos, false));
+        player.getMainHandItem().useOn(combineContext);
+        helper.assertTrue(level.getBlockState(pos).is(carvedSlab)
+                && level.getBlockState(pos).getValue(SlabBlock.TYPE) == SlabType.DOUBLE,
+                "立体欠損ハーフの二重ハーフ結合に失敗: " + level.getBlockState(pos));
+        level.removeBlock(pos, false);
+
+        AshenFrontierCore.LOGGER.info("R1新建材: Codec・形状{}状態、工具・回収・実再設置109 ID", states);
         helper.succeed();
     }
 

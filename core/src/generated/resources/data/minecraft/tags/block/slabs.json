@@ -20,6 +20,16 @@
     "ashen_frontier:split_timber_slab",
     "ashen_frontier:intact_asphalt_slab",
     "ashen_frontier:weathered_asphalt_slab",
-    "ashen_frontier:raveled_asphalt_slab"
+    "ashen_frontier:raveled_asphalt_slab",
+    "ashen_frontier:lightly_spalled_reinforced_concrete_slab",
+    "ashen_frontier:spalled_reinforced_concrete_slab",
+    "ashen_frontier:severely_spalled_reinforced_concrete_slab",
+    "ashen_frontier:lightly_broken_concrete_slab",
+    "ashen_frontier:broken_concrete_slab",
+    "ashen_frontier:severely_broken_concrete_slab",
+    "ashen_frontier:lightly_spalled_brickwork_slab",
+    "ashen_frontier:spalled_brickwork_slab",
+    "ashen_frontier:severely_spalled_brickwork_slab",
+    "ashen_frontier:rotten_timber_slab"
   ]
 }

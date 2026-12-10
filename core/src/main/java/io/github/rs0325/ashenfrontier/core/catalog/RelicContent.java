@@ -80,8 +80,10 @@ public final class RelicContent {
         if (entry.kind().equals("equipment")) return new RelicEquipmentBlock(BlockBehaviour.Properties.of()
                 .strength(entry.hardness(), entry.hardness() * 3)
                 .sound(sound));
-        if (id.endsWith("_stairs")) return new StairBlock(Blocks.STONE.defaultBlockState(), properties);
-        if (id.endsWith("_slab")) return new SlabBlock(properties);
+        if (id.endsWith("_stairs")) return new StairBlock(Blocks.STONE.defaultBlockState(),
+                RuinGeometry.forCarvedStairOrSlab(entry) != null ? properties.noOcclusion() : properties);
+        if (id.endsWith("_slab")) return new SlabBlock(
+                RuinGeometry.forCarvedStairOrSlab(entry) != null ? properties.noOcclusion() : properties);
         if (id.endsWith("_fence")) return new FenceBlock(properties);
         if (id.endsWith("_door")) return new DoorBlock(BlockSetType.OAK, properties.noOcclusion()) {
             @Override

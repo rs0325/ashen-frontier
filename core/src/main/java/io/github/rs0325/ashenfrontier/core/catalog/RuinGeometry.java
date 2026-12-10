@@ -2,6 +2,7 @@ package io.github.rs0325.ashenfrontier.core.catalog;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -60,6 +61,17 @@ enum RuinGeometry {
     private final List<Face>[] faces;
 
     record Face(int[] bounds, Direction direction, boolean rebar) {}
+    enum CarvedPart { SLAB_BOTTOM, SLAB_TOP, STAIR_STRAIGHT, STAIR_INNER, STAIR_OUTER }
+
+    static RuinGeometry forCarvedStairOrSlab(NatureCatalog.Entry entry) {
+        if (!"stairs".equals(entry.shape()) && !"slab".equals(entry.shape())) return null;
+        String baseId = RelicCatalog.textureId(entry.id());
+        if (baseId.equals(entry.id())) return null;
+        var base = RelicCatalog.require(baseId);
+        if (base.shape() == null || base.shape().equals("cube")) return null;
+        var geometry = RuinGeometry.valueOf(base.shape().toUpperCase(Locale.ROOT));
+        return geometry.sixWay() ? geometry : null;
+    }
 
     RuinGeometry(int[][] boxes) { this(boxes, boxes.length); }
 
@@ -130,6 +142,50 @@ enum RuinGeometry {
             for(int x=b[0];x<b[3];x++)for(int y=b[1];y<b[4];y++)for(int z=b[2];z<b[5];z++)
                 if(material[x][y][z]==0)material[x][y][z]=i<rebarFrom?1:2;
         }
+        return extractFaces(material);
+    }
+
+    List<Face> carvedFaces(CarvedPart part) {
+        int[][][] material = new int[16][16][16];
+        boolean hasRebar = rebarFrom < boxes.length;
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                int d = Math.min(boxes[(z / 4) * 4 + (x / 4)][2], 6);
+                int yMin, yMax, rebarMin, rebarMax;
+                if (part == CarvedPart.SLAB_BOTTOM) {
+                    yMin = 0; yMax = 8 - d; rebarMin = 0; rebarMax = 5;
+                } else if (part == CarvedPart.SLAB_TOP) {
+                    yMin = 8 + d; yMax = 16; rebarMin = 11; rebarMax = 16;
+                } else {
+                    boolean upper = switch (part) {
+                        case STAIR_STRAIGHT -> x >= 8;
+                        case STAIR_INNER -> x >= 8 || z >= 8;
+                        case STAIR_OUTER -> x >= 8 && z >= 8;
+                        default -> false;
+                    };
+                    yMin = 0; yMax = (upper ? 16 : 8) - d;
+                    rebarMin = 0; rebarMax = upper ? 13 : 5;
+                }
+                for (int y = yMin; y < yMax; y++) material[x][y][z] = 1;
+                if (hasRebar) {
+                    for (int y = rebarMin; y < rebarMax; y++) {
+                        if (material[x][y][z] == 0 && inRebarLattice(x, y, z)) material[x][y][z] = 2;
+                    }
+                }
+            }
+        }
+        return extractFaces(material);
+    }
+
+    private static boolean inRebarLattice(int x, int y, int z) {
+        return (inRebarBand(x) ? 1 : 0) + (inRebarBand(y) ? 1 : 0) + (inRebarBand(z) ? 1 : 0) >= 2;
+    }
+
+    private static boolean inRebarBand(int c) {
+        return (c >= 3 && c < 5) || (c >= 11 && c < 13);
+    }
+
+    private static List<Face> extractFaces(int[][][] material) {
         var result=new ArrayList<Face>();
         for(var direction:Direction.values()) {
             int axis=direction.getAxis().ordinal(),u=(axis+1)%3,v=(axis+2)%3;

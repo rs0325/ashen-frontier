@@ -1,0 +1,86 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        },
+        {
+          "condition": "minecraft:match_tool",
+          "predicate": {
+            "items": "#ashen_frontier:rock_tools"
+          }
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "ashen_frontier:concrete_rubble"
+        }
+      ],
+      "rolls": 1
+    },
+    {
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        },
+        {
+          "condition": "minecraft:match_tool",
+          "predicate": {
+            "items": "#ashen_frontier:rock_tools"
+          }
+        },
+        {
+          "condition": "minecraft:inverted",
+          "term": {
+            "block": "ashen_frontier:severely_spalled_reinforced_concrete_slab",
+            "condition": "minecraft:block_state_property",
+            "properties": {
+              "type": "double"
+            }
+          }
+        },
+        {
+          "chance": 0.5,
+          "condition": "minecraft:random_chance"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "ashen_frontier:steel_scrap"
+        }
+      ],
+      "rolls": 1
+    },
+    {
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        },
+        {
+          "condition": "minecraft:match_tool",
+          "predicate": {
+            "items": "#ashen_frontier:rock_tools"
+          }
+        },
+        {
+          "block": "ashen_frontier:severely_spalled_reinforced_concrete_slab",
+          "condition": "minecraft:block_state_property",
+          "properties": {
+            "type": "double"
+          }
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "ashen_frontier:steel_scrap"
+        }
+      ],
+      "rolls": 1
+    }
+  ]
+}

@@ -43,7 +43,7 @@ import java.util.UUID;
 @PrefixGameTestTemplate(false)
 public class PrimitiveGameTests {
     @GameTest(template = "empty", templateNamespace = AshenFrontierPrimitive.MOD_ID)
-    public static void fiveCreativeTabsIncludeAll333ItemsWithPrimitiveOrder(GameTestHelper helper) {
+    public static void fiveCreativeTabsIncludeAll353ItemsWithPrimitiveOrder(GameTestHelper helper) {
         var params = new net.minecraft.world.item.CreativeModeTab.ItemDisplayParameters(
                 net.minecraft.world.flag.FeatureFlags.VANILLA_SET, true, helper.getLevel().registryAccess());
         var building = io.github.rs0325.ashenfrontier.core.catalog.CoreCreativeTab.BUILDING_BLOCKS.get();
@@ -59,19 +59,19 @@ public class PrimitiveGameTests {
                         + net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()));
             }
         }
-        check(building.getDisplayItems().size() == 123, "building_blocks件数=" + building.getDisplayItems().size());
+        check(building.getDisplayItems().size() == 143, "building_blocks件数=" + building.getDisplayItems().size());
         check(natural.getDisplayItems().size() == 73, "natural_blocks件数=" + natural.getDisplayItems().size());
         check(functional.getDisplayItems().size() == 36, "functional_blocks件数=" + functional.getDisplayItems().size());
         check(tools.getDisplayItems().size() == 22, "tools件数=" + tools.getDisplayItems().size());
         check(materials.getDisplayItems().size() == 79, "materials件数=" + materials.getDisplayItems().size());
-        check(all.size() == 333, "5タブ合計333件: " + all.size());
+        check(all.size() == 353, "5タブ合計353件: " + all.size());
 
         var expected = net.minecraft.core.registries.BuiltInRegistries.ITEM.stream()
                 .filter(item -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).getNamespace().equals(AshenFrontierCore.NAMESPACE))
                 .filter(item -> !io.github.rs0325.ashenfrontier.core.catalog.RelicCatalog.isLegacy(
                         net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).getPath()))
                 .toList();
-        check(all.containsAll(expected) && all.size() == expected.size(), "非legacy全333件が漏れなく含まれる");
+        check(all.containsAll(expected) && all.size() == expected.size(), "非legacy全353件が漏れなく含まれる");
 
         var funcIds = functional.getDisplayItems().stream()
                 .map(s -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).getPath()).toList();

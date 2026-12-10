@@ -1,6 +1,6 @@
 # 劣化建材の登録・画像・回収対応表
 
-確定（ユーザー承認 2026-11-27 #156、2026-12-09 #202・#203改訂、2026-12-10 #212・#216改訂）。relics.jsonからgenerate.pyで再生成する。#156の64件から#202でコンクリート・RCの健全重複6件を代表材へ統合し、#170で鉄筋かご4件、#171で接続窓4件、#193で剥離・剥落の軽度/重度7件、#202で露出鉄筋かご2件、#216でフルブロック劣化ガラス4件と木材・アスファルトの階段/ハーフ10件を追加する（計89件）。外観分類と既存品の再利用は[設計16](design/16-m2-ruins.md)を参照。
+確定（ユーザー承認 2026-11-27 #156、2026-12-09 #202・#203改訂、2026-12-10 #212・#216・#218改訂）。relics.jsonからgenerate.pyで再生成する。#156の64件から#202でコンクリート・RCの健全重複6件を代表材へ統合し、#170で鉄筋かご4件、#171で接続窓4件、#193で剥離・剥落の軽度/重度7件、#202で露出鉄筋かご2件、#216でフルブロック劣化ガラス4件と木材・アスファルトの階段/ハーフ10件、#218で剥離・剥落・腐朽段階の立体欠損階段/ハーフ20件を追加する（計109件）。外観分類と既存品の再利用は[設計16](design/16-m2-ruins.md)を参照。
 
 | ID（ashen_frontier:） | 日本語名 | shape | 原稿セル | 回収先（同名前空間） | 工具 | 画像 |
 |---|---|---|---:|---|---|---|
@@ -93,8 +93,28 @@
 | weathered_asphalt_slab | 退色してひび割れたアスファルトのハーフ | slab | 17 | weathered_asphalt_slab | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/weathered_asphalt.png) |
 | raveled_asphalt_stairs | 骨材が脱落したアスファルトの階段 | stairs | 18 | raveled_asphalt_stairs | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/raveled_asphalt.png) |
 | raveled_asphalt_slab | 骨材が脱落したアスファルトのハーフ | slab | 18 | raveled_asphalt_slab | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/raveled_asphalt.png) |
+| lightly_spalled_reinforced_concrete_stairs | 表面が欠けた鉄筋コンクリートの階段 | stairs | 3 | concrete_rubble | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/lightly_spalled_reinforced_concrete_mesh.png) |
+| lightly_spalled_reinforced_concrete_slab | 表面が欠けた鉄筋コンクリートのハーフ | slab | 3 | concrete_rubble | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/lightly_spalled_reinforced_concrete_mesh.png) |
+| spalled_reinforced_concrete_stairs | 鉄筋が一部露出した剥離RCの階段 | stairs | 3 | concrete_rubble | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/spalled_reinforced_concrete_mesh.png) |
+| spalled_reinforced_concrete_slab | 鉄筋が一部露出した剥離RCのハーフ | slab | 3 | concrete_rubble | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/spalled_reinforced_concrete_mesh.png) |
+| severely_spalled_reinforced_concrete_stairs | 鉄筋かごが露出した重度剥離RCの階段 | stairs | 4 | concrete_rubble | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/severely_spalled_reinforced_concrete_mesh.png) |
+| severely_spalled_reinforced_concrete_slab | 鉄筋かごが露出した重度剥離RCのハーフ | slab | 4 | concrete_rubble | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/severely_spalled_reinforced_concrete_mesh.png) |
+| lightly_broken_concrete_stairs | 表面が欠けたコンクリートの階段 | stairs | 8 | concrete_rubble | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/lightly_broken_concrete.png) |
+| lightly_broken_concrete_slab | 表面が欠けたコンクリートのハーフ | slab | 8 | concrete_rubble | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/lightly_broken_concrete.png) |
+| broken_concrete_stairs | 欠けたコンクリートの階段 | stairs | 8 | concrete_rubble | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/broken_concrete.png) |
+| broken_concrete_slab | 欠けたコンクリートのハーフ | slab | 8 | concrete_rubble | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/broken_concrete.png) |
+| severely_broken_concrete_stairs | 大きく欠損したコンクリートの階段 | stairs | 8 | concrete_rubble | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/severely_broken_concrete.png) |
+| severely_broken_concrete_slab | 大きく欠損したコンクリートのハーフ | slab | 8 | concrete_rubble | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/severely_broken_concrete.png) |
+| lightly_spalled_brickwork_stairs | 表面がわずかに欠けたレンガ積みの階段 | stairs | 13 | brick_rubble | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/lightly_spalled_brickwork.png) |
+| lightly_spalled_brickwork_slab | 表面がわずかに欠けたレンガ積みのハーフ | slab | 13 | brick_rubble | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/lightly_spalled_brickwork.png) |
+| spalled_brickwork_stairs | 表面が剥落したレンガ積みの階段 | stairs | 13 | brick_rubble | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/spalled_brickwork.png) |
+| spalled_brickwork_slab | 表面が剥落したレンガ積みのハーフ | slab | 13 | brick_rubble | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/spalled_brickwork.png) |
+| severely_spalled_brickwork_stairs | 大きく剥落したレンガ積みの階段 | stairs | 13 | brick_rubble | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/severely_spalled_brickwork.png) |
+| severely_spalled_brickwork_slab | 大きく剥落したレンガ積みのハーフ | slab | 13 | brick_rubble | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/severely_spalled_brickwork.png) |
+| rotten_timber_stairs | 腐朽した木材の階段 | stairs | 30 | rotten_timber_stairs | axe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/rotten_timber.png) |
+| rotten_timber_slab | 腐朽した木材のハーフ | slab | 30 | rotten_timber_slab | axe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/rotten_timber.png) |
 
-全件が硬さ2.0、Blockと同名BlockItem。全構成物（`kind == "structure"`）に採掘工具条件（木系 `#ashen_frontier:wood_tools`、その他 `#ashen_frontier:rock_tools`）を統一付与し、階段・ハーフおよびフルブロックガラスは母材・対応板ガラスのテクスチャを共有して重複PNGを持たない（#202・#216）。対象外の建材は暫定素材会計1 kg・自身1個回収（二重ハーフは2個）。#193の剥離・剥落4系統×3段階（計12種）は残存体積に応じた `mass_kg`（充実材 0.9 / 0.75 / 0.5 kg、中空 0.75 / 0.5 / 0.35 kg）を持ち、適正工具（ツルハシ）での採掘時に母材がれき（軽度3・中度2・重度1、中空は軽度2・中度1〜2・重度1）と鉄筋コンクリートの `steel_scrap`（中度50%・重度1個確定）を直接回収する。#202の露出鉄筋かご4段階（`exposed` / `corroded` / `thinned` / `broken`）は段階質量（`0.45 / 0.40 / 0.30 / 0.15 kg`）を持ち、ツルハシ採掘時に `steel_scrap`（`3 / 2〜3 / 2 / 1個`）を直接回収する。損傷は静的、専用修理なし。
+全件が硬さ2.0、Blockと同名BlockItem。全構成物（`kind == "structure"`）に採掘工具条件（木系 `#ashen_frontier:wood_tools`、その他 `#ashen_frontier:rock_tools`）を統一付与し、階段・ハーフおよびフルブロックガラスは母材・対応板ガラスのテクスチャを共有して重複PNGを持たない（#202・#216・#218）。対象外の建材は暫定素材会計1 kg・自身1個回収（二重ハーフは2個）。#193の剥離・剥落4系統×3段階（計12種）は残存体積に応じた `mass_kg`（充実材 0.9 / 0.75 / 0.5 kg、中空 0.75 / 0.5 / 0.35 kg）を持ち、適正工具（ツルハシ）での採掘時に母材がれき（軽度3・中度2・重度1、中空は軽度2・中度1〜2・重度1）と鉄筋コンクリートの `steel_scrap`（中度50%・重度1個確定）を直接回収する。#218の剥離・剥落階段/ハーフ18種は体積比連動（階段 `0.68 / 0.56 / 0.38 kg`・ハーフ `0.45 / 0.38 / 0.25 kg`、母材がれき階段 `2 / 1〜2 / 1個`・単一ハーフ `1〜2 / 1 / 1個`・二重ハーフ `3 / 2 / 1個`、RC追加 `steel_scrap` 階段 `0 / 37.5% / 75%`・単一ハーフ `0 / 25% / 50%`・二重ハーフ `0 / 50% / 1個確定`）、腐朽木材階段/ハーフ2種は斧で自身回収（`1.0 kg`）とする。#202の露出鉄筋かご4段階（`exposed` / `corroded` / `thinned` / `broken`）は段階質量（`0.45 / 0.40 / 0.30 / 0.15 kg`）を持ち、ツルハシ採掘時に `steel_scrap`（`3 / 2〜3 / 2 / 1個`）を直接回収する。損傷は静的、専用修理なし。
 
 ## 床壁の代表材（#169・#202）
 
