@@ -1,6 +1,6 @@
 # 劣化建材の登録・画像・回収対応表
 
-確定（ユーザー承認 2026-11-27 #156、2026-12-09 #202・#203改訂、2026-12-10 #212改訂）。relics.jsonからgenerate.pyで再生成する。#156の64件から#202でコンクリート・RCの健全重複6件を代表材へ統合し、#170で鉄筋かご4件、#171で接続窓4件、#193で剥離・剥落の軽度/重度7件、#202で露出鉄筋かご2件を追加する（計75件）。外観分類と既存品の再利用は[設計16](design/16-m2-ruins.md)を参照。
+確定（ユーザー承認 2026-11-27 #156、2026-12-09 #202・#203改訂、2026-12-10 #212・#216改訂）。relics.jsonからgenerate.pyで再生成する。#156の64件から#202でコンクリート・RCの健全重複6件を代表材へ統合し、#170で鉄筋かご4件、#171で接続窓4件、#193で剥離・剥落の軽度/重度7件、#202で露出鉄筋かご2件、#216でフルブロック劣化ガラス4件と木材・アスファルトの階段/ハーフ10件を追加する（計89件）。外観分類と既存品の再利用は[設計16](design/16-m2-ruins.md)を参照。
 
 | ID（ashen_frontier:） | 日本語名 | shape | 原稿セル | 回収先（同名前空間） | 工具 | 画像 |
 |---|---|---|---:|---|---|---|
@@ -79,8 +79,22 @@
 | clouded_glass_pane | 汚れて曇った板ガラス | pane | 25 | clouded_glass_pane | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/clouded_glass_pane.png) |
 | cracked_glass_pane | ひび割れた板ガラス | pane | 26 | cracked_glass_pane | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/cracked_glass_pane.png) |
 | broken_glass_pane | 割れて欠けた板ガラス | pane | 27 | broken_glass_pane | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/broken_glass_pane.png) |
+| clear_glass | 原形を保つガラス | cube | 24 | clear_glass | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/clear_glass_pane.png) |
+| clouded_glass | 汚れて曇ったガラス | cube | 25 | clouded_glass | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/clouded_glass_pane.png) |
+| cracked_glass | ひび割れたガラス | cube | 26 | cracked_glass | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/cracked_glass_pane.png) |
+| broken_glass | 割れて欠けたガラス | cube | 27 | broken_glass | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/broken_glass_pane.png) |
+| weathered_timber_stairs | 風化した木材の階段 | stairs | 28 | weathered_timber_stairs | axe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/weathered_timber.png) |
+| weathered_timber_slab | 風化した木材のハーフ | slab | 28 | weathered_timber_slab | axe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/weathered_timber.png) |
+| split_timber_stairs | 干割れした木材の階段 | stairs | 29 | split_timber_stairs | axe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/split_timber.png) |
+| split_timber_slab | 干割れした木材のハーフ | slab | 29 | split_timber_slab | axe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/split_timber.png) |
+| intact_asphalt_stairs | アスファルトの階段 | stairs | 16 | intact_asphalt_stairs | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/intact_asphalt.png) |
+| intact_asphalt_slab | アスファルトのハーフ | slab | 16 | intact_asphalt_slab | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/intact_asphalt.png) |
+| weathered_asphalt_stairs | 退色してひび割れたアスファルトの階段 | stairs | 17 | weathered_asphalt_stairs | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/weathered_asphalt.png) |
+| weathered_asphalt_slab | 退色してひび割れたアスファルトのハーフ | slab | 17 | weathered_asphalt_slab | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/weathered_asphalt.png) |
+| raveled_asphalt_stairs | 骨材が脱落したアスファルトの階段 | stairs | 18 | raveled_asphalt_stairs | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/raveled_asphalt.png) |
+| raveled_asphalt_slab | 骨材が脱落したアスファルトのハーフ | slab | 18 | raveled_asphalt_slab | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/raveled_asphalt.png) |
 
-全件が硬さ2.0、Blockと同名BlockItem。全構成物（`kind == "structure"`）に採掘工具条件（木系 `#ashen_frontier:wood_tools`、その他 `#ashen_frontier:rock_tools`）を統一付与し、階段・ハーフの重複同一PNG 14枚を廃止して母材テクスチャを共有する（#202）。対象外の建材は暫定素材会計1 kg・自身1個回収（二重ハーフは2個）。#193の剥離・剥落4系統×3段階（計12種）は残存体積に応じた `mass_kg`（充実材 0.9 / 0.75 / 0.5 kg、中空 0.75 / 0.5 / 0.35 kg）を持ち、適正工具（ツルハシ）での採掘時に母材がれき（軽度3・中度2・重度1、中空は軽度2・中度1〜2・重度1）と鉄筋コンクリートの `steel_scrap`（中度50%・重度1個確定）を直接回収する。#202の露出鉄筋かご4段階（`exposed` / `corroded` / `thinned` / `broken`）は段階質量（`0.45 / 0.40 / 0.30 / 0.15 kg`）を持ち、ツルハシ採掘時に `steel_scrap`（`3 / 2〜3 / 2 / 1個`）を直接回収する。損傷は静的、専用修理なし。
+全件が硬さ2.0、Blockと同名BlockItem。全構成物（`kind == "structure"`）に採掘工具条件（木系 `#ashen_frontier:wood_tools`、その他 `#ashen_frontier:rock_tools`）を統一付与し、階段・ハーフおよびフルブロックガラスは母材・対応板ガラスのテクスチャを共有して重複PNGを持たない（#202・#216）。対象外の建材は暫定素材会計1 kg・自身1個回収（二重ハーフは2個）。#193の剥離・剥落4系統×3段階（計12種）は残存体積に応じた `mass_kg`（充実材 0.9 / 0.75 / 0.5 kg、中空 0.75 / 0.5 / 0.35 kg）を持ち、適正工具（ツルハシ）での採掘時に母材がれき（軽度3・中度2・重度1、中空は軽度2・中度1〜2・重度1）と鉄筋コンクリートの `steel_scrap`（中度50%・重度1個確定）を直接回収する。#202の露出鉄筋かご4段階（`exposed` / `corroded` / `thinned` / `broken`）は段階質量（`0.45 / 0.40 / 0.30 / 0.15 kg`）を持ち、ツルハシ採掘時に `steel_scrap`（`3 / 2〜3 / 2 / 1個`）を直接回収する。損傷は静的、専用修理なし。
 
 ## 床壁の代表材（#169・#202）
 

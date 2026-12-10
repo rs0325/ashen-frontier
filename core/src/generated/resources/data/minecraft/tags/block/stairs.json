@@ -14,6 +14,11 @@
     "ashen_frontier:cracked_concrete_stairs",
     "ashen_frontier:intact_brickwork_stairs",
     "ashen_frontier:weathered_brickwork_stairs",
-    "ashen_frontier:cracked_brickwork_stairs"
+    "ashen_frontier:cracked_brickwork_stairs",
+    "ashen_frontier:weathered_timber_stairs",
+    "ashen_frontier:split_timber_stairs",
+    "ashen_frontier:intact_asphalt_stairs",
+    "ashen_frontier:weathered_asphalt_stairs",
+    "ashen_frontier:raveled_asphalt_stairs"
   ]
 }

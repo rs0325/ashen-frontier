@@ -163,7 +163,7 @@ CTM等の外部Mod依存や隣接参照BlockState追加を行わず、バニラ�
 
 | カタログ | `kind` / `material` 系統 | 割り当て `SoundType` | 主な対象 |
 |---|---|---|---|
-| 遺物 (`relics.json`) | `structure` / `glass` | `GLASS` | ガラス窓・四方接続板ガラス |
+| 遺物 (`relics.json`) | `structure` / `glass` | `GLASS` | フルブロック劣化ガラス・ガラス窓・四方接続板ガラス |
 | 遺物 (`relics.json`) | `structure` / `wood` | `WOOD` | 劣化木材・板・木片がれき |
 | 遺物 (`relics.json`) | `structure` / `steel`, `corroded_steel`, `shielding`, `composite` | `METAL` | 鉄筋・鉄筋かご・鉄骨・鋼板・波板・鋼がれき・腐食鋼・遮蔽材・複合材 |
 | 遺物 (`relics.json`) | `structure` / `insulation` | `WOOL` | 断熱材・断熱外装 |
@@ -178,6 +178,15 @@ CTM等の外部Mod依存や隣接参照BlockState追加を行わず、バニラ�
 | 自然物 (`nature.json`) | `natural` / `stone`, `flint` | `STONE` | 小石・火打石 |
 | 自然物 (`nature.json`) | `natural` / `fiber`, `seed`, `fungus` | `GRASS` | 枯草・繊維束・種子・菌類 |
 
+
+### フルブロック劣化ガラスと劣化階段・ハーフの拡張【確定・ユーザー承認 2026-12-10】
+
+2026-12-10 ユーザー承認（Q1〜Q5＝すべて推奨A案）により、厚肉カーテンウォール・角納まり・最大30°傾斜（#199）でも途切れないフルブロック劣化ガラス4種と、既存劣化建材5系統をフルブロックと同段階まで揃える階段・ハーフ計30種（計 `+34` Block＋同名BlockItem、新規単独素材Item 0件、新規PNG 0枚）を追加する。音は `#215` の `CatalogSounds` 素材系統割当てに従う。実装は `#216`（フルブロックガラス4種＋充実段階の階段・ハーフ10種＋取り込み正規化・主建材保護）と直列後続 `#218`（剥離・剥落・腐朽10段階の立体欠損階段・ハーフ20種＋体積比回収）の2段階で行う。
+
+- **フルブロック劣化ガラス4種（`#216`）：** `{clear,clouded,cracked,broken}_glass`（`shape: "cube"`, `material: "glass"`, 硬さ `2.0`, 耐爆 `6.0`, `mass_kg: 1.0`）。`RuinGlassBlock extends TransparentBlock` とし、`noOcclusion()`・採光透過（`propagatesSkylightDown = true`）・`getShadeBrightness = 1.0F`・`getVisualShape` 空・非窒息・非視界遮蔽・Mob非スポーン・非レッドストーン導通・適正工具必須（ツルハシで自身1個回収、`soft_for_hand` / `#minecraft:impermeable` / `c:*` へは未登録）を設定する。`skipRendering` で同一IDだけでなく `RuinGlassBlock` 同士の隣接接触面を相互カリングし、描画は `cubeAll`＋`cutout` で既存 `{clear,clouded,cracked,broken}_glass_pane.png` を共有する（アイテム表示は3D `display_block`）。隣接 `RuinPaneBlock`・旧窓はフルブロック側面へ接続する。
+- **充実 `cube` 劣化段階の階段・ハーフ10種（`#216`）：** 木材2段階（`{weathered,split}_timber_{stairs,slab}`、`material: "wood"`、斧採掘）とアスファルト3段階（`{intact,weathered,raveled}_asphalt_{stairs,slab}`、`material: "asphalt"`、ツルハシ採掘）。標準 `StairBlock` / `SlabBlock`、硬さ `2.0`、`mass_kg: 1.0`、自身1個回収（二重ハーフ2個）、母材基準16×16画像を共有する。
+- **剥離・剥落・腐朽10段階の立体欠損階段・ハーフ20種（`#218`・後続）：** RC剥離3段階（`{lightly_spalled,spalled,severely_spalled}_reinforced_concrete_{stairs,slab}`）、無筋コンクリ欠損3段階（`{lightly_broken,broken,severely_broken}_concrete_{stairs,slab}`）、普通レンガ剥落3段階（`{lightly_spalled,spalled,severely_spalled}_brickwork_{stairs,slab}`）、腐朽木材（`rotten_timber_{stairs,slab}`）。標準 `StairBlock`（80状態）/ `SlabBlock`（6状態）＋`noOcclusion()` に `RuinGeometry` の4×4深さマップ（`d' = min(d, 6)`）と16³ボクセル交差モデル（50 JSONモデル・新規PNG 0枚、二重ハーフは既存 `<base>_up` 参照）を適用する。腐朽木2種は斧で自身回収（`mass_kg = 1.0`）、剥離・剥落18種はツルハシ採掘で `#193` 母材規則へ体積比連動させる（軽度 `0.68 / 0.45 kg`・がれき `2 / 1〜2 / 3`、中度 `0.56 / 0.38 kg`・がれき `1〜2 / 1 / 2`＋RC `steel_scrap` `37.5% / 25% / 50%`、重度 `0.38 / 0.25 kg`・がれき `1 / 1 / 1`＋RC `steel_scrap` `75% / 50% / 1個`）。中空コンクリート・鋼材・施設特殊5建材には新設しない。
+- **クリエイティブタブと取り込み保護（`#216`）：** `building_blocks` タブでガラス系統を `フルブロックガラス → 板ガラス`、各劣化建材を `全面/立体母材 → 階段 → ハーフ` 順に整列する。`StructureInput` は `.mca` / `.nbt` / `.schem` 共通で `minecraft:glass` → `clear_glass`、`minecraft:tinted_glass`・16色 `*_stained_glass` → `clouded_glass`、`minecraft:glass_pane` → `clear_glass_pane`、16色 `*_stained_glass_pane` → `clouded_glass_pane` へプロパティ保持で自動正規化する（承認済みのバニラ木材階段・ハーフは置換しない）。`RuinSourceWriter.primaryBlock` はガラス系に加えて `StairBlock`・`SlabBlock` も第一候補から除外（フルブロックが無い場合のみフォールバック）し、室内自動充填床や基礎スカートのハーフ化を防ぐ。`earth_001` / `earth_002` の既存ID・同梱NBT・署名は変更しない。
 
 ### 実装の共有契約
 

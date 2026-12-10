@@ -132,6 +132,7 @@ public final class PaneGameTests {
                 RelicContent.block("cracked_glass_pane"), RelicContent.block("broken_glass_pane"),
                 RelicContent.block("clear_glass_window"), RelicContent.block("clouded_glass_window"),
                 RelicContent.block("cracked_glass_window"), RelicContent.block("broken_glass_window"),
+                RelicContent.block("clear_glass"), RelicContent.block("broken_glass"),
                 Blocks.GLASS_PANE, Blocks.RED_STAINED_GLASS_PANE, Blocks.STONE, RelicContent.block("concrete_floor"),
                 Blocks.IRON_BARS, RelicContent.block("exposed_rebar_mesh"), RelicContent.block("exposed_rebar"),
                 RelicContent.block("broken_concrete"), RelicContent.block("intact_steel_beam"),
@@ -151,7 +152,7 @@ public final class PaneGameTests {
                         new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, true));
                 var placed = pane.getStateForPlacement(context);
                 var property = PipeBlock.PROPERTY_BY_DIRECTION.get(direction);
-                boolean expected = i < 12;
+                boolean expected = i < 14;
                 helper.assertTrue(placed.getValue(property) == expected && placed.getValue(RuinPaneBlock.WATERLOGGED),
                         "設置時の許可接続/水: " + kind + "/" + i + "/" + direction);
                 // 乾いた状態で実近傍更新を検査し、標準水tickとの干渉を避ける。
@@ -168,6 +169,7 @@ public final class PaneGameTests {
         AshenFrontierCore.LOGGER.info("V3 pane: 許可/拒否{}相手×4方向×4種={}件の設置/水/近傍破壊", candidates.length, cases);
         var windowAllowed = new BlockState[]{Blocks.STONE.defaultBlockState(),
                 RelicContent.block("concrete_floor").defaultBlockState(),
+                RelicContent.block("clear_glass").defaultBlockState(),
                 Blocks.GLASS_PANE.defaultBlockState(), Blocks.IRON_BARS.defaultBlockState(),
                 RelicContent.block("clear_glass_pane").defaultBlockState(),
                 RelicContent.block("corroded_steel_window").defaultBlockState(),

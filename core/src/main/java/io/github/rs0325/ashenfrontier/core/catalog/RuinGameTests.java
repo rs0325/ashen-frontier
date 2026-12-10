@@ -86,6 +86,21 @@ public final class RuinGameTests {
                 }
                 helper.assertTrue(!loaded.isRandomlyTicking() && level.getBlockEntity(pos) == null,
                         "新建材に時間進行がある: " + entry.id());
+                if (block instanceof RuinGlassBlock) {
+                    var otherGlass = RelicContent.block(entry.id().equals("broken_glass") ? "clear_glass" : "broken_glass").defaultBlockState();
+                    helper.assertTrue(!loaded.canOcclude() && loaded.propagatesSkylightDown(level, pos)
+                            && loaded.getShadeBrightness(level, pos) == 1.0F
+                            && loaded.getVisualShape(level, pos, CollisionContext.of(player)).isEmpty()
+                            && !loaded.isSuffocating(level, pos) && !loaded.isViewBlocking(level, pos)
+                            && !loaded.isRedstoneConductor(level, pos)
+                            && !loaded.isValidSpawn(level, pos, net.minecraft.world.entity.EntityType.ZOMBIE),
+                            "フルブロックガラスの透過/採光/非窒息/非導通/非スポーンが不正: " + entry.id());
+                    for (var side : Direction.values()) {
+                        helper.assertTrue(loaded.skipRendering(loaded, side) && loaded.skipRendering(otherGlass, side)
+                                && !loaded.skipRendering(Blocks.STONE.defaultBlockState(), side),
+                                "フルブロックガラスの相互カリングが不正: " + entry.id() + "/" + side);
+                    }
+                }
                 var rotated = state;
                 for (int i = 0; i < 4; i++) rotated = rotated.rotate(Rotation.CLOCKWISE_90);
                 helper.assertTrue(rotated == state, "4回転後に形状が戻らない: " + state);
@@ -149,7 +164,7 @@ public final class RuinGameTests {
             helper.assertTrue(level.getBlockState(pos).is(block), "回収Itemの実再設置に失敗: " + entry.id());
             level.removeBlock(pos, false);
         }
-        AshenFrontierCore.LOGGER.info("R1新建材: Codec・形状{}状態、工具・回収・実再設置75 ID", states);
+        AshenFrontierCore.LOGGER.info("R1新建材: Codec・形状{}状態、工具・回収・実再設置89 ID", states);
         helper.succeed();
     }
 

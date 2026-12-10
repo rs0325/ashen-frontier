@@ -90,6 +90,7 @@ public final class RelicContent {
             }
         };
         if (id.endsWith("_glass_pane")) return new RuinPaneBlock(id.startsWith("broken_"), properties.noOcclusion());
+        if (id.endsWith("_glass")) return new RuinGlassBlock(properties);
         if (entry.shape() != null && !entry.shape().equals("cube")
                 && !entry.shape().equals("stairs") && !entry.shape().equals("slab")) {
             var geometry = RuinGeometry.valueOf(entry.shape().toUpperCase(Locale.ROOT));

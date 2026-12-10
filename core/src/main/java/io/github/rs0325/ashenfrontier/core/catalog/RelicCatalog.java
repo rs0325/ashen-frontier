@@ -41,6 +41,7 @@ public final class RelicCatalog {
             case "rusted_steel_sheet", "rusted_corrugated_steel_sheet" -> "weathered_steel_beam";
             case "perforated_steel_sheet", "perforated_corrugated_steel_sheet" -> "pitted_steel_beam";
             case "remnant_steel_sheet", "remnant_corrugated_steel_sheet" -> "section_loss_steel_beam";
+            case "clear_glass", "clouded_glass", "cracked_glass", "broken_glass" -> id + "_pane";
             default -> id;
         };
     }

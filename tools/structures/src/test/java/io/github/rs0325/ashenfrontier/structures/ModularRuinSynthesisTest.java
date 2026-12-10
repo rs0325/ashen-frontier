@@ -264,6 +264,23 @@ class ModularRuinSynthesisTest {
         var slabDouble = Blocks.SMOOTH_STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
         assertEquals(SlabType.DOUBLE, ModularRuinTilter.orientState(slabDouble, r180x).getValue(SlabBlock.TYPE));
 
+        // 5b. 新規木材階段・アスファルトハーフの30°傾斜丸め
+        var r30x = ModularRuinTilter.rotationMatrix(new ModularRuinTilter.TiltAngle(30.0, 0.0));
+        var timberStair = RelicContent.block("weathered_timber_stairs").defaultBlockState()
+                .setValue(StairBlock.FACING, Direction.EAST)
+                .setValue(StairBlock.HALF, Half.BOTTOM)
+                .setValue(StairBlock.WATERLOGGED, true);
+        var tiltedTimber = ModularRuinTilter.orientState(timberStair, r30x);
+        assertEquals(Direction.EAST, tiltedTimber.getValue(StairBlock.FACING));
+        assertEquals(Half.BOTTOM, tiltedTimber.getValue(StairBlock.HALF));
+        assertFalse(tiltedTimber.getValue(StairBlock.WATERLOGGED));
+        var asphaltSlab = RelicContent.block("intact_asphalt_slab").defaultBlockState()
+                .setValue(SlabBlock.TYPE, SlabType.BOTTOM)
+                .setValue(SlabBlock.WATERLOGGED, true);
+        var tiltedAsphalt = ModularRuinTilter.orientState(asphaltSlab, r30x);
+        assertEquals(SlabType.BOTTOM, tiltedAsphalt.getValue(SlabBlock.TYPE));
+        assertFalse(tiltedAsphalt.getValue(SlabBlock.WATERLOGGED));
+
         // 6. 非ゼロ傾斜時の DoorBlock は AIR 化
         var door = Blocks.IRON_DOOR.defaultBlockState().setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER);
         assertTrue(ModularRuinTilter.orientState(door, r10x).isAir());

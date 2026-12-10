@@ -14,6 +14,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.material.FluidState;
@@ -467,30 +469,33 @@ final class RuinSourceWriter {
     }
 
     private static String primaryBlock(List<StructureInput.Cell> cells, boolean floorOnly) {
-        var nonGlass = new HashMap<String, Integer>();
+        var preferred = new HashMap<String, Integer>();
         var allSolid = new HashMap<String, Integer>();
         var fallbackAll = new HashMap<String, Integer>();
         for (var cell : cells) {
             var state = cell.state();
             if (!hasSolidSupport(state, cell.pos())) continue;
             String id = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
-            boolean glassLike = state.getBlock() instanceof TransparentBlock || state.getBlock() instanceof IronBarsBlock;
+            boolean excluded = state.getBlock() instanceof TransparentBlock
+                    || state.getBlock() instanceof IronBarsBlock
+                    || state.getBlock() instanceof StairBlock
+                    || state.getBlock() instanceof SlabBlock;
             if (floorOnly) {
                 if (cell.pos().getY() == 0) {
-                    if (!glassLike) nonGlass.merge(id, 1, Integer::sum);
+                    if (!excluded) preferred.merge(id, 1, Integer::sum);
                     allSolid.merge(id, 1, Integer::sum);
                 }
             } else {
-                if (!glassLike) fallbackAll.merge(id, 1, Integer::sum);
+                if (!excluded) fallbackAll.merge(id, 1, Integer::sum);
                 if (cell.pos().getY() >= 1) {
-                    if (!glassLike) nonGlass.merge(id, 1, Integer::sum);
+                    if (!excluded) preferred.merge(id, 1, Integer::sum);
                     allSolid.merge(id, 1, Integer::sum);
                 }
             }
         }
-        if (!nonGlass.isEmpty()) return mostFrequent(nonGlass);
-        if (!allSolid.isEmpty()) return mostFrequent(allSolid);
+        if (!preferred.isEmpty()) return mostFrequent(preferred);
         if (!floorOnly && !fallbackAll.isEmpty()) return mostFrequent(fallbackAll);
+        if (!allSolid.isEmpty()) return mostFrequent(allSolid);
         return null;
     }
 

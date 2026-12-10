@@ -362,7 +362,9 @@ class RuinSourceWriterTest {
         for (String blocker : java.util.List.of(
                 "ashen_frontier:weathered_concrete",
                 "ashen_frontier:exposed_rebar_mesh[facing=north]",
-                "ashen_frontier:cracked_glass_pane")) {
+                "ashen_frontier:cracked_glass_pane",
+                "ashen_frontier:clear_glass",
+                "ashen_frontier:broken_glass")) {
             var blocked = replaceCell(syntheticWall(true), new BlockPos(1, 1, 4), blocker);
             var blockedNbt = temp.resolve("blocked_" + blocker.hashCode() + ".nbt");
             net.minecraft.nbt.NbtIo.writeCompressed(StructureConverter.templateTag(new BlockPos(10, 5, 6), blocked), blockedNbt);
@@ -494,6 +496,165 @@ class RuinSourceWriterTest {
             assertEquals(StructureInput.state(cases.get(orderedKeys.get(i))),
                     extractedMap.get(new BlockPos(i, 0, 0)).state(), orderedKeys.get(i));
         }
+    }
+
+    @Test
+    void vanillaGlassAliasesNormalizeAcrossMcaNbtAndSponge(@TempDir Path temp) throws Exception {
+        var allCases = new java.util.LinkedHashMap<String, String>();
+        allCases.put("minecraft:glass", "ashen_frontier:clear_glass");
+        allCases.put("minecraft:tinted_glass", "ashen_frontier:clouded_glass");
+        allCases.put("minecraft:glass_pane[east=true,north=false,south=false,waterlogged=false,west=true]",
+                "ashen_frontier:clear_glass_pane[east=true,north=false,south=false,waterlogged=false,west=true]");
+        for (String color : java.util.List.of("white", "orange", "magenta", "light_blue", "yellow", "lime", "pink",
+                "gray", "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black")) {
+            allCases.put("minecraft:" + color + "_stained_glass", "ashen_frontier:clouded_glass");
+            allCases.put("minecraft:" + color + "_stained_glass_pane[east=false,north=true,south=true,waterlogged=false,west=false]",
+                    "ashen_frontier:clouded_glass_pane[east=false,north=true,south=true,waterlogged=false,west=false]");
+        }
+        allCases.put("minecraft:oak_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]",
+                "minecraft:oak_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]");
+        allCases.put("minecraft:oak_slab[type=bottom,waterlogged=false]",
+                "minecraft:oak_slab[type=bottom,waterlogged=false]");
+        for (var entry : allCases.entrySet()) {
+            assertEquals(StructureInput.state(entry.getValue()), StructureInput.state(entry.getKey()), entry.getKey());
+        }
+
+        var sample = new java.util.LinkedHashMap<String, String>();
+        sample.put("minecraft:glass", "ashen_frontier:clear_glass");
+        sample.put("minecraft:tinted_glass", "ashen_frontier:clouded_glass");
+        sample.put("minecraft:light_gray_stained_glass", "ashen_frontier:clouded_glass");
+        sample.put("minecraft:glass_pane[east=true,north=false,south=false,waterlogged=false,west=true]",
+                "ashen_frontier:clear_glass_pane[east=true,north=false,south=false,waterlogged=false,west=true]");
+        sample.put("minecraft:red_stained_glass_pane[east=false,north=true,south=true,waterlogged=false,west=false]",
+                "ashen_frontier:clouded_glass_pane[east=false,north=true,south=true,waterlogged=false,west=false]");
+        sample.put("minecraft:oak_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]",
+                "minecraft:oak_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]");
+        var keys = new ArrayList<>(sample.keySet());
+
+        var nbtTag = new CompoundTag();
+        nbtTag.putInt("DataVersion", StructureInput.DATA_VERSION);
+        nbtTag.put("size", StructureInput.ints(keys.size(), 1, 1));
+        var palette = new ListTag();
+        var blocks = new ListTag();
+        for (int i = 0; i < keys.size(); i++) {
+            palette.add(rawPaletteEntry(keys.get(i)));
+            var cellTag = new CompoundTag();
+            cellTag.put("pos", StructureInput.ints(i, 0, 0));
+            cellTag.putInt("state", i);
+            blocks.add(cellTag);
+        }
+        nbtTag.put("palette", palette);
+        nbtTag.put("blocks", blocks);
+        nbtTag.put("entities", new ListTag());
+        var nbtPath = temp.resolve("vanilla-glass.nbt");
+        NbtIo.writeCompressed(nbtTag, nbtPath);
+        var loadedNbt = StructureInput.vanilla(nbtPath);
+        for (int i = 0; i < keys.size(); i++) {
+            assertEquals(StructureInput.state(sample.get(keys.get(i))), loadedNbt.cells().get(i).state(), keys.get(i));
+        }
+
+        var schem = new CompoundTag();
+        schem.putInt("Version", 3);
+        schem.putInt("DataVersion", StructureInput.DATA_VERSION);
+        schem.putShort("Width", (short) keys.size());
+        schem.putShort("Height", (short) 1);
+        schem.putShort("Length", (short) 1);
+        var spongeBlocks = new CompoundTag();
+        var spongePalette = new CompoundTag();
+        byte[] spongeData = new byte[keys.size()];
+        for (int i = 0; i < keys.size(); i++) {
+            spongePalette.putInt(keys.get(i), i);
+            spongeData[i] = (byte) i;
+        }
+        spongeBlocks.put("Palette", spongePalette);
+        spongeBlocks.putByteArray("Data", spongeData);
+        spongeBlocks.put("BlockEntities", new ListTag());
+        schem.put("Blocks", spongeBlocks);
+        var schemPath = temp.resolve("vanilla-glass.schem");
+        NbtIo.writeCompressed(schem, schemPath);
+        var loadedSponge = StructureInput.sponge(schemPath);
+        for (int i = 0; i < keys.size(); i++) {
+            assertEquals(StructureInput.state(sample.get(keys.get(i))), loadedSponge.cells().get(i).state(), keys.get(i));
+        }
+
+        var mcaWorld = temp.resolve("glass-mca-world");
+        var regionDir = mcaWorld.resolve("region");
+        Files.createDirectories(regionDir);
+        var info = new RegionStorageInfo("test",
+                ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse("minecraft:overworld")), "chunk");
+        try (var region = new RegionFile(info, regionDir.resolve("r.0.0.mca"), regionDir, false)) {
+            var chunkTag = new CompoundTag();
+            chunkTag.putInt("DataVersion", StructureInput.DATA_VERSION);
+            chunkTag.putInt("xPos", 0);
+            chunkTag.putInt("zPos", 0);
+            chunkTag.putString("Status", "minecraft:full");
+            var section = new CompoundTag();
+            section.putByte("Y", (byte) 0);
+            var storage = new SimpleBitStorage(4, 4096);
+            var sectionPalette = new ListTag();
+            sectionPalette.add(rawPaletteEntry("minecraft:air"));
+            for (int i = 0; i < keys.size(); i++) {
+                sectionPalette.add(rawPaletteEntry(keys.get(i)));
+                storage.set(i, i + 1);
+            }
+            var data = new CompoundTag();
+            data.put("palette", sectionPalette);
+            data.putLongArray("data", storage.getRaw());
+            section.put("block_states", data);
+            var sections = new ListTag();
+            sections.add(section);
+            chunkTag.put("sections", sections);
+            chunkTag.put("block_entities", new ListTag());
+            try (var stream = region.getChunkDataOutputStream(new ChunkPos(0, 0))) {
+                NbtIo.write(chunkTag, stream);
+            }
+        }
+        var mcaOut = temp.resolve("glass-mca-out");
+        RuinSourceWriter.extractBuilding(mcaWorld, new int[]{0, 0, 0, keys.size() - 1, 0, 0}, "north", "glass_norm", mcaOut);
+        var extractedMap = toCellMap(StructureInput.vanilla(mcaOut.resolve("glass_norm.nbt")).cells());
+        for (int i = 0; i < keys.size(); i++) {
+            assertEquals(StructureInput.state(sample.get(keys.get(i))),
+                    extractedMap.get(new BlockPos(i, 0, 0)).state(), keys.get(i));
+        }
+    }
+
+    @Test
+    void primaryBlockPrefersFullBlocksOverStairsSlabsAndGlass(@TempDir Path temp) throws Exception {
+        var cells = new ArrayList<StructureInput.Cell>();
+        var slab = StructureInput.state("ashen_frontier:intact_asphalt_slab[type=bottom,waterlogged=false]");
+        var stairs = StructureInput.state("ashen_frontier:weathered_timber_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]");
+        var glass = StructureInput.state("ashen_frontier:clear_glass");
+        var floorFull = StructureInput.state("ashen_frontier:intact_asphalt");
+        var wallFull = StructureInput.state("ashen_frontier:weathered_timber");
+        var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        for (int y = 0; y < 5; y++) for (int z = 0; z < 6; z++) for (int x = 0; x < 10; x++) {
+            var state = air;
+            if (y == 0) state = (x == 0 && z == 0) ? floorFull : slab;
+            else if (y == 1 && x == 0 && z == 0) state = wallFull;
+            else if (y == 1) state = stairs;
+            else if (y == 2 && x < 5) state = glass;
+            cells.add(new StructureInput.Cell(new BlockPos(x, y, z), state, null));
+        }
+        var nbt = temp.resolve("stairs-heavy-wall.nbt");
+        NbtIo.writeCompressed(StructureConverter.templateTag(new BlockPos(10, 5, 6), cells), nbt);
+        var out = temp.resolve("out");
+        RuinSourceWriter.importBuildingNbt(nbt, "north", "stairs_heavy", out, "wall", "none");
+        var json = JsonParser.parseString(Files.readString(out.resolve("parts/wall/stairs_heavy.json"))).getAsJsonObject();
+        assertEquals("ashen_frontier:intact_asphalt", json.get("primary_floor_block").getAsString());
+        assertEquals("ashen_frontier:weathered_timber", json.get("primary_structure_block").getAsString());
+
+        // フルブロックが一切存在しないパーツのみ階段・ハーフへフォールバックする
+        var fallbackCells = new ArrayList<StructureInput.Cell>();
+        for (int y = 0; y < 5; y++) for (int z = 0; z < 6; z++) for (int x = 0; x < 10; x++) {
+            var state = y == 0 ? slab : (y == 1 ? stairs : air);
+            fallbackCells.add(new StructureInput.Cell(new BlockPos(x, y, z), state, null));
+        }
+        var fbNbt = temp.resolve("slab-only-wall.nbt");
+        NbtIo.writeCompressed(StructureConverter.templateTag(new BlockPos(10, 5, 6), fallbackCells), fbNbt);
+        RuinSourceWriter.importBuildingNbt(fbNbt, "north", "slab_only", out, "wall", "none");
+        var fbJson = JsonParser.parseString(Files.readString(out.resolve("parts/wall/slab_only.json"))).getAsJsonObject();
+        assertEquals("ashen_frontier:intact_asphalt_slab", fbJson.get("primary_floor_block").getAsString());
+        assertEquals("ashen_frontier:weathered_timber_stairs", fbJson.get("primary_structure_block").getAsString());
     }
 
     private static CompoundTag rawPaletteEntry(String spec) {
