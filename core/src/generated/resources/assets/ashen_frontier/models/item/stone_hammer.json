@@ -1,5 +1,5 @@
 {
-  "parent": "ashen_frontier:item/display_small",
+  "parent": "ashen_frontier:item/display_handheld",
   "textures": {
     "layer0": "ashen_frontier:item/stone_hammer"
   }

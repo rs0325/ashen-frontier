@@ -8,10 +8,11 @@
 | 梁・網・突出 / display_detail | .25 | .40 | .375 | .625 |
 | 窓2D / display_window | .50 | .68 | .55 | 1 |
 | 小物2D / display_small | .50 | .68 | .55 | 1 |
+| 手持ち工具2D / display_handheld | .50 | .68 | .85 | 1 |
 
-対象はNatureCatalogとRelicCatalogの非流体Item全件（旧IDも含む）と、カタログ外の既存contamination_meter。計312件。窓12種はwindow、Item・地上の小物・扉の既存2Dアイコンはsmall、梁・旧鉄筋/RC・新メッシュ・板材・割れ板・柵・ケーシングはdetail、残りの立体材はblockにする。汚染計はsmallにする。分類の正本はItemDisplay、独立した期待分類と全件照合はItemDisplayTestに置く。
+対象はNatureCatalogとRelicCatalogの非流体Item全件（旧IDも含む）と、カタログ外の既存contamination_meter。窓12種はwindow、簡易工具2種（`stone_hammer`, `simple_wrench`、`behavior == "simple_tool"`）はhandheld（親 `minecraft:item/handheld`、#227）、その他Item・地上の小物・扉の既存2Dアイコンはsmall、梁・旧鉄筋/RC・新メッシュ・板材・割れ板・柵・ケーシングはdetail、残りの立体材はblockにする。汚染計はsmallを維持し、専用テクスチャ `ashen_frontier:item/contamination_meter` を参照する（#227）。分類の正本はItemDisplay、独立した期待分類と全件照合はItemDisplayTestに置く。
 
-3Dは導入済みNeoForgeの標準CompositeModelを用いる。分類の親にdisplay、子に既存blockモデルを参照させることで、形状を複製せず同じ変換を共有する。追加の依存・独自レンダラーはない。柵のインベントリ形状もblockモデルへ生成する。回転とtranslationおよび全コンテキストのscaleはバニラ準拠（3Dは`minecraft:block/block`、一人称translation `[0,0,0]`、2Dは`minecraft:item/generated`、一人称translation `[1.13,3.2,1.13]`）に揃える。GUIの2Dは正面、左右の手も親に明記する。
+3Dは導入済みNeoForgeの標準CompositeModelを用いる。分類の親にdisplay、子に既存blockモデルを参照させることで、形状を複製せず同じ変換を共有する。追加の依存・独自レンダラーはない。柵のインベントリ形状もblockモデルへ生成する。回転とtranslationおよび全コンテキストのscaleはバニラ準拠（3Dは`minecraft:block/block`、一人称translation `[0,0,0]`、2Dは`minecraft:item/generated`、一人称translation `[1.13,3.2,1.13]`、手持ち工具は`minecraft:item/handheld`、三人称scale `0.85`・左右対称回転）に揃える。GUIの2Dは正面、左右の手も親に明記する。
 
 窓は旧8種と新pane4種をgeneratedアイコンにする。原稿・調整・再生成はtools/relic-assets/README.mdを参照。GUIには16px中2pxの透明余白を設ける。
 
