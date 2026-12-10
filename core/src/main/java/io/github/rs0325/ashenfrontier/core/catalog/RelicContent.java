@@ -11,9 +11,11 @@ import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -70,14 +72,23 @@ public final class RelicContent {
     }
 
     private static Block createBlock(NatureCatalog.Entry entry) {
-        var properties = BlockBehaviour.Properties.ofFullCopy(Blocks.STONE).strength(entry.hardness(), entry.hardness() * 3);
+        var sound = CatalogSounds.soundType(entry);
+        var properties = BlockBehaviour.Properties.ofFullCopy(Blocks.STONE)
+                .strength(entry.hardness(), entry.hardness() * 3)
+                .sound(sound);
         String id = entry.id();
         if (entry.kind().equals("equipment")) return new RelicEquipmentBlock(BlockBehaviour.Properties.of()
-                .strength(entry.hardness(), entry.hardness() * 3));
+                .strength(entry.hardness(), entry.hardness() * 3)
+                .sound(sound));
         if (id.endsWith("_stairs")) return new StairBlock(Blocks.STONE.defaultBlockState(), properties);
         if (id.endsWith("_slab")) return new SlabBlock(properties);
         if (id.endsWith("_fence")) return new FenceBlock(properties);
-        if (id.endsWith("_door")) return new DoorBlock(BlockSetType.OAK, properties.noOcclusion());
+        if (id.endsWith("_door")) return new DoorBlock(BlockSetType.OAK, properties.noOcclusion()) {
+            @Override
+            protected SoundType getSoundType(BlockState state) {
+                return sound;
+            }
+        };
         if (id.endsWith("_glass_pane")) return new RuinPaneBlock(id.startsWith("broken_"), properties.noOcclusion());
         if (entry.shape() != null && !entry.shape().equals("cube")
                 && !entry.shape().equals("stairs") && !entry.shape().equals("slab")) {

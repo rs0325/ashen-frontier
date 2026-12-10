@@ -157,6 +157,27 @@ CTM等の外部Mod依存や隣接参照BlockState追加を行わず、バニラ�
 - `RelicCatalog.entries()/require()`、`RelicContent.block()/item()`、既存のrecoveryとMiningRulesを継続利用する。recoveryは単一Itemへの一回回収契約を維持する。木材の適性と部分モデルのdispatchだけ必要な範囲で拡張する。
 - 翻訳はen_us/ja_jp同時追加。`c:`等の他Mod共有タグへ登録しない。Minecraft標準の採掘/階段/ハーフ等のタグは既存契約に従う。未知ID・欠落画像・未対応形状・回収参照不一致を制作エラーにする。
 
+### 素材系統と SoundType の対応
+
+新規音源・サウンドイベントは追加せず、カタログ（`relics.json`・`nature.json`）の種別（`kind`）および素材系統（`material`）からバニラの `SoundType` を一律決定する。階段・ハーフ・柵・扉・板ガラス・窓・外装などの派生ブロックも母材と同じ `material` に従う。
+
+| カタログ | `kind` / `material` 系統 | 割り当て `SoundType` | 主な対象 |
+|---|---|---|---|
+| 遺物 (`relics.json`) | `structure` / `glass` | `GLASS` | ガラス窓・四方接続板ガラス |
+| 遺物 (`relics.json`) | `structure` / `wood` | `WOOD` | 劣化木材・板・木片がれき |
+| 遺物 (`relics.json`) | `structure` / `steel`, `corroded_steel`, `shielding`, `composite` | `METAL` | 鉄筋・鉄筋かご・鉄骨・鋼板・波板・鋼がれき・腐食鋼・遮蔽材・複合材 |
+| 遺物 (`relics.json`) | `structure` / `insulation` | `WOOL` | 断熱材・断熱外装 |
+| 遺物 (`relics.json`) | `structure` / `concrete`, `reinforced_concrete`, `brickwork`, `firebrick`, `chemical_tile`, `asphalt` | `STONE` | コンクリート・RC・レンガ・耐火煉瓦・耐薬品タイル・アスファルト |
+| 遺物 (`relics.json`) | `equipment` / `mixed_salvage` | `METAL` | 旧設備・制御盤・標識・保管容器・残骸 |
+| 自然物 (`nature.json`) | `rock`, `ore`, `coal` | `STONE` | 岩石・鉱石・石炭系列 |
+| 自然物 (`nature.json`) | `soil`, `sediment`, `sediment_layer`, `falling_sediment` (`talus`, `river_gravel`) | `GRAVEL` | 土壌・シルト・黄土・氷河堆積物・乾裂泥・崖錐・河川砂利・薄層 |
+| 自然物 (`nature.json`) | `falling_sediment` (`black_sand`) | `SAND` | 黒色砂 |
+| 自然物 (`nature.json`) | `mud` | `MUD` | 干潟泥・黒泥 |
+| 自然物 (`nature.json`) | `ice` | `GLASS` | 各種氷・海氷 |
+| 自然物 (`nature.json`) | `natural` / `wood` | `WOOD` | 枯木・倒木・枯れ枝・自然劣化木 |
+| 自然物 (`nature.json`) | `natural` / `stone`, `flint` | `STONE` | 小石・火打石 |
+| 自然物 (`nature.json`) | `natural` / `fiber`, `seed`, `fungus` | `GRASS` | 枯草・繊維束・種子・菌類 |
+
 
 ### 実装の共有契約
 

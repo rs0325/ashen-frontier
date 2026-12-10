@@ -20,6 +20,7 @@ import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.SlabType;
@@ -175,6 +176,62 @@ public final class RelicGameTests {
                 && progress.knowledge(team.id()).contains(id.toString()), "資料紛失後にチーム知識がない");
         var loaded = ResearchProgress.load(progress.save(new CompoundTag(), level.registryAccess()), level.registryAccess());
         helper.assertTrue(loaded.knowledge(team.id()).contains(id.toString()), "保存後に資料の知識を失った");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", templateNamespace = AshenFrontierCore.MOD_ID)
+    public static void registeredBlocksUseMaterialSoundTypes(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        int count = 0;
+        for (var entry : RelicCatalog.entries()) {
+            if (!entry.block()) continue;
+            var actual = RelicContent.block(entry.id()).defaultBlockState().getSoundType(level, pos, null);
+            var expected = CatalogSounds.soundType(entry);
+            helper.assertTrue(actual == expected, "遺物SoundType不一致: " + entry.id());
+            count++;
+        }
+        for (var entry : NatureCatalog.entries()) {
+            if (!entry.block() || entry.fluid()) continue;
+            var actual = NatureContent.block(entry.id()).defaultBlockState().getSoundType(level, pos, null);
+            var expected = CatalogSounds.soundType(entry);
+            helper.assertTrue(actual == expected, "自然物SoundType不一致: " + entry.id());
+            count++;
+        }
+        var expectedSamples = Map.ofEntries(
+                Map.entry("clear_glass_pane", SoundType.GLASS),
+                Map.entry("broken_glass_window", SoundType.GLASS),
+                Map.entry("weathered_timber", SoundType.WOOD),
+                Map.entry("timber_rubble", SoundType.WOOD),
+                Map.entry("intact_steel_beam", SoundType.METAL),
+                Map.entry("exposed_rebar_mesh", SoundType.METAL),
+                Map.entry("corroded_steel_stairs", SoundType.METAL),
+                Map.entry("corroded_steel_door", SoundType.METAL),
+                Map.entry("shielding_slab", SoundType.METAL),
+                Map.entry("composite_fence", SoundType.METAL),
+                Map.entry("damaged_hand_pump", SoundType.METAL),
+                Map.entry("insulation_floor", SoundType.WOOL),
+                Map.entry("concrete_stairs", SoundType.STONE),
+                Map.entry("intact_brickwork_slab", SoundType.STONE),
+                Map.entry("intact_asphalt", SoundType.STONE));
+        for (var sample : expectedSamples.entrySet()) {
+            var actual = RelicContent.block(sample.getKey()).defaultBlockState().getSoundType(level, pos, null);
+            helper.assertTrue(actual == sample.getValue(), "代表遺物音が期待と異なる: " + sample.getKey());
+        }
+        var expectedNature = Map.of(
+                "eroded_wood", SoundType.WOOD,
+                "loose_pebble", SoundType.STONE,
+                "loose_flint", SoundType.STONE,
+                "dead_grass", SoundType.GRASS,
+                "fertile_soil", SoundType.GRAVEL,
+                "black_sand", SoundType.SAND,
+                "tidal_mud", SoundType.MUD,
+                "raw_water_ice", SoundType.GLASS);
+        for (var sample : expectedNature.entrySet()) {
+            var actual = NatureContent.block(sample.getKey()).defaultBlockState().getSoundType(level, pos, null);
+            helper.assertTrue(actual == sample.getValue(), "代表自然物音が期待と異なる: " + sample.getKey());
+        }
+        AshenFrontierCore.LOGGER.info("全登録ブロックSoundType検査: {}件成功", count);
         helper.succeed();
     }
 }
