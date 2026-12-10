@@ -3,7 +3,7 @@
     {
       "faces": {
         "down": {
-          "texture": "#all"
+          "texture": "#surface"
         }
       },
       "from": [
@@ -37,7 +37,7 @@
     {
       "faces": {
         "down": {
-          "texture": "#all"
+          "texture": "#surface"
         }
       },
       "from": [
@@ -54,7 +54,7 @@
     {
       "faces": {
         "down": {
-          "texture": "#all"
+          "texture": "#surface"
         }
       },
       "from": [
@@ -88,7 +88,7 @@
     {
       "faces": {
         "down": {
-          "texture": "#all"
+          "texture": "#surface"
         }
       },
       "from": [
@@ -887,7 +887,7 @@
     {
       "faces": {
         "up": {
-          "texture": "#all"
+          "texture": "#surface"
         }
       },
       "from": [
@@ -921,7 +921,7 @@
     {
       "faces": {
         "up": {
-          "texture": "#all"
+          "texture": "#surface"
         }
       },
       "from": [
@@ -938,7 +938,7 @@
     {
       "faces": {
         "up": {
-          "texture": "#all"
+          "texture": "#surface"
         }
       },
       "from": [
@@ -972,7 +972,7 @@
     {
       "faces": {
         "up": {
-          "texture": "#all"
+          "texture": "#surface"
         }
       },
       "from": [
@@ -1975,7 +1975,7 @@
     {
       "faces": {
         "east": {
-          "texture": "#all"
+          "texture": "#surface"
         }
       },
       "from": [
@@ -1992,7 +1992,7 @@
     {
       "faces": {
         "south": {
-          "texture": "#all"
+          "texture": "#surface"
         }
       },
       "from": [
@@ -2009,7 +2009,7 @@
     {
       "faces": {
         "south": {
-          "texture": "#all"
+          "texture": "#surface"
         }
       },
       "from": [
@@ -2060,7 +2060,7 @@
     {
       "faces": {
         "south": {
-          "texture": "#all"
+          "texture": "#surface"
         }
       },
       "from": [
@@ -2077,7 +2077,7 @@
     {
       "faces": {
         "south": {
-          "texture": "#all"
+          "texture": "#surface"
         }
       },
       "from": [
@@ -2876,7 +2876,7 @@
     {
       "faces": {
         "north": {
-          "texture": "#all"
+          "texture": "#surface"
         }
       },
       "from": [
@@ -2893,7 +2893,7 @@
     {
       "faces": {
         "north": {
-          "texture": "#all"
+          "texture": "#surface"
         }
       },
       "from": [
@@ -2944,7 +2944,7 @@
     {
       "faces": {
         "north": {
-          "texture": "#all"
+          "texture": "#surface"
         }
       },
       "from": [
@@ -2961,7 +2961,7 @@
     {
       "faces": {
         "north": {
-          "texture": "#all"
+          "texture": "#surface"
         }
       },
       "from": [
@@ -2980,6 +2980,7 @@
   "textures": {
     "all": "ashen_frontier:block/severely_spalled_reinforced_concrete_mesh",
     "particle": "ashen_frontier:block/severely_spalled_reinforced_concrete_mesh",
-    "rebar": "ashen_frontier:block/corroded_rebar_mesh"
+    "rebar": "ashen_frontier:block/corroded_rebar_mesh",
+    "surface": "ashen_frontier:block/cracked_reinforced_concrete"
   }
 }

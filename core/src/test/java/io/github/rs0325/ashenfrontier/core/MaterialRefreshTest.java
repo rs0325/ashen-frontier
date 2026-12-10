@@ -21,11 +21,21 @@ class MaterialRefreshTest {
             "weathered_concrete", "weathered_reinforced_concrete", "weathered_brickwork",
             "weathered_asphalt", "raveled_asphalt");
 
-    private static final Set<String> PCON_POINTS = Set.of("3,3", "3,12", "12,3", "12,12");
-    private static final Set<Integer> REBAR_NEAR = Set.of(2, 3, 4, 5, 10, 11, 12, 13);
+    private static final int[][] PCON_CENTERS = {{3, 3}, {3, 12}, {12, 3}, {12, 12}};
 
     @Test
     void concreteAndRcBaseFacesStayWithinTargetHsvRangeAndUnifyFloorFaces() throws Exception {
+        var pconCores = new HashSet<String>();
+        var pconShadows = new HashSet<String>();
+        var pconRims = new HashSet<String>();
+        for (int[] c : PCON_CENTERS) {
+            pconCores.add(c[0] + "," + c[1]);
+            pconShadows.add(c[0] + "," + (c[1] - 1));
+            pconShadows.add((c[0] - 1) + "," + c[1]);
+            pconRims.add(c[0] + "," + (c[1] + 1));
+            pconRims.add((c[0] + 1) + "," + c[1]);
+        }
+
         for (String id : List.of("concrete_floor", "reinforced_concrete_floor")) {
             assertNull(getClass().getResource("/assets/ashen_frontier/textures/block/" + id + "_top.png"), id);
             assertNull(getClass().getResource("/assets/ashen_frontier/textures/block/" + id + "_side.png"), id);
@@ -36,13 +46,13 @@ class MaterialRefreshTest {
             int count = 0;
             for (int y = 0; y < 16; y++) {
                 for (int x = 0; x < 16; x++) {
-                    float[] hsv = hsv(img.getRGB(x, y));
-                    double h = hsv[0] * 360.0, s = hsv[1] * 100.0, v = hsv[2] * 100.0;
-                    if (id.equals("reinforced_concrete_floor") && PCON_POINTS.contains(x + "," + y)) {
-                        assertTrue(v >= 52.5 && v <= 54.0, "Pコン跡の明度: " + v);
-                        assertTrue(s <= 10.0, "健全RCに錆彩度なし: " + s);
+                    String key = x + "," + y;
+                    if (id.equals("reinforced_concrete_floor")
+                            && (pconCores.contains(key) || pconShadows.contains(key) || pconRims.contains(key))) {
                         continue;
                     }
+                    float[] hsv = hsv(img.getRGB(x, y));
+                    double h = hsv[0] * 360.0, s = hsv[1] * 100.0, v = hsv[2] * 100.0;
                     assertTrue(h >= 38.0 && h <= 50.0, id + " H=" + h);
                     assertTrue(s >= 5.5 && s <= 7.0, id + " S=" + s);
                     assertTrue(v >= 54.2 && v <= 55.8, id + " V=" + v);
@@ -55,11 +65,33 @@ class MaterialRefreshTest {
                     count++;
                 }
             }
+            assertEquals(id.equals("reinforced_concrete_floor") ? 236 : 256, count, id + " base pixel count");
             double meanV = sumV / count;
             double stdV = Math.sqrt(Math.max(0.0, sumV2 / count - meanV * meanV));
             assertTrue(maxV - minV <= 1.6, id + " ΔV=" + (maxV - minV));
             assertTrue(stdV <= 0.45, id + " σ_V=" + stdV);
             assertTrue(maxS - minS <= 1.5, id + " ΔS=" + (maxS - minS));
+
+            if (id.equals("reinforced_concrete_floor")) {
+                for (int[] c : PCON_CENTERS) {
+                    float[] core = hsv(img.getRGB(c[0], c[1]));
+                    double ch = core[0] * 360.0, cs = core[1] * 100.0, cv = core[2] * 100.0;
+                    assertTrue(ch >= 38.0 && ch <= 50.0, "Pコン核H=" + ch);
+                    assertTrue(cs >= 5.5 && cs <= 9.5, "Pコン核S=" + cs);
+                    assertTrue(cv >= 30.0 && cv <= 38.0, "Pコン核V=" + cv);
+                    assertTrue(meanV - cv >= 16.0, "Pコン核ΔV=" + (meanV - cv));
+
+                    double upV = hsv(img.getRGB(c[0], c[1] - 1))[2] * 100.0;
+                    double leftV = hsv(img.getRGB(c[0] - 1, c[1]))[2] * 100.0;
+                    double downV = hsv(img.getRGB(c[0], c[1] + 1))[2] * 100.0;
+                    double rightV = hsv(img.getRGB(c[0] + 1, c[1]))[2] * 100.0;
+                    assertTrue(upV >= 48.0 && upV <= 52.5, "Pコン上影V=" + upV);
+                    assertTrue(leftV >= 48.0 && leftV <= 52.5, "Pコン左影V=" + leftV);
+                    assertTrue(downV >= 53.0 && downV <= 57.5, "Pコン下縁V=" + downV);
+                    assertTrue(rightV >= 53.0 && rightV <= 57.5, "Pコン右縁V=" + rightV);
+                    assertTrue(downV > upV && rightV > leftV, "Pコン方向性陰影コントラスト");
+                }
+            }
         }
     }
 
@@ -146,63 +178,181 @@ class MaterialRefreshTest {
             }
         }
 
-        // ひびアンカー座標の一致・端フェード・RC錆汁の検証
-        assertCrackAnchors("cracked_concrete", new int[][]{{8, 0}, {8, 15}, {0, 8}, {15, 8}}, false);
-        assertCrackAnchors("cracked_reinforced_concrete", new int[][]{{3, 0}, {3, 15}, {0, 12}, {15, 12}}, true);
-        assertCrackAnchors("cracked_brickwork", new int[][]{{2, 0}, {2, 15}, {0, 6}, {15, 6}}, false);
+        // ひびアンカー座標一致・端3px直線禁止・角割れ・非単一十字・軸平行連続長上限の検証
+        int[][] concreteAnchors = {{6, 0}, {6, 15}, {0, 10}, {15, 10}};
+        int[][] brickAnchors = {{2, 0}, {2, 15}, {0, 6}, {15, 6}};
+        assertCrackGeometry("cracked_concrete", "concrete_floor", concreteAnchors);
+        assertCrackGeometry("cracked_reinforced_concrete", "concrete_floor", concreteAnchors);
+        assertCrackGeometry("cracked_brickwork", "intact_brickwork", brickAnchors);
+
+        // RCと無筋コンクリートのひび割れ全4 variant完全一致
+        for (int v = 1; v <= 4; v++) {
+            String suffix = v == 1 ? "" : "_v" + v;
+            var concrete = texture("cracked_concrete" + suffix);
+            var rc = texture("cracked_reinforced_concrete" + suffix);
+            assertEquals(imageHash(concrete), imageHash(rc), "cracked RC/concrete mismatch v" + v);
+            for (int y = 0; y < 16; y++) {
+                for (int x = 0; x < 16; x++) {
+                    assertEquals(concrete.getRGB(x, y), rc.getRGB(x, y), "pixel mismatch v" + v + " (" + x + "," + y + ")");
+                }
+            }
+        }
     }
 
     @Test
-    void spalledRcStagesHaveDistinctTexturesAndProgressiveRustNearRebar() throws Exception {
-        String[] ids = {
+    void rcStagesHaveNoRebarRustAndSpalledRcProgressesInLowSaturationFracture() throws Exception {
+        var allRc = new java.util.ArrayList<>(List.of(
+                "reinforced_concrete_floor",
+                "lightly_spalled_reinforced_concrete_mesh",
+                "spalled_reinforced_concrete_mesh",
+                "severely_spalled_reinforced_concrete_mesh"));
+        for (String base : List.of("weathered_reinforced_concrete", "cracked_reinforced_concrete")) {
+            allRc.add(base);
+            for (int v = 2; v <= 4; v++) allRc.add(base + "_v" + v);
+        }
+        for (String id : allRc) {
+            var img = texture(id);
+            for (int y = 0; y < 16; y++) {
+                for (int x = 0; x < 16; x++) {
+                    double s = hsv(img.getRGB(x, y))[1] * 100.0;
+                    assertTrue(s <= 10.5, id + " 高彩度錆画素が残存 S=" + s + " at (" + x + "," + y + ")");
+                }
+            }
+        }
+
+        String[] spalledIds = {
                 "lightly_spalled_reinforced_concrete_mesh",
                 "spalled_reinforced_concrete_mesh",
                 "severely_spalled_reinforced_concrete_mesh"
         };
         var hashes = new HashSet<Integer>();
-        double[] meanSat = new double[3];
-        double[] maxSat = new double[3];
+        double[] meanV = new double[3];
+        double[] stdV = new double[3];
         for (int i = 0; i < 3; i++) {
-            var img = texture(ids[i]);
+            var img = texture(spalledIds[i]);
             hashes.add(imageHash(img));
-            double sum = 0;
-            int count = 0;
-            for (int y = 2; y <= 13; y++) {
-                for (int x = 2; x <= 13; x++) {
-                    if (REBAR_NEAR.contains(x) || REBAR_NEAR.contains(y)) {
-                        double s = hsv(img.getRGB(x, y))[1] * 100.0;
-                        sum += s;
-                        maxSat[i] = Math.max(maxSat[i], s);
-                        count++;
+            double sum = 0, sum2 = 0;
+            for (int y = 0; y < 16; y++) {
+                for (int x = 0; x < 16; x++) {
+                    float[] c = hsv(img.getRGB(x, y));
+                    double h = c[0] * 360.0, s = c[1] * 100.0, v = c[2] * 100.0;
+                    assertTrue(h >= 38.0 && h <= 50.0, spalledIds[i] + " H=" + h);
+                    assertTrue(s >= 5.0 && s <= 8.5, spalledIds[i] + " S=" + s);
+                    assertTrue(v >= 45.5 && v <= 53.5, spalledIds[i] + " V=" + v);
+                    sum += v;
+                    sum2 += v * v;
+                }
+            }
+            meanV[i] = sum / 256.0;
+            stdV[i] = Math.sqrt(Math.max(0.0, sum2 / 256.0 - meanV[i] * meanV[i]));
+        }
+        assertEquals(3, hashes.size(), "剥離RC 3段階は個別画像であること");
+        assertTrue(meanV[0] > meanV[1] && meanV[1] > meanV[2],
+                "剥離RC明度の段階低下: " + meanV[0] + "/" + meanV[1] + "/" + meanV[2]);
+        assertTrue(stdV[0] < stdV[1] && stdV[1] < stdV[2],
+                "剥離RC凹凸コントラストの段階増加: " + stdV[0] + "/" + stdV[1] + "/" + stdV[2]);
+    }
+
+    private void assertCrackGeometry(String id, String baseId, int[][] anchors) throws Exception {
+        var base = texture(baseId);
+        int refColor = texture(id).getRGB(anchors[0][0], anchors[0][1]);
+        var anchorSet = new HashSet<String>();
+        for (int[] pt : anchors) anchorSet.add(pt[0] + "," + pt[1]);
+
+        for (int v = 1; v <= 4; v++) {
+            String name = v == 1 ? id : id + "_v" + v;
+            var img = texture(name);
+            for (int[] pt : anchors) {
+                assertEquals(refColor, img.getRGB(pt[0], pt[1]), name + " anchor mismatch");
+            }
+            boolean[][] crack = new boolean[16][16];
+            for (int y = 0; y < 16; y++) {
+                for (int x = 0; x < 16; x++) {
+                    double vb = hsv(base.getRGB(x, y))[2] * 100.0;
+                    double vi = hsv(img.getRGB(x, y))[2] * 100.0;
+                    if (vb - vi >= 5.0) crack[y][x] = true;
+                }
+            }
+            // dist=0 で暗化されているのは対辺アンカー4点のみ
+            var dist0 = new HashSet<String>();
+            for (int y = 0; y < 16; y++) {
+                for (int x = 0; x < 16; x++) {
+                    if (crack[y][x] && Math.min(Math.min(x, 15 - x), Math.min(y, 15 - y)) == 0) {
+                        dist0.add(x + "," + y);
                     }
                 }
             }
-            meanSat[i] = sum / count;
-        }
-        assertEquals(3, hashes.size(), "剥離RC 3段階は個別画像であること");
-        assertTrue(meanSat[0] < meanSat[1] && meanSat[1] < meanSat[2],
-                "鉄筋近傍彩度の単調増加: " + meanSat[0] + "/" + meanSat[1] + "/" + meanSat[2]);
-        assertTrue(maxSat[0] >= 18.0 && maxSat[0] <= 28.0, "軽度最大彩度: " + maxSat[0]);
-        assertTrue(maxSat[1] >= 25.0 && maxSat[1] <= 38.0, "中度最大彩度: " + maxSat[1]);
-        assertTrue(maxSat[2] >= 28.0 && maxSat[2] <= 42.0, "重度最大彩度: " + maxSat[2]);
-    }
+            assertEquals(anchorSet, dist0, name + " dist=0 crack pixels must match anchors only");
 
-    private void assertCrackAnchors(String id, int[][] anchors, boolean expectRust) throws Exception {
-        int refColor = texture(id).getRGB(anchors[0][0], anchors[0][1]);
-        for (int v = 1; v <= 4; v++) {
-            var img = texture(v == 1 ? id : id + "_v" + v);
+            // アンカー直後 dist<=2 で屈曲（辺に垂直な3px連続直線禁止）
             for (int[] pt : anchors) {
-                assertEquals(refColor, img.getRGB(pt[0], pt[1]), id + " v" + v + " anchor mismatch");
+                int ax = pt[0], ay = pt[1];
+                if (ay == 0) assertFalse(crack[0][ax] && crack[1][ax] && crack[2][ax], name + " 3px straight from T");
+                else if (ay == 15) assertFalse(crack[15][ax] && crack[14][ax] && crack[13][ax], name + " 3px straight from B");
+                else if (ax == 0) assertFalse(crack[ay][0] && crack[ay][1] && crack[ay][2], name + " 3px straight from L");
+                else if (ax == 15) assertFalse(crack[ay][15] && crack[ay][14] && crack[ay][13], name + " 3px straight from R");
             }
-            boolean hasRust = false;
-            for (int y = 2; y <= 13; y++) {
-                for (int x = 2; x <= 13; x++) {
-                    float[] hsv = hsv(img.getRGB(x, y));
-                    double s = hsv[1] * 100.0;
-                    if (s >= 22.0 && s <= 34.0) hasRust = true;
+
+            // 軸平行連続ひび長 <= 4px
+            int maxRun = 0;
+            for (int y = 0; y < 16; y++) {
+                int run = 0;
+                for (int x = 0; x < 16; x++) {
+                    run = crack[y][x] ? run + 1 : 0;
+                    maxRun = Math.max(maxRun, run);
                 }
             }
-            if (expectRust) assertTrue(hasRust, id + " v" + v + " 錆汁縁が不足");
+            for (int x = 0; x < 16; x++) {
+                int run = 0;
+                for (int y = 0; y < 16; y++) {
+                    run = crack[y][x] ? run + 1 : 0;
+                    maxRun = Math.max(maxRun, run);
+                }
+            }
+            assertTrue(maxRun <= 4, name + " max axis-parallel crack run=" + maxRun);
+
+            // 非単一十字構成（4アンカーが単一の8連結成分に収まらないこと）
+            int[][] comp = new int[16][16];
+            int cid = 0;
+            for (int y = 0; y < 16; y++) {
+                for (int x = 0; x < 16; x++) {
+                    if (!crack[y][x] || comp[y][x] != 0) continue;
+                    cid++;
+                    var q = new java.util.ArrayDeque<int[]>();
+                    q.add(new int[]{x, y});
+                    comp[y][x] = cid;
+                    while (!q.isEmpty()) {
+                        int[] cur = q.poll();
+                        for (int dy = -1; dy <= 1; dy++) {
+                            for (int dx = -1; dx <= 1; dx++) {
+                                if (dx == 0 && dy == 0) continue;
+                                int nx = cur[0] + dx, ny = cur[1] + dy;
+                                if (nx >= 0 && nx < 16 && ny >= 0 && ny < 16 && crack[ny][nx] && comp[ny][nx] == 0) {
+                                    comp[ny][nx] = cid;
+                                    q.add(new int[]{nx, ny});
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            var anchorComps = new HashSet<Integer>();
+            for (int[] pt : anchors) anchorComps.add(comp[pt[1]][pt[0]]);
+            assertTrue(anchorComps.size() >= 2, name + " must not be single cross (+)");
+
+            // 四隅近傍領域（[1..3,1..3] 等）へのひび到達
+            int cornersReached = 0;
+            int[][] cornerStarts = {{1, 1}, {12, 1}, {1, 12}, {12, 12}};
+            for (int[] cs : cornerStarts) {
+                boolean hit = false;
+                for (int y = cs[1]; y < cs[1] + 3 && !hit; y++) {
+                    for (int x = cs[0]; x < cs[0] + 3 && !hit; x++) {
+                        if (crack[y][x]) hit = true;
+                    }
+                }
+                if (hit) cornersReached++;
+            }
+            assertTrue(cornersReached >= 2, name + " corners reached=" + cornersReached);
         }
     }
 
