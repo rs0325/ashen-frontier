@@ -1,692 +1,133 @@
-"""16x16ドット絵作風ガイドに基づく自然素材アイテム・地上自然物の決定的生成。"""
-from PIL import Image
+"""16x16ドット絵作風ガイドに基づく自然素材アイテム・地上自然物の決定的生成。
+
+原鉱・炭系は tools/item_templates/ の共有テンプレートをデータ駆動で適用する。
+"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+_TOOLS_DIR = Path(__file__).resolve().parents[1]
+if str(_TOOLS_DIR) not in sys.path:
+    sys.path.insert(0, str(_TOOLS_DIR))
+
+from item_templates import ground_bottom, load_template, make_palette, render_grid
+
+# =============================================================================
+# 1. 原鉱・炭系 (27種) の共有テンプレート割当テーブル（1か所で切替可能）
+#    確定（推奨案A）:
+#      - 金属原鉱15種 + 塊状非金属原鉱6種 -> raw_ore_cluster
+#      - 炭系4種 + 黒鉛原鉱1種            -> raw_coal_lump
+#      - 石英原鉱1種                      -> raw_crystal_cluster
+# =============================================================================
+
+RAW_MINERAL_TEMPLATES = {
+    # 金属原鉱 (15種)
+    "raw_hematite": "raw_ore_cluster",
+    "raw_magnetite": "raw_ore_cluster",
+    "raw_chalcopyrite": "raw_ore_cluster",
+    "raw_cassiterite": "raw_ore_cluster",
+    "raw_galena": "raw_ore_cluster",
+    "raw_sphalerite": "raw_ore_cluster",
+    "raw_pentlandite": "raw_ore_cluster",
+    "raw_bauxite": "raw_ore_cluster",
+    "raw_rutile": "raw_ore_cluster",
+    "raw_chromite": "raw_ore_cluster",
+    "raw_pyrolusite": "raw_ore_cluster",
+    "raw_molybdenite": "raw_ore_cluster",
+    "raw_scheelite": "raw_ore_cluster",
+    "raw_uraninite": "raw_ore_cluster",
+    "raw_cobaltite": "raw_ore_cluster",
+    # 非金属・工業鉱物原鉱 (8種)
+    "raw_monazite": "raw_ore_cluster",
+    "raw_pyrite": "raw_ore_cluster",
+    "raw_apatite": "raw_ore_cluster",
+    "raw_sulfur": "raw_ore_cluster",
+    "raw_nitrate": "raw_ore_cluster",
+    "raw_spodumene": "raw_ore_cluster",
+    "raw_graphite": "raw_coal_lump",
+    "raw_quartz": "raw_crystal_cluster",
+    # 炭系 (4種)
+    "raw_peat": "raw_coal_lump",
+    "raw_lignite": "raw_coal_lump",
+    "raw_bituminous_coal": "raw_coal_lump",
+    "raw_anthracite": "raw_coal_lump",
+}
 
 
-def _hex(code):
-    return (int(code[0:2], 16), int(code[2:4], 16), int(code[4:6], 16), 255)
+def _ore_pal(o, k, c1, c2, c3, c4, c5, a=None):
+    return make_palette(
+        o=o, k=k, a=(a if a is not None else c2),
+        **{"1": c1, "2": c2, "3": c3, "4": c4, "5": c5},
+    )
 
 
-def _palette(**mapping):
-    table = {".": (0, 0, 0, 0)}
-    for key, code in mapping.items():
-        table[key] = _hex(code)
-    return table
+_RAW_MINERAL_PALETTES = {
+    # --- 金属原鉱 (15種) ---
+    # 赤鉄鉱: 赤褐鉄鉱 + 銀灰の金属光沢筋
+    "raw_hematite": _ore_pal("3b1916", "5e2922", "7a372b", "944436", "ad5442", "c76f5a", "e09079", a="848c99"),
+    # 磁鉄鉱: 冷青黒鉄光沢
+    "raw_magnetite": _ore_pal("141821", "232a38", "323a4a", "444e61", "5c687d", "7d8ca3", "a6b6cc"),
+    # 黄銅鉱: 真鍮金 + 青紫の斑銅イリデッセンス
+    "raw_chalcopyrite": _ore_pal("3d3214", "615020", "806a2b", "9e8537", "baa24a", "d6c069", "f0e390", a="576a94"),
+    # 錫石: 深茶褐の重鉱石
+    "raw_cassiterite": _ore_pal("2b1d17", "453027", "5c4034", "735244", "8c6756", "a8816e", "cca996"),
+    # 方鉛鉱: 銀鉛灰の金属光沢
+    "raw_galena": _ore_pal("2a2c36", "464957", "606475", "7c7f91", "9b9cae", "babbc9", "dcdde8"),
+    # 閃亜鉛鉱: 琥珀褐の樹脂光沢
+    "raw_sphalerite": _ore_pal("36230f", "573a18", "755122", "8c632b", "a17636", "bd8f48", "deb26a"),
+    # ペントランド鉱: 淡青銅〜黄灰のニッケル硫化鉱
+    "raw_pentlandite": _ore_pal("362e1c", "54492d", "6e603e", "877750", "a19063", "bdab7b", "dbd0a2"),
+    # ボーキサイト: 赤橙土色の豆状塊
+    "raw_bauxite": _ore_pal("422214", "663721", "854a2d", "a15a37", "bd6d44", "d98b5b", "eba97c"),
+    # ルチル: 暗紅褐のチタン鉱
+    "raw_rutile": _ore_pal("331916", "4f2822", "693830", "824a40", "9c5e52", "b8786b", "d49b8f"),
+    # クロム鉄鉱: オリーブ緑黒
+    "raw_chromite": _ore_pal("1a2112", "2d381e", "3d4a2b", "4e5e38", "657849", "809460", "a2b87f"),
+    # 軟マンガン鉱: 紫灰黒
+    "raw_pyrolusite": _ore_pal("1f1a24", "332b3b", "443b4f", "594e66", "726582", "8d809e", "b0a3c2"),
+    # 輝水鉛鉱: 青銀灰の金属光沢
+    "raw_molybdenite": _ore_pal("242b38", "3c485c", "52627a", "6a7c96", "8597b0", "a6b8cf", "cfe0f2"),
+    # 灰重石: 淡象牙〜クリーム灰
+    "raw_scheelite": _ore_pal("59503d", "82765c", "a19374", "bdb092", "d4c7a3", "e6dcc0", "f5efdc"),
+    # 閃ウラン鉱: 深緑黒 + 黄緑ウラン脈
+    "raw_uraninite": _ore_pal("161f18", "263629", "354a38", "455c47", "59735b", "728f73", "8ead8f", a="a4cc58"),
+    # 輝コバルト鉱: 銀桃色の金属光沢
+    "raw_cobaltite": _ore_pal("47383b", "6b555a", "876d72", "a1868a", "b9a0a3", "d4bec1", "f0e3e5"),
+
+    # --- 非金属・工業鉱物原鉱 (8種) ---
+    # モナザイト: 蜂蜜色
+    "raw_monazite": _ore_pal("4a3a1b", "6e572a", "8c7038", "a38446", "b99855", "d2b26f", "ebd094"),
+    # 黄鉄鉱: 淡金黄の金属光沢
+    "raw_pyrite": _ore_pal("3b3116", "5e4e22", "7d6c30", "9e8d45", "bfa962", "dbc981", "f2e7ad"),
+    # 燐灰石: 緑柱石調の青緑
+    "raw_apatite": _ore_pal("233829", "38573e", "4b7050", "658f68", "85ab7e", "a9c79d", "d1e6c1"),
+    # 硫黄: 鮮明な硫黄黄
+    "raw_sulfur": _ore_pal("574712", "826c1d", "a68b29", "c7aa3a", "e3c451", "f2da74", "faf0a5"),
+    # 硝石: 淡クリーム白
+    "raw_nitrate": _ore_pal("5e5a4e", "8a8576", "aba696", "c7c2b0", "e4dfcd", "f0ece0", "faf8f0"),
+    # リチア輝石: 淡紫灰
+    "raw_spodumene": _ore_pal("3c3045", "5a4a66", "766485", "9581a3", "b4a0ba", "d1bfd4", "eadfeb"),
+    # 黒鉛: 鈍い鉛銀灰の炭系光沢
+    "raw_graphite": _ore_pal("24272c", "3a3e46", "515660", "686e7a", "828996", "9ea6b3", "bcc4d1"),
+    # 石英: 透明感のある白灰結晶
+    "raw_quartz": _ore_pal("565966", "7c8090", "9ca0b0", "bebfc9", "dcdad6", "eeebe6", "faf8f4"),
+
+    # --- 炭系 (4種: 泥炭 -> 褐炭 -> 瀝青炭 -> 無煙炭) ---
+    # 泥炭: 黄土茶
+    "raw_peat": _ore_pal("332417", "4f3924", "664c32", "7d5f40", "947451", "ad8d68", "c4a580"),
+    # 褐炭: 赤褐茶
+    "raw_lignite": _ore_pal("261810", "3d271a", "523524", "66432e", "7d543b", "96694d", "b07f60"),
+    # 瀝青炭: 漆黒〜濃炭灰
+    "raw_bituminous_coal": _ore_pal("141315", "222124", "2e2c30", "3b393e", "4e4c52", "65636b", "82808a"),
+    # 無煙炭: 藍銀ガラス光沢の硬質炭
+    "raw_anthracite": _ore_pal("0c0f14", "151b24", "1f2633", "2a3345", "3d4b63", "62789e", "a3bce0"),
+}
 
 
-def _render(grid, pal):
-    if len(grid) != 16 or any(len(row) != 16 for row in grid):
-        raise ValueError("Grid must be 16x16")
-    img = Image.new("RGBA", (16, 16))
-    for y, row in enumerate(grid):
-        for x, ch in enumerate(row):
-            img.putpixel((x, y), pal[ch])
-    return img
-
-
-def _ground_bottom(grid):
-    """item用グリッドを最下段ピクセルがy=15に接地するよう下へシフトする。"""
-    last_non_empty = max(i for i, row in enumerate(grid) if any(ch != "." for ch in row))
-    shift = 15 - last_non_empty
-    if shift <= 0:
-        return grid
-    return (["." * 16] * shift) + grid[:16 - shift]
-
-
-# --- 1. 結晶・柱状・劈開鉱物 (8種) ---
-
-# 石英 (raw_quartz): 鋭い六角柱結晶群 (主柱 + 左右斜め副柱)
-_QUARTZ_GRID = [
-    "................",
-    ".......kk.......",
-    "......k54k......",
-    "......k53o......",
-    ".....k5432o.....",
-    "....kk4322o.....",
-    "...k54k322ok....",
-    "...k43o322o5k...",
-    "..k432o221o43o..",
-    "..k322o211o32o..",
-    "..o3211111121o..",
-    "..o2111122111o..",
-    "...oo112211oo...",
-    ".....oooooo.....",
-    "................",
-    "................",
-]
-_QUARTZ_PAL = _palette(
-    o="565966", k="7c8090",
-    **{"1": "9ca0b0", "2": "bebfc9", "3": "dcdad6", "4": "eeebe6", "5": "faf8f4"}
-)
-
-# 燐灰石 (raw_apatite): 緑柱石状の六角柱結晶群
-_APATITE_GRID = [
-    "................",
-    "......kk........",
-    ".....k54k.......",
-    ".....k433o......",
-    "....k5432o......",
-    "....k4322ok.....",
-    "...kk4322o5k....",
-    "..k54k321o42o...",
-    "..k43o221o31o...",
-    "..k32o211o21o...",
-    "..o211111111o...",
-    "...o2111211o....",
-    "....o11221o.....",
-    ".....ooooo......",
-    "................",
-    "................",
-]
-_APATITE_PAL = _palette(
-    o="233829", k="38573e",
-    **{"1": "4b7050", "2": "658f68", "3": "85ab7e", "4": "a9c79d", "5": "d1e6c1"}
-)
-
-# リチア輝石 (raw_spodumene): 扁平な板柱状結晶 (2本交差 + 縦条線)
-_SPODUMENE_GRID = [
-    "................",
-    ".........kk.....",
-    "........k54k....",
-    ".......k543o....",
-    "......k4332o....",
-    ".....k54321o....",
-    "....k43321o.....",
-    "...k54321ok.....",
-    "..k43321o53o....",
-    "..k33211o42o....",
-    "..o32111121o....",
-    "...o211111o.....",
-    "....oo111o......",
-    "......ooo.......",
-    "................",
-    "................",
-]
-_SPODUMENE_PAL = _palette(
-    o="3c3045", k="5a4a66",
-    **{"1": "766485", "2": "9581a3", "3": "b4a0ba", "4": "d1bfd4", "5": "eadfeb"}
-)
-
-# 黄鉄鉱 (raw_pyrite): 貫入する立方体結晶群
-_PYRITE_GRID = [
-    "................",
-    ".....kkkkkk.....",
-    "....k54443ok....",
-    "....k43332o54k..",
-    "..kkk32221o432o.",
-    ".k544k2111o321o.",
-    ".k433o1111o211o.",
-    ".k322okkkk211oo.",
-    ".k211o544321o...",
-    "..ooo4433211o...",
-    "....o332211oo...",
-    "....o22111oo....",
-    ".....oooooo.....",
-    "................",
-    "................",
-    "................",
-]
-_PYRITE_PAL = _palette(
-    o="3b3116", k="5e4e22",
-    **{"1": "7d6c30", "2": "9e8d45", "3": "bfa962", "4": "dbc981", "5": "f2e7ad"}
-)
-
-# 方鉛鉱 (raw_galena): 階段状の立方劈開塊
-_GALENA_GRID = [
-    "................",
-    "......kkkkkk....",
-    ".....k54443o....",
-    ".....k43332ok...",
-    "...kkk32221o5k..",
-    "..k544k2111o42o.",
-    "..k433o1111o31o.",
-    "..k322okkk1o21o.",
-    "..k211o543o11oo.",
-    "...ooo4322o1oo..",
-    ".....o32111o....",
-    ".....o2111oo....",
-    "......oooo......",
-    "................",
-    "................",
-    "................",
-]
-_GALENA_PAL = _palette(
-    o="2a2c36", k="464957",
-    **{"1": "606475", "2": "7c7f91", "3": "9b9cae", "4": "babbc9", "5": "dcdde8"}
-)
-
-# 硝石 (raw_nitrate): 細長い針状結晶束
-_NITRATE_GRID = [
-    "................",
-    "........kk......",
-    ".......k54k.....",
-    ".....kk432o.kk..",
-    "....k54o21ok54k.",
-    "..kkk32o11o432o.",
-    ".k54ko1111o321o.",
-    ".k43o112111211o.",
-    "..oo212211111oo.",
-    "...o1111111oo...",
-    "....oo1111oo....",
-    "......oooo......",
-    "................",
-    "................",
-    "................",
-    "................",
-]
-_NITRATE_PAL = _palette(
-    o="5e5a4e", k="8a8576",
-    **{"1": "aba696", "2": "c7c2b0", "3": "e4dfcd", "4": "f0ece0", "5": "faf8f0"}
-)
-
-# 輝水鉛鉱 (raw_molybdenite): 3枚の鱗片状金属層が重なる塊
-_MOLYBDENITE_GRID = [
-    "................",
-    ".....kkkkkk.....",
-    "...kk54433ok....",
-    "..k5443322o54k..",
-    "..k4332211o432o.",
-    "...oo2111ko321o.",
-    "..k54432ok211oo.",
-    ".k543322o543o...",
-    ".k432211o321o...",
-    "..oo111111oo....",
-    "....oooooo......",
-    "................",
-    "................",
-    "................",
-    "................",
-    "................",
-]
-_MOLYBDENITE_PAL = _palette(
-    o="242b38", k="3c485c",
-    **{"1": "52627a", "2": "6a7c96", "3": "8597b0", "4": "a6b8cf", "5": "cfe0f2"}
-)
-
-# 黒鉛 (raw_graphite): 層状に段差がついた鈍い銀灰の板状塊
-_GRAPHITE_GRID = [
-    "................",
-    "......kkkkk.....",
-    "....kk44332k....",
-    "...k44332211o...",
-    "..kk3221111oo...",
-    ".k4432okkk21ok..",
-    ".k3321o43321o3k.",
-    ".k2211o3221112o.",
-    "..oo11121111oo..",
-    "....ooo111oo....",
-    "......oooo......",
-    "................",
-    "................",
-    "................",
-    "................",
-    "................",
-]
-_GRAPHITE_PAL = _palette(
-    o="1e2024", k="32353b",
-    **{"1": "45484f", "2": "5a5e66", "3": "727780", "4": "8e949e"}
-)
-
-# --- 2. 塊状・豆状・金属/土状鉱石 (15種: バニラ原鉱風の凹凸クラスター) ---
-
-# 赤鉄鉱 (raw_hematite): 2塊が重なる角張った赤鉄鉱 + 銀灰の金属光沢筋
-_HEMATITE_GRID = [
-    "................",
-    ".......kkkk.....",
-    ".....kk5433k....",
-    "...kk44a3221o...",
-    "..k543aa2211o...",
-    ".k543a221111ok..",
-    ".k432211221o43k.",
-    ".k322112a21o32o.",
-    "..o2111aa11121o.",
-    "..o111111111oo..",
-    "...ooo1111oo....",
-    ".....ooooo......",
-    "................",
-    "................",
-    "................",
-    "................",
-]
-_HEMATITE_PAL = _palette(
-    o="3b1916", k="5e2922",
-    **{"1": "7a372b", "2": "944436", "3": "ad5442", "4": "c76f5a", "5": "e09079", "a": "848c99"}
-)
-
-# 磁鉄鉱 (raw_magnetite): 八面体寄りの尖った黒鉄結晶塊
-_MAGNETITE_GRID = [
-    "................",
-    ".......kk.......",
-    "......k54k......",
-    ".....k5432k.....",
-    "....k543211o....",
-    "...k54332111o...",
-    "..k4332211111o..",
-    "..k3322111211o..",
-    "...o22111211o...",
-    "....o211111o....",
-    ".....o1111o.....",
-    "......oooo......",
-    "................",
-    "................",
-    "................",
-    "................",
-]
-_MAGNETITE_PAL = _palette(
-    o="141821", k="232a38",
-    **{"1": "323a4a", "2": "444e61", "3": "5c687d", "4": "7d8ca3", "5": "a6b6cc"}
-)
-
-# 黄銅鉱 (raw_chalcopyrite): 大小3塊が重なる真鍮鉱 + 青紫の斑銅イリデッセンス
-_CHALCOPYRITE_GRID = [
-    "................",
-    "....kkkk........",
-    "...k5443k..kkk..",
-    "..k54332ok5432k.",
-    "..k4322aao4321o.",
-    "..k322aa1o3211o.",
-    "...o21a111111oo.",
-    "..kk1111221oo...",
-    ".k543211111o....",
-    ".k4321111oo.....",
-    "..oo111oo.......",
-    "....ooo.........",
-    "................",
-    "................",
-    "................",
-    "................",
-]
-_CHALCOPYRITE_PAL = _palette(
-    o="3d3214", k="615020",
-    **{"1": "806a2b", "2": "9e8537", "3": "baa24a", "4": "d6c069", "5": "f0e390", "a": "576a94"}
-)
-
-# 錫石 (raw_cassiterite): ゴツゴツした双晶・段差塊
-_CASSITERITE_GRID = [
-    "................",
-    "......kkkk......",
-    ".....k5443k.....",
-    "....k543322ok...",
-    "...k4332211o5k..",
-    "..kk3221111o43o.",
-    ".k54k211211o32o.",
-    ".k43o112211121o.",
-    ".o32111111111oo.",
-    "..oo2111111oo...",
-    "....oo111oo.....",
-    "......ooo.......",
-    "................",
-    "................",
-    "................",
-    "................",
-]
-_CASSITERITE_PAL = _palette(
-    o="2b1d17", k="453027",
-    **{"1": "5c4034", "2": "735244", "3": "8c6756", "4": "a8816e", "5": "cca996"}
-)
-
-# 閃亜鉛鉱 (raw_sphalerite): 2つの角張った樹脂光沢劈開塊
-_SPHALERITE_GRID = [
-    "................",
-    "......kkkk......",
-    "....kk5443k.....",
-    "...k5443321o....",
-    "...k4332211ok...",
-    "..kk3221111o5k..",
-    ".k54k211211o43o.",
-    ".k43o112211o32o.",
-    ".o32111111121oo.",
-    "..oo2111111oo...",
-    "....oo111oo.....",
-    "......ooo.......",
-    "................",
-    "................",
-    "................",
-    "................",
-]
-_SPHALERITE_PAL = _palette(
-    o="36230f", k="573a18",
-    **{"1": "755122", "2": "8c632b", "3": "a17636", "4": "bd8f48", "5": "deb26a"}
-)
-
-# ペントランド鉱 (raw_pentlandite): 粒状集合の3塊クラスター
-_PENTLANDITE_GRID = [
-    "................",
-    "......kkkk......",
-    "....kk5433k.....",
-    "..kk4432211o....",
-    ".k543224321ok...",
-    ".k432113211o5k..",
-    ".k321111111o42o.",
-    "..o21143111121o.",
-    "...oo3211111oo..",
-    ".....o1111oo....",
-    "......oooo......",
-    "................",
-    "................",
-    "................",
-    "................",
-    "................",
-]
-_PENTLANDITE_PAL = _palette(
-    o="362e1c", k="54492d",
-    **{"1": "6e603e", "2": "877750", "3": "a19063", "4": "bdab7b", "5": "dbd0a2"}
-)
-
-# ボーキサイト (raw_bauxite): 凹凸のある豆状（ピソライト）塊
-_BAUXITE_GRID = [
-    "................",
-    ".....kkkkk......",
-    "...kk34322kk....",
-    "..k343224321k...",
-    "..k3221232111o..",
-    "...o2143111432o.",
-    "..kk1232111321o.",
-    ".k34311121111oo.",
-    ".k322113431oo...",
-    "..oo111322o.....",
-    "....ooo11o......",
-    ".......oo.......",
-    "................",
-    "................",
-    "................",
-    "................",
-]
-_BAUXITE_PAL = _palette(
-    o="422214", k="663721",
-    **{"1": "854a2d", "2": "a15a37", "3": "bd6d44", "4": "d98b5b", "5": "eba97c"}
-)
-
-# ルチル (raw_rutile): 赤褐の交差短柱塊
-_RUTILE_GRID = [
-    "................",
-    "......kkk.......",
-    ".....k543k......",
-    "....k5432o......",
-    "...kk4321ok.....",
-    "..k54k211o5k....",
-    "..k43o111o42o...",
-    "..o321111121o...",
-    "...o2111111o....",
-    "....oo111oo.....",
-    "......ooo.......",
-    "................",
-    "................",
-    "................",
-    "................",
-    "................",
-]
-_RUTILE_PAL = _palette(
-    o="331916", k="4f2822",
-    **{"1": "693830", "2": "824a40", "3": "9c5e52", "4": "b8786b", "5": "d49b8f"}
-)
-
-# クロム鉄鉱 (raw_chromite): 粒状〜八面体寄りのオリーブ緑黒塊
-_CHROMITE_GRID = [
-    "................",
-    ".....kkkk.......",
-    "...kk5432k......",
-    "..k5433211ok....",
-    "..k4322111o4k...",
-    "..k3221121o32o..",
-    "...o211232121o..",
-    "..kk11122111oo..",
-    ".k43211111oo....",
-    ".o211111oo......",
-    "..oooooo........",
-    "................",
-    "................",
-    "................",
-    "................",
-    "................",
-]
-_CHROMITE_PAL = _palette(
-    o="1a2112", k="2d381e",
-    **{"1": "3d4a2b", "2": "4e5e38", "3": "657849", "4": "809460", "5": "a2b87f"}
-)
-
-# 軟マンガン鉱 (raw_pyrolusite): 紫灰黒の針状〜放射集合塊
-_PYROLUSITE_GRID = [
-    "................",
-    ".......kkk......",
-    ".....kk543k.....",
-    "...kk43221ok....",
-    "..k5432111o5k...",
-    "..k4321141o42o..",
-    "..o3211321121o..",
-    "...o21121111oo..",
-    "..k4311111oo....",
-    ".k432111oo......",
-    "..oo11oo........",
-    "....oo..........",
-    "................",
-    "................",
-    "................",
-    "................",
-]
-_PYROLUSITE_PAL = _palette(
-    o="1f1a24", k="332b3b",
-    **{"1": "443b4f", "2": "594e66", "3": "726582", "4": "8d809e", "5": "b0a3c2"}
-)
-
-# 灰重石 (raw_scheelite): 八面体寄りの2塊クラスター
-_SCHEELITE_GRID = [
-    "................",
-    ".......kkk......",
-    ".....kk543k.....",
-    "....k544322o....",
-    "...k54332211o...",
-    "..kk43221111o...",
-    ".k54k2111211o...",
-    ".k43o111221oo...",
-    "..oo21111oo.....",
-    "....oo11o.......",
-    "......oo........",
-    "................",
-    "................",
-    "................",
-    "................",
-    "................",
-]
-_SCHEELITE_PAL = _palette(
-    o="59503d", k="82765c",
-    **{"1": "a19374", "2": "bdb092", "3": "d4c7a3", "4": "e6dcc0", "5": "f5efdc"}
-)
-
-# 閃ウラン鉱 (raw_uraninite): 腎状2塊クラスター + 黄緑ウラン脈
-_URANINITE_GRID = [
-    "................",
-    "........kkkk....",
-    "......kk4332k...",
-    "....kk332aa11o..",
-    "...k4322aa111o..",
-    "..k4321111a11o..",
-    "..k321111aa1oo..",
-    "..k211a1111oo...",
-    "...o21aa11oo....",
-    "...oo111oo......",
-    ".....ooo........",
-    "................",
-    "................",
-    "................",
-    "................",
-    "................",
-]
-_URANINITE_PAL = _palette(
-    o="161f18", k="263629",
-    **{"1": "354a38", "2": "455c47", "3": "59735b", "4": "728f73", "a": "a4cc58"}
-)
-
-# 硫黄 (raw_sulfur): 2つの斜方晶・脆い破片群
-_SULFUR_GRID = [
-    "................",
-    ".....kkkk.......",
-    "....k5443k......",
-    "...k543322ok....",
-    "..k4332211o5k...",
-    "..k3221111o43o..",
-    "...o211121o32o..",
-    "..kk111221121o..",
-    ".k543211111oo...",
-    ".o3221111oo.....",
-    "..ooooooo.......",
-    "................",
-    "................",
-    "................",
-    "................",
-    "................",
-]
-_SULFUR_PAL = _palette(
-    o="574712", k="826c1d",
-    **{"1": "a68b29", "2": "c7aa3a", "3": "e3c451", "4": "f2da74", "5": "faf0a5"}
-)
-
-# 輝コバルト鉱 (raw_cobaltite): 角張った銀桃金属結晶塊
-_COBALTITE_GRID = [
-    "................",
-    "......kkkk......",
-    "....kk5443ok....",
-    "...k544332o5k...",
-    "..k5433221o43o..",
-    "..k4322111o32o..",
-    "...o211111121o..",
-    "..kk11122111oo..",
-    ".k43211111oo....",
-    ".o211111oo......",
-    "..oooooo........",
-    "................",
-    "................",
-    "................",
-    "................",
-    "................",
-]
-_COBALTITE_PAL = _palette(
-    o="47383b", k="6b555a",
-    **{"1": "876d72", "2": "a1868a", "3": "b9a0a3", "4": "d4bec1", "5": "f0e3e5"}
-)
-
-# モナザイト (raw_monazite): 菱形〜板状の蜂蜜色結晶塊
-_MONAZITE_GRID = [
-    "................",
-    ".......kkk......",
-    ".....kk543k.....",
-    "....k544322o....",
-    "...k54332211ok..",
-    "..k433221111o4k.",
-    "..k322111211o3o.",
-    "...o211122111o..",
-    "....oo11111oo...",
-    "......ooooo.....",
-    "................",
-    "................",
-    "................",
-    "................",
-    "................",
-    "................",
-]
-_MONAZITE_PAL = _palette(
-    o="4a3a1b", k="6e572a",
-    **{"1": "8c7038", "2": "a38446", "3": "b99855", "4": "d2b26f", "5": "ebd094"}
-)
-
-# --- 3. 石炭4段階 (4種: 炭化度に応じた形・色相・光沢差) ---
-
-# 泥炭 (raw_peat): 凹凸の多い繊維質土塊（草根の横筋と粒）
-_PEAT_GRID = [
-    "................",
-    "....kkkk.kkk....",
-    "...k4332k322o...",
-    "..k4324322111o..",
-    ".k33221114321o..",
-    ".k21114321111o..",
-    "..o111221111oo..",
-    "...oo11111oo....",
-    ".....ooooo......",
-    "................",
-    "................",
-    "................",
-    "................",
-    "................",
-    "................",
-    "................",
-]
-_PEAT_PAL = _palette(
-    o="332417", k="4f3924",
-    **{"1": "664c32", "2": "7d5f40", "3": "947451", "4": "ad8d68"}
-)
-
-# 褐炭 (raw_lignite): 不定形の脆い木質層理塊（赤褐〜茶褐）
-_LIGNITE_GRID = [
-    "................",
-    "......kkkkkk....",
-    "....kk433322k...",
-    "...k433221111o..",
-    "..kk3221143321o.",
-    ".k43k111122111o.",
-    ".k32114321111oo.",
-    "..oo1122111oo...",
-    "....oo111oo.....",
-    "......ooo.......",
-    "................",
-    "................",
-    "................",
-    "................",
-    "................",
-    "................",
-]
-_LIGNITE_PAL = _palette(
-    o="261810", k="3d271a",
-    **{"1": "523524", "2": "66432e", "3": "7d543b", "4": "96694d"}
-)
-
-# 瀝青炭 (raw_bituminous_coal): 角張った層状ブロック（明瞭な光沢縞バンド）
-_BITUMINOUS_GRID = [
-    "................",
-    ".....kkkkk......",
-    "...kk44332k.....",
-    "..k33221111kk...",
-    "..k5443322121o..",
-    "..k2111111111o..",
-    "...o443322111o..",
-    "...o21111111oo..",
-    "....oo1111oo....",
-    "......oooo......",
-    "................",
-    "................",
-    "................",
-    "................",
-    "................",
-    "................",
-]
-_BITUMINOUS_PAL = _palette(
-    o="141315", k="222124",
-    **{"1": "2e2c30", "2": "3b393e", "3": "4e4c52", "4": "65636b", "5": "82808a"}
-)
-
-# 無煙炭 (raw_anthracite): 鋭い貝殻状破片 + 強い藍銀ガラス光沢
-_ANTHRACITE_GRID = [
-    "................",
-    ".......kkk......",
-    ".....kk554k.....",
-    "....k554432k....",
-    "...k54433211o...",
-    "..k4332211111o..",
-    "..k3221111211o..",
-    "...o2111121oo...",
-    "....oo111oo.....",
-    "......ooo.......",
-    "................",
-    "................",
-    "................",
-    "................",
-    "................",
-    "................",
-]
-_ANTHRACITE_PAL = _palette(
-    o="0c0f14", k="151b24",
-    **{"1": "1f2633", "2": "2a3345", "3": "3d4b63", "4": "62789e", "5": "a3bce0"}
-)
-
-# --- 4. 地表採集・生物 (item 7種 + cross block 7種) ---
+# =============================================================================
+# 2. 地表採集・生物 (item 7種 + cross block 7種 + loose_pebble)
+# =============================================================================
 
 # 礫 (pebble / loose_pebble): 大小3つの丸い川原石の集まり
 _PEBBLE_GRID = [
@@ -707,9 +148,9 @@ _PEBBLE_GRID = [
     "................",
     "................",
 ]
-_PEBBLE_PAL = _palette(
+_PEBBLE_PAL = make_palette(
     o="3b3b38", k="575752",
-    **{"1": "70706a", "2": "8a8982", "3": "a3a29a", "4": "bcbab0", "5": "d6d4c9"}
+    **{"1": "70706a", "2": "8a8982", "3": "a3a29a", "4": "bcbab0", "5": "d6d4c9"},
 )
 
 # 火打石 (flint / loose_flint): 鋭い貝殻状断口を持つ黒〜青灰石
@@ -731,9 +172,9 @@ _FLINT_GRID = [
     "................",
     "................",
 ]
-_FLINT_PAL = _palette(
+_FLINT_PAL = make_palette(
     o="1b1e24", k="2c313b",
-    **{"1": "3b414d", "2": "4e5563", "3": "656e7f", "4": "838d9e", "5": "a8b2c2"}
+    **{"1": "3b414d", "2": "4e5563", "3": "656e7f", "4": "838d9e", "5": "a8b2c2"},
 )
 
 # 枯れ枝 (dry_branch / fallen_branch): 分岐した枯れ枝
@@ -755,9 +196,9 @@ _DRY_BRANCH_GRID = [
     "................",
     "................",
 ]
-_DRY_BRANCH_PAL = _palette(
+_DRY_BRANCH_PAL = make_palette(
     o="2e1f14", k="473121",
-    **{"1": "5e422c", "2": "78563a", "3": "946c4b", "4": "b08660"}
+    **{"1": "5e422c", "2": "78563a", "3": "946c4b", "4": "b08660"},
 )
 
 # 植物繊維 (plant_fiber): 斜めに置かれた中央結束の藁・繊維束
@@ -779,9 +220,9 @@ _PLANT_FIBER_GRID = [
     "................",
     "................",
 ]
-_PLANT_FIBER_PAL = _palette(
+_PLANT_FIBER_PAL = make_palette(
     o="42331b", k="634d29",
-    **{"1": "85693a", "2": "a6854d", "3": "c4a264", "4": "dec082", "a": "735032"}
+    **{"1": "85693a", "2": "a6854d", "3": "c4a264", "4": "dec082", "a": "735032"},
 )
 
 # 枯草 (dead_grass, cross block専用: y=15接地): 根元から広がる枯れ草の房
@@ -803,9 +244,9 @@ _DEAD_GRASS_GRID = [
     "....o1111111o...",
     "....ooooooooo...",
 ]
-_DEAD_GRASS_PAL = _palette(
+_DEAD_GRASS_PAL = make_palette(
     o="3b2d17", k="594524",
-    **{"1": "755c32", "2": "947642", "3": "b39356", "4": "cfaf70"}
+    **{"1": "755c32", "2": "947642", "3": "b39356", "4": "cfaf70"},
 )
 
 # 繊維束 (fiber_bundle, cross block専用: y=15接地): 地面に立てた束ねた繊維の房
@@ -827,9 +268,9 @@ _FIBER_BUNDLE_GRID = [
     "...o111111111o..",
     "...ooooooooooo..",
 ]
-_FIBER_BUNDLE_PAL = _palette(
+_FIBER_BUNDLE_PAL = make_palette(
     o="403119", k="614b27",
-    **{"1": "826637", "2": "a3824a", "3": "c29f61", "4": "dcbe7f", "a": "704e30"}
+    **{"1": "826637", "2": "a3824a", "3": "c29f61", "4": "dcbe7f", "a": "704e30"},
 )
 
 # 保存種子 (preserved_seed / seed_specimen): 粒群
@@ -851,9 +292,9 @@ _SEED_GRID = [
     ".....ooo........",
     "................",
 ]
-_SEED_PAL = _palette(
+_SEED_PAL = make_palette(
     o="362413", k="54381e",
-    **{"1": "734e2b", "2": "91663b", "3": "b0814e", "4": "cca06b"}
+    **{"1": "734e2b", "2": "91663b", "3": "b0814e", "4": "cca06b"},
 )
 
 # 保存菌類 (preserved_fungus / fungus_specimen): 傘と柄
@@ -875,9 +316,9 @@ _FUNGUS_GRID = [
     "................",
     "................",
 ]
-_FUNGUS_PAL = _palette(
+_FUNGUS_PAL = make_palette(
     o="3b281c", k="593e2b",
-    **{"1": "78563c", "2": "966f50", "3": "b58b68", "4": "cfa986", "5": "e6cbb0", "a": "d9c2a3"}
+    **{"1": "78563c", "2": "966f50", "3": "b58b68", "4": "cfa986", "5": "e6cbb0", "a": "d9c2a3"},
 )
 
 # 天然ゴム植物の種子 (rubber_plant_seed / rubber_plant_propagule): 斑紋のある楕円種子
@@ -899,40 +340,17 @@ _RUBBER_SEED_GRID = [
     "................",
     "................",
 ]
-_RUBBER_SEED_PAL = _palette(
+_RUBBER_SEED_PAL = make_palette(
     o="2b1c14", k="452e21",
-    **{"1": "5c3f2e", "2": "75533e", "3": "8f6a52", "4": "ab8469", "a": "3d261a"}
+    **{"1": "5c3f2e", "2": "75533e", "3": "8f6a52", "4": "ab8469", "a": "3d261a"},
 )
 
 
 _ITEM_SPECS = {
-    "raw_quartz": (_QUARTZ_GRID, _QUARTZ_PAL),
-    "raw_apatite": (_APATITE_GRID, _APATITE_PAL),
-    "raw_spodumene": (_SPODUMENE_GRID, _SPODUMENE_PAL),
-    "raw_pyrite": (_PYRITE_GRID, _PYRITE_PAL),
-    "raw_galena": (_GALENA_GRID, _GALENA_PAL),
-    "raw_nitrate": (_NITRATE_GRID, _NITRATE_PAL),
-    "raw_molybdenite": (_MOLYBDENITE_GRID, _MOLYBDENITE_PAL),
-    "raw_graphite": (_GRAPHITE_GRID, _GRAPHITE_PAL),
-    "raw_hematite": (_HEMATITE_GRID, _HEMATITE_PAL),
-    "raw_magnetite": (_MAGNETITE_GRID, _MAGNETITE_PAL),
-    "raw_chalcopyrite": (_CHALCOPYRITE_GRID, _CHALCOPYRITE_PAL),
-    "raw_cassiterite": (_CASSITERITE_GRID, _CASSITERITE_PAL),
-    "raw_sphalerite": (_SPHALERITE_GRID, _SPHALERITE_PAL),
-    "raw_pentlandite": (_PENTLANDITE_GRID, _PENTLANDITE_PAL),
-    "raw_bauxite": (_BAUXITE_GRID, _BAUXITE_PAL),
-    "raw_rutile": (_RUTILE_GRID, _RUTILE_PAL),
-    "raw_chromite": (_CHROMITE_GRID, _CHROMITE_PAL),
-    "raw_pyrolusite": (_PYROLUSITE_GRID, _PYROLUSITE_PAL),
-    "raw_scheelite": (_SCHEELITE_GRID, _SCHEELITE_PAL),
-    "raw_uraninite": (_URANINITE_GRID, _URANINITE_PAL),
-    "raw_sulfur": (_SULFUR_GRID, _SULFUR_PAL),
-    "raw_cobaltite": (_COBALTITE_GRID, _COBALTITE_PAL),
-    "raw_monazite": (_MONAZITE_GRID, _MONAZITE_PAL),
-    "raw_peat": (_PEAT_GRID, _PEAT_PAL),
-    "raw_lignite": (_LIGNITE_GRID, _LIGNITE_PAL),
-    "raw_bituminous_coal": (_BITUMINOUS_GRID, _BITUMINOUS_PAL),
-    "raw_anthracite": (_ANTHRACITE_GRID, _ANTHRACITE_PAL),
+    **{
+        item_id: (load_template(template_name), _RAW_MINERAL_PALETTES[item_id])
+        for item_id, template_name in RAW_MINERAL_TEMPLATES.items()
+    },
     "pebble": (_PEBBLE_GRID, _PEBBLE_PAL),
     "flint": (_FLINT_GRID, _FLINT_PAL),
     "dry_branch": (_DRY_BRANCH_GRID, _DRY_BRANCH_PAL),
@@ -946,12 +364,14 @@ _BLOCK_SPECS = {
     "dead_grass": (_DEAD_GRASS_GRID, _DEAD_GRASS_PAL),
     "fiber_bundle": (_FIBER_BUNDLE_GRID, _FIBER_BUNDLE_PAL),
     "loose_pebble": (_PEBBLE_GRID, _PEBBLE_PAL),
-    "loose_flint": (_ground_bottom(_FLINT_GRID), _FLINT_PAL),
-    "fallen_branch": (_ground_bottom(_DRY_BRANCH_GRID), _DRY_BRANCH_PAL),
-    "seed_specimen": (_ground_bottom(_SEED_GRID), _SEED_PAL),
-    "fungus_specimen": (_ground_bottom(_FUNGUS_GRID), _FUNGUS_PAL),
-    "rubber_plant_propagule": (_ground_bottom(_RUBBER_SEED_GRID), _RUBBER_SEED_PAL),
+    "loose_flint": (ground_bottom(_FLINT_GRID), _FLINT_PAL),
+    "fallen_branch": (ground_bottom(_DRY_BRANCH_GRID), _DRY_BRANCH_PAL),
+    "seed_specimen": (ground_bottom(_SEED_GRID), _SEED_PAL),
+    "fungus_specimen": (ground_bottom(_FUNGUS_GRID), _FUNGUS_PAL),
+    "rubber_plant_propagule": (ground_bottom(_RUBBER_SEED_GRID), _RUBBER_SEED_PAL),
 }
+
+GROUNDED_BLOCK_IDS = frozenset(k for k in _BLOCK_SPECS if k != "loose_pebble")
 
 
 def has_sprite(entry_id):
@@ -961,8 +381,8 @@ def has_sprite(entry_id):
 def render_sprite(entry_id):
     if entry_id in _ITEM_SPECS:
         grid, pal = _ITEM_SPECS[entry_id]
-        return _render(grid, pal)
+        return render_grid(grid, pal)
     if entry_id in _BLOCK_SPECS:
         grid, pal = _BLOCK_SPECS[entry_id]
-        return _render(grid, pal)
+        return render_grid(grid, pal)
     raise KeyError(f"Unknown nature sprite id: {entry_id}")
