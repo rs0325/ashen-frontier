@@ -144,6 +144,7 @@ sourceSets.test {
 neoForge.runs.named("gameTestServer") {
     systemProperty("ashen_frontier.mapRestartFile", rootDir.resolve("build/map-restart/pinned.nbt").absolutePath)
     systemProperty("ashen_frontier.ruinRestartFile", rootDir.resolve("build/ruin-restart/collected.nbt").absolutePath)
+    systemProperty("ashen_frontier.miningRockSurface", rootDir.resolve("tools/fixed-map/input/earth_003/mining_rock_surface.json").absolutePath)
     systemProperty("ashen_frontier.generalRuinPerformance", providers.gradleProperty("generalRuinPerformance").orElse("false").get())
     systemProperty("ashen_frontier.testRecipes", "true")
     systemProperty("neoforge.enabledGameTestNamespaces", "ashen_frontier_world,ashen_frontier_water_placement,ashen_frontier_major_facilities,ashen_frontier_general_ruins,ashen_frontier_shelter,ashen_frontier_soil_surface")
