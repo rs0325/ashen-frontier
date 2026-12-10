@@ -37,6 +37,18 @@ public final class RelicModels extends BlockStateProvider {
         event.getGenerator().addProvider(event.includeClient(), new RelicModels(event.getGenerator().getPackOutput(), event.getExistingFileHelper()));
     }
 
+    private static String surfaceTexture(String id) {
+        return switch (id) {
+            case "lightly_spalled_reinforced_concrete_mesh",
+                    "spalled_reinforced_concrete_mesh",
+                    "severely_spalled_reinforced_concrete_mesh" -> "cracked_reinforced_concrete";
+            case "lightly_broken_concrete", "broken_concrete", "severely_broken_concrete",
+                    "lightly_broken_hollow_concrete", "broken_hollow_concrete", "severely_broken_hollow_concrete" -> "cracked_concrete";
+            case "lightly_spalled_brickwork", "spalled_brickwork", "severely_spalled_brickwork" -> "cracked_brickwork";
+            default -> null;
+        };
+    }
+
     private ModelFile ruinModel(String name, String id, RuinGeometry geometry, int[][] boxes, Direction.Axis axis) {
         var texture = modLoc("block/" + RelicCatalog.textureId(id));
         var model = models().getBuilder(name).texture("all", texture).texture("particle", texture);
@@ -47,11 +59,16 @@ public final class RelicModels extends BlockStateProvider {
                         : geometry == RuinGeometry.SPALLED_RC_MESH ? "exposed_rebar_mesh"
                         : geometry == RuinGeometry.SEVERE_RC ? "corroded_exposed_rebar" : "exposed_rebar")));
         if (geometry.sixWay()) {
+            String surface = surfaceTexture(id);
+            if (surface != null) model.texture("surface", modLoc("block/" + surface));
             var direction = Stream.of(Direction.values()).filter(d -> geometry.oriented(d) == boxes).findFirst().orElseThrow();
             for (var face : geometry.faces(direction)) {
                 int[] b = face.bounds();
+                int plane = b[face.direction().getAxis().ordinal()];
+                String faceTex = face.rebar() ? "#rebar"
+                        : (surface != null && (plane == 0 || plane == 16) ? "#surface" : "#all");
                 model.element().from(b[0],b[1],b[2]).to(b[3],b[4],b[5])
-                        .face(face.direction()).texture(face.rebar() ? "#rebar" : "#all").end().end();
+                        .face(face.direction()).texture(faceTex).end().end();
             }
             return model;
         }

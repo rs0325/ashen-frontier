@@ -1,4 +1,4 @@
-"""GPT image原稿の40面を16pxへ整え、シームレス化・コンクリート色調統一・RC鉄筋位置着色・ひび複数variantを生成する。"""
+"""GPT image原稿の40面を16pxへ整え、シームレス化・コンクリート色調統一・Pコン陰影・ひび複数variantを生成する。"""
 import colorsys
 import math
 from PIL import Image, ImageDraw, ImageEnhance
@@ -26,13 +26,13 @@ CONCRETE_BASE_PALETTE = (
     (142, 140, 133),  # H=46.7°, S=6.34%, V=55.69%
 )
 
-# 健全RCの型枠セパレータ（Pコン）跡: V≈53.3% (母材中心55.0%からΔV≈1.7%), H=46.7°, S=6.6%
-RC_PCON_COLOR = (136, 134, 127)
+# 健全RCの型枠セパレータ（Pコン）凹み核と4近傍ベベル陰影:
+# 核: H=42.9°, S=8.05%, V=34.12% (母材比ΔV≈20.8%)
+# 上・左内側影: H=46.7°, S=7.03%, V=50.20% / 下・右受光縁: H=46.7°, S=6.25%, V=56.47%
+RC_PCON_CORE = (87, 85, 80)
+RC_PCON_SHADOW = (128, 126, 119)
+RC_PCON_RIM = (144, 142, 135)
 RC_PCON_POINTS = ((3, 3), (3, 12), (12, 3), (12, 12))
-
-# #190 立体鉄筋の横断座標 {3..5, 11..13} に対応するピクセル帯
-REBAR_AXES = (3, 4, 11, 12)
-REBAR_NEAR = (2, 3, 4, 5, 10, 11, 12, 13)
 
 # レンガ4段ランニングボンドの共通目地グリッド（高さ4px周期・横8px半枚ずらし、対辺連続）
 BRICK_H_MORTAR_Y = frozenset((2, 6, 10, 14))
@@ -128,7 +128,11 @@ def concrete_base_tile(source_tile, pcon=False):
             out.putpixel((x, y), CONCRETE_BASE_PALETTE[idx] + (255,))
     if pcon:
         for px, py in RC_PCON_POINTS:
-            out.putpixel((px, py), RC_PCON_COLOR + (255,))
+            out.putpixel((px, py), RC_PCON_CORE + (255,))
+            out.putpixel((px, py - 1), RC_PCON_SHADOW + (255,))
+            out.putpixel((px - 1, py), RC_PCON_SHADOW + (255,))
+            out.putpixel((px, py + 1), RC_PCON_RIM + (255,))
+            out.putpixel((px + 1, py), RC_PCON_RIM + (255,))
     return out
 
 
@@ -236,9 +240,9 @@ def _line_points(path):
     return pts
 
 
-def _weathered_concrete_tile(base, variant, is_rc):
+def _weathered_concrete_tile(base, variant):
     tile = base.copy()
-    # 内部 (2..13) 中心に風化汚れ・雨だれ筋を4パターンで配置
+    # 内部 (2..13) 中心に低彩度セメント灰の風化汚れ・雨だれ筋を4パターンで配置
     stain_patterns = (
         [(3, 3, 5), (7, 4, 4), (11, 5, 6), (5, 9, 4), (12, 3, 4)],
         [(4, 2, 6), (9, 5, 5), (12, 4, 5), (3, 8, 5), (8, 10, 3)],
@@ -257,154 +261,86 @@ def _weathered_concrete_tile(base, variant, is_rc):
             if x + 1 <= 13 and k % 2 == 1:
                 cur2 = tile.getpixel((x + 1, yy))[:3]
                 tile.putpixel((x + 1, yy), blend_rgb(cur2, stain_mid, 0.45) + (255,))
-
-    if is_rc:
-        # 鉄筋線 {3, 4, 11, 12} 沿いの微かな中性化・湿潤帯 (V=50..53%)
-        damp = hsv_to_rgb8(41.0, 7.5, 51.2)
-        for y in range(2, 14):
-            for x in range(2, 14):
-                if x in REBAR_AXES or y in REBAR_AXES:
-                    cur = tile.getpixel((x, y))[:3]
-                    tile.putpixel((x, y), blend_rgb(cur, damp, 0.55) + (255,))
-        # 鉄筋交点付近の淡い錆にじみ (H=26..35°, S=14..22%, V=46..51%)
-        rust_light = hsv_to_rgb8(30.0, 18.0, 48.5)
-        rust_soft = hsv_to_rgb8(32.0, 15.5, 50.0)
-        intersections = (
-            ((3, 3), (4, 3), (3, 4), (11, 11), (12, 11), (12, 12), (11, 4), (4, 11)),
-            ((4, 3), (4, 4), (11, 3), (12, 3), (3, 11), (3, 12), (11, 12)),
-            ((3, 4), (12, 4), (11, 4), (4, 11), (4, 12), (12, 11), (12, 12)),
-            ((3, 3), (11, 3), (12, 4), (3, 11), (4, 12), (11, 11)),
-        )[variant]
-        for px, py in intersections:
-            tile.putpixel((px, py), rust_light + (255,))
-            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                nx, ny = px + dx, py + dy
-                if 2 <= nx <= 13 and 2 <= ny <= 13 and (nx, ny) not in intersections:
-                    if (nx in REBAR_AXES) or (ny in REBAR_AXES):
-                        cur = tile.getpixel((nx, ny))[:3]
-                        tile.putpixel((nx, ny), blend_rgb(cur, rust_soft, 0.45) + (255,))
-
     return edge_fade_to_base(tile, base)
 
 
-def _cracked_concrete_tile(base, variant, is_rc):
+def _cracked_concrete_tile(base, variant):
+    """無筋・RC共通のひび割れタイル。対辺アンカー T=(6,0), B=(6,15), L=(0,10), R=(15,10) を共有。"""
     tile = base.copy()
     core = hsv_to_rgb8(40.0, 7.2, 32.0)   # V=28..36%
     mid = hsv_to_rgb8(42.0, 6.8, 45.2)    # V=44..50% (1px内側)
-    edge = hsv_to_rgb8(44.0, 6.4, 48.2)   # V=44..50% (最外縁)
+    edge = hsv_to_rgb8(44.0, 6.4, 48.2)   # V=44..50% (最外縁アンカーのみ)
     anchors = set()
 
-    if not is_rc:
-        # 無筋コンクリート: 辺中央 x=8 (上下), y=8 (左右) を全variant通過
-        v_paths = (
-            [(8, 0), (8, 2), (7, 5), (8, 8), (9, 11), (8, 13), (8, 15)],
-            [(8, 0), (8, 2), (9, 5), (8, 8), (7, 11), (8, 13), (8, 15)],
-            [(8, 0), (8, 3), (7, 6), (8, 8), (8, 11), (9, 13), (8, 15)],
-            [(8, 0), (8, 2), (9, 4), (8, 7), (7, 10), (8, 13), (8, 15)],
-        )
-        h_paths = (
-            [(0, 8), (2, 8), (5, 7), (8, 8), (11, 9), (13, 8), (15, 8)],
-            [(0, 8), (2, 8), (5, 9), (8, 8), (11, 7), (13, 8), (15, 8)],
-            [(0, 8), (3, 8), (6, 8), (8, 8), (10, 7), (13, 8), (15, 8)],
-            [(0, 8), (2, 8), (4, 9), (8, 8), (12, 8), (14, 8), (15, 8)],
-        )
-        branches = (
-            [(7, 5), (5, 4), (4, 3)],
-            [(9, 5), (11, 4), (12, 5)],
-            [(8, 11), (11, 12), (12, 11)],
-            [(7, 10), (5, 11), (4, 12)],
-        )
-        pts = _line_points(v_paths[variant]) + _line_points(h_paths[variant]) + _line_points(branches[variant])
-        _draw_crack_points(tile, pts, core, edge, mid, anchors)
-    else:
-        # RC: 鉄筋直上 {3, 4, 11, 12} を通る軸方向ひび（全variantで x=3 と y=12 を通過、副軸をvariant変更）
-        v_paths = (
-            [(3, 0), (3, 4), (4, 7), (3, 11), (3, 15)],
-            [(3, 0), (3, 3), (3, 8), (4, 11), (3, 13), (3, 15)],
-            [(3, 0), (3, 2), (4, 5), (4, 9), (3, 12), (3, 15)],
-            [(3, 0), (3, 5), (4, 8), (3, 12), (3, 15)],
-        )
-        h_paths = (
-            [(0, 12), (3, 12), (7, 11), (11, 12), (15, 12)],
-            [(0, 12), (4, 12), (8, 12), (12, 11), (13, 12), (15, 12)],
-            [(0, 12), (3, 12), (6, 11), (10, 11), (12, 12), (15, 12)],
-            [(0, 12), (2, 12), (5, 12), (9, 11), (12, 12), (15, 12)],
-        )
-        extra_paths = (
-            [(12, 2), (12, 6), (11, 9), (12, 12)],
-            [(3, 3), (7, 4), (11, 3), (12, 6)],
-            [(11, 3), (11, 7), (12, 11)],
-            [(4, 4), (8, 3), (12, 4), (12, 9)],
-        )
-        pts = _line_points(v_paths[variant]) + _line_points(h_paths[variant]) + _line_points(extra_paths[variant])
-        crack_set = set(pts)
-        # ひび沿い1px（内部2..13）に赤茶〜黄褐色の錆汁 (H=20..32°, S=22..34%, V=39..48%)
-        rust_stain = hsv_to_rgb8(26.0, 28.0, 44.0)
-        for cx, cy in crack_set:
-            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                nx, ny = cx + dx, cy + dy
-                if 2 <= nx <= 13 and 2 <= ny <= 13 and (nx, ny) not in crack_set:
-                    tile.putpixel((nx, ny), rust_stain + (255,))
-        _draw_crack_points(tile, pts, core, edge, mid, anchors)
-
+    # 各variantは2+2対角分離または3+1非対称構成とし、アンカー直後(dist=1..2)で必ず屈曲させる。
+    # 四隅近傍への割れはdist=1で止め、アンカー以外のdist=0外周画素は暗くしない。
+    variant_paths = (
+        # v0: 2+2対角分離 {T↔L} + {B↔R} + 角分岐
+        (
+            [(6, 0), (5, 1), (4, 3), (3, 5), (2, 7), (1, 9), (0, 10)],
+            [(4, 3), (3, 2), (2, 1)],
+            [(6, 15), (7, 14), (9, 12), (11, 11), (13, 10), (14, 9), (15, 10)],
+            [(11, 11), (12, 12), (13, 13), (14, 14)],
+            [(11, 4), (12, 3), (13, 2), (14, 1)],
+        ),
+        # v1: 2+2対角分離 {T↔R} + {L↔B} + 角分岐
+        (
+            [(6, 0), (7, 1), (8, 3), (10, 5), (12, 7), (14, 9), (15, 10)],
+            [(10, 5), (12, 3), (14, 2)],
+            [(7, 1), (5, 2), (3, 3), (1, 2)],
+            [(0, 10), (1, 11), (3, 12), (5, 14), (6, 15)],
+            [(3, 12), (2, 13), (1, 14)],
+            [(5, 14), (7, 13), (9, 12), (11, 13), (13, 14)],
+        ),
+        # v2: 3+1非対称Y {T, L, B} + 独立斜め {R→右上/右下}
+        (
+            [(6, 0), (5, 1), (4, 3), (6, 5), (7, 7), (6, 9), (7, 11), (5, 13), (5, 14), (6, 15)],
+            [(0, 10), (1, 9), (3, 9), (5, 8), (6, 9)],
+            [(4, 3), (3, 2), (1, 1)],
+            [(3, 9), (2, 11), (1, 13), (1, 14)],
+            [(15, 10), (14, 9), (12, 8), (11, 6), (12, 4), (13, 2), (14, 1)],
+            [(12, 8), (13, 10), (13, 12), (14, 13)],
+        ),
+        # v3: 3+1非対称Y {L, R, B} + 独立斜め {T→左上/右上}
+        (
+            [(0, 10), (1, 11), (3, 11), (5, 10), (7, 9), (9, 10), (11, 11), (13, 10), (14, 9), (15, 10)],
+            [(6, 15), (7, 14), (7, 12), (8, 10), (9, 10)],
+            [(3, 11), (2, 12), (1, 13)],
+            [(11, 11), (12, 12), (13, 13), (14, 14)],
+            [(6, 0), (7, 1), (8, 3), (10, 4), (12, 3), (13, 2), (14, 1)],
+            [(7, 1), (5, 2), (3, 2), (2, 1)],
+        ),
+    )
+    pts = []
+    for path in variant_paths[variant]:
+        pts.extend(_line_points(path))
+    _draw_crack_points(tile, pts, core, edge, mid, anchors)
     return edge_fade_to_base(tile, base, keep_points=anchors)
 
 
 def _spalled_rc_mesh_tile(base, atlas, stage):
-    """剥離RC 3段階の個別母材テクスチャ。鉄筋近傍帯 {2..5, 10..13} の錆汁・酸化鉄汚染を段階化する。"""
-    # 原稿セル3のコンクリート骨材領域から粗い破断ディテールを取得
+    """剥離RC 3段階の個別破断面テクスチャ（低彩度コンクリート破断面を軽度→中度→重度で段階化）。"""
     w, h = atlas.size
     raw = atlas.crop((round(3.05 * w / 8), round(0.15 * h / 5), round(3.40 * w / 8), round(0.75 * h / 5)))
     raw = raw.convert("RGB").resize((16, 16), Image.Resampling.BOX).convert("RGBA")
     grid = _detail_grid(flatten_and_seamless(raw, margin=2, lowfreq_strength=0.6))
+    for y in range(16):
+        avg = 0.5 * (grid[y][0] + grid[y][15])
+        grid[y][0] = grid[y][15] = avg
+    for x in range(16):
+        avg = 0.5 * (grid[0][x] + grid[15][x])
+        grid[0][x] = grid[15][x] = avg
 
-    tile = base.copy()
-    # 破断面の凹凸色調 (H=35..50°, V=46..53.5%, S=5.0..8.5%)
-    fracture_strength = (0.35, 0.55, 0.78)[stage]
+    tile = Image.new("RGBA", (16, 16))
+    # 軽度→中度→重度で明度を下げつつ凹凸コントラストを強める (H=38..50°, S=5.0..8.5%, V=45.5..53.5%)
+    base_v = (51.8, 49.8, 47.8)[stage]
+    amp_v = (0.95, 1.55, 2.25)[stage]
+    sat = (6.2, 6.8, 7.5)[stage]
     for y in range(16):
         for x in range(16):
-            v_target = max(46.5, min(53.2, 50.8 + grid[y][x] * 2.0 * fracture_strength))
-            frac = hsv_to_rgb8(43.0, 6.8, v_target)
-            cur = tile.getpixel((x, y))[:3]
-            tile.putpixel((x, y), blend_rgb(cur, frac, fracture_strength * 0.7) + (255,))
-
-    # 鉄筋近傍帯 {2..5, 10..13} の錆汁・酸化鉄汚染を3段階で強化
-    # 軽度: S=18..28%, 中度: S=25..38%, 重度: S=28..42%, V=32..44%
-    stage_params = (
-        (26.0, 23.0, 47.0, 0.78),  # lightly_spalled: 軽度
-        (23.0, 31.5, 42.0, 0.90),  # spalled: 中度
-        (20.0, 36.5, 36.5, 0.96),  # severely_spalled: 重度
-    )
-    h_rust, s_rust, v_rust, alpha = stage_params[stage]
-    rust_core = hsv_to_rgb8(h_rust, s_rust, v_rust)
-    rust_outer = hsv_to_rgb8(h_rust + 3.0, max(18.0, s_rust - 5.0), min(49.0, v_rust + 4.0))
-
-    for y in range(16):
-        for x in range(16):
-            in_axis = (x in REBAR_AXES) or (y in REBAR_AXES)
-            in_near = (x in REBAR_NEAR) or (y in REBAR_NEAR)
-            if stage == 0:
-                # 軽度: 鉄筋軸直上・交点周辺中心の局所錆にじみ
-                if (x in REBAR_AXES and y in REBAR_NEAR) or (y in REBAR_AXES and x in REBAR_NEAR):
-                    cur = tile.getpixel((x, y))[:3]
-                    tile.putpixel((x, y), blend_rgb(cur, rust_core, alpha) + (255,))
-            elif stage == 1:
-                # 中度: 鉄筋軸直上を濃く、近傍帯 {2..5, 10..13} へ明確な錆汁
-                if in_axis:
-                    cur = tile.getpixel((x, y))[:3]
-                    tile.putpixel((x, y), blend_rgb(cur, rust_core, alpha) + (255,))
-                elif in_near:
-                    cur = tile.getpixel((x, y))[:3]
-                    tile.putpixel((x, y), blend_rgb(cur, rust_outer, 0.65) + (255,))
-            else:
-                # 重度: 鉄筋近傍帯 {2..5, 10..13} 全域に濃い酸化鉄汚染
-                if in_axis:
-                    tile.putpixel((x, y), rust_core + (255,))
-                elif in_near:
-                    cur = tile.getpixel((x, y))[:3]
-                    tile.putpixel((x, y), blend_rgb(cur, rust_core, 0.85) + (255,))
-
-    return edge_fade_to_base(tile, base)
+            v_target = max(45.8, min(53.3, base_v + grid[y][x] * amp_v))
+            tile.putpixel((x, y), hsv_to_rgb8(45.0, sat, v_target) + (255,))
+    return tile
 
 
 def _broken_concrete_tile(base, atlas, sprite_index, stage):
@@ -448,37 +384,80 @@ def _weathered_brickwork_tile(base, variant):
 
 
 def _cracked_brickwork_tile(base, variant):
+    """レンガひび割れタイル。共通目地アンカー T=(2,0), B=(2,15), L=(0,6), R=(15,6) を共有。"""
     tile = base.copy()
     core = (56, 44, 40)
     mid = (84, 70, 62)
     edge = (104, 90, 80)
     anchors = set()
-    # 全variantで共通目地アンカー x=2 (上下辺の縦目地) と y=6 (左右辺の横目地) を通過
-    v_paths = (
-        [(2, 0), (2, 2), (6, 2), (6, 6), (2, 6), (2, 10), (6, 10), (6, 14), (2, 14), (2, 15)],
-        [(2, 0), (2, 2), (2, 6), (6, 6), (6, 10), (2, 10), (2, 15)],
-        [(2, 0), (2, 2), (6, 2), (6, 6), (10, 6), (10, 10), (6, 10), (6, 14), (2, 14), (2, 15)],
-        [(2, 0), (2, 2), (2, 6), (6, 6), (6, 10), (10, 10), (10, 14), (2, 14), (2, 15)],
+
+    # 2+2対角分離または3+1構成、アンカー直後(dist=1..2)で必ず屈曲し、軸平行連続ひびを4px以下に抑える。
+    variant_paths = (
+        # v0: 2+2対角分離 {T↔L} + {B↔R} + 角分岐
+        (
+            [(2, 0), (3, 1), (3, 3), (2, 5), (1, 5), (0, 6)],
+            [(3, 1), (2, 2), (1, 2)],
+            [(2, 15), (3, 14), (5, 13), (7, 11), (9, 10), (11, 8), (13, 7), (14, 7), (15, 6)],
+            [(9, 10), (11, 11), (13, 13), (14, 14)],
+            [(11, 8), (12, 6), (13, 4), (14, 2)],
+            [(3, 14), (2, 13), (1, 13)],
+        ),
+        # v1: 2+2対角分離 {T↔R} + {L↔B} + 角分岐
+        (
+            [(2, 0), (3, 1), (5, 2), (7, 3), (9, 4), (11, 5), (13, 5), (14, 5), (15, 6)],
+            [(9, 4), (11, 3), (13, 2), (14, 1)],
+            [(0, 6), (1, 7), (2, 9), (3, 11), (3, 13), (3, 14), (2, 15)],
+            [(2, 9), (1, 11), (1, 13)],
+            [(3, 11), (5, 11), (7, 12), (10, 13), (12, 13), (14, 14)],
+        ),
+        # v2: 3+1非対称Y {T, L, B} + 独立斜め {R→右上/右下}
+        (
+            [(2, 0), (1, 1), (2, 3), (4, 5), (5, 7), (4, 9), (5, 11), (3, 13), (3, 14), (2, 15)],
+            [(0, 6), (1, 7), (2, 8), (4, 8), (5, 7)],
+            [(3, 13), (2, 13), (1, 14)],
+            [(15, 6), (14, 5), (12, 4), (10, 3), (12, 2), (14, 1)],
+            [(12, 4), (10, 6), (11, 9), (13, 12), (14, 13)],
+        ),
+        # v3: 3+1非対称Y {L, R, B} + 独立斜め {T→右上}
+        (
+            [(0, 6), (1, 7), (3, 8), (5, 7), (7, 6), (9, 7), (11, 8), (13, 7), (14, 7), (15, 6)],
+            [(2, 15), (3, 14), (4, 12), (5, 10), (5, 7)],
+            [(4, 12), (2, 12), (1, 13)],
+            [(11, 8), (12, 10), (13, 12), (14, 14)],
+            [(2, 0), (3, 1), (5, 2), (7, 3), (10, 4), (12, 3), (14, 1)],
+        ),
     )
-    h_paths = (
-        [(0, 6), (2, 6), (10, 6), (10, 10), (14, 10), (14, 6), (15, 6)],
-        [(0, 6), (6, 6), (6, 2), (10, 2), (10, 6), (15, 6)],
-        [(0, 6), (2, 6), (6, 6), (10, 6), (15, 6)],
-        [(0, 6), (2, 6), (6, 6), (6, 10), (14, 10), (14, 6), (15, 6)],
-    )
-    pts = _line_points(v_paths[variant]) + _line_points(h_paths[variant])
+    pts = []
+    for path in variant_paths[variant]:
+        pts.extend(_line_points(path))
     _draw_crack_points(tile, pts, core, edge, mid, anchors)
     return edge_fade_to_base(tile, base, keep_points=anchors)
 
 
 def _spalled_brickwork_tile(base, stage):
+    """レンガ剥落3段階の凹み内部破断面テクスチャ（欠けた素焼き片と粗いモルタル破断面）。"""
+    grid = _detail_grid(base)
+    for y in range(16):
+        avg = 0.5 * (grid[y][0] + grid[y][15])
+        grid[y][0] = grid[y][15] = avg
+    for x in range(16):
+        avg = 0.5 * (grid[0][x] + grid[15][x])
+        grid[0][x] = grid[15][x] = avg
+
     tile = base.copy()
-    darken = (0.94, 0.88, 0.81)[stage]
+    darken = (0.90, 0.83, 0.75)[stage]
+    chip_amp = (4.0, 7.0, 10.0)[stage]
+    mortar_dust = (132, 124, 112)
+    dust_blend = (0.12, 0.22, 0.30)[stage]
     for y in range(16):
         for x in range(16):
             r, g, b, _ = tile.getpixel((x, y))
-            tile.putpixel((x, y), (_clamp8(r * darken), _clamp8(g * darken), _clamp8(b * darken), 255))
-    return edge_fade_to_base(tile, base)
+            delta = grid[y][x] * chip_amp
+            col = (_clamp8(r * darken + delta), _clamp8(g * darken + delta), _clamp8(b * darken + delta))
+            if (x * 3 + y * 5) % (7 - stage) == 0:
+                col = blend_rgb(col, mortar_dust, dust_blend)
+            tile.putpixel((x, y), col + (255,))
+    return flatten_and_seamless(tile, margin=2, lowfreq_strength=0.35)
 
 
 def _asphalt_variant(base, variant, raveled):
@@ -580,15 +559,11 @@ def ruin_tile(entry, atlas, variant=0, concrete_base=None):
 
     base = concrete_base if concrete_base is not None else concrete_base_tile(_crop_ruin_cell(atlas, 6))
 
-    # コンクリート・RCの風化/ひび
-    if id.startswith("weathered_concrete"):
-        return _weathered_concrete_tile(base, variant, is_rc=False)
-    if id.startswith("weathered_reinforced_concrete"):
-        return _weathered_concrete_tile(base, variant, is_rc=True)
-    if id.startswith("cracked_concrete"):
-        return _cracked_concrete_tile(base, variant, is_rc=False)
-    if id.startswith("cracked_reinforced_concrete"):
-        return _cracked_concrete_tile(base, variant, is_rc=True)
+    # コンクリート・RCの風化/ひび（無筋・RCでひび割れを完全統一）
+    if id.startswith(("weathered_concrete", "weathered_reinforced_concrete")):
+        return _weathered_concrete_tile(base, variant)
+    if id.startswith(("cracked_concrete", "cracked_reinforced_concrete")):
+        return _cracked_concrete_tile(base, variant)
 
     # 無筋・中空コンクリートの3段階欠損
     if id in ("lightly_broken_concrete", "broken_concrete", "severely_broken_concrete",

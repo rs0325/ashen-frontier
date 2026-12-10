@@ -98,6 +98,20 @@ class RebarMeshModelTest {
         }
     }
 
+    private static final Map<String, String> SURFACE_TEXTURES = Map.ofEntries(
+            Map.entry("lightly_spalled_reinforced_concrete_mesh", "cracked_reinforced_concrete"),
+            Map.entry("spalled_reinforced_concrete_mesh", "cracked_reinforced_concrete"),
+            Map.entry("severely_spalled_reinforced_concrete_mesh", "cracked_reinforced_concrete"),
+            Map.entry("lightly_broken_concrete", "cracked_concrete"),
+            Map.entry("broken_concrete", "cracked_concrete"),
+            Map.entry("severely_broken_concrete", "cracked_concrete"),
+            Map.entry("lightly_broken_hollow_concrete", "cracked_concrete"),
+            Map.entry("broken_hollow_concrete", "cracked_concrete"),
+            Map.entry("severely_broken_hollow_concrete", "cracked_concrete"),
+            Map.entry("lightly_spalled_brickwork", "cracked_brickwork"),
+            Map.entry("spalled_brickwork", "cracked_brickwork"),
+            Map.entry("severely_spalled_brickwork", "cracked_brickwork"));
+
     @Test
     void everyDirectionalFaceMatchesTheCompleteExposedBoundary() throws Exception {
         var reference = json("catalog/directional-ruin-geometry.json");
@@ -124,8 +138,9 @@ class RebarMeshModelTest {
                         }
                 index++;
             }
-            // 裸格子は自身の材、RCだけが別の鉄筋材を使う。
+            // 裸格子は自身の材、RCだけが別の鉄筋材を使う。剥落系12種は外殻残り面(plane∈{0,16})へ#surfaceを割当てる。
             boolean rc = entry.getKey().contains("reinforced_concrete");
+            String surface = SURFACE_TEXTURES.get(entry.getKey());
             var expected = new java.util.HashMap<String,String>();
             String[] names = {"west","east","down","up","north","south"};
             for (int x=0;x<16;x++)for(int y=0;y<16;y++)for(int z=0;z<16;z++) {
@@ -136,12 +151,19 @@ class RebarMeshModelTest {
                     int q=p[axis]+sign;
                     int[] neighbor=p.clone();neighbor[axis]=q;
                     if(q>=0&&q<16&&occupied[neighbor[0]][neighbor[1]][neighbor[2]]!=0)continue;
-                    expected.put(names[side]+":"+(p[axis]+(sign>0?1:0))+":"+p[u]+":"+p[v],
-                            rc&&value==2?"#rebar":"#all");
+                    int plane=p[axis]+(sign>0?1:0);
+                    String tex=rc&&value==2?"#rebar":(surface!=null&&(plane==0||plane==16)?"#surface":"#all");
+                    expected.put(names[side]+":"+plane+":"+p[u]+":"+p[v], tex);
                 }
             }
             String path="assets/ashen_frontier/models/block/"+entry.getKey()+(facing.equals("north")?"":"_"+facing)+".json";
             var original=json(path);
+            var textures=original.getAsJsonObject("textures");
+            if (surface != null) {
+                assertEquals("ashen_frontier:block/" + surface, textures.get("surface").getAsString(), path);
+            } else {
+                assertFalse(textures.has("surface"), path + " must not define #surface");
+            }
             assertTrue(boundaryMatches(original,expected),path);
             assertTrue(original.getAsJsonArray("elements").size()<=spec.get("quad_bound").getAsInt(),path);
             if (facing.equals("north")) {
