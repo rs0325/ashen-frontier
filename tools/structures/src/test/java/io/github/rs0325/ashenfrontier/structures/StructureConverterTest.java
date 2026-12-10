@@ -103,6 +103,214 @@ class StructureConverterTest {
         assertEquals(original,RegionInput.hash(index));
     }
 
+    @Test void earth003ShelterInputMeetsHeadroomLiningAndAllRotations() throws Exception {
+        var configFile = fixture.getParent().resolve("shelter/earth_003/convert.json");
+        var config = JsonParser.parseString(Files.readString(configFile)).getAsJsonObject();
+        var planFile = configFile.getParent().resolve("input.json");
+        var plan = JsonParser.parseString(Files.readString(planFile)).getAsJsonObject();
+        var index = planFile.getParent().resolve(plan.get("source_index").getAsString()).normalize();
+        var originalHash = RegionInput.hash(index);
+        FacilityManifest source;
+        try (var reader = Files.newBufferedReader(index)) {
+            source = java.util.Arrays.stream(StructureConverter.JSON.fromJson(reader, FacilityManifest[].class))
+                    .filter(m -> m.id().equals(plan.get("facility").getAsString())).findFirst().orElseThrow();
+        }
+        var sb = plan.getAsJsonArray("shelter_bounds");
+        var d5b = plan.getAsJsonArray("d5_connection_bounds");
+        for (String key : List.of("replacements", "context_replacements")) {
+            for (var row : plan.getAsJsonArray(key)) {
+                var xyz = row.getAsJsonObject().getAsJsonArray("xyz");
+                int x = xyz.get(0).getAsInt(), y = xyz.get(1).getAsInt(), z = xyz.get(2).getAsInt();
+                assertTrue(x >= sb.get(0).getAsInt() && x <= sb.get(3).getAsInt()
+                        && y >= sb.get(1).getAsInt() && y <= Math.min(sb.get(4).getAsInt(), 117)
+                        && z >= sb.get(2).getAsInt() && z <= sb.get(5).getAsInt(),
+                        "保護体積外のセル: " + x + "," + y + "," + z);
+                if (z < -8212) {
+                    assertTrue(x >= d5b.get(0).getAsInt() && x <= d5b.get(3).getAsInt()
+                            && y >= d5b.get(1).getAsInt() && y <= d5b.get(4).getAsInt(),
+                            "D5接続許可範囲外のセル: " + x + "," + y + "," + z);
+                }
+            }
+        }
+        config.addProperty("input", planFile.toAbsolutePath().toString());
+        config.addProperty("output", temp.resolve("shelter-003").toString());
+        var file = temp.resolve("shelter-convert.json");
+        Files.writeString(file, config.toString());
+        var converted = new StructureConverter(RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY)).convert(file);
+        assertEquals(StructureConverter.JSON.toJson(source.origin()), StructureConverter.JSON.toJson(converted.origin()));
+        assertEquals(StructureConverter.JSON.toJson(source.protectedPaths()), StructureConverter.JSON.toJson(converted.protectedPaths()));
+        assertEquals(source.rotation(), converted.rotation());
+        assertEquals(source.mirror(), converted.mirror());
+        assertEquals("ashen_frontier:facilities/earth_003/spawn", converted.id());
+        for (var piece : converted.pieces()) {
+            assertFalse(source.pieces().stream().anyMatch(old -> old.template().equals(piece.template())),
+                    "002のNBT資産名を003出力で使わない");
+        }
+        var origin = FacilityManifest.pos(converted.origin());
+        var worldCells = new HashMap<BlockPos, net.minecraft.world.level.block.state.BlockState>();
+        for (var piece : converted.pieces()) {
+            var id = ResourceLocation.parse(piece.template());
+            var part = StructureInput.vanilla(temp.resolve("shelter-003/data/" + id.getNamespace() + "/structure/" + id.getPath() + ".nbt"));
+            var offset = FacilityManifest.pos(piece.offset());
+            for (var cell : part.cells()) {
+                worldCells.put(origin.offset(offset).offset(cell.pos()), cell.state());
+            }
+        }
+        var shelterJson = JsonParser.parseString(Files.readString(
+                index.getParent().resolve("shelter.json"))).getAsJsonObject();
+        var openings = new HashSet<BlockPos>();
+        for (var entry : plan.getAsJsonArray("official_openings")) {
+            var b = entry.getAsJsonObject().getAsJsonArray("bounds");
+            for (int x = b.get(0).getAsInt(); x <= b.get(3).getAsInt(); x++)
+                for (int y = b.get(1).getAsInt(); y <= b.get(4).getAsInt(); y++)
+                    for (int z = b.get(2).getAsInt(); z <= b.get(5).getAsInt(); z++)
+                        openings.add(new BlockPos(x, y, z));
+        }
+        // 全4回転で階段/踊り場・端の半段・灯り3B・全面内装を検証
+        for (var rotation : net.minecraft.world.level.block.Rotation.values()) {
+            var rotated = new HashMap<BlockPos, net.minecraft.world.level.block.state.BlockState>(worldCells.size() * 2);
+            for (var entry : worldCells.entrySet()) {
+                var rp = net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.transform(
+                        entry.getKey().subtract(origin), net.minecraft.world.level.block.Mirror.NONE, rotation, BlockPos.ZERO);
+                rotated.put(rp, entry.getValue().rotate(rotation));
+            }
+            var rotatedOpenings = new HashSet<BlockPos>();
+            for (var op : openings) {
+                rotatedOpenings.add(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.transform(
+                        op.subtract(origin), net.minecraft.world.level.block.Mirror.NONE, rotation, BlockPos.ZERO));
+            }
+            assertNullOrEmpty(verifyRotatedShelter(rotated, rotatedOpenings, shelterJson, origin, rotation),
+                    "回転 " + rotation + " のシェルター検査に失敗");
+            if (rotation == net.minecraft.world.level.block.Rotation.NONE) {
+                // 負例1: 天井を下げて頭上3B未満にした場合を拒否
+                var lowCeil = new HashMap<>(rotated);
+                lowCeil.put(new BlockPos(-6684, 86, -8206).subtract(origin), StructureInput.state("ashen_frontier:reinforced_concrete_floor"));
+                assertFalse(verifyRotatedShelter(lowCeil, rotatedOpenings, shelterJson, origin, rotation).isEmpty(), "頭上3B未満の負例を拒否しません");
+                // 負例2: 通過空間内にランタンを下げた場合を拒否
+                var lowLamp = new HashMap<>(rotated);
+                lowLamp.put(new BlockPos(-6683, 86, -8206).subtract(origin), StructureInput.state("minecraft:lantern[hanging=true]"));
+                assertFalse(verifyRotatedShelter(lowLamp, rotatedOpenings, shelterJson, origin, rotation).isEmpty(), "通過空間内の灯り負例を拒否しません");
+                // 負例3: 内装壁を1セル欠落させた場合を拒否
+                var missingWall = new HashMap<>(rotated);
+                missingWall.remove(new BlockPos(-6695, 86, -8204).subtract(origin));
+                assertFalse(verifyRotatedShelter(missingWall, rotatedOpenings, shelterJson, origin, rotation).isEmpty(), "自然岩露出の負例を拒否しません");
+            }
+        }
+        // 回収可能材量の記録と実セル数の一致を確認
+        var recorded = plan.getAsJsonObject("recoverable_interior_materials").getAsJsonObject("earth_003_blocks");
+        var counts = new HashMap<String, Integer>();
+        for (var entry : worldCells.entrySet()) {
+            var p = entry.getKey();
+            if (p.getX() < sb.get(0).getAsInt() || p.getX() > sb.get(3).getAsInt()
+                    || p.getY() < sb.get(1).getAsInt() || p.getY() > Math.min(sb.get(4).getAsInt(), 117)
+                    || p.getZ() < sb.get(2).getAsInt() || p.getZ() > sb.get(5).getAsInt()) continue;
+            if (p.getY() >= 90 && p.getX() >= -6684) continue;
+            String bid = BuiltInRegistries.BLOCK.getKey(entry.getValue().getBlock()).toString();
+            if (recorded.has(bid)) counts.merge(bid, 1, Integer::sum);
+        }
+        for (var e : recorded.entrySet()) {
+            assertEquals(e.getValue().getAsInt(), counts.getOrDefault(e.getKey(), 0), "回収材量記録が不一致: " + e.getKey());
+        }
+        assertEquals(originalHash, RegionInput.hash(index));
+    }
+
+    private static void assertNullOrEmpty(String error, String prefix) {
+        assertTrue(error.isEmpty(), () -> prefix + ": " + error);
+    }
+
+    private static String verifyRotatedShelter(
+            HashMap<BlockPos, net.minecraft.world.level.block.state.BlockState> rotated,
+            HashSet<BlockPos> rotatedOpenings,
+            JsonObject shelterJson,
+            BlockPos origin,
+            net.minecraft.world.level.block.Rotation rotation) {
+        int lanterns = 0;
+        for (var entry : rotated.entrySet()) {
+            var pos = entry.getKey();
+            var st = entry.getValue();
+            if (st.is(Blocks.LANTERN)) {
+                var above = rotated.get(pos.above());
+                if (above == null || !above.isFaceSturdy(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, pos.above(), net.minecraft.core.Direction.DOWN))
+                    return "灯りの天井支持なし: " + pos;
+                int open = 0;
+                for (var dir : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                    var nb = rotated.get(pos.relative(dir));
+                    if (nb != null && nb.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, pos.relative(dir)).isEmpty()) open++;
+                }
+                if (open < 2) return "灯りの側方空き不足: " + pos;
+                lanterns++;
+            }
+        }
+        if (lanterns < 20) return "シェルター照明数不足: " + lanterns;
+        // 経路の3B頭上と支持（全4回転）
+        for (var route : shelterJson.getAsJsonObject("routes_x_z_support_y").entrySet()) {
+            for (var row : route.getValue().getAsJsonArray()) {
+                var pt = row.getAsJsonArray();
+                int rx = pt.get(0).getAsInt(), rz = pt.get(1).getAsInt();
+                double h = pt.get(2).getAsDouble();
+                var c0 = net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.transform(
+                        new BlockPos(rx, 0, rz).subtract(origin), net.minecraft.world.level.block.Mirror.NONE, rotation, BlockPos.ZERO);
+                var c1 = net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.transform(
+                        new BlockPos(rx + 1, 0, rz + 1).subtract(origin), net.minecraft.world.level.block.Mirror.NONE, rotation, BlockPos.ZERO);
+                int minX = Math.min(c0.getX(), c1.getX()), minZ = Math.min(c0.getZ(), c1.getZ());
+                double nominal = h + 1.0 - origin.getY();
+                for (double dx : new double[]{0.3, 1.0, 1.7}) {
+                    for (double dz : new double[]{0.3, 1.0, 1.7}) {
+                        double px = minX + dx, pz = minZ + dz;
+                        double sup = Double.NEGATIVE_INFINITY;
+                        for (int bx = (int) Math.floor(px - 0.2999); bx <= Math.floor(px + 0.2999); bx++)
+                            for (int bz = (int) Math.floor(pz - 0.2999); bz <= Math.floor(pz + 0.2999); bz++)
+                                for (int by = (int) Math.floor(nominal) - 2; by <= Math.floor(nominal); by++) {
+                                    var bp = new BlockPos(bx, by, bz);
+                                    var st = rotated.get(bp);
+                                    if (st == null) continue;
+                                    for (var box : st.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, bp).toAabbs()) {
+                                        double top = by + box.maxY;
+                                        if (Math.abs(top - nominal) <= 0.5001 && bx + box.minX < px + 0.2999 && bx + box.maxX > px - 0.2999
+                                                && bz + box.minZ < pz + 0.2999 && bz + box.maxZ > pz - 0.2999) {
+                                            sup = Math.max(sup, top);
+                                        }
+                                    }
+                                }
+                        if (!Double.isFinite(sup)) return "支持なし: " + route.getKey() + " " + rx + "," + h + "," + rz;
+                        var body = new net.minecraft.world.phys.AABB(px - 0.2999, sup + 1e-5, pz - 0.2999, px + 0.2999, sup + 3.0 - 1e-5, pz + 0.2999);
+                        for (int bx = (int) Math.floor(body.minX); bx <= Math.floor(body.maxX); bx++)
+                            for (int bz = (int) Math.floor(body.minZ); bz <= Math.floor(body.maxZ); bz++)
+                                for (int by = (int) Math.floor(body.minY); by <= Math.floor(body.maxY); by++) {
+                                    var bp = new BlockPos(bx, by, bz);
+                                    var st = rotated.get(bp);
+                                    if (st == null) return "頭上3B空間に未内装地形: " + route.getKey() + " " + bp;
+                                    for (var box : st.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, bp).toAabbs()) {
+                                        if (box.move(bx, by, bz).intersects(body)) {
+                                            return "頭上3B未満(" + st + "): " + route.getKey() + " " + bp + " sup=" + sup;
+                                        }
+                                    }
+                                }
+                    }
+                }
+            }
+        }
+        // 全面内装チェック: シェルター内部のairセルの6近傍に未定義（自然岩）がないこと
+        for (var entry : rotated.entrySet()) {
+            if (!entry.getValue().isAir()) continue;
+            var local = entry.getKey();
+            var origWorld = net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.transform(
+                    local, net.minecraft.world.level.block.Mirror.NONE, rotation.getRotated(
+                            rotation == net.minecraft.world.level.block.Rotation.CLOCKWISE_90 ? net.minecraft.world.level.block.Rotation.CLOCKWISE_180
+                            : rotation == net.minecraft.world.level.block.Rotation.COUNTERCLOCKWISE_90 ? net.minecraft.world.level.block.Rotation.CLOCKWISE_180
+                            : net.minecraft.world.level.block.Rotation.NONE), BlockPos.ZERO).offset(origin);
+            if (origWorld.getX() < -6695 || origWorld.getX() > -6668 || origWorld.getZ() < -8229 || origWorld.getZ() > -8191) continue;
+            if (origWorld.getY() >= 90 && origWorld.getX() >= -6684) continue;
+            for (var dir : net.minecraft.core.Direction.values()) {
+                var nb = local.relative(dir);
+                if (!rotated.containsKey(nb) && !rotatedOpenings.contains(nb)) {
+                    return "内装抜け(自然岩露出): " + nb + " from " + local;
+                }
+            }
+        }
+        return "";
+    }
+
     @Test void allAdaptersAgreeAndKeepOffset() throws Exception {
         var nbt = StructureInput.vanilla(fixture.resolve("boundary.nbt"));
         var schem = StructureInput.sponge(fixture.resolve("boundary.schem"));
