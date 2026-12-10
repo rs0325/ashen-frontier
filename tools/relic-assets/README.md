@@ -10,7 +10,7 @@
 
 Pillow 13.0.0（自然物と同じ制作依存）で`generate.py`を実行する。カタログのsprite列は種類ごとの原本セルの0始まり番号。個別Item50品および土壌汚染測定器（`contamination_meter`）の計51品は、`tools/item_templates/` の共有テンプレート・正規円ラスタライザ・検証基盤を参照する `items.py` により `docs/design/11-assets.md` の16×16ドット絵作風ガイド（二値アルファ・外周1px余白・段階パレット5〜16色・素材色輪郭・対称形ツールの対称軸陰影）に従って決定的に生成し、全51品のSHA-256ハッシュ重複を検査する（#227・#234）。
 
-金属くず7種（`steel_scrap`, `iron_scrap`, `copper_scrap`, `alloy_scrap`, `aluminium_scrap`, `stainless_steel_scrap`, `titanium_scrap`）は共有テンプレート `metal_scrap_pile` で形状・陰影パターンを統一し、色パレットで明確に区別する（#234）。`gear` は8枚歯平歯車テンプレート `spur_gear_8`、`bearing`・`seal_ring`・`vacuum_seal`・`optical_lens` は中心 `(7.5, 7.5)` 基準の正規円テンプレートで生成する。その他のItemはそれぞれ別の図柄とし、構成物のみ同じ材質の形状間で図柄を共有する。窓・扉の規則的な枠抜きはコードで行う。設備は32×32の前面・側面・上面をモデルから参照し、底面は側面材質を使う。側面・上面は原本の筐体色を引き継ぎ、規則的なパネル継ぎ目・ボルト・通気孔を固定乱数で生成する。白い背景やアイコンの貼り付けは使わない。
+金属くず7種（`steel_scrap`, `iron_scrap`, `copper_scrap`, `alloy_scrap`, `aluminium_scrap`, `stainless_steel_scrap`, `titanium_scrap`）は共有テンプレート `metal_scrap_pile` で形状・陰影パターンを統一し、色パレットで明確に区別する（#234）。`gear` は8枚歯平歯車テンプレート `spur_gear_8`、`bearing`・`seal_ring`・`vacuum_seal`・`optical_lens` は中心 `(7.5, 7.5)` 基準の正規円テンプレートで生成する。`simple_wrench` は左下握り柄→右上C字オープンジョーの45°片口スパナ（持ち手軸 `x + y = 15` 対称）、装備系3種（`work_jacket`, `work_boots`, `protective_gloves`）はバニラ対応部位輪郭および5本指グローブ基準の共有テンプレート（`equipment_chestplate`, `equipment_boots`, `equipment_gloves`）で独自に生成する（#235）。その他のItemはそれぞれ別の図柄とし、構成物のみ同じ材質の形状間で図柄を共有する。窓・扉の規則的な枠抜きはコードで行う。設備は32×32の前面・側面・上面をモデルから参照し、底面は側面材質を使う。側面・上面は原本の筐体色を引き継ぎ、規則的なパネル継ぎ目・ボルト・通気孔を固定乱数で生成する。白い背景やアイコンの貼り付けは使わない。
 
 `preview.png`はカタログ全件と`contamination_meter`を市松背景上に最近傍拡大した目視確認用。`equipment-preview.png`は設備32種の前面・側面・上面を並べた確認用。全51 Itemは16×16・二値アルファ・外周1px透明余白・5〜16色・ハッシュ一意、設備96面はすべて32×32・完全不透明であることをPNGから確認した。再実行に画像生成APIは不要。
 
