@@ -178,7 +178,9 @@ def main():
                 frame.rectangle((3, 3, 12, 10 if id.endswith("_door") else 12), fill=(0, 0, 0, 0))
                 frame.line((7, 3, 7, 12), fill=(85, 83, 77, 255), width=1)
         material = id.rsplit("_", 1)[0]
-        if material in faces and id.rsplit("_", 1)[-1] in {"floor", "wall", "stairs", "slab"}:
+        suffix = id.rsplit("_", 1)[-1]
+        if material in faces and (suffix in {"floor", "wall", "stairs", "slab"}
+                                  or (material in UNIFIED_FLOOR_MATERIALS and suffix == "fence")):
             image = faces[material][0]
         if entry.get("shape") is not None:
             rx, ry = ruin_index % 8 * 184, ruin_index // 8 * 140
