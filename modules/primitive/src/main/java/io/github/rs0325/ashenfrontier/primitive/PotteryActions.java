@@ -17,7 +17,7 @@ public final class PotteryActions {
         ResearchManager.registerConditionType(AshenFrontierCore.id("primitive_event"),
                 (player, id) -> id.equals("friction_ignition") || id.equals("ceramic_pot"));
         ResearchManager.registerConditionType(AshenFrontierCore.id("water_event"),
-                (player, id) -> id.equals("filtered_water") || id.equals("boiled_water"));
+                (player, id) -> id.equals("filtered_water") || id.equals("boiled_water") || id.equals("water_source_observed"));
         NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.RightClickBlock event) -> {
             if (event.getLevel().getBlockState(event.getPos()).getBlock() instanceof ThermalStationBlock || event.getLevel().getBlockState(event.getPos()).getBlock() instanceof WaterFilterBlock) event.setUseBlock(TriState.TRUE);
         });

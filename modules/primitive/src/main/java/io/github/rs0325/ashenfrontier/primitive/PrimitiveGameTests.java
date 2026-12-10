@@ -61,22 +61,23 @@ public class PrimitiveGameTests {
         }
         check(building.getDisplayItems().size() == 151, "building_blocks件数=" + building.getDisplayItems().size());
         check(natural.getDisplayItems().size() == 73, "natural_blocks件数=" + natural.getDisplayItems().size());
-        check(functional.getDisplayItems().size() == 36, "functional_blocks件数=" + functional.getDisplayItems().size());
+        check(functional.getDisplayItems().size() == 40, "functional_blocks件数=" + functional.getDisplayItems().size());
         check(tools.getDisplayItems().size() == 22, "tools件数=" + tools.getDisplayItems().size());
         check(materials.getDisplayItems().size() == 79, "materials件数=" + materials.getDisplayItems().size());
-        check(all.size() == 361, "5タブ合計361件: " + all.size());
+        check(all.size() == 365, "5タブ合計365件: " + all.size());
 
         var expected = net.minecraft.core.registries.BuiltInRegistries.ITEM.stream()
                 .filter(item -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).getNamespace().equals(AshenFrontierCore.NAMESPACE))
                 .filter(item -> !io.github.rs0325.ashenfrontier.core.catalog.RelicCatalog.isLegacy(
                         net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).getPath()))
                 .toList();
-        check(all.containsAll(expected) && all.size() == expected.size(), "非legacy全361件が漏れなく含まれる");
+        check(all.containsAll(expected) && all.size() == expected.size(), "非legacy全365件が漏れなく含まれる");
 
         var funcIds = functional.getDisplayItems().stream()
                 .map(s -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).getPath()).toList();
-        check(funcIds.subList(0, 4).equals(java.util.List.of("knapping_surface", "hearth", "drying_rack", "water_filter")),
-                "functional_blocks先頭にprimitive設備4件: " + funcIds.subList(0, 4));
+        check(funcIds.subList(0, 8).equals(java.util.List.of("knapping_surface", "hearth", "drying_rack", "water_filter",
+                "hand_pump", "rain_collector", "solar_still", "fuel_still")),
+                "functional_blocks先頭にprimitive設備8件: " + funcIds.subList(0, 8));
         var toolIds = tools.getDisplayItems().stream()
                 .map(s -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).getPath()).toList();
         check(toolIds.subList(0, 11).equals(java.util.List.of(

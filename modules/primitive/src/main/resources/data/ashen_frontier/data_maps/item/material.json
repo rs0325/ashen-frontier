@@ -73,6 +73,18 @@
     },
     "ashen_frontier:water_filter": {
       "mass_kg": 4
+    },
+    "ashen_frontier:hand_pump": {
+      "mass_kg": 2.1
+    },
+    "ashen_frontier:rain_collector": {
+      "mass_kg": 4.5
+    },
+    "ashen_frontier:solar_still": {
+      "mass_kg": 4.0
+    },
+    "ashen_frontier:fuel_still": {
+      "mass_kg": 6.5
     }
   }
 }

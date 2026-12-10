@@ -51,6 +51,31 @@ public final class PrimitiveContent {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WaterFilterEntity>> FILTER_ENTITY =
             ENTITIES.register("water_filter", () -> BlockEntityType.Builder.of(WaterFilterEntity::new, FILTER.get()).build(null));
 
+    public static final DeferredHolder<Block, HandPumpBlock> HAND_PUMP = BLOCKS.register("hand_pump",
+            () -> new HandPumpBlock(BlockBehaviour.Properties.of().strength(1.0f).noOcclusion()
+                    .pushReaction(PushReaction.BLOCK)));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<HandPumpEntity>> HAND_PUMP_ENTITY =
+            ENTITIES.register("hand_pump", () -> BlockEntityType.Builder.of(HandPumpEntity::new, HAND_PUMP.get()).build(null));
+
+    public static final DeferredHolder<Block, RainCollectorBlock> RAIN_COLLECTOR = BLOCKS.register("rain_collector",
+            () -> new RainCollectorBlock(BlockBehaviour.Properties.of().strength(0.5f).noOcclusion()
+                    .pushReaction(PushReaction.BLOCK)));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RainCollectorEntity>> RAIN_COLLECTOR_ENTITY =
+            ENTITIES.register("rain_collector", () -> BlockEntityType.Builder.of(RainCollectorEntity::new, RAIN_COLLECTOR.get()).build(null));
+
+    public static final DeferredHolder<Block, SolarStillBlock> SOLAR_STILL = BLOCKS.register("solar_still",
+            () -> new SolarStillBlock(BlockBehaviour.Properties.of().strength(0.5f).noOcclusion()
+                    .pushReaction(PushReaction.BLOCK)));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SolarStillEntity>> SOLAR_STILL_ENTITY =
+            ENTITIES.register("solar_still", () -> BlockEntityType.Builder.of(SolarStillEntity::new, SOLAR_STILL.get()).build(null));
+
+    public static final DeferredHolder<Block, FuelStillBlock> FUEL_STILL = BLOCKS.register("fuel_still",
+            () -> new FuelStillBlock(BlockBehaviour.Properties.of().strength(1.0f).noOcclusion()
+                    .lightLevel(state -> state.getValue(BlockStateProperties.LIT) ? 12 : 0)
+                    .pushReaction(PushReaction.BLOCK)));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FuelStillEntity>> FUEL_STILL_ENTITY =
+            ENTITIES.register("fuel_still", () -> BlockEntityType.Builder.of(FuelStillEntity::new, FUEL_STILL.get()).build(null));
+
     private PrimitiveContent() {}
 
     public static void register(IEventBus bus) {
@@ -82,6 +107,10 @@ public final class PrimitiveContent {
         ENTRIES.put("hearth", ITEMS.register("hearth", () -> new BlockItem(HEARTH.get(), new Item.Properties().stacksTo(1))));
         ENTRIES.put("drying_rack", ITEMS.register("drying_rack", () -> new BlockItem(DRYING_RACK.get(), new Item.Properties().stacksTo(1))));
         ENTRIES.put("water_filter", ITEMS.register("water_filter", () -> new BlockItem(FILTER.get(), new Item.Properties().stacksTo(1))));
+        ENTRIES.put("hand_pump", ITEMS.register("hand_pump", () -> new BlockItem(HAND_PUMP.get(), new Item.Properties().stacksTo(1))));
+        ENTRIES.put("rain_collector", ITEMS.register("rain_collector", () -> new BlockItem(RAIN_COLLECTOR.get(), new Item.Properties().stacksTo(1))));
+        ENTRIES.put("solar_still", ITEMS.register("solar_still", () -> new BlockItem(SOLAR_STILL.get(), new Item.Properties().stacksTo(1))));
+        ENTRIES.put("fuel_still", ITEMS.register("fuel_still", () -> new BlockItem(FUEL_STILL.get(), new Item.Properties().stacksTo(1))));
         BLOCKS.register(bus);
         ITEMS.register(bus);
         ENTITIES.register(bus);
@@ -94,7 +123,8 @@ public final class PrimitiveContent {
     public static void addCreativeTabContents(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey().equals(CoreCreativeTab.FUNCTIONAL_BLOCKS.getKey())) {
             var anchor = event.getParentEntries().stream().findFirst().orElse(null);
-            insertBeforeOrAccept(event, anchor, List.of("knapping_surface", "hearth", "drying_rack", "water_filter"));
+            insertBeforeOrAccept(event, anchor, List.of("knapping_surface", "hearth", "drying_rack", "water_filter",
+                    "hand_pump", "rain_collector", "solar_still", "fuel_still"));
         } else if (event.getTabKey().equals(CoreCreativeTab.TOOLS.getKey())) {
             var anchor = RelicContent.item("work_jacket").getDefaultInstance();
             var exists = event.getParentEntries().stream().anyMatch(stack -> ItemStack.isSameItem(stack, anchor));

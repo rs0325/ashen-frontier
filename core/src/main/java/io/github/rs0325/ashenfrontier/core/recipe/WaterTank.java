@@ -6,6 +6,7 @@ import io.github.rs0325.ashenfrontier.core.catalog.NatureCatalog;
 import io.github.rs0325.ashenfrontier.core.catalog.NatureProperties;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicProperties;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
@@ -55,6 +56,16 @@ public final class WaterTank {
     /** #55等が既に確保した水を受け、受入kgだけを返す。水源の減算はしない。 */
     public double fill(ServerPlayer player, ResourceLocation incomingQuality, double offeredKg) {
         requireServer(player);
+        return fillChecked(incomingQuality, offeredKg);
+    }
+
+    /** 受動設備（雨水回収等）がサーバースレッド上で自己槽へ水を受け入れる。水源の減算はしない。 */
+    public double fill(ServerLevel level, ResourceLocation incomingQuality, double offeredKg) {
+        if (!level.getServer().isSameThread()) throw new IllegalStateException("加工操作はサーバースレッド専用です");
+        return fillChecked(incomingQuality, offeredKg);
+    }
+
+    private double fillChecked(ResourceLocation incomingQuality, double offeredKg) {
         long offered = positiveUnits(offeredKg);
         if (!isWater(incomingQuality) || !accepts(incomingQuality)) return 0;
         long moved = Math.min(offered, capacity - mass);
@@ -72,6 +83,7 @@ public final class WaterTank {
         Double stored = container.get(RelicProperties.CONTENT_MASS);
         ResourceLocation incomingQuality = container.get(NatureProperties.QUALITY);
         if (container.getCount() != 1 || stored == null || !WaterMass.inRange(stored)
+                || Boolean.TRUE.equals(container.get(NatureProperties.CONCENTRATED_RESIDUE))
                 || incomingQuality == null || !isWater(incomingQuality) || !accepts(incomingQuality)) return 0;
         long available = WaterMass.fromKg(stored);
         long moved = Math.min(requested, Math.min(available, capacity - mass));
@@ -90,6 +102,7 @@ public final class WaterTank {
         Double stored = container.get(RelicProperties.CONTENT_MASS);
         if (container.getCount() != 1 || stored == null || !WaterMass.inRange(stored) || mass == 0) return 0;
         long contained = WaterMass.fromKg(stored);
+        if (contained > 0 && Boolean.TRUE.equals(container.get(NatureProperties.CONCENTRATED_RESIDUE))) return 0;
         ResourceLocation currentQuality = quality.orElseThrow();
         if (contained > containerCapacity || contained > 0 && !currentQuality.equals(container.get(NatureProperties.QUALITY))) return 0;
         long moved = Math.min(requested, Math.min(mass, containerCapacity - contained));

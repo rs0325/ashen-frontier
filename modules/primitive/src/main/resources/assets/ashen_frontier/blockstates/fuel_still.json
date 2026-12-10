@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "ashen_frontier:block/fuel_still"
+    },
+    "lit=true": {
+      "model": "ashen_frontier:block/fuel_still_lit"
+    }
+  }
+}

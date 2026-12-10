@@ -29,9 +29,11 @@ import java.util.*;
 public final class WaterTransferGameTests {
     private static final WaterSourceKey.MapRef MAP = new WaterSourceKey.MapRef("primitive_fixture", 1, "b".repeat(64));
     private static final Map<BlockPos, WaterSourceKey> ACCESS = new HashMap<>();
+    private static final Map<BlockPos, WaterSourceAccessProvider.Access> AQUIFER_ACCESS = new HashMap<>();
     private static final List<String> QUALITIES = NatureCatalog.entries().stream().filter(e -> e.kind().equals("water"))
             .map(NatureCatalog.Entry::id).toList();
     private static WaterSourceKey key(String name) { return new WaterSourceKey(MAP, WaterSourceKey.Kind.SURFACE, name); }
+    private static WaterSourceKey aquiferKey(String name) { return new WaterSourceKey(MAP, WaterSourceKey.Kind.AQUIFER, name); }
     private static boolean fixtureConnected;
     private static void bind(ServerLevel level) {
         var definitions = new ArrayList<WaterSourceDefinition>();
@@ -41,8 +43,15 @@ public final class WaterTransferGameTests {
                 Optional.of(new WaterSourceDefinition.Stock(4_000_000, 4_000_000))));
         definitions.add(new WaterSourceDefinition(key("restart"), AshenFrontierCore.id("raw_water"),
                 Optional.of(new WaterSourceDefinition.Stock(8_000_000, 8_000_000))));
-        WaterSourceAccessProvider provider = (l, p, k) ->
-                Optional.ofNullable(ACCESS.get(p)).map(a -> new WaterSourceAccessProvider.Access(a, false));
+        definitions.add(new WaterSourceDefinition(aquiferKey("shared"), AshenFrontierCore.id("raw_water"),
+                Optional.of(new WaterSourceDefinition.Stock(4_000_000, 1_500_000))));
+        definitions.add(new WaterSourceDefinition(aquiferKey("relic"), AshenFrontierCore.id("raw_water"),
+                Optional.of(new WaterSourceDefinition.Stock(4_000_000, 4_000_000))));
+        definitions.add(new WaterSourceDefinition(aquiferKey("deep"), AshenFrontierCore.id("raw_water"),
+                Optional.of(new WaterSourceDefinition.Stock(4_000_000, 4_000_000))));
+        WaterSourceAccessProvider provider = (l, p, k) -> k == WaterSourceKey.Kind.AQUIFER
+                ? Optional.ofNullable(AQUIFER_ACCESS.get(p))
+                : Optional.ofNullable(ACCESS.get(p)).map(a -> new WaterSourceAccessProvider.Access(a, false));
         var file = net.minecraft.world.level.dimension.DimensionType.getStorageFolder(level.dimension(),
                 level.getServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT))
                 .resolve("data").resolve(WaterSources.ID + ".dat");
@@ -50,6 +59,17 @@ public final class WaterTransferGameTests {
             WaterSources.initializeNewWorld(level, MAP, definitions, provider);
         else WaterSources.bindDefinitions(level, MAP, definitions, provider);
         fixtureConnected = true;
+    }
+
+    static WaterSourceKey aquiferFixture(ServerLevel level, String name, Map<BlockPos, Integer> heads) {
+        bind(level);
+        var k = aquiferKey(name);
+        heads.forEach((pos, headY) -> AQUIFER_ACCESS.put(pos.immutable(), new WaterSourceAccessProvider.Access(k, false, headY)));
+        return k;
+    }
+
+    static void clearAquiferFixture(Collection<BlockPos> positions) {
+        positions.forEach(AQUIFER_ACCESS::remove);
     }
 
     private static void prepareFixture(net.minecraft.server.level.ServerPlayer player, BlockPos inlet, String name, long target) {

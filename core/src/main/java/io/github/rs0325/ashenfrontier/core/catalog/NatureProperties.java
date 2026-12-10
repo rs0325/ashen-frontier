@@ -24,6 +24,10 @@ public final class NatureProperties {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Long>> ICE_WATER_MG = COMPONENTS.registerComponentType(
             "ice_water_mg", builder -> builder.persistent(Codec.LONG.validate(v -> v >= 1 && v <= 1_000_000L ? com.mojang.serialization.DataResult.success(v) : com.mojang.serialization.DataResult.error(() -> "氷の水相当量が範囲外です"))).networkSynchronized(ByteBufCodecs.VAR_LONG));
 
+    /** 蒸留後の濃縮残水バッチ状態。既存水質を保ったまま飲用・再投入を禁止する。 */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> CONCENTRATED_RESIDUE = COMPONENTS.registerComponentType(
+            "concentrated_residue", builder -> builder.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
+
     private NatureProperties() {}
 
     public static void register(IEventBus bus) {

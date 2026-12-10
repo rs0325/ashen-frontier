@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_top",
+  "textures": {
+    "top": "minecraft:block/white_wool",
+    "side": "minecraft:block/oak_planks"
+  }
+}

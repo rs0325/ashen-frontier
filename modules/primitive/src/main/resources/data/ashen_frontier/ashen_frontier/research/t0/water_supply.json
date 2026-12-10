@@ -1,0 +1,22 @@
+{
+  "name": "research.ashen_frontier.t0.water_supply",
+  "description": "research.ashen_frontier.t0.water_supply.description",
+  "prerequisites": [
+    "ashen_frontier:t0/pottery",
+    "ashen_frontier:t0/fiberworking"
+  ],
+  "conditions": [
+    {
+      "type": "ashen_frontier:water_event",
+      "id": "water_source_observed"
+    }
+  ],
+  "unlocks": [
+    "ashen_frontier:primitive/hand_pump",
+    "ashen_frontier:primitive/rain_collector",
+    "ashen_frontier:primitive/solar_still",
+    "ashen_frontier:primitive/fuel_still",
+    "ashen_frontier:primitive/solar_distill",
+    "ashen_frontier:primitive/fuel_distill"
+  ]
+}
