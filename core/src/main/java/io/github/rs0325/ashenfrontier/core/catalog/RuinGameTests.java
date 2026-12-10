@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
@@ -31,6 +32,7 @@ import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.block.state.properties.StairsShape;
 import net.minecraft.world.level.chunk.storage.ChunkSerializer;
 import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -219,8 +221,188 @@ public final class RuinGameTests {
                 "立体欠損ハーフの二重ハーフ結合に失敗: " + level.getBlockState(pos));
         level.removeBlock(pos, false);
 
-        AshenFrontierCore.LOGGER.info("R1新建材: Codec・形状{}状態、工具・回収・実再設置109 ID", states);
+        AshenFrontierCore.LOGGER.info("R1新建材: Codec・形状{}状態、工具・回収・実再設置117 ID", states);
         helper.succeed();
+    }
+
+    @GameTest(template = "empty", templateNamespace = AshenFrontierCore.MOD_ID)
+    public static void steelFramesConnectInSixDirectionsCacheShapesAndSupportTransforms(GameTestHelper helper) throws Exception {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 3, 2));
+        var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "steel-frame-builder"));
+        var entityContext = CollisionContext.of(player);
+        int checkedStates = 0;
+        String[] frameIds = {
+                "intact_medium_steel_beam", "weathered_medium_steel_beam",
+                "pitted_medium_steel_beam", "section_loss_medium_steel_beam",
+                "intact_small_steel_beam", "weathered_small_steel_beam",
+                "pitted_small_steel_beam", "section_loss_small_steel_beam"
+        };
+        for (String id : frameIds) {
+            var frame = (RuinSteelFrameBlock) RelicContent.block(id);
+            helper.assertTrue(frame.getStateDefinition().getPossibleStates().size() == 128, "中小鉄骨の状態数: " + id);
+            var coreBoxes = loadModelBoxes("/assets/ashen_frontier/models/block/" + id + "_core.json");
+            var armBoxes = loadModelBoxes("/assets/ashen_frontier/models/block/" + id + "_arm.json");
+            for (var state : frame.getStateDefinition().getPossibleStates()) {
+                helper.assertTrue(BlockState.CODEC.parse(NbtOps.INSTANCE,
+                        BlockState.CODEC.encodeStart(NbtOps.INSTANCE, state).getOrThrow()).getOrThrow() == state,
+                        "中小鉄骨の保存往復: " + state);
+                var rendered = frame.core.shape(coreBoxes);
+                for (var direction : Direction.values()) {
+                    if (!state.getValue(RuinSteelFrameBlock.PROPERTY_BY_DIRECTION.get(direction))) continue;
+                    rendered = Shapes.or(rendered, frame.arm.shape(rotateNorthBoxes(armBoxes, direction)));
+                }
+                var shape = state.getShape(level, pos);
+                var collision = state.getCollisionShape(level, pos);
+                helper.assertTrue(shape == collision && collision == state.getCollisionShape(level, pos, entityContext)
+                        && !Shapes.joinIsNotEmpty(rendered, shape, BooleanOp.NOT_SAME),
+                        "中小鉄骨のmultipartと枠線/衝突が一致しない: " + state);
+                var flipped = state.setValue(RuinSteelFrameBlock.WATERLOGGED, !state.getValue(RuinSteelFrameBlock.WATERLOGGED));
+                helper.assertTrue(shape == flipped.getShape(level, pos) && collision == flipped.getCollisionShape(level, pos),
+                        "中小鉄骨が水没と形状キャッシュを共有しない: " + state);
+                helper.assertTrue(!state.canOcclude()
+                        && state.propagatesSkylightDown(level, pos) == !state.getValue(RuinSteelFrameBlock.WATERLOGGED)
+                        && state.getFluidState().isSource() == state.getValue(RuinSteelFrameBlock.WATERLOGGED)
+                        && !state.isRandomlyTicking() && !state.hasBlockEntity(),
+                        "中小鉄骨の透過/採光/水没/静的契約が不正: " + state);
+                for (var rotation : Rotation.values()) for (var mirror : Mirror.values()) {
+                    var transformed = state.mirror(mirror).rotate(rotation);
+                    for (var direction : Direction.values()) {
+                        var mapped = direction.getAxis().isHorizontal()
+                                ? rotation.rotate(mirror.mirror(direction)) : direction;
+                        helper.assertTrue(state.getValue(RuinSteelFrameBlock.PROPERTY_BY_DIRECTION.get(direction))
+                                == transformed.getValue(RuinSteelFrameBlock.PROPERTY_BY_DIRECTION.get(mapped)),
+                                "中小鉄骨の回転/鏡映が不正: " + state + " / " + rotation + " / " + mirror);
+                    }
+                    helper.assertTrue(state.getValue(RuinSteelFrameBlock.WATERLOGGED)
+                            == transformed.getValue(RuinSteelFrameBlock.WATERLOGGED), "中小鉄骨の回転/鏡映で水が変化");
+                }
+                checkedStates++;
+            }
+        }
+        helper.assertTrue(checkedStates == 1024, "中小鉄骨8種×128状態: " + checkedStates);
+
+        // 6方向接続・近傍更新・破壊解除（中↔小・異段階・大鉄骨フランジ/同軸端面・支持面・非接続相手）
+        var medium = (RuinSteelFrameBlock) RelicContent.block("intact_medium_steel_beam");
+        var smallDamaged = (RuinSteelFrameBlock) RelicContent.block("section_loss_small_steel_beam");
+        var largeBeam = RelicContent.block("intact_steel_beam").defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.Y);
+        var damagedLargeBeam = RelicContent.block("section_loss_steel_beam").defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.Y);
+
+        for (var direction : Direction.values()) {
+            for (var side : Direction.values()) level.setBlock(pos.relative(side), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            var other = pos.relative(direction);
+            // 中↔小（異段階）と支持面（STONE / clear_glass）は全6方向接続
+            for (var neighbor : new BlockState[]{smallDamaged.defaultBlockState(), Blocks.STONE.defaultBlockState(),
+                    RelicContent.block("clear_glass").defaultBlockState()}) {
+                level.setBlock(other, neighbor, Block.UPDATE_ALL);
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(medium));
+                var placed = medium.getStateForPlacement(new BlockPlaceContext(player, InteractionHand.MAIN_HAND,
+                        player.getMainHandItem(), new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, true)));
+                helper.assertTrue(placed.getValue(RuinSteelFrameBlock.PROPERTY_BY_DIRECTION.get(direction)),
+                        "設置時に接続しない: " + direction + " -> " + neighbor);
+                level.setBlock(pos, medium.defaultBlockState(), Block.UPDATE_CLIENTS);
+                level.setBlock(other, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                level.setBlock(other, neighbor, Block.UPDATE_ALL);
+                helper.assertTrue(level.getBlockState(pos).getValue(RuinSteelFrameBlock.PROPERTY_BY_DIRECTION.get(direction)),
+                        "近傍設置で接続しない: " + direction + " -> " + neighbor);
+                level.destroyBlock(other, false);
+                helper.assertTrue(!level.getBlockState(pos).getValue(RuinSteelFrameBlock.PROPERTY_BY_DIRECTION.get(direction)),
+                        "近傍破壊で解除されない: " + direction);
+                level.removeBlock(pos, false);
+            }
+            // 大鉄骨(axis=y): NORTH/SOUTH(フランジ)とUP/DOWN(同軸端面)に接続、EAST/WEST(ウェブ窪み)は非接続
+            level.setBlock(other, largeBeam, Block.UPDATE_ALL);
+            level.setBlock(pos, medium.defaultBlockState(), Block.UPDATE_CLIENTS);
+            level.setBlock(other, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            level.setBlock(other, largeBeam, Block.UPDATE_ALL);
+            boolean expectedLarge = direction != Direction.EAST && direction != Direction.WEST;
+            helper.assertTrue(level.getBlockState(pos).getValue(RuinSteelFrameBlock.PROPERTY_BY_DIRECTION.get(direction)) == expectedLarge,
+                    "大鉄骨接続が不正: " + direction);
+            level.removeBlock(other, false);
+            level.removeBlock(pos, false);
+
+            // 欠損大鉄骨(axis=y): 同軸端面(UP/DOWN)に接続
+            if (direction.getAxis() == Direction.Axis.Y) {
+                level.setBlock(pos, smallDamaged.defaultBlockState(), Block.UPDATE_CLIENTS);
+                level.setBlock(other, damagedLargeBeam, Block.UPDATE_ALL);
+                helper.assertTrue(level.getBlockState(pos).getValue(RuinSteelFrameBlock.PROPERTY_BY_DIRECTION.get(direction)),
+                        "欠損大鉄骨の同軸端面へ接続しない: " + direction);
+                level.removeBlock(other, false);
+                level.removeBlock(pos, false);
+            }
+
+            // 板ガラス・空気には非接続
+            for (var denied : new BlockState[]{RelicContent.block("clear_glass_pane").defaultBlockState(), Blocks.AIR.defaultBlockState()}) {
+                level.setBlock(pos, medium.defaultBlockState(), Block.UPDATE_CLIENTS);
+                level.setBlock(other, denied, Block.UPDATE_ALL);
+                helper.assertTrue(!level.getBlockState(pos).getValue(RuinSteelFrameBlock.PROPERTY_BY_DIRECTION.get(direction)),
+                        "非接続相手へ接続した: " + direction + " -> " + denied);
+                level.removeBlock(other, false);
+                level.removeBlock(pos, false);
+            }
+        }
+
+        // 水没設置と水流出
+        level.setBlock(pos.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(pos.north().below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        for (var wall : new Direction[]{Direction.EAST, Direction.SOUTH, Direction.WEST}) {
+            level.setBlock(pos.relative(wall), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        }
+        level.setBlock(pos, Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(medium));
+        var waterPlaced = medium.getStateForPlacement(new BlockPlaceContext(player, InteractionHand.MAIN_HAND,
+                player.getMainHandItem(), new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, true)));
+        helper.assertTrue(waterPlaced.getValue(RuinSteelFrameBlock.WATERLOGGED), "水中で水没設置できない");
+        level.setBlock(pos.north(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(pos, waterPlaced, Block.UPDATE_ALL);
+        Fluids.WATER.tick(level, pos, waterPlaced.getFluidState());
+        helper.assertTrue(!level.getFluidState(pos.north()).isEmpty(), "水没した中小鉄骨から水が流れない");
+        for (var side : Direction.values()) level.setBlock(pos.relative(side), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(pos.north().below(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        AshenFrontierCore.LOGGER.info("STEEL_FRAME states={} six_way=true waterlogged=true", checkedStates);
+        helper.succeed();
+    }
+
+    private static int[][] loadModelBoxes(String path) throws Exception {
+        try (var reader = new InputStreamReader(RuinGameTests.class.getResourceAsStream(path), StandardCharsets.UTF_8)) {
+            var elements = JsonParser.parseReader(reader).getAsJsonObject().getAsJsonArray("elements");
+            int[][] boxes = new int[elements.size()][6];
+            for (int i = 0; i < elements.size(); i++) {
+                var element = elements.get(i).getAsJsonObject();
+                for (int a = 0; a < 3; a++) {
+                    boxes[i][a] = element.getAsJsonArray("from").get(a).getAsInt();
+                    boxes[i][a + 3] = element.getAsJsonArray("to").get(a).getAsInt();
+                }
+            }
+            return boxes;
+        }
+    }
+
+    private static int[][] rotateNorthBoxes(int[][] boxes, Direction direction) {
+        int[][] result = new int[boxes.length][6];
+        for (int i = 0; i < boxes.length; i++) {
+            int[] b = boxes[i];
+            int[] a = switch (direction) {
+                case EAST -> new int[]{16 - b[2], b[1], b[0]};
+                case SOUTH -> new int[]{16 - b[0], b[1], 16 - b[2]};
+                case WEST -> new int[]{b[2], b[1], 16 - b[0]};
+                case UP -> new int[]{b[0], 16 - b[2], b[1]};
+                case DOWN -> new int[]{b[0], b[2], 16 - b[1]};
+                default -> new int[]{b[0], b[1], b[2]};
+            };
+            int[] c = switch (direction) {
+                case EAST -> new int[]{16 - b[5], b[4], b[3]};
+                case SOUTH -> new int[]{16 - b[3], b[4], 16 - b[5]};
+                case WEST -> new int[]{b[5], b[4], 16 - b[3]};
+                case UP -> new int[]{b[3], 16 - b[5], b[4]};
+                case DOWN -> new int[]{b[3], b[5], 16 - b[4]};
+                default -> new int[]{b[3], b[4], b[5]};
+            };
+            result[i] = new int[]{Math.min(a[0], c[0]), Math.min(a[1], c[1]), Math.min(a[2], c[2]),
+                    Math.max(a[0], c[0]), Math.max(a[1], c[1]), Math.max(a[2], c[2])};
+        }
+        return result;
     }
 
     @GameTest(template = "empty", templateNamespace = AshenFrontierCore.MOD_ID, timeoutTicks = 1200,
@@ -234,7 +416,7 @@ public final class RuinGameTests {
         for (var entry : entries) states.addAll(RelicContent.block(entry.id()).getStateDefinition().getPossibleStates());
         var chunk = level.getChunkAt(helper.absolutePos(BlockPos.ZERO));
         int x = chunk.getPos().getMinBlockX(), z = chunk.getPos().getMinBlockZ();
-        int y = level.getMaxBuildHeight() - 16;
+        int y = level.getMaxBuildHeight() - Math.max(16, (states.size() + 255) / 256);
         var positions = new ArrayList<BlockPos>();
         var previous = new ArrayList<BlockState>();
         var recovered = new ArrayList<BlockPos>();

@@ -1,0 +1,62 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "ashen_frontier:block/section_loss_small_steel_beam_core"
+      }
+    },
+    {
+      "apply": {
+        "model": "ashen_frontier:block/section_loss_small_steel_beam_arm",
+        "x": 90
+      },
+      "when": {
+        "down": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "ashen_frontier:block/section_loss_small_steel_beam_arm",
+        "x": 270
+      },
+      "when": {
+        "up": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "ashen_frontier:block/section_loss_small_steel_beam_arm"
+      },
+      "when": {
+        "north": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "ashen_frontier:block/section_loss_small_steel_beam_arm",
+        "y": 180
+      },
+      "when": {
+        "south": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "ashen_frontier:block/section_loss_small_steel_beam_arm",
+        "y": 270
+      },
+      "when": {
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "ashen_frontier:block/section_loss_small_steel_beam_arm",
+        "y": 90
+      },
+      "when": {
+        "east": "true"
+      }
+    }
+  ]
+}

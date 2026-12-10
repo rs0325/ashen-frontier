@@ -1,6 +1,6 @@
 # 遺物の登録と後続契約
 
-Issue #56の正本入力は`core/src/main/resources/catalog/relics.json`。`nature.json`のID・列は変更せず、同じ`NatureCatalog.Entry`形式で分けている。登録・datagen・素材生成が同じ入力を読む。構成物159ブロック（既存50＋#156の64−#202の健全重複6＋#170の4＋#171の4＋#193の7＋#202の鉄筋2＋#216の14＋#218の20）、旧設備32ブロック、単独Item50（容器3・資料1・簡易工具2を含む）、BlockItem191、計241 Item。
+Issue #56の正本入力は`core/src/main/resources/catalog/relics.json`。`nature.json`のID・列は変更せず、同じ`NatureCatalog.Entry`形式で分けている。登録・datagen・素材生成が同じ入力を読む。構成物167ブロック（既存50＋#156の64−#202の健全重複6＋#170の4＋#171の4＋#193の7＋#202の鉄筋2＋#216の14＋#218の20＋#224の8）、旧設備32ブロック、単独Item50（容器3・資料1・簡易工具2を含む）、BlockItem199、計249 Item。
 
 分類は`structure`・`equipment`・`item`。既存列の`behavior`で装飾、非稼働設備、保管・分解材、生活物資、食料、容器、資料、簡易工具を区別する。日用品の着用・医療・飲用効果はM3/M4、食料2品は通常の食事動作のみ。Tier 0〜10の代表群を登録し、Tier 11〜12の完成遺物は含めない。配置先の地域は決定しない。
 
@@ -8,7 +8,7 @@ Issue #56の正本入力は`core/src/main/resources/catalog/relics.json`。`natu
 
 登録はDeferredRegister、形状・接続・扉の上下処理とモデル生成はMinecraft/NeoForge標準、破壊適性は`MiningRules`、品質は`NatureProperties.QUALITY`、知識は`ResearchManager.reportKnowledge`を使う。新規依存なし。外装だけは中空モデルと空文脈形状用の専用Blockを使い、選択枠線とエンティティ衝突は他の対象廃墟ブロックと同じフルブロックに統一する（#190）。外部ケイパビリティ・ネットワーク・設備tickerは持たない。
 
-原則として各Itemの`MaterialData`はBと同じ暫定会計単位1 kg。例外として#193の剥離・剥落4系統×3段階（計12種）は残存体積比に応じた段階質量（充実材 0.9 / 0.75 / 0.5 kg、中空 0.75 / 0.5 / 0.35 kg）を、#218の剥離・剥落階段/ハーフ18種は体積比連動の段階質量（階段 0.68 / 0.56 / 0.38 kg、ハーフ 0.45 / 0.38 / 0.25 kg）を、#202の露出鉄筋かご4段階（計4種）は段階質量（0.45 / 0.40 / 0.30 / 0.15 kg）を持つ。内容物のkg量と容器自身の会計質量は別であり、実体積から求めた質量ではない。未調査の硬度・密度・比熱等は設定しない。新しい現実の物性値の採用はなく、追加のドメイン知識・出典はない。
+原則として各Itemの`MaterialData`はBと同じ暫定会計単位1 kg。例外として#193の剥離・剥落4系統×3段階（計12種）は残存体積比に応じた段階質量（充実材 0.9 / 0.75 / 0.5 kg、中空 0.75 / 0.5 / 0.35 kg）を、#218の剥離・剥落階段/ハーフ18種は体積比連動の段階質量（階段 0.68 / 0.56 / 0.38 kg、ハーフ 0.45 / 0.38 / 0.25 kg）を、#202の露出鉄筋かご4段階（計4種）は段階質量（0.45 / 0.40 / 0.30 / 0.15 kg）を、#224の鉄骨3サイズ×劣化4段階（計12種）は体積・劣化段階別の段階質量（大 1.00 / 0.90 / 0.75 / 0.50 kg、中 0.50 / 0.45 / 0.38 / 0.25 kg、小 0.25 / 0.22 / 0.18 / 0.12 kg）を持つ。内容物のkg量と容器自身の会計質量は別であり、実体積から求めた質量ではない。未調査の硬度・密度・比熱等は設定しない。新しい現実の物性値の採用はなく、追加のドメイン知識・出典はない。
 
 ## 回収と配置
 
@@ -23,7 +23,7 @@ Issue #56の正本入力は`core/src/main/resources/catalog/relics.json`。`natu
 - `RelicContent.block(String)` / `item(String)`は登録後に呼ぶ。共有名前空間は`ashen_frontier`。
 - 全32設備は`damaged_*`のまま、core所有の`RelicEquipmentEntity`（type: `ashen_frontier:relic_equipment`）を保持する。状態は水平向きのみ。後続は別IDへ置換せず機能を足す。
 - 設備は`needs_simple_tool`ブロックタグ、`stone_hammer`と`simple_wrench`は`simple_tools`Itemタグ。一般の回収は適正工具でブロックを破壊する1回だけ。追加の右クリック回収やBE削除時のドロップを作らない。lootにも工具条件を設け、爆発等の工具なし回収を防ぐ。
-- 構成物（`kind == "structure"`）は全件へ採掘工具条件（木系 `#ashen_frontier:wood_tools`、その他 `#ashen_frontier:rock_tools`）を統一付与する（#202）。扉は下半分から1個、二重ハーフは2個を回収する。階段・ハーフおよびフルブロック劣化ガラス4種（`{clear,clouded,cracked,broken}_glass`、`RuinGlassBlock`、相互面カリング・`cutout`・3D `display_block`）は `RelicCatalog.textureId(String)` で母材・対応板ガラスのテクスチャを共有して重複PNGを持たない（#202・#216）。未リリースかつ同梱NBTで未使用の `intact_{concrete,reinforced_concrete}{,_stairs,_slab}` 6 IDは#202で代表材（`{concrete,reinforced_concrete}_{floor,stairs,slab}`）へ統合削除し、`tools/structures` の `StructureInput` で自動正規化する（#216でバニラガラス・色付きガラス・板ガラスの自動正規化も追加）。
+- 構成物（`kind == "structure"`）は全件へ採掘工具条件（木系 `#ashen_frontier:wood_tools`、その他 `#ashen_frontier:rock_tools`）を統一付与する（#202）。扉は下半分から1個、二重ハーフは2個を回収する。階段・ハーフ、フルブロック劣化ガラス4種（`{clear,clouded,cracked,broken}_glass`、`RuinGlassBlock`、相互面カリング・`cutout`・3D `display_block`）、および6方向3D接続の中・小鉄骨8種（`{intact,weathered,pitted,section_loss}_{medium,small}_steel_beam`、`RuinSteelFrameBlock`、各128状態・64形状キャッシュ・`waterlogged`・`DETAIL` 3D縦柱インベントリ）は `RelicCatalog.textureId(String)` で母材・対応板ガラス・大鉄骨のテクスチャを共有して重複PNGを持たない（#202・#216・#224）。未リリースかつ同梱NBTで未使用の `intact_{concrete,reinforced_concrete}{,_stairs,_slab}` 6 IDは#202で代表材（`{concrete,reinforced_concrete}_{floor,stairs,slab}`）へ統合削除し、`tools/structures` の `StructureInput` で自動正規化する（#216でバニラガラス・色付きガラス・板ガラスの自動正規化も追加）。
 - 柵・扉・階段・ハーフはカタログからMinecraft標準のBlock/Itemタグ（`fences`・`doors`・`stairs`・`slabs`）も生成する。4種類の柵は非木製の同族として相互接続する。「壁」は全面の壁材Blockなので低いWallBlock用の`walls`には入れず、窓はIronBarsBlockの型による接続を使う。
 - `recovery`は一般回収時に1個得るItem ID。loot倍率・初回開封・内部インベントリはG2の責務。保管容器は現時点では非稼働の外観であり、収納GUIやランダムlootを持たない。
 
@@ -54,6 +54,6 @@ G2はカタログの`behavior`と上記容器・資料factoryを使って有限l
 
 ## 素材
 
-#156の原稿40面・プロンプト・指定画素の手調整・16px再生成はtools/relic-assets/ruins-source-atlas.png、ruins-prompt.txt、ruins.pyとgenerate.py。建材の形状間で同じ材質図柄を共有し、全241件のpreview.pngで確認する。
+#156の原稿40面・プロンプト・指定画素の手調整・16px再生成はtools/relic-assets/ruins-source-atlas.png、ruins-prompt.txt、ruins.pyとgenerate.py。建材の形状間で同じ材質図柄を共有し、全249件のpreview.pngで確認する。
 
 組込みGPT imageの原本・プロンプト・Pillow変換・市松背景の確認シートは`tools/relic-assets/`。Itemは50品それぞれ異なる図柄で、縮小前に原本のマゼンタ背景を除去する。構成物の材質は形状間で共有する。基本16px、設備は全面を筐体で埋めた32pxの前面・側面・上面を持つ。設備の各面は`equipment-preview.png`でも確認できる。外部素材の転載なし。登録・形状モデル・翻訳・loot・材料データは`:core:1.21.1:runData`で生成し、`.cache/`を除いてGit管理する。

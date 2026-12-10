@@ -655,6 +655,24 @@ class RuinSourceWriterTest {
         var fbJson = JsonParser.parseString(Files.readString(out.resolve("parts/wall/slab_only.json"))).getAsJsonObject();
         assertEquals("ashen_frontier:intact_asphalt_slab", fbJson.get("primary_floor_block").getAsString());
         assertEquals("ashen_frontier:weathered_timber_stairs", fbJson.get("primary_structure_block").getAsString());
+
+        // 中・小鉄骨は主床材・主構造材候補から除外される
+        var steelFrame = StructureInput.state("ashen_frontier:intact_medium_steel_beam");
+        var smallFrame = StructureInput.state("ashen_frontier:weathered_small_steel_beam");
+        var frameCells = new ArrayList<StructureInput.Cell>();
+        for (int y = 0; y < 5; y++) for (int z = 0; z < 6; z++) for (int x = 0; x < 10; x++) {
+            var state = air;
+            if (y == 0) state = (x == 0 && z == 0) ? floorFull : steelFrame;
+            else if (y == 1 && x == 0 && z == 0) state = wallFull;
+            else if (y == 1) state = smallFrame;
+            frameCells.add(new StructureInput.Cell(new BlockPos(x, y, z), state, null));
+        }
+        var frameNbt = temp.resolve("steel-frame-wall.nbt");
+        NbtIo.writeCompressed(StructureConverter.templateTag(new BlockPos(10, 5, 6), frameCells), frameNbt);
+        RuinSourceWriter.importBuildingNbt(frameNbt, "north", "steel_frame_heavy", out, "wall", "none");
+        var frameJson = JsonParser.parseString(Files.readString(out.resolve("parts/wall/steel_frame_heavy.json"))).getAsJsonObject();
+        assertEquals("ashen_frontier:intact_asphalt", frameJson.get("primary_floor_block").getAsString());
+        assertEquals("ashen_frontier:weathered_timber", frameJson.get("primary_structure_block").getAsString());
     }
 
     private static CompoundTag rawPaletteEntry(String spec) {

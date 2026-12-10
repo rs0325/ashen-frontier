@@ -17,9 +17,9 @@ class CoreCreativeTabTest {
         long expectedCount = RelicCatalog.entries().stream()
                 .filter(e -> e.kind().equals("structure") && !RelicCatalog.isLegacy(e.id()))
                 .count();
-        assertEquals(143, expectedCount);
-        assertEquals(143, ids.size());
-        assertEquals(143, new HashSet<>(ids).size());
+        assertEquals(151, expectedCount);
+        assertEquals(151, ids.size());
+        assertEquals(151, new HashSet<>(ids).size());
 
         assertSequence(ids,
                 "reinforced_concrete_floor", "reinforced_concrete_stairs", "reinforced_concrete_slab",
@@ -50,11 +50,15 @@ class CoreCreativeTabTest {
                 "severely_spalled_brickwork", "severely_spalled_brickwork_stairs", "severely_spalled_brickwork_slab",
                 "brick_rubble");
         assertSequence(ids,
-                "intact_steel_beam", "coated_steel_sheet", "coated_corrugated_steel_sheet",
-                "weathered_steel_beam", "rusted_steel_sheet",
-                "pitted_steel_beam", "perforated_steel_sheet",
+                "intact_steel_beam", "intact_medium_steel_beam", "intact_small_steel_beam",
+                "coated_steel_sheet", "coated_corrugated_steel_sheet",
+                "weathered_steel_beam", "weathered_medium_steel_beam", "weathered_small_steel_beam",
+                "rusted_steel_sheet", "rusted_corrugated_steel_sheet",
+                "pitted_steel_beam", "pitted_medium_steel_beam", "pitted_small_steel_beam",
+                "perforated_steel_sheet", "perforated_corrugated_steel_sheet",
                 "corroded_steel_floor", "corroded_steel_stairs", "corroded_steel_slab",
-                "section_loss_steel_beam", "remnant_steel_sheet", "steel_rubble");
+                "section_loss_steel_beam", "section_loss_medium_steel_beam", "section_loss_small_steel_beam",
+                "remnant_steel_sheet", "remnant_corrugated_steel_sheet", "steel_rubble");
         assertSequence(ids,
                 "intact_asphalt", "intact_asphalt_stairs", "intact_asphalt_slab",
                 "weathered_asphalt", "weathered_asphalt_stairs", "weathered_asphalt_slab",

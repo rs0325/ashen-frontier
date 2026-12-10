@@ -55,6 +55,20 @@ class RuinCatalogTest {
             Map.entry("severely_spalled_brickwork_stairs", new SpalledSpec("brick_rubble", 0.38, 1, 1, 0)),
             Map.entry("severely_spalled_brickwork_slab", new SpalledSpec("brick_rubble", 0.25, 1, 1, 0, 1, 0)));
 
+    private static final Map<String, Double> STEEL_BEAM_MASS = Map.ofEntries(
+            Map.entry("intact_steel_beam", 1.0),
+            Map.entry("weathered_steel_beam", 0.9),
+            Map.entry("pitted_steel_beam", 0.75),
+            Map.entry("section_loss_steel_beam", 0.5),
+            Map.entry("intact_medium_steel_beam", 0.5),
+            Map.entry("weathered_medium_steel_beam", 0.45),
+            Map.entry("pitted_medium_steel_beam", 0.38),
+            Map.entry("section_loss_medium_steel_beam", 0.25),
+            Map.entry("intact_small_steel_beam", 0.25),
+            Map.entry("weathered_small_steel_beam", 0.22),
+            Map.entry("pitted_small_steel_beam", 0.18),
+            Map.entry("section_loss_small_steel_beam", 0.12));
+
     @Test
     void newMaterialsHaveCorrectToolsStaticLootAndSixteenPixelAssets() throws Exception {
         var pickaxe = values("data/minecraft/tags/block/mineable/pickaxe.json");
@@ -72,7 +86,9 @@ class RuinCatalogTest {
             var spalled = SPALLED.get(entry.id());
             assertEquals(spalled != null ? spalled.recovery() : entry.id(), entry.recovery(), id);
             assertEquals(2, entry.hardness());
-            assertEquals(spalled != null ? spalled.massKg() : 1.0, entry.massKg(), id);
+            double expectedMass = spalled != null ? spalled.massKg()
+                    : STEEL_BEAM_MASS.getOrDefault(entry.id(), 1.0);
+            assertEquals(expectedMass, entry.massKg(), id);
             assertTrue(entry.material().equals("wood") ? axe.contains(id) && !pickaxe.contains(id)
                     : pickaxe.contains(id) && !axe.contains(id), id);
             var lootJson = json("data/ashen_frontier/loot_table/blocks/" + entry.id() + ".json");
@@ -131,8 +147,9 @@ class RuinCatalogTest {
             String textureId = RelicCatalog.textureId(entry.id());
             var png = getClass().getResource("/assets/ashen_frontier/textures/block/" + textureId + ".png");
             assertNotNull(png, id);
-            if (entry.shape().equals("stairs") || entry.shape().equals("slab") || entry.id().endsWith("_glass")) {
-                assertNotEquals(entry.id(), textureId, "階段・ハーフ・フルブロックガラスは母材/板ガラス画像を共有する: " + id);
+            if (entry.shape().equals("stairs") || entry.shape().equals("slab") || entry.id().endsWith("_glass")
+                    || entry.id().endsWith("_medium_steel_beam") || entry.id().endsWith("_small_steel_beam")) {
+                assertNotEquals(entry.id(), textureId, "階段・ハーフ・フルブロックガラス・中小鉄骨は共有画像を使う: " + id);
                 assertNull(getClass().getResource("/assets/ashen_frontier/textures/block/" + entry.id() + ".png"),
                         "重複PNGが残存: " + id);
             }
@@ -147,7 +164,7 @@ class RuinCatalogTest {
             }
             count++;
         }
-        assertEquals(109, count);
+        assertEquals(117, count);
     }
 
     private HashSet<String> values(String path) throws Exception {

@@ -2,6 +2,7 @@ package io.github.rs0325.ashenfrontier.structures;
 
 import io.github.rs0325.ashenfrontier.core.catalog.RelicContent;
 import io.github.rs0325.ashenfrontier.core.catalog.RuinPaneBlock;
+import io.github.rs0325.ashenfrontier.core.catalog.RuinSteelFrameBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.NbtIo;
@@ -567,5 +568,70 @@ class ModularRuinSynthesisTest {
             case "br" -> !left && !top;
             default -> false;
         };
+    }
+
+    @Test
+    void tilterAndConverterResolveSteelFrameSixWayConnectionsAndClearWaterlogged(@TempDir Path temp) throws Exception {
+        var mediumWaterlogged = StructureInput.state("ashen_frontier:intact_medium_steel_beam[waterlogged=true]");
+        var smallWaterlogged = StructureInput.state("ashen_frontier:pitted_small_steel_beam[waterlogged=true]");
+        var concrete = StructureInput.state("ashen_frontier:concrete_floor");
+        var cells = new HashMap<BlockPos, StructureInput.Cell>();
+        for (int y = 0; y < 5; y++) for (int z = 0; z < 5; z++) for (int x = 0; x < 5; x++) {
+            var pos = new BlockPos(x, y, z);
+            BlockState state = Blocks.AIR.defaultBlockState();
+            if (y == 0) state = concrete;
+            else if (x == 2 && z == 2 && y == 1) state = mediumWaterlogged;
+            else if (x == 2 && z == 2 && y == 2) state = smallWaterlogged;
+            else if (x == 3 && z == 2 && y == 1) state = smallWaterlogged;
+            cells.put(pos, new StructureInput.Cell(pos, state, null));
+        }
+        var assembled = new ModularRuinAssembler.Result(new BlockPos(5, 5, 5), cells,
+                new BlockPos(0, 1, 0), "ashen_frontier:concrete_floor", "ashen_frontier:concrete_floor",
+                "steel_frame_test", List.of(), new boolean[1][1]);
+        var upright = ModularRuinTilter.tilt(assembled, ModularRuinTilter.TiltAngle.UPRIGHT, false);
+        var center = upright.cells().get(new BlockPos(2, 1, 2)).state();
+        assertTrue(center.getBlock() instanceof RuinSteelFrameBlock);
+        assertFalse(center.getValue(RuinSteelFrameBlock.WATERLOGGED));
+        assertTrue(center.getValue(RuinSteelFrameBlock.DOWN), "床コンクリートへ下接続");
+        assertTrue(center.getValue(RuinSteelFrameBlock.UP), "上の小鉄骨へ上接続");
+        assertTrue(center.getValue(RuinSteelFrameBlock.EAST), "東の小鉄骨へ東接続");
+        assertFalse(center.getValue(RuinSteelFrameBlock.WEST));
+        assertFalse(center.getValue(RuinSteelFrameBlock.NORTH));
+        assertFalse(center.getValue(RuinSteelFrameBlock.SOUTH));
+
+        var tilted = ModularRuinTilter.tilt(assembled, new ModularRuinTilter.TiltAngle(20.0, 10.0), false);
+        int frameCount = 0;
+        for (var cell : tilted.cells().values()) {
+            if (cell.state().getBlock() instanceof RuinSteelFrameBlock) {
+                assertFalse(cell.state().getValue(RuinSteelFrameBlock.WATERLOGGED), "傾斜後のwaterlogged=false");
+                frameCount++;
+            }
+        }
+        assertTrue(frameCount > 0, "傾斜後も中小鉄骨が残る");
+
+        // StructureConverter でも6方向接続解決と waterlogged=false が適用されること
+        var inputNbt = temp.resolve("steel-frame-input.nbt");
+        NbtIo.writeCompressed(StructureConverter.templateTag(new BlockPos(5, 5, 5), new ArrayList<>(cells.values())), inputNbt);
+        var config = new StructureConverter.Config("nbt", inputNbt.toAbsolutePath().toString(),
+                temp.resolve("converted").toAbsolutePath().toString(), "minecraft:overworld", null,
+                "test_v1", "ashen_frontier_world:test/steel_frame", new int[]{0, 0, 0}, "NONE", "NONE",
+                new io.github.rs0325.ashenfrontier.world.structure.FacilityManifest.Rights(
+                        "test", "test", "MIT", true, true, "", null, null),
+                Map.of(),
+                java.util.Set.of("minecraft:air", "ashen_frontier:concrete_floor",
+                        "ashen_frontier:intact_medium_steel_beam", "ashen_frontier:pitted_small_steel_beam"),
+                List.of(), List.of(), List.of());
+        var configFile = temp.resolve("config.json");
+        Files.writeString(configFile, StructureConverter.JSON.toJson(config));
+        new StructureConverter(null).convert(configFile);
+        var restored = StructureInput.vanilla(temp.resolve("converted/data/ashen_frontier_world/structure/test/steel_frame/0_0_0.nbt"));
+        var byPos = new HashMap<BlockPos, BlockState>();
+        restored.cells().forEach(c -> byPos.put(c.pos(), c.state()));
+        var convertedCenter = byPos.get(new BlockPos(2, 1, 2));
+        assertFalse(convertedCenter.getValue(RuinSteelFrameBlock.WATERLOGGED));
+        assertTrue(convertedCenter.getValue(RuinSteelFrameBlock.DOWN));
+        assertTrue(convertedCenter.getValue(RuinSteelFrameBlock.UP));
+        assertTrue(convertedCenter.getValue(RuinSteelFrameBlock.EAST));
+        assertFalse(convertedCenter.getValue(RuinSteelFrameBlock.WEST));
     }
 }

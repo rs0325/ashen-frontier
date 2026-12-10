@@ -1,6 +1,7 @@
 package io.github.rs0325.ashenfrontier.structures;
 
 import io.github.rs0325.ashenfrontier.core.catalog.RuinPaneBlock;
+import io.github.rs0325.ashenfrontier.core.catalog.RuinSteelFrameBlock;
 import io.github.rs0325.ashenfrontier.world.FixedTerrain;
 import io.github.rs0325.ashenfrontier.world.structure.FacilityManifest;
 import io.github.rs0325.ashenfrontier.world.structure.RuinEntrance;
@@ -378,6 +379,10 @@ final class ModularRuinTilter {
             var block = state.getBlock();
             if (block instanceof RuinPaneBlock pane) {
                 var resolved = pane.resolveConnections(state, view, pos).setValue(RuinPaneBlock.WATERLOGGED, false);
+                return new StructureInput.Cell(pos, resolved, cell.nbt());
+            }
+            if (block instanceof RuinSteelFrameBlock frame) {
+                var resolved = frame.resolveConnections(state, view, pos).setValue(RuinSteelFrameBlock.WATERLOGGED, false);
                 return new StructureInput.Cell(pos, resolved, cell.nbt());
             }
             if (block instanceof FenceBlock fence) {

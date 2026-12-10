@@ -496,6 +496,12 @@
     "ashen_frontier:intact_brickwork_stairs": {
       "mass_kg": 1.0
     },
+    "ashen_frontier:intact_medium_steel_beam": {
+      "mass_kg": 0.5
+    },
+    "ashen_frontier:intact_small_steel_beam": {
+      "mass_kg": 0.25
+    },
     "ashen_frontier:intact_steel_beam": {
       "mass_kg": 1.0
     },
@@ -619,8 +625,14 @@
     "ashen_frontier:pipe_fragment": {
       "mass_kg": 1.0
     },
+    "ashen_frontier:pitted_medium_steel_beam": {
+      "mass_kg": 0.38
+    },
+    "ashen_frontier:pitted_small_steel_beam": {
+      "mass_kg": 0.18
+    },
     "ashen_frontier:pitted_steel_beam": {
-      "mass_kg": 1.0
+      "mass_kg": 0.75
     },
     "ashen_frontier:plant_fiber": {
       "mass_kg": 1.0
@@ -837,8 +849,14 @@
     "ashen_frontier:sealed_water_container": {
       "mass_kg": 1.0
     },
+    "ashen_frontier:section_loss_medium_steel_beam": {
+      "mass_kg": 0.25
+    },
+    "ashen_frontier:section_loss_small_steel_beam": {
+      "mass_kg": 0.12
+    },
     "ashen_frontier:section_loss_steel_beam": {
-      "mass_kg": 1.0
+      "mass_kg": 0.5
     },
     "ashen_frontier:seed_specimen": {
       "mass_kg": 1.0
@@ -1023,6 +1041,9 @@
     "ashen_frontier:weathered_concrete_stairs": {
       "mass_kg": 1.0
     },
+    "ashen_frontier:weathered_medium_steel_beam": {
+      "mass_kg": 0.45
+    },
     "ashen_frontier:weathered_reinforced_concrete": {
       "mass_kg": 1.0
     },
@@ -1032,8 +1053,11 @@
     "ashen_frontier:weathered_reinforced_concrete_stairs": {
       "mass_kg": 1.0
     },
+    "ashen_frontier:weathered_small_steel_beam": {
+      "mass_kg": 0.22
+    },
     "ashen_frontier:weathered_steel_beam": {
-      "mass_kg": 1.0
+      "mass_kg": 0.9
     },
     "ashen_frontier:weathered_timber": {
       "mass_kg": 1.0

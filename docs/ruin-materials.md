@@ -1,6 +1,6 @@
 # 劣化建材の登録・画像・回収対応表
 
-確定（ユーザー承認 2026-11-27 #156、2026-12-09 #202・#203改訂、2026-12-10 #212・#216・#218改訂）。relics.jsonからgenerate.pyで再生成する。#156の64件から#202でコンクリート・RCの健全重複6件を代表材へ統合し、#170で鉄筋かご4件、#171で接続窓4件、#193で剥離・剥落の軽度/重度7件、#202で露出鉄筋かご2件、#216でフルブロック劣化ガラス4件と木材・アスファルトの階段/ハーフ10件、#218で剥離・剥落・腐朽段階の立体欠損階段/ハーフ20件を追加する（計109件）。外観分類と既存品の再利用は[設計16](design/16-m2-ruins.md)を参照。
+確定（ユーザー承認 2026-11-27 #156、2026-12-09 #202・#203改訂、2026-12-10 #212・#216・#218・#224改訂）。relics.jsonからgenerate.pyで再生成する。#156の64件から#202でコンクリート・RCの健全重複6件を代表材へ統合し、#170で鉄筋かご4件、#171で接続窓4件、#193で剥離・剥落の軽度/重度7件、#202で露出鉄筋かご2件、#216でフルブロック劣化ガラス4件と木材・アスファルトの階段/ハーフ10件、#218で剥離・剥落・腐朽段階の立体欠損階段/ハーフ20件、#224で6方向接続の中・小鉄骨8件を追加する（計117件）。外観分類と既存品の再利用は[設計16](design/16-m2-ruins.md)を参照。
 
 | ID（ashen_frontier:） | 日本語名 | shape | 原稿セル | 回収先（同名前空間） | 工具 | 画像 |
 |---|---|---|---:|---|---|---|
@@ -52,10 +52,18 @@
 | split_timber_board | 割れた木の板 | split_board | 29 | split_timber_board | axe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/split_timber_board.png) |
 | rotten_timber_board | 腐朽して欠けた木の板 | rotten_board | 30 | rotten_timber_board | axe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/rotten_timber_board.png) |
 | timber_rubble | 木片がれき | wood_rubble | 35 | timber_rubble | axe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/timber_rubble.png) |
-| intact_steel_beam | 被覆を保つ鉄骨 | beam | 20 | intact_steel_beam | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/intact_steel_beam.png) |
-| weathered_steel_beam | 表面が錆びた鉄骨 | beam | 21 | weathered_steel_beam | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/weathered_steel_beam.png) |
-| pitted_steel_beam | 孔食した鉄骨 | beam | 22 | pitted_steel_beam | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/pitted_steel_beam.png) |
-| section_loss_steel_beam | 断面が欠損した鉄骨 | damaged_beam | 23 | section_loss_steel_beam | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/section_loss_steel_beam.png) |
+| intact_steel_beam | 被覆を保つ大鉄骨 | beam | 20 | intact_steel_beam | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/intact_steel_beam.png) |
+| weathered_steel_beam | 表面が錆びた大鉄骨 | beam | 21 | weathered_steel_beam | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/weathered_steel_beam.png) |
+| pitted_steel_beam | 孔食した大鉄骨 | beam | 22 | pitted_steel_beam | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/pitted_steel_beam.png) |
+| section_loss_steel_beam | 断面が欠損した大鉄骨 | damaged_beam | 23 | section_loss_steel_beam | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/section_loss_steel_beam.png) |
+| intact_medium_steel_beam | 被覆を保つ中鉄骨 | medium_beam | 20 | intact_medium_steel_beam | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/intact_steel_beam.png) |
+| weathered_medium_steel_beam | 表面が錆びた中鉄骨 | medium_beam | 21 | weathered_medium_steel_beam | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/weathered_steel_beam.png) |
+| pitted_medium_steel_beam | 孔食した中鉄骨 | medium_beam | 22 | pitted_medium_steel_beam | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/pitted_steel_beam.png) |
+| section_loss_medium_steel_beam | 断面が欠損した中鉄骨 | damaged_medium_beam | 23 | section_loss_medium_steel_beam | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/section_loss_steel_beam.png) |
+| intact_small_steel_beam | 被覆を保つ小鉄骨 | small_beam | 20 | intact_small_steel_beam | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/intact_steel_beam.png) |
+| weathered_small_steel_beam | 表面が錆びた小鉄骨 | small_beam | 21 | weathered_small_steel_beam | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/weathered_steel_beam.png) |
+| pitted_small_steel_beam | 孔食した小鉄骨 | small_beam | 22 | pitted_small_steel_beam | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/pitted_steel_beam.png) |
+| section_loss_small_steel_beam | 断面が欠損した小鉄骨 | damaged_small_beam | 23 | section_loss_small_steel_beam | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/section_loss_steel_beam.png) |
 | clear_glass_window | 原形を保つガラス窓 | window | 24 | clear_glass_window | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/clear_glass_window.png) |
 | clouded_glass_window | 汚れて曇ったガラス窓 | window | 25 | clouded_glass_window | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/clouded_glass_window.png) |
 | cracked_glass_window | ひび割れたガラス窓 | window | 26 | cracked_glass_window | pickaxe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/cracked_glass_window.png) |
@@ -114,7 +122,7 @@
 | rotten_timber_stairs | 腐朽した木材の階段 | stairs | 30 | rotten_timber_stairs | axe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/rotten_timber.png) |
 | rotten_timber_slab | 腐朽した木材のハーフ | slab | 30 | rotten_timber_slab | axe | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/rotten_timber.png) |
 
-全件が硬さ2.0、Blockと同名BlockItem。全構成物（`kind == "structure"`）に採掘工具条件（木系 `#ashen_frontier:wood_tools`、その他 `#ashen_frontier:rock_tools`）を統一付与し、階段・ハーフおよびフルブロックガラスは母材・対応板ガラスのテクスチャを共有して重複PNGを持たない（#202・#216・#218）。対象外の建材は暫定素材会計1 kg・自身1個回収（二重ハーフは2個）。#193の剥離・剥落4系統×3段階（計12種）は残存体積に応じた `mass_kg`（充実材 0.9 / 0.75 / 0.5 kg、中空 0.75 / 0.5 / 0.35 kg）を持ち、適正工具（ツルハシ）での採掘時に母材がれき（軽度3・中度2・重度1、中空は軽度2・中度1〜2・重度1）と鉄筋コンクリートの `steel_scrap`（中度50%・重度1個確定）を直接回収する。#218の剥離・剥落階段/ハーフ18種は体積比連動（階段 `0.68 / 0.56 / 0.38 kg`・ハーフ `0.45 / 0.38 / 0.25 kg`、母材がれき階段 `2 / 1〜2 / 1個`・単一ハーフ `1〜2 / 1 / 1個`・二重ハーフ `3 / 2 / 1個`、RC追加 `steel_scrap` 階段 `0 / 37.5% / 75%`・単一ハーフ `0 / 25% / 50%`・二重ハーフ `0 / 50% / 1個確定`）、腐朽木材階段/ハーフ2種は斧で自身回収（`1.0 kg`）とする。#202の露出鉄筋かご4段階（`exposed` / `corroded` / `thinned` / `broken`）は段階質量（`0.45 / 0.40 / 0.30 / 0.15 kg`）を持ち、ツルハシ採掘時に `steel_scrap`（`3 / 2〜3 / 2 / 1個`）を直接回収する。損傷は静的、専用修理なし。
+全件が硬さ2.0、Blockと同名BlockItem。全構成物（`kind == "structure"`）に採掘工具条件（木系 `#ashen_frontier:wood_tools`、その他 `#ashen_frontier:rock_tools`）を統一付与し、階段・ハーフ、フルブロックガラス、および中・小鉄骨は母材・対応板ガラス・大鉄骨のテクスチャを共有して重複PNGを持たない（#202・#216・#218・#224）。対象外の建材は暫定素材会計1 kg・自身1個回収（二重ハーフは2個）。#224の鉄骨3サイズ×劣化4段階（計12種）はいずれもツルハシで自身1個回収とし、体積・劣化段階別の `mass_kg`（大 `1.00 / 0.90 / 0.75 / 0.50 kg`、中 `0.50 / 0.45 / 0.38 / 0.25 kg`、小 `0.25 / 0.22 / 0.18 / 0.12 kg`）を持つ。中鉄骨（`8×8 px`）・小鉄骨（`4×4 px`）は6方向3D接続＋`waterlogged`（各128状態、64形状キャッシュ）で、中・小鉄骨同士、大鉄骨のフランジ面・同軸端面、および支持面ブロックへ自動接続する。#193の剥離・剥落4系統×3段階（計12種）は残存体積に応じた `mass_kg`（充実材 0.9 / 0.75 / 0.5 kg、中空 0.75 / 0.5 / 0.35 kg）を持ち、適正工具（ツルハシ）での採掘時に母材がれき（軽度3・中度2・重度1、中空は軽度2・中度1〜2・重度1）と鉄筋コンクリートの `steel_scrap`（中度50%・重度1個確定）を直接回収する。#218の剥離・剥落階段/ハーフ18種は体積比連動（階段 `0.68 / 0.56 / 0.38 kg`・ハーフ `0.45 / 0.38 / 0.25 kg`、母材がれき階段 `2 / 1〜2 / 1個`・単一ハーフ `1〜2 / 1 / 1個`・二重ハーフ `3 / 2 / 1個`、RC追加 `steel_scrap` 階段 `0 / 37.5% / 75%`・単一ハーフ `0 / 25% / 50%`・二重ハーフ `0 / 50% / 1個確定`）、腐朽木材階段/ハーフ2種は斧で自身回収（`1.0 kg`）とする。#202の露出鉄筋かご4段階（`exposed` / `corroded` / `thinned` / `broken`）は段階質量（`0.45 / 0.40 / 0.30 / 0.15 kg`）を持ち、ツルハシ採掘時に `steel_scrap`（`3 / 2〜3 / 2 / 1個`）を直接回収する。損傷は静的、専用修理なし。
 
 ## 床壁の代表材（#169・#202）
 

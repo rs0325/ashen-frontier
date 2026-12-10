@@ -95,6 +95,16 @@ public final class RelicContent {
         if (id.endsWith("_glass")) return new RuinGlassBlock(properties);
         if (entry.shape() != null && !entry.shape().equals("cube")
                 && !entry.shape().equals("stairs") && !entry.shape().equals("slab")) {
+            if (entry.shape().endsWith("medium_beam")) {
+                return new RuinSteelFrameBlock(RuinGeometry.MEDIUM_BEAM_CORE,
+                        entry.shape().startsWith("damaged_") ? RuinGeometry.DAMAGED_MEDIUM_BEAM_ARM : RuinGeometry.MEDIUM_BEAM_ARM,
+                        properties.noOcclusion());
+            }
+            if (entry.shape().endsWith("small_beam")) {
+                return new RuinSteelFrameBlock(RuinGeometry.SMALL_BEAM_CORE,
+                        entry.shape().startsWith("damaged_") ? RuinGeometry.DAMAGED_SMALL_BEAM_ARM : RuinGeometry.SMALL_BEAM_ARM,
+                        properties.noOcclusion());
+            }
             var geometry = RuinGeometry.valueOf(entry.shape().toUpperCase(Locale.ROOT));
             if (geometry.sixWay()) return new RuinDirectionalBlock(geometry, properties.noOcclusion());
             return entry.shape().endsWith("beam") ? new RuinBeamBlock(geometry, properties.noOcclusion())

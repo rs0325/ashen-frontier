@@ -143,7 +143,7 @@ public final class NatureGameTests {
 
         var buildingIds = CoreCreativeTab.BUILDING_BLOCKS.get().getDisplayItems().stream()
                 .map(stack -> BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath()).toList();
-        helper.assertTrue(buildingIds.size() == 143, "建築ブロック件数: " + buildingIds.size());
+        helper.assertTrue(buildingIds.size() == 151, "建築ブロック件数: " + buildingIds.size());
         helper.assertTrue(CoreCreativeTab.NATURAL_BLOCKS.get().getDisplayItems().size() == 73, "自然ブロック件数");
         assertAscendingOrder(helper, buildingIds,
                 "reinforced_concrete_floor", "weathered_reinforced_concrete",
@@ -159,8 +159,12 @@ public final class NatureGameTests {
                 "intact_brickwork", "weathered_brickwork", "cracked_brickwork",
                 "lightly_spalled_brickwork", "spalled_brickwork", "severely_spalled_brickwork", "brick_rubble");
         assertAscendingOrder(helper, buildingIds,
-                "intact_steel_beam", "weathered_steel_beam", "pitted_steel_beam",
-                "corroded_steel_floor", "section_loss_steel_beam", "steel_rubble");
+                "intact_steel_beam", "intact_medium_steel_beam", "intact_small_steel_beam",
+                "weathered_steel_beam", "weathered_medium_steel_beam", "weathered_small_steel_beam",
+                "pitted_steel_beam", "pitted_medium_steel_beam", "pitted_small_steel_beam",
+                "corroded_steel_floor",
+                "section_loss_steel_beam", "section_loss_medium_steel_beam", "section_loss_small_steel_beam",
+                "steel_rubble");
         AshenFrontierCore.LOGGER.info("CREATIVE_CONTENTS total={} building={}", displayed.size(), buildingIds.size());
         helper.succeed();
     }

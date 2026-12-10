@@ -119,6 +119,65 @@ public final class RelicModels extends BlockStateProvider {
         return model;
     }
 
+    private ModelFile steelFrameCore(String name, String id, RuinGeometry core) {
+        var texture = modLoc("block/" + RelicCatalog.textureId(id));
+        var model = models().getBuilder(name).texture("all", texture).texture("particle", texture);
+        for (int[] b : core.boxes) {
+            model.element().from(b[0], b[1], b[2]).to(b[3], b[4], b[5])
+                    .allFaces((direction, face) -> face.texture("#all")).end();
+        }
+        return model;
+    }
+
+    private ModelFile steelFrameArm(String name, String id, RuinGeometry core, RuinGeometry arm) {
+        var texture = modLoc("block/" + RelicCatalog.textureId(id));
+        var model = models().getBuilder(name).texture("all", texture).texture("particle", texture);
+        int coreMinZ = core.boxes[0][2];
+        for (int[] b : arm.boxes) {
+            var element = model.element().from(b[0], b[1], b[2]).to(b[3], b[4], b[5]);
+            for (var direction : Direction.values()) {
+                if (direction == Direction.SOUTH && b[5] == coreMinZ) continue;
+                var face = element.face(direction).texture("#all");
+                if (direction == Direction.NORTH && b[2] == 0) face.cullface(Direction.NORTH);
+                face.end();
+            }
+            element.end();
+        }
+        return model;
+    }
+
+    private ModelFile steelFrameInventory(String name, String id, RuinGeometry core, RuinGeometry arm) {
+        var texture = modLoc("block/" + RelicCatalog.textureId(id));
+        var model = models().getBuilder(name).texture("all", texture).texture("particle", texture);
+        int coreMinY = core.boxes[0][1];
+        int coreMaxY = core.boxes[0][4];
+        for (int[] b : core.boxes) {
+            var element = model.element().from(b[0], b[1], b[2]).to(b[3], b[4], b[5]);
+            for (var direction : Direction.values()) {
+                if (direction == Direction.UP || direction == Direction.DOWN) continue;
+                element.face(direction).texture("#all").end();
+            }
+            element.end();
+        }
+        for (int[] b : arm.oriented(Direction.UP)) {
+            var element = model.element().from(b[0], b[1], b[2]).to(b[3], b[4], b[5]);
+            for (var direction : Direction.values()) {
+                if (direction == Direction.DOWN && b[1] == coreMaxY) continue;
+                element.face(direction).texture("#all").end();
+            }
+            element.end();
+        }
+        for (int[] b : arm.oriented(Direction.DOWN)) {
+            var element = model.element().from(b[0], b[1], b[2]).to(b[3], b[4], b[5]);
+            for (var direction : Direction.values()) {
+                if (direction == Direction.UP && b[4] == coreMinY) continue;
+                element.face(direction).texture("#all").end();
+            }
+            element.end();
+        }
+        return model;
+    }
+
     private void blockItem(NatureCatalog.Entry entry, String model) {
         itemModels().getBuilder(entry.id()).parent(new ModelFile.UncheckedModelFile(ItemDisplay.of(entry).parent()))
                 .texture("particle", modLoc("block/" + RelicCatalog.textureId(entry.id())))
@@ -207,6 +266,26 @@ public final class RelicModels extends BlockStateProvider {
                     return ConfiguredModel.builder().modelFile(ruinModel(name, id, ruin.geometry,
                             ruin.geometry.oriented(direction), Direction.Axis.Y)).build();
                 });
+            } else if (block instanceof RuinSteelFrameBlock frame) {
+                var core = steelFrameCore(id + "_core", id, frame.core);
+                var arm = steelFrameArm(id + "_arm", id, frame.core, frame.arm);
+                var multipart = getMultipartBuilder(block);
+                multipart.part().modelFile(core).addModel().end();
+                for (var direction : Direction.values()) {
+                    var part = multipart.part().modelFile(arm);
+                    switch (direction) {
+                        case EAST -> part.rotationY(90);
+                        case SOUTH -> part.rotationY(180);
+                        case WEST -> part.rotationY(270);
+                        case UP -> part.rotationX(270);
+                        case DOWN -> part.rotationX(90);
+                        default -> {}
+                    }
+                    part.addModel().condition(RuinSteelFrameBlock.PROPERTY_BY_DIRECTION.get(direction), true).end();
+                }
+                steelFrameInventory(id + "_inventory", id, frame.core, frame.arm);
+                blockItem(entry, id + "_inventory");
+                continue;
             } else if (block instanceof RuinBeamBlock beam) {
                 getVariantBuilder(block).forAllStates(state -> {
                     var axis = state.getValue(RotatedPillarBlock.AXIS);

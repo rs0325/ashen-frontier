@@ -26,7 +26,8 @@ enum ItemDisplay {
         if (!entry.block() || entry.loose() || id.endsWith("_door")) return SMALL;
         if (id.endsWith("_fence") || id.endsWith("_casing")) return DETAIL;
         if (entry.shape() != null && switch (entry.shape()) {
-            case "beam", "damaged_beam", "rebar", "corroded_rebar", "spalled_rc", "severe_rc",
+            case "beam", "damaged_beam", "medium_beam", "damaged_medium_beam",
+                    "small_beam", "damaged_small_beam", "rebar", "corroded_rebar", "spalled_rc", "severe_rc",
                     "rebar_mesh", "corroded_rebar_mesh", "thinned_rebar_mesh", "broken_rebar_mesh",
                     "lightly_spalled_rc_mesh", "spalled_rc_mesh", "severe_rc_mesh",
                     "sheet", "corrugated", "perforated_sheet", "perforated_corrugated",
