@@ -1,4 +1,4 @@
 {
   "parent": "ashen_frontier:item/display_small",
-  "textures": {"layer0": "minecraft:item/clock_00"}
+  "textures": {"layer0": "ashen_frontier:item/contamination_meter"}
 }

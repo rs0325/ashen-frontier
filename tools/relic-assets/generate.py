@@ -4,7 +4,8 @@ import json
 import math
 import random
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageOps
+from PIL import Image, ImageDraw
+from items import generate_relic_item
 from ruins import VARIANT_COUNT, VARIANT_CUBE_IDS, concrete_base_tile, flatten_and_seamless, ruin_tile
 
 UNIFIED_FLOOR_MATERIALS = frozenset(("concrete", "reinforced_concrete"))
@@ -21,22 +22,29 @@ def cell(atlas, index, columns, rows):
     return atlas.crop((x*w//columns, y*h//rows, (x+1)*w//columns, (y+1)*h//rows))
 
 
-def item_sprite(tile):
-    # 白い物体の内部を抜かず、縮小前に専用のマゼンタ背景とその縁を除去する。
-    pixels = tile.load()
-    for y in range(tile.height):
-        for x in range(tile.width):
+def validate_item_sprite(item_id, image, hashes):
+    if image.size != (16, 16):
+        raise ValueError(f"{item_id}: 16x16ではありません ({image.size})")
+    colors = set()
+    min_x, min_y, max_x, max_y = 16, 16, -1, -1
+    pixels = image.load()
+    for y in range(16):
+        for x in range(16):
             r, g, b, a = pixels[x, y]
-            if min(r, b) - g > 80:
-                pixels[x, y] = (0, 0, 0, 0)
-    bounds = tile.getbbox()
-    if bounds is None:
-        raise ValueError("アイテム原本のセルが空です")
-    tile = ImageOps.contain(tile.crop(bounds), (14, 14), Image.Resampling.BOX)
-    tile.putalpha(tile.getchannel("A").point(lambda a: 255 if a >= 128 else 0))
-    image = Image.new("RGBA", (16, 16))
-    image.alpha_composite(tile, ((16-tile.width)//2, (16-tile.height)//2))
-    return image
+            if a not in (0, 255):
+                raise ValueError(f"{item_id}: 非二値アルファ ({x},{y})={a}")
+            if a == 255:
+                colors.add((r, g, b))
+                min_x, min_y = min(min_x, x), min(min_y, y)
+                max_x, max_y = max(max_x, x), max(max_y, y)
+    if not (5 <= len(colors) <= 16):
+        raise ValueError(f"{item_id}: 色数が範囲外 ({len(colors)})")
+    if min_x < 1 or max_x > 14 or min_y < 1 or max_y > 14:
+        raise ValueError(f"{item_id}: 外周1px余白違反 bbox=({min_x},{min_y})..({max_x},{max_y})")
+    digest = hashlib.sha256(image.tobytes()).hexdigest()
+    if digest in hashes:
+        raise ValueError(f"アイテム素材が重複: {hashes[digest]} / {item_id}")
+    hashes[digest] = item_id
 
 
 def casing(entry, panel, top):
@@ -121,9 +129,8 @@ def shared_texture_id(entry):
 
 def main():
     structures = Image.open(HERE / "source-atlas.png").convert("RGBA")
-    items = Image.open(HERE / "item-atlas.png").convert("RGBA")
     equipment = Image.open(HERE / "equipment-atlas.png").convert("RGBA")
-    sheet = Image.new("RGB", (8*184, math.ceil(len(ENTRIES)/8)*116), "#282828")
+    sheet = Image.new("RGB", (8*184, math.ceil((len(ENTRIES) + 1)/8)*116), "#282828")
     draw = ImageDraw.Draw(sheet)
     equipment_sheet = Image.new("RGB", (8*184, 4*190), "#282828")
     equipment_draw = ImageDraw.Draw(equipment_sheet)
@@ -171,11 +178,8 @@ def main():
                     variants[v].save(OUT / "block" / f"{id}_v{v+1}.png")
                     variant_count += 1
         elif kind == "item":
-            image = item_sprite(cell(items, entry["sprite"], 8, 8))
-            digest = hashlib.sha256(image.tobytes()).hexdigest()
-            if digest in hashes:
-                raise ValueError(f"アイテム素材が重複: {hashes[digest]} / {id}")
-            hashes[digest] = id
+            image = generate_relic_item(id)
+            validate_item_sprite(id, image, hashes)
         elif kind == "equipment":
             image = cell(equipment, entry["sprite"], 8, 4).convert("RGB").resize((32, 32), Image.Resampling.BOX).convert("RGBA")
             side, top = casing(entry, image, False), casing(entry, image, True)
@@ -229,6 +233,17 @@ def main():
         sheet.paste(preview.convert("RGB"), (px+60, py))
         draw.text((px+2, py+68), id[:29], fill="white")
         draw.text((px+2, py+82), id[29:], fill="white")
+    meter = generate_relic_item("contamination_meter")
+    validate_item_sprite("contamination_meter", meter, hashes)
+    meter_target = OUT / "item" / "contamination_meter.png"
+    meter_target.parent.mkdir(parents=True, exist_ok=True)
+    meter.save(meter_target)
+    mi = len(ENTRIES)
+    mpx, mpy = mi % 8 * 184, mi // 8 * 116
+    mpreview = checker((64, 64))
+    mpreview.alpha_composite(meter.resize((64, 64), Image.Resampling.NEAREST))
+    sheet.paste(mpreview.convert("RGB"), (mpx+60, mpy))
+    draw.text((mpx+2, mpy+68), "contamination_meter", fill="white")
     rows = ["# 劣化建材の登録・画像・回収対応表", "",
             "確定（ユーザー承認 2026-11-27 #156、2026-12-09 #202・#203改訂、2026-12-10 #212・#216・#218・#224改訂）。relics.jsonからgenerate.pyで再生成する。#156の64件から#202でコンクリート・RCの健全重複6件を代表材へ統合し、#170で鉄筋かご4件、#171で接続窓4件、#193で剥離・剥落の軽度/重度7件、#202で露出鉄筋かご2件、#216でフルブロック劣化ガラス4件と木材・アスファルトの階段/ハーフ10件、#218で剥離・剥落・腐朽段階の立体欠損階段/ハーフ20件、#224で6方向接続の中・小鉄骨8件を追加する（計117件）。外観分類と既存品の再利用は[設計16](design/16-m2-ruins.md)を参照。", "",
             "| ID（ashen_frontier:） | 日本語名 | shape | 原稿セル | 回収先（同名前空間） | 工具 | 画像 |",

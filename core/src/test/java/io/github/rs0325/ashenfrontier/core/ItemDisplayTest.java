@@ -18,10 +18,11 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ItemDisplayTest {
-    private static final String[] GROUPS = {"block","detail","window","small"};
+    private static final String[] GROUPS = {"block","detail","window","small","handheld"};
     private static final String[] CONTEXTS = {"ground","firstperson_righthand","firstperson_lefthand",
             "thirdperson_righthand","thirdperson_lefthand","gui"};
-    private static final double[][] SCALES = {{.25,.40,.375,.625},{.25,.40,.375,.625},{.50,.68,.55,1},{.50,.68,.55,1}};
+    private static final double[][] SCALES = {{.25,.40,.375,.625},{.25,.40,.375,.625},{.50,.68,.55,1},{.50,.68,.55,1},{.50,.68,.85,1}};
+    private static final Set<String> HANDHELDS = Set.of("stone_hammer", "simple_wrench");
     private static final Set<String> DETAILS = Set.of("concrete_fence", "reinforced_concrete_fence", "corroded_steel_fence", "corroded_steel_pipe_casing", "corroded_steel_cable_casing", "firebrick_pipe_casing", "insulation_pipe_casing", "insulation_cable_casing", "chemical_tile_pipe_casing", "composite_fence", "composite_pipe_casing", "composite_cable_casing", "damaged_reactor_casing", "spalled_reinforced_concrete", "severely_spalled_reinforced_concrete", "exposed_rebar", "corroded_exposed_rebar", "split_timber_board", "rotten_timber_board", "intact_steel_beam", "weathered_steel_beam", "pitted_steel_beam", "section_loss_steel_beam", "intact_medium_steel_beam", "weathered_medium_steel_beam", "pitted_medium_steel_beam", "section_loss_medium_steel_beam", "intact_small_steel_beam", "weathered_small_steel_beam", "pitted_small_steel_beam", "section_loss_small_steel_beam", "coated_steel_sheet", "coated_corrugated_steel_sheet", "rusted_steel_sheet", "rusted_corrugated_steel_sheet", "perforated_steel_sheet", "perforated_corrugated_steel_sheet", "remnant_steel_sheet", "remnant_corrugated_steel_sheet", "exposed_rebar_mesh", "corroded_rebar_mesh", "thinned_rebar_mesh", "broken_rebar_mesh", "lightly_spalled_reinforced_concrete_mesh", "spalled_reinforced_concrete_mesh", "severely_spalled_reinforced_concrete_mesh");
 
     @Test void allCatalogItemsInheritExactlyOneCompleteDisplay() throws Exception {
@@ -55,18 +56,25 @@ class ItemDisplayTest {
         var errors = new ArrayList<String>();
         for (int g=0;g<GROUPS.length;g++) {
             var parent = parents.get(GROUPS[g]);
-            if (!parent.get("parent").getAsString().equals(g>=2 ? "minecraft:item/generated" : "minecraft:block/block"))
+            boolean handheld = GROUPS[g].equals("handheld");
+            String expectedBase = handheld ? "minecraft:item/handheld" : g>=2 ? "minecraft:item/generated" : "minecraft:block/block";
+            if (!parent.get("parent").getAsString().equals(expectedBase))
                 errors.add(GROUPS[g]+"/base");
             var display = parent.getAsJsonObject("display");
             if (!display.keySet().equals(Set.of(CONTEXTS))) errors.add(GROUPS[g]+"/contexts");
             for (String context : CONTEXTS) {
                 boolean first=context.startsWith("firstperson"), third=context.startsWith("thirdperson");
+                boolean left=context.endsWith("lefthand");
                 double scale=SCALES[g][first?1:third?2:context.equals("ground")?0:3];
-                double[] rotation=first ? (g>=2 ? new double[]{0,-90,25} : new double[]{0,context.endsWith("lefthand")?225:45,0})
-                        : third ? (g>=2 ? new double[]{0,0,0}:new double[]{75,45,0})
+                double[] rotation=first
+                        ? (handheld ? (left ? new double[]{0,90,-25} : new double[]{0,-90,25})
+                            : g>=2 ? new double[]{0,-90,25} : new double[]{0,left?225:45,0})
+                        : third
+                            ? (handheld ? (left ? new double[]{0,90,-55} : new double[]{0,-90,55})
+                                : g>=2 ? new double[]{0,0,0} : new double[]{75,45,0})
                         : context.equals("gui")&&g<2 ? new double[]{30,225,0}:new double[]{0,0,0};
                 double[] translation=first ? (g>=2 ? new double[]{1.13,3.2,1.13}:new double[]{0,0,0})
-                        : third ? new double[]{0,g>=2?3:2.5,g>=2?1:0}
+                        : third ? (handheld ? new double[]{0,4,0.5} : new double[]{0,g>=2?3:2.5,g>=2?1:0})
                         : context.equals("ground")?new double[]{0,g>=2?2:3,0}:new double[]{0,0,0};
                 for (String field : new String[]{"scale","rotation","translation"}) {
                     var values=display.getAsJsonObject(context).getAsJsonArray(field);
@@ -82,7 +90,9 @@ class ItemDisplayTest {
             if (!seen.add(id)) errors.add(id+"/duplicate");
             var model=models.get(id);
             if (model==null) { errors.add(id+"/missing"); continue; }
-            String group=id.endsWith("_window")||id.endsWith("_glass_pane")?"window":DETAILS.contains(id)?"detail"
+            String group=id.endsWith("_window")||id.endsWith("_glass_pane")?"window"
+                    : HANDHELDS.contains(id)?"handheld"
+                    : DETAILS.contains(id)?"detail"
                     : entry.kind().equals("item")||entry.kind().equals("natural")&&!Set.of("dead_tree","fallen_log","eroded_wood","decomposed_wood").contains(id)||id.endsWith("_door")?"small":"block";
             if (!model.get("parent").getAsString().equals("ashen_frontier:item/display_"+group)) errors.add(id+"/category");
             if (model.has("display")) errors.add(id+"/duplicated_display");
