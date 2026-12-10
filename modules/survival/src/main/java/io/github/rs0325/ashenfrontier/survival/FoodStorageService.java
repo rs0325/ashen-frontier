@@ -67,6 +67,11 @@ final class FoodStorageService {
             if(item.getRemovalReason()!=null&&item.getRemovalReason().shouldDestroy()&&!item.getItem().isEmpty()
                     &&item.getItem().has(FoodProperties.STORAGE))FoodStorage.consume(level,item.getItem(),item.getItem().getCount());
             LIVE.remove(item.getUUID());
+        } else if(event.getLevel() instanceof ServerLevel level&&event.getEntity() instanceof BelongingsEntity bag) {
+            FoodStorageData.get(level).capture(bag.getUUID(),level,bag.blockPosition());
+            if(bag.getRemovalReason()!=null&&bag.getRemovalReason().shouldDestroy())
+                FoodStorageData.get(level).reconcile(bag.getUUID(),java.util.Map.of());
+            LIVE.remove(bag.getUUID());
         }
     }
     static void pickup(ItemEntityPickupEvent.Post event) {
