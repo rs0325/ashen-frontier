@@ -135,6 +135,177 @@ public final class ShelterGameTests {
         h.succeed();
     }
 
+    @GameTest(batch="shelter",template="empty",timeoutTicks=2400)
+    public static void earth003ShelterHeadroomLiningAndProtection(GameTestHelper h) throws Exception {
+        var inputPath=Path.of(System.getProperty("ashen_frontier.shelter003Input"));
+        var plan=com.google.gson.JsonParser.parseString(Files.readString(inputPath)).getAsJsonObject();
+        var sb=plan.getAsJsonArray("shelter_bounds");
+        var d5b=plan.getAsJsonArray("d5_connection_bounds");
+        var preserved=java.util.stream.Stream.concat(
+                io.github.rs0325.ashenfrontier.core.catalog.NatureCatalog.entries().stream()
+                        .filter(e->java.util.Set.of("ore","coal","oil","ice").contains(e.kind()))
+                        .map(e->"ashen_frontier:"+e.id()),
+                java.util.stream.Stream.of("minecraft:ice","minecraft:packed_ice","minecraft:blue_ice"))
+                .collect(java.util.stream.Collectors.toUnmodifiableSet());
+        var allowedInterior=java.util.Set.of(
+                "minecraft:air","minecraft:lantern","minecraft:chest","minecraft:white_bed",
+                "minecraft:oak_sign","minecraft:oak_wall_sign",
+                "ashen_frontier:concrete_floor","ashen_frontier:concrete_slab",
+                "ashen_frontier:reinforced_concrete_floor","ashen_frontier:reinforced_concrete_wall",
+                "ashen_frontier:fertile_soil");
+        try(var fixture=new Fixture(h)) {
+            var level=fixture.level;
+            FixedShelter.initialize(level);
+            var data=FixedShelter.data();
+            var addedAuthored=new java.util.HashSet<BlockPos>();
+            var lookup=net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup();
+            for(var value:plan.getAsJsonArray("replacements")) {
+                var row=value.getAsJsonObject();var xyz=row.getAsJsonArray("xyz");
+                var pos=new BlockPos(xyz.get(0).getAsInt(),xyz.get(1).getAsInt(),xyz.get(2).getAsInt());
+                assertInsideVolume(h,pos,sb,d5b);
+                level.getChunkAt(pos);
+                var expectedFrom=net.minecraft.commands.arguments.blocks.BlockStateParser.parseForBlock(lookup,row.get("from").getAsString(),false).blockState();
+                h.assertTrue(level.getBlockState(pos).equals(expectedFrom),"003置換前の実チャンク状態が不一致: "+pos+" actual="+level.getBlockState(pos)+" expected="+expectedFrom);
+            }
+            for(var value:plan.getAsJsonArray("context_replacements")) {
+                var row=value.getAsJsonObject();var xyz=row.getAsJsonArray("xyz");
+                var pos=new BlockPos(xyz.get(0).getAsInt(),xyz.get(1).getAsInt(),xyz.get(2).getAsInt());
+                assertInsideVolume(h,pos,sb,d5b);
+                level.getChunkAt(pos);
+                var before=level.getBlockState(pos);
+                h.assertTrue(before.getFluidState().isEmpty(),"003内装が水柱へ干渉: "+pos);
+                var beforeId=net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(before.getBlock()).toString();
+                h.assertTrue(!preserved.contains(beforeId),"003内装がD4保護対象(鉱床/油/氷)へ干渉: "+pos+" "+beforeId);
+                addedAuthored.add(pos);
+            }
+            for(String key:List.of("replacements","context_replacements")) {
+                for(var value:plan.getAsJsonArray(key)) {
+                    var row=value.getAsJsonObject();var xyz=row.getAsJsonArray("xyz");
+                    var pos=new BlockPos(xyz.get(0).getAsInt(),xyz.get(1).getAsInt(),xyz.get(2).getAsInt());
+                    var toState=net.minecraft.commands.arguments.blocks.BlockStateParser.parseForBlock(lookup,row.get("to").getAsString(),false).blockState();
+                    level.setBlock(pos,toState,net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+                }
+            }
+            // 1. 全4経路・端の半段・灯りを含め、支持面から有効頭上3.0B以上を実チャンクで検証
+            int checked=0;
+            for(var value:data.getAsJsonObject("routes_x_z_support_y").entrySet())for(var row:value.getValue().getAsJsonArray()) {
+                var point=row.getAsJsonArray();double x=point.get(0).getAsDouble(),z=point.get(1).getAsDouble(),y=point.get(2).getAsDouble()+1;
+                for(double dx:new double[]{.3,1,1.7})for(double dz:new double[]{.3,1,1.7}) {
+                    double actual=supportY(level,x+dx,z+dz,y);
+                    boolean ok=Double.isFinite(actual)&&standingWithHeight(level,x+dx,z+dz,actual,3.0);
+                    h.assertTrue(ok,"003完成2B幅の支持/頭上3Bが未達: "+value.getKey()+" "+x+","+y+","+z+" offset="+dx+","+dz+" sup="+actual);
+                }
+                checked++;
+            }
+            // 2. 地上入口(幅2B/頭上3B)と外側接続踏面
+            var surface=FixedShelter.position(data,"surface_entrance_xyz");
+            for(double dx:new double[]{.3,1,1.7})for(double dz:new double[]{.3,1,1.7})
+                h.assertTrue(standingWithHeight(level,surface.getX()-2+dx,surface.getZ()+dz,surface.getY(),3.0),"003地上入口の接続が未達");
+            // 3. 照明: 全灯体が天井支持・2面以上開放・通過空間外(3.0B超)
+            int lights=0;
+            for(int x=sb.get(0).getAsInt();x<=sb.get(3).getAsInt();x++)
+                for(int z=sb.get(2).getAsInt();z<=sb.get(5).getAsInt();z++)
+                    for(int y=84;y<=117;y++) {
+                        var at=new BlockPos(x,y,z);
+                        if(!level.getBlockState(at).is(net.minecraft.world.level.block.Blocks.LANTERN))continue;
+                        h.assertTrue(exposedLamp(level,at),"003灯りの支持/側方空き不足: "+at);
+                        lights++;
+                    }
+            h.assertTrue(lights==plan.getAsJsonObject("headroom_policy").get("total_shelter_lanterns").getAsInt(),"003照明数が記録と不一致: "+lights);
+            // 4. 全面内装: 正規開口を除き自然岩露出0
+            var openings=new java.util.HashSet<BlockPos>();
+            for(var entry:plan.getAsJsonArray("official_openings")) {
+                var b=entry.getAsJsonObject().getAsJsonArray("bounds");
+                for(int x=b.get(0).getAsInt();x<=b.get(3).getAsInt();x++)
+                    for(int y=b.get(1).getAsInt();y<=b.get(4).getAsInt();y++)
+                        for(int z=b.get(2).getAsInt();z<=b.get(5).getAsInt();z++)openings.add(new BlockPos(x,y,z));
+            }
+            var interiorAir=new java.util.HashSet<BlockPos>();
+            for(var entry:data.getAsJsonObject("routes_x_z_support_y").entrySet())for(var row:entry.getValue().getAsJsonArray()) {
+                var pt=row.getAsJsonArray();int rx=pt.get(0).getAsInt(),rz=pt.get(1).getAsInt(),fy=(int)Math.ceil(pt.get(2).getAsDouble());
+                for(int dx=0;dx<2;dx++)for(int dz=0;dz<2;dz++)for(int yy=fy+1;yy<=fy+4;yy++) {
+                    var p=new BlockPos(rx+dx,yy,rz+dz);
+                    if(level.getBlockState(p).isAir())interiorAir.add(p);
+                }
+            }
+            for(int x=-6683;x<=-6669;x++)for(int z=-8210;z<=-8192;z++)for(int y=84;y<=87;y++) {
+                var p=new BlockPos(x,y,z);
+                if(level.getBlockState(p).isAir())interiorAir.add(p);
+            }
+            for(var air:interiorAir)for(var dir:net.minecraft.core.Direction.values()) {
+                var nb=air.relative(dir);
+                if(openings.contains(nb))continue;
+                String id=net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level.getBlockState(nb).getBlock()).toString();
+                h.assertTrue(allowedInterior.contains(id),"003全面内装に自然岩/対象外材が露出: "+nb+" ("+id+") from "+air);
+            }
+            // 5. 24B人工見通し（最終AIR込み合成列）
+            visibilityWithExtra(h,level,data,addedAuthored);
+            // 6. D5 walkways・P1 16面・共有水336kg・初期60+7・材料56の維持
+            var resource=level.getServer().getResourceManager().getResource(AshenFrontierCore.id("fixed_map/earth_002/index.json")).orElseThrow();
+            try(var reader=resource.openAsReader()) {
+                var index=com.google.gson.JsonParser.parseReader(reader).getAsJsonObject();
+                for(var value:index.getAsJsonArray("walkways"))for(var entry:value.getAsJsonObject().getAsJsonArray("points_x_z_y")) {
+                    var point=entry.getAsJsonArray();double x=point.get(0).getAsDouble(),z=point.get(1).getAsDouble(),y=point.get(2).getAsDouble();
+                    if(x< -6700||x> -6660||z< -8240||z> -8170)continue;
+                    requireStanding(h,level,x+1,z+1,y+1);
+                }
+            }
+            for(int x=-6680;x< -6676;x++)for(int z=-8198;z< -8194;z++) {
+                var p=new BlockPos(x,83,z);
+                h.assertTrue(level.getBlockState(p).is(io.github.rs0325.ashenfrontier.core.catalog.NatureContent.block("fertile_soil")),"003でP1 16面が欠損");
+                h.assertTrue(level.getMaxLocalRawBrightness(p.above())>=9,"003でP1栽培床の照明不足: "+p);
+            }
+            var waterChest=(Container)level.getBlockEntity(FixedShelter.position(data,"shared_water_xyz"));
+            h.assertTrue(water(waterChest)==336,"003で共有水336kgが変化");
+            var protRes=level.getServer().getResourceManager().getResource(AshenFrontierCore.id("structures/earth_002/protection.json")).orElseThrow();
+            try(var reader=protRes.openAsReader()) {
+                var prot=com.google.gson.JsonParser.parseReader(reader).getAsJsonObject();
+                for(String key:List.of("gathering_access","resource_access"))for(var row:prot.getAsJsonArray(key)) {
+                    var item=row.getAsJsonObject();var xyz=item.getAsJsonArray("xyz");
+                    var pos=new BlockPos(xyz.get(0).getAsInt(),xyz.get(1).getAsInt(),xyz.get(2).getAsInt());
+                    level.getChunkAt(pos);
+                    String actualId=net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock()).toString();
+                    h.assertTrue(actualId.equals(item.get("block").getAsString()),"003で初期採取/材料露出が変化: "+pos+" "+actualId);
+                }
+            }
+            // 7. 内装材の通常回収と非復活
+            verifyInteriorRecovery(h,level,new BlockPos(-6695,86,-8204),"ashen_frontier:reinforced_concrete_floor");
+            verifyInteriorRecovery(h,level,new BlockPos(-6690,84,-8206),"ashen_frontier:concrete_slab");
+            com.mojang.logging.LogUtils.getLogger().info("SHELTER_176_003 routes={} lanterns={} interior_air={} recoverable_items={}",
+                    checked,lights,interiorAir.size(),plan.getAsJsonObject("recoverable_interior_materials").get("total_earth_003_items").getAsInt());
+        }
+        h.succeed();
+    }
+
+    private static void assertInsideVolume(GameTestHelper h,BlockPos pos,com.google.gson.JsonArray sb,com.google.gson.JsonArray d5b) {
+        h.assertTrue(pos.getX()>=sb.get(0).getAsInt()&&pos.getX()<=sb.get(3).getAsInt()
+                &&pos.getY()>=sb.get(1).getAsInt()&&pos.getY()<=Math.min(sb.get(4).getAsInt(),117)
+                &&pos.getZ()>=sb.get(2).getAsInt()&&pos.getZ()<=sb.get(5).getAsInt(),"003保護体積外: "+pos);
+        if(pos.getZ()< -8212) {
+            h.assertTrue(pos.getX()>=d5b.get(0).getAsInt()&&pos.getX()<=d5b.get(3).getAsInt()
+                    &&pos.getY()>=d5b.get(1).getAsInt()&&pos.getY()<=d5b.get(4).getAsInt(),"003 D5接続域外: "+pos);
+        }
+    }
+
+    private static void verifyInteriorRecovery(GameTestHelper h,ServerLevel level,BlockPos target,String expectedItemId) {
+        var player=new net.neoforged.neoforge.common.util.FakePlayer(level,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"shelter-176"));
+        player.gameMode.changeGameModeForPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        player.setPos(target.getX()+1.5,target.getY(),target.getZ()+.5);
+        var drops=new java.util.ArrayList<net.minecraft.world.entity.item.ItemEntity>();
+        java.util.function.Consumer<net.neoforged.neoforge.event.level.BlockDropsEvent> listener=e->{if(e.getLevel()==level&&e.getPos().equals(target))drops.addAll(e.getDrops());};
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,listener);
+        try {
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE));
+            h.assertTrue(player.gameMode.destroyBlock(target),"003内装材を通常採掘できません: "+target);
+            h.assertTrue(drops.size()==1&&net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(drops.getFirst().getItem().getItem()).toString().equals(expectedItemId),
+                    "003内装材の回収品が不一致: "+target+" drops="+drops.stream().map(e->e.getItem().toString()).toList());
+            h.assertTrue(level.getBlockState(target).isAir(),"003内装材の採掘後に空になりません: "+target);
+        } finally {
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(listener);
+            drops.forEach(net.minecraft.world.entity.item.ItemEntity::discard);
+        }
+    }
+
     private static boolean exposedLamp(ServerLevel level,BlockPos pos) {
         if(!level.getBlockState(pos).is(net.minecraft.world.level.block.Blocks.LANTERN))return false;
         if(!level.getBlockState(pos.above()).isFaceSturdy(level,pos.above(),net.minecraft.core.Direction.DOWN))return false;
@@ -176,7 +347,11 @@ public final class ShelterGameTests {
     }
 
     private static void visibility(GameTestHelper h,ServerLevel level,com.google.gson.JsonObject data) throws Exception {
-        var authored=new java.util.HashSet<BlockPos>();
+        visibilityWithExtra(h,level,data,java.util.Set.of());
+    }
+
+    private static void visibilityWithExtra(GameTestHelper h,ServerLevel level,com.google.gson.JsonObject data,java.util.Set<BlockPos> extraAuthored) throws Exception {
+        var authored=new java.util.HashSet<BlockPos>(extraAuthored);
         var resource=level.getServer().getResourceManager().getResource(AshenFrontierCore.id("structures/earth_002/index.json")).orElseThrow();
         io.github.rs0325.ashenfrontier.world.structure.FacilityManifest facility;
         try(var reader=resource.openAsReader()) {
@@ -280,12 +455,16 @@ public final class ShelterGameTests {
         return highest;
     }
     private static boolean standing(ServerLevel level,double x,double z,double y) {
-        var body=new AABB(x-.2999,y,z-.2999,x+.2999,y+2,z+.2999);
+        return standingWithHeight(level,x,z,y,2.0);
+    }
+    private static boolean standingWithHeight(ServerLevel level,double x,double z,double y,double height) {
+        var body=new AABB(x-.2999,y,z-.2999,x+.2999,y+height,z+.2999);
         if(!level.noCollision(body))return false;
         boolean support=false;
         for(int bx=(int)Math.floor(body.minX);bx<=Math.floor(body.maxX);bx++)for(int bz=(int)Math.floor(body.minZ);bz<=Math.floor(body.maxZ);bz++) {
-            var feet=BlockPos.containing(bx,y,bz);
-            if(!level.getFluidState(feet).isEmpty()||!level.getFluidState(feet.above()).isEmpty())return false;
+            for(int yy=(int)Math.floor(y);yy<Math.ceil(y+height);yy++) {
+                if(!level.getFluidState(new BlockPos(bx,yy,bz)).isEmpty())return false;
+            }
             for(int by=(int)Math.floor(y)-1;by<=Math.floor(y);by++) {
                 var p=new BlockPos(bx,by,bz);
                 for(var box:level.getBlockState(p).getCollisionShape(level,p).toAabbs())
