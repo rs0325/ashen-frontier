@@ -590,7 +590,11 @@ def ruin_tile(entry, atlas, variant=0, concrete_base=None):
             return asphalt_base
         return _asphalt_variant(asphalt_base, variant, raveled=(id == "raveled_asphalt"))
 
-    # その他の劣化建材（木材・鉄骨・がれき・旧RC等）もシームレス化を適用
+    # 鋼材4段階（大・中・小鉄骨・平鋼板・波板）は隣接セル境界の赤茶・青灰にじみを除外して切り出す
+    if index in (20, 21, 22, 23):
+        return flatten_and_seamless(_crop_ruin_cell(atlas, index, inset=0.14), margin=3, lowfreq_strength=0.75)
+
+    # その他の劣化建材（木材・がれき・旧RC等）もシームレス化を適用
     tile = flatten_and_seamless(_crop_ruin_cell(atlas, index), margin=3, lowfreq_strength=0.6)
     if "timber" in id and ("split" in id or "rotten" in id):
         draw = ImageDraw.Draw(tile)

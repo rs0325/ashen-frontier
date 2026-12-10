@@ -123,7 +123,13 @@ class RuinModelTest {
                 int coreMinZ = size.equals("medium") ? 4 : 6;
                 var blockstate = json("blockstates/" + id);
                 assertTrue(blockstate.has("multipart"), id);
-                assertEquals(7, blockstate.getAsJsonArray("multipart").size(), id);
+                var parts = blockstate.getAsJsonArray("multipart");
+                assertEquals(7, parts.size(), id);
+                for (int p = 1; p < parts.size(); p++) {
+                    var apply = parts.get(p).getAsJsonObject().getAsJsonObject("apply");
+                    assertTrue(apply.has("uvlock") && apply.get("uvlock").getAsBoolean(),
+                            "中小鉄骨の腕multipartにuvlock=trueがない: " + id);
+                }
                 for (String part : new String[]{"_core", "_arm", "_inventory"}) {
                     var model = json("models/block/" + id + part);
                     var textures = model.getAsJsonObject("textures");
@@ -131,7 +137,11 @@ class RuinModelTest {
                     assertEquals(textures.get("all"), textures.get("particle"), id + part);
                     assertEquals(0, duplicateExteriorCells(model.getAsJsonArray("elements")), id + part);
                 }
+                var coreElements = json("models/block/" + id + "_core").getAsJsonArray("elements");
+                assertEquals(5, coreElements.size(), "中小鉄骨コアがH形仕口(5box)でない: " + id);
                 var armElements = json("models/block/" + id + "_arm").getAsJsonArray("elements");
+                int expectedArmBoxes = stage.equals("section_loss") ? 4 : 3;
+                assertEquals(expectedArmBoxes, armElements.size(), "中小鉄骨腕がH形断面box数でない: " + id);
                 boolean sawNorthCull = false;
                 for (var element : armElements) {
                     var obj = element.getAsJsonObject();
