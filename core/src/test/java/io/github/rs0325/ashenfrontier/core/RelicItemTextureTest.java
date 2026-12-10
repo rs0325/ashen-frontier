@@ -73,15 +73,40 @@ class RelicItemTextureTest {
         }
 
         BufferedImage wrench = readImage("/assets/ashen_frontier/textures/item/simple_wrench.png");
+        boolean hasOrthogonalShapeDiff = false;
         for (int y = 0; y < 16; y++) {
             for (int x = 0; x < 16; x++) {
                 int pixel = wrench.getRGB(x, y);
                 assertEquals(wrench.getRGB(15 - y, 15 - x), pixel,
                         "simple_wrench 持ち手軸(x+y=15)非対称: (" + x + "," + y + ")");
-                assertEquals(wrench.getRGB(y, x), pixel,
-                        "simple_wrench 直交軸(x=y)非対称: (" + x + "," + y + ")");
+                if ((pixel >>> 24) != (wrench.getRGB(y, x) >>> 24)) {
+                    hasOrthogonalShapeDiff = true;
+                }
             }
         }
+        assertTrue(hasOrthogonalShapeDiff, "simple_wrench は片口スパナのため直交軸(x=y)に対して非対称である必要がある");
+    }
+
+    @Test
+    void workBootsHaveLeftRightPairSeparation() throws Exception {
+        BufferedImage boots = readImage("/assets/ashen_frontier/textures/item/work_boots.png");
+        boolean hasLeft = false;
+        boolean hasRight = false;
+        for (int y = 0; y < 16; y++) {
+            assertEquals(0, boots.getRGB(7, y) >>> 24, "work_boots 中央分離(x=7)が透過でない: y=" + y);
+            assertEquals(0, boots.getRGB(8, y) >>> 24, "work_boots 中央分離(x=8)が透過でない: y=" + y);
+            for (int x = 1; x <= 6; x++) {
+                if ((boots.getRGB(x, y) >>> 24) == 255) {
+                    hasLeft = true;
+                }
+            }
+            for (int x = 9; x <= 14; x++) {
+                if ((boots.getRGB(x, y) >>> 24) == 255) {
+                    hasRight = true;
+                }
+            }
+        }
+        assertTrue(hasLeft && hasRight, "work_boots は左右1対の独立ブーツ構成である必要がある");
     }
 
     @Test

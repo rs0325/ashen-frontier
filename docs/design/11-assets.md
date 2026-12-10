@@ -26,8 +26,7 @@
 4. **左上光源と対称形ツールの対称軸陰影:**
    - 非対称品・片刃工具（`chopper`, `stone_flake`, `hafted_axe`, `stone_adze`, `cordage`, `fiber_cloth`, `tinder`, 土器類、スクラップ類等）は **左上（`-X, -Y`）を主光源、右下（`+X, +Y`）を影** とする。
    - **対称形の道具・部材は、対称軸に対して輪郭だけでなく陰影・ハイライト・模様も対称にする:**
-     - 持ち手軸（45°対角軸 `x + y = 15`）に対して左右対称の道具・部材（`tool_handle`, `digging_stick`, `biface`, `stone_hammer` 等）は、`(x, y)` と `(15 - y, 15 - x)` の輪郭・陰影・稜線ハイライトを完全対称にする。
-     - 持ち手軸の左右・中央直交軸（`x = y`）の上下とも対称の道具（`simple_wrench` 等）は4重対称にする。
+     - 持ち手軸（45°対角軸 `x + y = 15`）に対して左右対称の道具・部材（`tool_handle`, `digging_stick`, `biface`, `stone_hammer`, `simple_wrench` 等）は、`(x, y)` と `(15 - y, 15 - x)` の輪郭・陰影・稜線ハイライトを完全対称にする。`simple_wrench` は左下が握り柄・右上がC字オープンジョーの片口スパナとし、直交軸 `x = y` に対する両口4重対称は適用しない（#235）。
 5. **柄付き・手持ち工具の45°配置と `handheld` 表示親の統一:**
    - 柄を握って使う6工具（`hafted_axe`, `stone_adze`, `digging_stick`, `fire_drill`, `stone_hammer`, `simple_wrench`）はすべて **「左下が握り柄 → 右上が作用部」の45°対角配置** とし、アイテムモデル親を `minecraft:item/handheld` に統一する。
    - 柄のない手持ち石器・計器（`chopper`, `biface`, `stone_flake`, `contamination_meter` 等）は `minecraft:item/generated`（または `display_small`）を維持する。
@@ -38,4 +37,11 @@
    - **金属・機械:** 鋭い剪断エッジハイライトと局所的な錆・汚れで表現する。
 7. **同系統アイテムの形状・パターン統一と共有テンプレート再利用（#234）:**
    - 役割が同じ同系統アイテムは、`tools/item_templates/` に定義した16×16記号グリッドテンプレートおよび正規の円・同心円ラスタライザを `tools/primitive-assets`・`tools/nature-assets`・`tools/relic-assets` から共通参照して輪郭・陰影パターンを統一し、段階パレット（色相・明度・コントラスト）で区別する。
-   - 共有テンプレート対象：低温土器鍋3段階（`pottery_pot`）、原鉱クラスター（`raw_ore_cluster`、バニラ原鉱作風の凹凸鉱石塊）、炭系原鉱（`raw_coal_lump`、バニラ石炭作風の斜め劈開炭塊）、結晶原鉱（`raw_crystal_cluster`）、金属くず7種（`metal_scrap_pile`）、8枚歯平歯車（`spur_gear_8`、中央2×2貫通穴＋8方向放射歯）、正規円部品4種（`bearing`, `seal_ring`, `vacuum_seal`, `optical_lens`、中心 `(7.5, 7.5)` 基準の8方向対称正円）。いずれもバニラ画像のピクセルコピーは禁止する。
+   - 共有テンプレート対象：低温土器鍋3段階（`pottery_pot`）、原鉱クラスター（`raw_ore_cluster`、バニラ原鉱作風の凹凸鉱石塊）、炭系原鉱（`raw_coal_lump`、バニラ石炭作風の斜め劈開炭塊）、結晶原鉱（`raw_crystal_cluster`）、金属くず7種（`metal_scrap_pile`）、8枚歯平歯車（`spur_gear_8`、中央2×2貫通穴＋8方向放射歯）、正規円部品4種（`bearing`, `seal_ring`, `vacuum_seal`, `optical_lens`、中心 `(7.5, 7.5)` 基準の8方向対称正円）、装備部位基準テンプレート（`equipment_chestplate`, `equipment_boots`, `equipment_gloves`）。いずれもバニラ画像のピクセルコピーは禁止する。
+8. **装備系アイテムの部位別輪郭規則（#235）:**
+   - 着用・保護装備系アイテムは、バニラの対応防具部位テクスチャのシルエット構成に揃えて独自に描く（バニラ画像のピクセルコピーは禁止）。将来追加する頭・脚等の他部位にも同じ規則を適用する。
+   - **頭（ヘルメット・帽子系）:** バニラ `*_helmet` 系の正面ヘルメット輪郭。
+   - **胴（服・上着系、`work_jacket` 等）:** バニラ `*_chestplate` 系の広い肩張り・首元の襟ぐり・厚みのある胸部と胴裾を持つ正面輪郭（共有テンプレート `equipment_chestplate`）。
+   - **脚（ズボン・脚甲系）:** バニラ `*_leggings` 系の正面レギンス輪郭。
+   - **足（靴・ブーツ系、`work_boots` 等）:** バニラ `*_boots` 系の左右1対が並んだ正面寄りのペア輪郭（左右独立した筒部・足先・底ソールと中央分離、共有テンプレート `equipment_boots`）。
+   - **手（手袋・グローブ系、`protective_gloves` 等）:** 親指1本＋人差し指・中指・薬指・小指の4本（計5本指）が指間の谷・明暗境界・輪郭段差で明確に判別できるグローブ形状（共有テンプレート `equipment_gloves`）。
