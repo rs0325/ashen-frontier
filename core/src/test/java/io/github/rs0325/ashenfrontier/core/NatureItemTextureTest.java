@@ -24,7 +24,12 @@ class NatureItemTextureTest {
             "fallen_branch",
             "seed_specimen",
             "fungus_specimen",
-            "rubber_plant_propagule"
+            "rubber_plant_propagule",
+            "barley_crop",
+            "soybean_crop",
+            "leafy_crop",
+            "flax_crop",
+            "coppice_willow"
     );
 
     private static final List<String> ORE_CLUSTER_ITEMS = List.of(
@@ -55,7 +60,7 @@ class NatureItemTextureTest {
         var items = NatureCatalog.entries().stream()
                 .filter(entry -> entry.kind().equals("item"))
                 .toList();
-        assertEquals(34, items.size());
+        assertEquals(38, items.size());
 
         Map<String, String> hashes = new HashMap<>();
         for (var entry : items) {
@@ -68,7 +73,7 @@ class NatureItemTextureTest {
             String previous = hashes.putIfAbsent(sha256, entry.id());
             assertNull(previous, "テクスチャハッシュ重複: " + entry.id() + " と " + previous);
         }
-        assertEquals(34, hashes.size());
+        assertEquals(38, hashes.size());
     }
 
     @Test
@@ -79,6 +84,22 @@ class NatureItemTextureTest {
         }
         BufferedImage loosePebble = readImage("/assets/ashen_frontier/textures/block/loose_pebble.png");
         assertStyleRules("loose_pebble", loosePebble, false);
+    }
+
+    @Test
+    void allCropStageTexturesFollowStyleRulesAndAreDistinctPerStage() throws Exception {
+        for (String crop : List.of("barley_crop", "soybean_crop", "leafy_crop", "flax_crop", "coppice_willow")) {
+            Set<String> stageHashes = new HashSet<>();
+            for (int stage = 0; stage < 4; stage++) {
+                String id = crop + "_stage" + stage;
+                String path = "/assets/ashen_frontier/textures/block/" + id + ".png";
+                BufferedImage img = readImage(path);
+                assertStyleRules(id, img, true);
+                String sha = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(readBytes(path)));
+                assertTrue(stageHashes.add(sha), "作物段階テクスチャ重複: " + id);
+            }
+            assertEquals(4, stageHashes.size(), crop);
+        }
     }
 
     @Test

@@ -1,0 +1,16 @@
+{
+  "type": "ashen_frontier:reseed",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "ashen_frontier:barley_grain"
+    }
+  ],
+  "result": {
+    "id": "ashen_frontier:preserved_seed",
+    "count": 1,
+    "components": {
+      "ashen_frontier:crop_species": "ashen_frontier:barley"
+    }
+  }
+}

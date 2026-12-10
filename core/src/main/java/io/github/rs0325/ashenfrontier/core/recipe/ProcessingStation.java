@@ -1,17 +1,20 @@
 package io.github.rs0325.ashenfrontier.core.recipe;
 
+import io.github.rs0325.ashenfrontier.core.AshenFrontierCore;
 import io.github.rs0325.ashenfrontier.core.ItemProperties;
 import io.github.rs0325.ashenfrontier.core.ItemPropertyMath;
 import io.github.rs0325.ashenfrontier.core.MaterialData;
 import io.github.rs0325.ashenfrontier.core.catalog.NatureProperties;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicProperties;
 import io.github.rs0325.ashenfrontier.core.environment.EnvironmentSample;
+import io.github.rs0325.ashenfrontier.core.food.FoodOrigin;
 import io.github.rs0325.ashenfrontier.core.food.FoodProperties;
 import io.github.rs0325.ashenfrontier.core.food.NutritionData;
 import io.github.rs0325.ashenfrontier.core.food.FoodInheritance;
 import io.github.rs0325.ashenfrontier.core.research.ResearchManager;
 import io.github.rs0325.ashenfrontier.core.time.GameTime;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -185,6 +188,12 @@ public final class ProcessingStation {
     /** 製品温度は環境区間の末尾の温度として記録する。環境なしの即時加工では現在時刻を使う。 */
     public boolean finish(ServerPlayer player, ResourceLocation facility, Optional<EnvironmentSample> environment,
                           OptionalDouble processTemperatureK) {
+        return finish(player, facility, environment, processTemperatureK, Optional.empty());
+    }
+
+    /** 槽水を使う加工では設備が保持する実水由来を受け取り、確認済み由来のみ出力へ記録する。 */
+    public boolean finish(ServerPlayer player, ResourceLocation facility, Optional<EnvironmentSample> environment,
+                          OptionalDouble processTemperatureK, Optional<FoodOrigin> tankWaterOrigin) {
         WaterTank.requireServer(player);
         var current = unchanged(player);
         if (current.isEmpty()) return false;
@@ -205,7 +214,17 @@ public final class ProcessingStation {
             var use = recipe.processing().input(ingredient);
             if (!use.retained()) moistureKg += inputs.get(slots[ingredient]).getOrDefault(NatureProperties.MOISTURE.get(), 0.0) * use.count();
         }
+        var typeId = BuiltInRegistries.RECIPE_TYPE.getKey(recipe.getType());
+        if (typeId != null && (typeId.equals(AshenFrontierCore.id("drying")) || typeId.equals(AshenFrontierCore.id("food_drying")))) {
+            moistureKg = Math.max(0.0, moistureKg - recipe.processing().lossKg());
+        }
         inheritMoisture(moistureKg, products);
+        if (recipe.processing().water().isPresent() && tankWaterOrigin.isPresent()
+                && tankWaterOrigin.get().state() == FoodOrigin.State.CONFIRMED) {
+            for (var product : products) {
+                product.set(FoodProperties.WATER_ORIGIN, tankWaterOrigin.get());
+            }
+        }
         if (processTemperatureK.isPresent()) {
             long completedAt = environment.map(EnvironmentSample::endTick).orElse(player.serverLevel().getGameTime());
             double kelvin = ItemPropertyMath.roundDown(processTemperatureK.getAsDouble(), ItemProperties.TEMPERATURE_STEP_K);

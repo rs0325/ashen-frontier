@@ -154,6 +154,11 @@
     "minecraft:dead_horn_coral",
     "minecraft:dead_horn_coral_block",
     "minecraft:dead_horn_coral_fan",
-    "minecraft:dead_horn_coral_wall_fan"
+    "minecraft:dead_horn_coral_wall_fan",
+    "ashen_frontier:barley_crop",
+    "ashen_frontier:soybean_crop",
+    "ashen_frontier:leafy_crop",
+    "ashen_frontier:flax_crop",
+    "ashen_frontier:coppice_willow"
   ]
 }

@@ -2,6 +2,8 @@ package io.github.rs0325.ashenfrontier.world;
 
 import com.mojang.serialization.MapCodec;
 import io.github.rs0325.ashenfrontier.core.AshenFrontierCore;
+import io.github.rs0325.ashenfrontier.core.SoilContamination;
+import io.github.rs0325.ashenfrontier.core.food.SoilBedQuery;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.NbtAccounter;
@@ -49,6 +51,11 @@ public final class AshenFrontierWorld {
         NeoForge.EVENT_BUS.addListener(AshenFrontierWorld::loadLevel);
         NeoForge.EVENT_BUS.addListener(AshenFrontierWorld::createSpawn);
         NeoForge.EVENT_BUS.addListener(AshenFrontierWorld::starting);
+        NeoForge.EVENT_BUS.addListener((SoilBedQuery event) -> event.provide(
+                ShelterSoil.origin(event.level, event.pos),
+                BlockContamination.get(event.level, event.pos).map(SoilContamination::stages).orElse(null)));
+        NeoForge.EVENT_BUS.addListener((SoilBedQuery.Invalidate event) ->
+                ShelterSoil.invalidate(event.level, event.pos));
     }
 
     private static void beforeStart(ServerAboutToStartEvent event) {

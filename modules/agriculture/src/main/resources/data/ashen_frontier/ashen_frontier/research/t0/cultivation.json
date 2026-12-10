@@ -1,0 +1,21 @@
+{
+  "name": "research.ashen_frontier.t0.cultivation",
+  "description": "research.ashen_frontier.t0.cultivation.description",
+  "prerequisites": [],
+  "conditions": [
+    {
+      "type": "ashen_frontier:document",
+      "id": "ashen_frontier:field_manual"
+    },
+    {
+      "type": "ashen_frontier:agriculture_event",
+      "id": "sowed_crop"
+    }
+  ],
+  "unlocks": [
+    "ashen_frontier:agriculture/compost_bin",
+    "ashen_frontier:agriculture/mushroom_bed",
+    "ashen_frontier:agriculture/heat_oyster_substrate",
+    "ashen_frontier:agriculture/dry_fuelwood"
+  ]
+}

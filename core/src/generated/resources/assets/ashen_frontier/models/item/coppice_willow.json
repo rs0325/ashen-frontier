@@ -1,0 +1,6 @@
+{
+  "parent": "ashen_frontier:item/display_small",
+  "textures": {
+    "layer0": "ashen_frontier:block/coppice_willow"
+  }
+}

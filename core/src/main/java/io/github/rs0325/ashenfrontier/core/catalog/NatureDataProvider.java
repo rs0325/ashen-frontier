@@ -169,10 +169,31 @@ public final class NatureDataProvider implements DataProvider {
                     sedimentLayer(writes, output, entry);
                 } else if (entry.block()) {
                     if (entry.shape() == null) {
-                        save(writes, output, "assets/ashen_frontier/blockstates/" + id,
-                                "{\"variants\":{\"\":{\"model\":\"ashen_frontier:block/" + id + "\"}}}");
+                        if (entry.crop()) {
+                            save(writes, output, "assets/ashen_frontier/blockstates/" + id,
+                                    "{\"variants\":{\"stage=0\":{\"model\":\"ashen_frontier:block/" + id + "_stage0\"},"
+                                            + "\"stage=1\":{\"model\":\"ashen_frontier:block/" + id + "_stage1\"},"
+                                            + "\"stage=2\":{\"model\":\"ashen_frontier:block/" + id + "_stage2\"},"
+                                            + "\"stage=3\":{\"model\":\"ashen_frontier:block/" + id + "_stage3\"}}}");
+                            boolean furrow = !id.equals("coppice_willow");
+                            String parent = furrow ? "minecraft:block/crop" : "minecraft:block/cross";
+                            String texKey = furrow ? "crop" : "cross";
+                            for (int s = 0; s < 4; s++) {
+                                save(writes, output, "assets/ashen_frontier/models/block/" + id + "_stage" + s,
+                                        "{\"parent\":\"" + parent + "\",\"render_type\":\"minecraft:cutout\",\"textures\":{\"" + texKey
+                                                + "\":\"ashen_frontier:block/" + id + "_stage" + s + "\"}}");
+                            }
+                            save(writes, output, "assets/ashen_frontier/models/block/" + id,
+                                    "{\"parent\":\"" + parent + "\",\"render_type\":\"minecraft:cutout\",\"textures\":{\"" + texKey
+                                            + "\":\"ashen_frontier:block/" + id + "\"}}");
+                        } else {
+                            save(writes, output, "assets/ashen_frontier/blockstates/" + id,
+                                    "{\"variants\":{\"\":{\"model\":\"ashen_frontier:block/" + id + "\"}}}");
+                        }
                         boolean cross = entry.loose();
-                        if (id.equals("loose_pebble")) {
+                        if (entry.crop()) {
+                            // 段階別モデルは上記で生成済み
+                        } else if (id.equals("loose_pebble")) {
                             var model = new JsonObject();
                             model.addProperty("parent", "minecraft:block/block");
                             var textures = new JsonObject();

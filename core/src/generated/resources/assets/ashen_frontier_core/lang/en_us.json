@@ -397,5 +397,14 @@
   "tooltip.ashen_frontier.sealed_container": "Sealed supply: collection / opening requires a later system",
   "tooltip.ashen_frontier.simple_tool": "Simple tool: recovers old equipment",
   "tooltip.ashen_frontier.stored_salvage": "Stored salvage: processing belongs to later technology",
-  "tooltip.ashen_frontier.survival_supply": "Survival supply: clothing / medical use belongs to physiology"
+  "tooltip.ashen_frontier.survival_supply": "Survival supply: clothing / medical use belongs to physiology",
+  "block.ashen_frontier.barley_crop": "Barley",
+  "block.ashen_frontier.soybean_crop": "Soybean Crop",
+  "block.ashen_frontier.leafy_crop": "Leafy Crop",
+  "block.ashen_frontier.flax_crop": "Flax",
+  "block.ashen_frontier.coppice_willow": "Coppice Willow",
+  "item.ashen_frontier.barley_grain": "Barley Grain",
+  "item.ashen_frontier.soybean": "Soybean",
+  "item.ashen_frontier.leafy_greens": "Leafy Greens",
+  "item.ashen_frontier.oyster_mushroom": "Oyster Mushroom"
 }

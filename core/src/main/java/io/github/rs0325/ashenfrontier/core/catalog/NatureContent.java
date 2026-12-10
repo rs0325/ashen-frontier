@@ -6,6 +6,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.MudBlock;
 import net.minecraft.world.level.block.HalfTransparentBlock;
@@ -30,9 +31,15 @@ public final class NatureContent {
     private static final DeferredRegister<Fluid> FLUIDS = DeferredRegister.create(Registries.FLUID, AshenFrontierCore.NAMESPACE);
     private static final DeferredRegister<FluidType> TYPES = DeferredRegister.create(NeoForgeRegistries.Keys.FLUID_TYPES,
             AshenFrontierCore.NAMESPACE);
+    private static final DeferredRegister<BlockEntityType<?>> ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE,
+            AshenFrontierCore.NAMESPACE);
     private static final Map<String, DeferredHolder<Block, ? extends Block>> BLOCK_ENTRIES = new LinkedHashMap<>();
     private static final Map<String, DeferredHolder<Item, ? extends Item>> ITEM_ENTRIES = new LinkedHashMap<>();
     private static final Map<String, FluidEntry> FLUID_ENTRIES = new LinkedHashMap<>();
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CultivatedCropEntity>> CROP_ENTITY = ENTITIES.register(
+            "cultivated_crop", () -> BlockEntityType.Builder.of(CultivatedCropEntity::new,
+                    NatureCatalog.entries().stream().filter(NatureCatalog.Entry::crop)
+                            .map(entry -> BLOCK_ENTRIES.get(entry.id()).get()).toArray(Block[]::new)).build(null));
 
     private NatureContent() {}
 
@@ -67,6 +74,7 @@ public final class NatureContent {
                     if (entry.kind().equals("mud")) return new MudBlock(properties);
                     if (entry.kind().equals("falling_sediment")) return new ColoredFallingBlock(
                             new ColorRGBA(0xff000000 | Integer.parseInt(entry.color(), 16)), properties);
+                    if (entry.crop()) return new CultivatedCropBlock(properties);
                     return entry.loose() ? new LooseNaturalBlock(properties, id.equals("loose_pebble")) : new Block(properties);
                 });
                 BLOCK_ENTRIES.put(id, block);
@@ -79,6 +87,7 @@ public final class NatureContent {
         FLUIDS.register(bus);
         BLOCKS.register(bus);
         ITEMS.register(bus);
+        ENTITIES.register(bus);
     }
 
     private static BaseFlowingFluid.Properties properties(String id) {

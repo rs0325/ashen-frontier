@@ -43,6 +43,11 @@ public final class ShelterSoil extends SavedData {
         if(origin!=null&&origin.state()!=FoodOrigin.State.INVALIDATED&&!value.stages().equals(SoilContamination.Stages.CLEAN))
             get(level).put(pos,new FoodOrigin(origin.mapVersion(),origin.manifest(),origin.profile(),origin.batch(),FoodOrigin.State.INVALIDATED));
     }
+    static void invalidate(ServerLevel level,BlockPos pos) {
+        var origin=stored(level,pos);
+        if(origin!=null&&origin.state()!=FoodOrigin.State.INVALIDATED)
+            get(level).put(pos,new FoodOrigin(origin.mapVersion(),origin.manifest(),origin.profile(),origin.batch(),FoodOrigin.State.INVALIDATED));
+    }
     static void placed(ServerLevel level,BlockPos pos,ItemStack stack) { get(level).put(pos,stack.get(FoodProperties.ORIGIN)); }
     static void moved(ServerLevel level,List<BlockPos> positions,Direction direction) {
         var values = new HashMap<BlockPos,FoodOrigin>();

@@ -345,6 +345,226 @@ _RUBBER_SEED_PAL = make_palette(
     **{"1": "5c3f2e", "2": "75533e", "3": "8f6a52", "4": "ab8469", "a": "3d261a"},
 )
 
+# =============================================================================
+# 3. 栽培作物ブロック5種 + 収穫物アイテム4種 (#111)
+# =============================================================================
+
+# 大麦 (barley_crop): 黄金の穂と細い葉が伸びる穀物株
+_BARLEY_CROP_GRID = [
+    "................",
+    "....kk....kk....",
+    "...k54o..k54o...",
+    "...k43o.k543o...",
+    "..k543o.k432o...",
+    "..k432o..k32o...",
+    "...k32o.k432o...",
+    "...k21o.k321o...",
+    "..kggoo.k21oo...",
+    ".kg21o.kg21o.kk.",
+    "..o11o.k21o.k4o.",
+    "...o1o.o11o.k3o.",
+    "...k2o.k21o.o1o.",
+    "..k21o.o11o.o1o.",
+    "..o11o.o11o.o1o.",
+    "..oooo.oooo.ooo.",
+]
+_BARLEY_CROP_PAL = make_palette(
+    o="3d3217", k="5c4b22", g="4e632b",
+    **{"1": "6b7d39", "2": "8fa349", "3": "bfa652", "4": "d9c16c", "5": "f0dc8c"},
+)
+
+# 大豆 (soybean_crop): 複数茎が茂る大豆の株と垂れ下がる豆莢（ステージ3成熟）
+_SOYBEAN_CROP_GRID = [
+    "................",
+    "................",
+    "..kk....kk..kk..",
+    ".k43k..k43kk43k.",
+    ".k321kk3221321o.",
+    "..o21k4321121oo.",
+    ".kk1kaak11kaak..",
+    ".k43kab1k3kab1o.",
+    ".k32kaa1o2kaa1o.",
+    "..o1121o.o121oo.",
+    "..k2111o.k211o..",
+    "..o1111o.o111o..",
+    "...o11o...o11o..",
+    "...k21o...k21o..",
+    "...o11o...o11o..",
+    "...oooo...oooo..",
+]
+_SOYBEAN_CROP_PAL = make_palette(
+    o="1e3319", k="2f4f26", a="a8bf58", b="d1e384",
+    **{"1": "3d6630", "2": "50803e", "3": "689c4f", "4": "87b867"},
+)
+
+# 葉菜 (leafy_crop): 畝に並ぶ複数株の葉菜（ステージ3成熟）
+_LEAFY_CROP_GRID = [
+    "................",
+    "................",
+    "................",
+    "................",
+    "...kkk...kkk....",
+    "..k432k.k432k...",
+    ".k43211k43211k..",
+    ".k321a1k321a1o..",
+    ".k321a1o321a1o..",
+    "..o21a1o21a1oo..",
+    ".k321a1k321a1k..",
+    ".k211aa1211aa1o.",
+    "..o11aa1o11aa1o.",
+    "...ooaao..ooaao.",
+    "...o1aa1o.o1aa1.",
+    "...oooooo.ooooo.",
+]
+_LEAFY_CROP_PAL = make_palette(
+    o="19331c", k="274f2b", a="b8cc9d",
+    **{"1": "35693a", "2": "47854b", "3": "60a362", "4": "82c27e"},
+)
+
+# 亜麻 (flax_crop): 細い茎の先に淡い青花が咲く繊維作物
+_FLAX_CROP_GRID = [
+    "................",
+    "....kk....kk....",
+    "...kbbk..kbbk...",
+    "...kcck..kcck...",
+    "....kk....kk....",
+    "....k3o..k3o....",
+    "...k32o.k32o.k..",
+    "...o21o.o21kbbk.",
+    "..k321o..o2kcck.",
+    "..o211o.k321kk..",
+    "...o11o.o211o3o.",
+    "...k21o..o11o2o.",
+    "...o11o..k21o1o.",
+    "...o11o..o11o1o.",
+    "...o11o..o11o1o.",
+    "...oooo..oooooo.",
+]
+_FLAX_CROP_PAL = make_palette(
+    o="233622", k="355233", b="7ea1c9", c="aecbf0",
+    **{"1": "446b41", "2": "598755", "3": "73a36d"},
+)
+
+# 萌芽更新するヤナギ (coppice_willow): 切り株から細長い枝葉が萌芽する株
+_COPPICE_WILLOW_GRID = [
+    "................",
+    "..kk....kk..kk..",
+    ".k43k..k43kk43k.",
+    "..k32o.k32ok32o.",
+    "..k32o..k21o21o.",
+    "...o21o.k21o1o..",
+    "..k321o.o11o1o..",
+    "...o11o.o11o1o..",
+    "....o1o.o1o.oo..",
+    "....k1o.k1o.....",
+    "...kwwk.kwwk....",
+    "..kwwwkkwwwok...",
+    "..kwwddwwddwo...",
+    "..kwdddwwddwo...",
+    "..kdddddddddo...",
+    "..ooooooooooo...",
+]
+_COPPICE_WILLOW_PAL = make_palette(
+    o="29241a", k="423828", w="7d684c", d="5e4c36",
+    **{"1": "4a663b", "2": "61824d", "3": "7ca163", "4": "9cc27e"},
+)
+
+# 麦粒 (barley_grain): 束ねた黄金色の大麦の穂と穀粒
+_BARLEY_GRAIN_GRID = [
+    "................",
+    ".........kkk....",
+    "........k543k...",
+    ".......k5432o...",
+    "......k54321o...",
+    ".....k54321oo...",
+    "....k54321ok....",
+    "...k54321o43k...",
+    "..k4321oo321o...",
+    "..k321o.k211o...",
+    "...o21o.o11oo...",
+    "..k32o...oo.....",
+    ".k32o...........",
+    "..oo............",
+    "................",
+    "................",
+]
+_BARLEY_GRAIN_PAL = make_palette(
+    o="473514", k="6b501f",
+    **{"1": "8c6b2b", "2": "ad873b", "3": "cca44e", "4": "e3be68", "5": "f5db8c"},
+)
+
+# 大豆 (soybean): ふっくらした豆莢と粒
+_SOYBEAN_GRID = [
+    "................",
+    "................",
+    ".......kkkk.....",
+    ".....kk4433k....",
+    "....k4433221o...",
+    "...k43322211o...",
+    "..k43221111oo...",
+    "..k322111oo.....",
+    "..o2111oo.kkk...",
+    "...ooo...kbbak..",
+    "........kbbbaa..",
+    "........kbaaa1o.",
+    ".........oaaa1o.",
+    "..........oooo..",
+    "................",
+    "................",
+]
+_SOYBEAN_PAL = make_palette(
+    o="2a3819", k="425926", a="c2aa65", b="e6d491",
+    **{"1": "597834", "2": "739943", "3": "91b858", "4": "b2d674"},
+)
+
+# 葉菜 (leafy_greens): 束ねた新鮮な青菜
+_LEAFY_GREENS_GRID = [
+    "................",
+    "................",
+    "......kkkkk.....",
+    "....kk44333k....",
+    "...k44332221k...",
+    "..k4332233211o..",
+    "..k3322322111o..",
+    "..k322221111oo..",
+    "...o2211111oo...",
+    "....o11aa1oo....",
+    ".....oaaao......",
+    "....kaaaao......",
+    "...kaaa1o.......",
+    "...oaa1o........",
+    "....ooo.........",
+    "................",
+]
+_LEAFY_GREENS_PAL = make_palette(
+    o="19331c", k="264f2b", a="c2d6a7",
+    **{"1": "336939", "2": "46874c", "3": "60a863", "4": "84c781"},
+)
+
+# ヒラタケ (oyster_mushroom): 重なり合う扇形の淡灰褐色ヒラタケ群
+_OYSTER_MUSHROOM_GRID = [
+    "................",
+    "................",
+    ".....kkkkkk.....",
+    "...kk554433k....",
+    "..k554433221o...",
+    "..k443322111o...",
+    "...oo22111oo....",
+    "..kkk1aaaa1kk...",
+    ".k5432aaaa432k..",
+    ".k4321aaaa321o..",
+    "..o211a11a11oo..",
+    "...ooo1111ooo...",
+    ".....k2111o.....",
+    "......o11o......",
+    ".......oo.......",
+    "................",
+]
+_OYSTER_MUSHROOM_PAL = make_palette(
+    o="3b342e", k="595048", a="d9cfc3",
+    **{"1": "756a60", "2": "918579", "3": "ada195", "4": "c9beb2", "5": "e3dad0"},
+)
+
 
 _ITEM_SPECS = {
     **{
@@ -358,6 +578,10 @@ _ITEM_SPECS = {
     "preserved_seed": (_SEED_GRID, _SEED_PAL),
     "preserved_fungus": (_FUNGUS_GRID, _FUNGUS_PAL),
     "rubber_plant_seed": (_RUBBER_SEED_GRID, _RUBBER_SEED_PAL),
+    "barley_grain": (_BARLEY_GRAIN_GRID, _BARLEY_GRAIN_PAL),
+    "soybean": (_SOYBEAN_GRID, _SOYBEAN_PAL),
+    "leafy_greens": (_LEAFY_GREENS_GRID, _LEAFY_GREENS_PAL),
+    "oyster_mushroom": (_OYSTER_MUSHROOM_GRID, _OYSTER_MUSHROOM_PAL),
 }
 
 _BLOCK_SPECS = {
@@ -369,6 +593,11 @@ _BLOCK_SPECS = {
     "seed_specimen": (ground_bottom(_SEED_GRID), _SEED_PAL),
     "fungus_specimen": (ground_bottom(_FUNGUS_GRID), _FUNGUS_PAL),
     "rubber_plant_propagule": (ground_bottom(_RUBBER_SEED_GRID), _RUBBER_SEED_PAL),
+    "barley_crop": (_BARLEY_CROP_GRID, _BARLEY_CROP_PAL),
+    "soybean_crop": (_SOYBEAN_CROP_GRID, _SOYBEAN_CROP_PAL),
+    "leafy_crop": (_LEAFY_CROP_GRID, _LEAFY_CROP_PAL),
+    "flax_crop": (_FLAX_CROP_GRID, _FLAX_CROP_PAL),
+    "coppice_willow": (_COPPICE_WILLOW_GRID, _COPPICE_WILLOW_PAL),
 }
 
 GROUNDED_BLOCK_IDS = frozenset(k for k in _BLOCK_SPECS if k != "loose_pebble")

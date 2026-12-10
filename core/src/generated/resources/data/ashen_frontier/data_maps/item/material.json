@@ -1079,6 +1079,33 @@
     },
     "minecraft:oak_log": {
       "mass_kg": 1.0
+    },
+    "ashen_frontier:barley_crop": {
+      "mass_kg": 0.4
+    },
+    "ashen_frontier:soybean_crop": {
+      "mass_kg": 0.2
+    },
+    "ashen_frontier:leafy_crop": {
+      "mass_kg": 0.25
+    },
+    "ashen_frontier:flax_crop": {
+      "mass_kg": 0.5
+    },
+    "ashen_frontier:coppice_willow": {
+      "mass_kg": 1.0
+    },
+    "ashen_frontier:barley_grain": {
+      "mass_kg": 0.025
+    },
+    "ashen_frontier:soybean": {
+      "mass_kg": 0.025
+    },
+    "ashen_frontier:leafy_greens": {
+      "mass_kg": 0.25
+    },
+    "ashen_frontier:oyster_mushroom": {
+      "mass_kg": 0.25
     }
   }
 }

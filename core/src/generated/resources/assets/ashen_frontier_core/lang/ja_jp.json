@@ -397,5 +397,14 @@
   "tooltip.ashen_frontier.sealed_container": "密封物資: 採取・開封は後続システムで対応",
   "tooltip.ashen_frontier.simple_tool": "簡易工具: 旧設備の回収に使用",
   "tooltip.ashen_frontier.stored_salvage": "保管・分解用: 加工は後続技術で解放",
-  "tooltip.ashen_frontier.survival_supply": "生活物資: 着用・医療効果は生理システムで対応"
+  "tooltip.ashen_frontier.survival_supply": "生活物資: 着用・医療効果は生理システムで対応",
+  "block.ashen_frontier.barley_crop": "大麦",
+  "block.ashen_frontier.soybean_crop": "大豆（作物）",
+  "block.ashen_frontier.leafy_crop": "葉菜（作物）",
+  "block.ashen_frontier.flax_crop": "亜麻",
+  "block.ashen_frontier.coppice_willow": "萌芽更新するヤナギ",
+  "item.ashen_frontier.barley_grain": "麦粒",
+  "item.ashen_frontier.soybean": "大豆",
+  "item.ashen_frontier.leafy_greens": "葉菜",
+  "item.ashen_frontier.oyster_mushroom": "ヒラタケ"
 }
