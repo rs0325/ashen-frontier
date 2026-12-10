@@ -279,6 +279,47 @@ class MaterialRefreshTest {
                 "剥離RC凹凸コントラストの段階増加: " + stdV[0] + "/" + stdV[1] + "/" + stdV[2]);
     }
 
+    @Test
+    void steelBeamTexturesHaveLowSeamJumpAndNoEdgeBandDiscoloration() throws Exception {
+        for (String id : List.of("intact_steel_beam", "weathered_steel_beam", "pitted_steel_beam", "section_loss_steel_beam")) {
+            var img = texture(id);
+            double lr = 0, tb = 0;
+            for (int i = 0; i < 16; i++) {
+                lr += rgbDist(img.getRGB(0, i), img.getRGB(15, i));
+                tb += rgbDist(img.getRGB(i, 0), img.getRGB(i, 15));
+            }
+            assertTrue(lr / 16.0 <= 2.5, id + " left-right ΔRGB=" + (lr / 16.0));
+            assertTrue(tb / 16.0 <= 2.5, id + " top-bottom ΔRGB=" + (tb / 16.0));
+
+            double topS = meanSaturation(img, 0, 1);
+            double y1S = meanSaturation(img, 1, 2);
+            double botS = meanSaturation(img, 15, 16);
+            double midS = meanSaturation(img, 4, 12);
+            assertTrue(Math.abs(topS - midS) <= 6.0, id + " 上端彩度乖離 topS=" + topS + " midS=" + midS);
+            assertTrue(Math.abs(y1S - midS) <= 6.0, id + " y=1彩度乖離 y1S=" + y1S + " midS=" + midS);
+            assertTrue(Math.abs(botS - midS) <= 6.0, id + " 下端彩度乖離 botS=" + botS + " midS=" + midS);
+            if (id.equals("intact_steel_beam")) {
+                assertTrue(topS <= 5.0 && y1S <= 5.0 && botS <= 5.0,
+                        "intact_steel_beam に赤茶・青灰帯が残存 topS=" + topS + " y1S=" + y1S + " botS=" + botS);
+            }
+        }
+    }
+
+    private static double meanSaturation(BufferedImage img, int yFrom, int yTo) {
+        double sumR = 0, sumG = 0, sumB = 0;
+        int n = 0;
+        for (int y = yFrom; y < yTo; y++) {
+            for (int x = 0; x < 16; x++) {
+                int argb = img.getRGB(x, y);
+                sumR += (argb >> 16) & 0xff;
+                sumG += (argb >> 8) & 0xff;
+                sumB += argb & 0xff;
+                n++;
+            }
+        }
+        return Color.RGBtoHSB((int) Math.round(sumR / n), (int) Math.round(sumG / n), (int) Math.round(sumB / n), null)[1] * 100.0;
+    }
+
     private void assertCrackGeometry(String id, String baseId, int[][] anchors) throws Exception {
         var base = texture(baseId);
         int refColor = texture(id).getRGB(anchors[0][0], anchors[0][1]);

@@ -132,7 +132,7 @@ public final class RelicModels extends BlockStateProvider {
     private ModelFile steelFrameArm(String name, String id, RuinGeometry core, RuinGeometry arm) {
         var texture = modLoc("block/" + RelicCatalog.textureId(id));
         var model = models().getBuilder(name).texture("all", texture).texture("particle", texture);
-        int coreMinZ = core.boxes[0][2];
+        int coreMinZ = Stream.of(core.boxes).mapToInt(b -> b[2]).min().orElseThrow();
         for (int[] b : arm.boxes) {
             var element = model.element().from(b[0], b[1], b[2]).to(b[3], b[4], b[5]);
             for (var direction : Direction.values()) {
@@ -149,15 +149,11 @@ public final class RelicModels extends BlockStateProvider {
     private ModelFile steelFrameInventory(String name, String id, RuinGeometry core, RuinGeometry arm) {
         var texture = modLoc("block/" + RelicCatalog.textureId(id));
         var model = models().getBuilder(name).texture("all", texture).texture("particle", texture);
-        int coreMinY = core.boxes[0][1];
-        int coreMaxY = core.boxes[0][4];
+        int coreMinY = Stream.of(core.boxes).mapToInt(b -> b[1]).min().orElseThrow();
+        int coreMaxY = Stream.of(core.boxes).mapToInt(b -> b[4]).max().orElseThrow();
         for (int[] b : core.boxes) {
-            var element = model.element().from(b[0], b[1], b[2]).to(b[3], b[4], b[5]);
-            for (var direction : Direction.values()) {
-                if (direction == Direction.UP || direction == Direction.DOWN) continue;
-                element.face(direction).texture("#all").end();
-            }
-            element.end();
+            model.element().from(b[0], b[1], b[2]).to(b[3], b[4], b[5])
+                    .allFaces((direction, face) -> face.texture("#all")).end();
         }
         for (int[] b : arm.oriented(Direction.UP)) {
             var element = model.element().from(b[0], b[1], b[2]).to(b[3], b[4], b[5]);
@@ -272,7 +268,7 @@ public final class RelicModels extends BlockStateProvider {
                 var multipart = getMultipartBuilder(block);
                 multipart.part().modelFile(core).addModel().end();
                 for (var direction : Direction.values()) {
-                    var part = multipart.part().modelFile(arm);
+                    var part = multipart.part().modelFile(arm).uvLock(true);
                     switch (direction) {
                         case EAST -> part.rotationY(90);
                         case SOUTH -> part.rotationY(180);

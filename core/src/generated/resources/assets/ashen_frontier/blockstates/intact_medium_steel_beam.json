@@ -8,6 +8,7 @@
     {
       "apply": {
         "model": "ashen_frontier:block/intact_medium_steel_beam_arm",
+        "uvlock": true,
         "x": 90
       },
       "when": {
@@ -17,6 +18,7 @@
     {
       "apply": {
         "model": "ashen_frontier:block/intact_medium_steel_beam_arm",
+        "uvlock": true,
         "x": 270
       },
       "when": {
@@ -25,7 +27,8 @@
     },
     {
       "apply": {
-        "model": "ashen_frontier:block/intact_medium_steel_beam_arm"
+        "model": "ashen_frontier:block/intact_medium_steel_beam_arm",
+        "uvlock": true
       },
       "when": {
         "north": "true"
@@ -34,6 +37,7 @@
     {
       "apply": {
         "model": "ashen_frontier:block/intact_medium_steel_beam_arm",
+        "uvlock": true,
         "y": 180
       },
       "when": {
@@ -43,6 +47,7 @@
     {
       "apply": {
         "model": "ashen_frontier:block/intact_medium_steel_beam_arm",
+        "uvlock": true,
         "y": 270
       },
       "when": {
@@ -52,6 +57,7 @@
     {
       "apply": {
         "model": "ashen_frontier:block/intact_medium_steel_beam_arm",
+        "uvlock": true,
         "y": 90
       },
       "when": {
