@@ -13,18 +13,29 @@ Requires only Pillow 13.0.0.
 from __future__ import annotations
 
 import argparse
-import hashlib
+import sys
 from pathlib import Path
 from typing import Dict, List, Tuple
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+TOOLS_DIR = REPO_ROOT / "tools"
+if str(TOOLS_DIR) not in sys.path:
+    sys.path.insert(0, str(TOOLS_DIR))
+
+from item_templates import (
+    RGB,
+    build_comparison_sheet,
+    build_preview_sheet,
+    load_template,
+    render_grid,
+    symmetrize_diagonal,
+    validate_sprite,
+)
+
 OUT_DIR = REPO_ROOT / "modules/primitive/src/main/resources/assets/ashen_frontier/textures/item"
 PREVIEW_PATH = Path(__file__).resolve().parent / "preview.png"
-
-RGB = Tuple[int, int, int]
-RGBA = Tuple[int, int, int, int]
 
 # --- Palettes (hue-shifted stepped ramps, material-colored cel-out outlines) ---
 
@@ -143,92 +154,7 @@ FIRE_DRILL_PALETTE: Dict[str, RGB] = {
 
 # --- 16x16 Pixel Art Grids ('.' = transparent) ---
 
-POT_GRID: List[str] = [
-    "................",
-    "................",
-    ".....dddddd.....",
-    "...ddhhgghhbb...",
-    "...dhaacccafb...",
-    "..ddhhhgghhfdd..",
-    ".dhghggffffee fb".replace(" ", ""),
-    ".dgfgggffffee bb".replace(" ", ""),
-    "..dgggffffeeeb..",
-    "..dgggffffeeeb..",
-    "..dggfffffeeeb..",
-    "...dggffffeeeb..",
-    "...degfffeeeb...",
-    "....deeeeeeb....",
-    ".....bbbbbb.....",
-    "................",
-]
-
-# Fired ceramic_pot has subtle bottom soot ('c'/'b') matching sample
-CERAMIC_POT_GRID: List[str] = [
-    "................",
-    "................",
-    ".....dddddd.....",
-    "...ddhhgghhbb...",
-    "...dhaacccafb...",
-    "..ddhhhgghhfdd..",
-    ".dhghggfffeefb..",
-    ".dgfgggfffeebb..",
-    "..dgggffffeeeb..",
-    "..dgggffffeeeb..",
-    "..dggfffffeeeb..",
-    "...dggffffeeeb..",
-    "...degfffeeeb...",
-    "....deeeeeeb....",
-    ".....bbbbbb.....",
-    "................",
-]
-
-# Green & dried pots share the same clean hollow pot silhouette without firing soot
-GREEN_POT_GRID: List[str] = [
-    "................",
-    "................",
-    ".....dddddd.....",
-    "...ddhhgghhbb...",
-    "...dhaacccafb...",
-    "..ddhhhgghhfdd..",
-    ".dhghggfffeefb..",
-    ".dgfgggfffeebb..",
-    "..dgggffffeeeb..",
-    "..dgggffffeeeb..",
-    "..dggfffffeeeb..",
-    "...dggffffeeeb..",
-    "...degfffeeeb...",
-    "....deeeefeed...",
-    ".....bbbbbb.....",
-    "................",
-]
-
-DRIED_POT_GRID: List[str] = [
-    "................",
-    "................",
-    ".....dddddd.....",
-    "...ddhhgghhbb...",
-    "...dhaacccafb...",
-    "..ddhhhgghhfdd..",
-    ".dhghggfffeefb..",
-    ".dgfgggfffeebb..",
-    "..dgggffffeeeb..",
-    "..dgggffffeeeb..",
-    "..dggfffffeeeb..",
-    "...dggffffeeeb..",
-    "...degfffeeeb...",
-    "....deeeeeeb....",
-    ".....bbbbbb.....",
-    "................",
-]
-
-def symmetrize_diagonal(grid: List[str]) -> List[str]:
-    """Mirror upper-left triangle (x + y < 15) across x + y = 15 onto lower-right."""
-    rows = [list(r) for r in grid]
-    for y in range(16):
-        for x in range(16):
-            if x + y < 15:
-                rows[15 - x][15 - y] = rows[y][x]
-    return ["".join(r) for r in rows]
+POT_GRID: List[str] = load_template("pottery_pot")
 
 
 ITEM_SPECS: Dict[str, Tuple[Dict[str, RGB], List[str]]] = {
@@ -470,9 +396,9 @@ ITEM_SPECS: Dict[str, Tuple[Dict[str, RGB], List[str]]] = {
         ],
     ),
     # 4. Low-Temperature Pottery (5)
-    "green_pot": (GREEN_CLAY_PALETTE, GREEN_POT_GRID),
-    "dried_pot": (DRIED_CLAY_PALETTE, DRIED_POT_GRID),
-    "ceramic_pot": (FIRED_CLAY_PALETTE, CERAMIC_POT_GRID),
+    "green_pot": (GREEN_CLAY_PALETTE, POT_GRID),
+    "dried_pot": (DRIED_CLAY_PALETTE, POT_GRID),
+    "ceramic_pot": (FIRED_CLAY_PALETTE, POT_GRID),
     "ceramic_lid": (
         FIRED_CLAY_PALETTE,
         [
@@ -520,170 +446,6 @@ ITEM_SPECS: Dict[str, Tuple[Dict[str, RGB], List[str]]] = {
 SYMMETRIC_ITEMS = {"tool_handle", "digging_stick", "biface"}
 
 
-def render_item(palette: Dict[str, RGB], grid: List[str]) -> Image.Image:
-    assert len(grid) == 16, f"Expected 16 rows, got {len(grid)}"
-    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    px = img.load()
-    for y, row in enumerate(grid):
-        assert len(row) == 16, f"Row {y} has length {len(row)}"
-        for x, ch in enumerate(row):
-            if ch != ".":
-                r, g, b = palette[ch]
-                px[x, y] = (r, g, b, 255)
-    return img
-
-
-def enforce_diagonal_symmetry(img: Image.Image) -> Image.Image:
-    """Verify diagonal symmetry across x + y = 15: (x, y) == (15 - y, 15 - x)."""
-    px = img.load()
-    mismatches = []
-    for y in range(16):
-        for x in range(16):
-            sx, sy = 15 - y, 15 - x
-            if px[x, y] != px[sx, sy]:
-                mismatches.append(((x, y), px[x, y], (sx, sy), px[sx, sy]))
-    if mismatches:
-        raise ValueError(f"Diagonal symmetry violation (first 5): {mismatches[:5]}")
-    return img
-
-
-def validate_item(name: str, img: Image.Image) -> Tuple[int, int, str]:
-    assert img.size == (16, 16), f"{name}: size {img.size}"
-    px = img.load()
-    colors = set()
-    min_x, min_y, max_x, max_y = 16, 16, -1, -1
-    opaque_count = 0
-    for y in range(16):
-        for x in range(16):
-            r, g, b, a = px[x, y]
-            assert a in (0, 255), f"{name}: non-binary alpha {a} at ({x},{y})"
-            if a == 255:
-                assert (r, g, b) != (0, 0, 0), f"{name}: pure black pixel at ({x},{y})"
-                colors.add((r, g, b))
-                opaque_count += 1
-                min_x = min(min_x, x)
-                min_y = min(min_y, y)
-                max_x = max(max_x, x)
-                max_y = max(max_y, y)
-    assert 1 <= min_x and max_x <= 14 and 1 <= min_y and max_y <= 14, (
-        f"{name}: bbox ({min_x},{min_y})..({max_x},{max_y}) violates 1px margin"
-    )
-    assert 5 <= len(colors) <= 16, f"{name}: color count {len(colors)} out of [5..16]"
-    if name in SYMMETRIC_ITEMS:
-        enforce_diagonal_symmetry(img)
-    digest = hashlib.sha256(img.tobytes()).hexdigest()
-    return len(colors), opaque_count, digest
-
-
-def draw_checkerboard(size: int, cell: int = 8) -> Image.Image:
-    bg = Image.new("RGBA", (size, size))
-    px = bg.load()
-    c1 = (54, 57, 63, 255)
-    c2 = (68, 72, 80, 255)
-    for y in range(size):
-        for x in range(size):
-            px[x, y] = c1 if ((x // cell) + (y // cell)) % 2 == 0 else c2
-    return bg
-
-
-def build_preview(items: Dict[str, Image.Image], stats: Dict[str, Tuple[int, int, str]], out_path: Path) -> None:
-    cols = 4
-    rows = (len(items) + cols - 1) // cols
-    cell_w, cell_h = 220, 148
-    pad = 16
-    header_h = 36
-    w = cols * cell_w + pad * 2
-    h = rows * cell_h + pad * 2 + header_h
-    sheet = Image.new("RGBA", (w, h), (30, 32, 36, 255))
-    draw = ImageDraw.Draw(sheet)
-    font = ImageFont.load_default()
-    draw.text(
-        (pad, 12),
-        "Ashen Frontier - modules/primitive 16x16 Item Textures (16 items)",
-        fill=(235, 238, 242, 255),
-        font=font,
-    )
-
-    zoom_px = 80  # 5x of 16x16
-    for idx, (name, img) in enumerate(items.items()):
-        r_idx, c_idx = divmod(idx, cols)
-        x0 = pad + c_idx * cell_w
-        y0 = header_h + pad + r_idx * cell_h
-        n_colors, n_px, _ = stats[name]
-        draw.text((x0, y0), f"{name}", fill=(245, 220, 140, 255), font=font)
-        draw.text((x0, y0 + 13), f"{n_colors} colors / {n_px} px", fill=(170, 210, 175, 255), font=font)
-
-        # Zoomed checkered tile
-        chk = draw_checkerboard(zoom_px, cell=10)
-        zoomed = img.resize((zoom_px, zoom_px), Image.Resampling.NEAREST)
-        chk.alpha_composite(zoomed)
-        sheet.alpha_composite(chk, (x0, y0 + 28))
-
-        # Native 16x16 slot
-        slot = Image.new("RGBA", (24, 24), (139, 139, 139, 255))
-        slot.alpha_composite(img, (4, 4))
-        sheet.alpha_composite(slot, (x0 + zoom_px + 12, y0 + 52))
-
-        # Palette swatches
-        pal_cols = sorted({c[:3] for c in img.get_flattened_data() if c[3] > 0})
-        for p_i, rgb in enumerate(pal_cols[:16]):
-            sx = x0 + (p_i % 8) * 11
-            sy = y0 + 28 + zoom_px + 6 + (p_i // 8) * 11
-            draw.rectangle([sx, sy, sx + 9, sy + 9], fill=(*rgb, 255), outline=(20, 20, 22, 255))
-
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    sheet.save(out_path)
-
-
-def build_comparison(
-    before_dir: Path, after_items: Dict[str, Image.Image], stats: Dict[str, Tuple[int, int, str]], out_path: Path
-) -> None:
-    cols = 4
-    rows = (len(after_items) + cols - 1) // cols
-    cell_w, cell_h = 260, 145
-    pad = 16
-    header_h = 36
-    w = cols * cell_w + pad * 2
-    h = rows * cell_h + pad * 2 + header_h
-    sheet = Image.new("RGBA", (w, h), (26, 28, 32, 255))
-    draw = ImageDraw.Draw(sheet)
-    font = ImageFont.load_default()
-    draw.text(
-        (pad, 12),
-        "Primitive 16 Items: Before (Left) vs After (Right)",
-        fill=(235, 238, 242, 255),
-        font=font,
-    )
-
-    zoom_px = 80
-    for idx, (name, after_img) in enumerate(after_items.items()):
-        r_idx, c_idx = divmod(idx, cols)
-        x0 = pad + c_idx * cell_w
-        y0 = header_h + pad + r_idx * cell_h
-        n_colors, n_px, _ = stats[name]
-
-        before_path = before_dir / f"{name}.png"
-        before_img = Image.open(before_path).convert("RGBA")
-        b_colors = len({c[:3] for c in before_img.get_flattened_data() if c[3] > 0})
-        draw.text((x0, y0), f"{name}", fill=(245, 220, 140, 255), font=font)
-        draw.text((x0, y0 + 13), f"{b_colors}c -> {n_colors}c ({n_px}px)", fill=(170, 210, 175, 255), font=font)
-
-        chk_b = draw_checkerboard(zoom_px, cell=10)
-        chk_b.alpha_composite(before_img.resize((zoom_px, zoom_px), Image.Resampling.NEAREST))
-        sheet.alpha_composite(chk_b, (x0, y0 + 28))
-
-        chk_a = draw_checkerboard(zoom_px, cell=10)
-        chk_a.alpha_composite(after_img.resize((zoom_px, zoom_px), Image.Resampling.NEAREST))
-        sheet.alpha_composite(chk_a, (x0 + zoom_px + 10, y0 + 28))
-
-        slot = Image.new("RGBA", (24, 24), (139, 139, 139, 255))
-        slot.alpha_composite(after_img, (4, 4))
-        sheet.alpha_composite(slot, (x0 + zoom_px * 2 + 20, y0 + 52))
-
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    sheet.save(out_path)
-
-
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--comparison-before", type=Path, default=None)
@@ -696,19 +458,34 @@ def main() -> None:
     hashes: Dict[str, str] = {}
 
     for name, (palette, grid) in ITEM_SPECS.items():
-        img = render_item(palette, grid)
-        n_colors, n_px, digest = validate_item(name, img)
-        if digest in hashes:
-            raise ValueError(f"Duplicate texture hash between {name} and {hashes[digest]}")
-        hashes[digest] = name
+        img = render_grid(grid, palette)
+        n_colors, n_px, digest = validate_sprite(
+            name,
+            img,
+            hashes=hashes,
+            symmetric_diagonal=name in SYMMETRIC_ITEMS,
+        )
         rendered[name] = img
         stats[name] = (n_colors, n_px, digest)
         img.save(OUT_DIR / f"{name}.png", format="PNG")
 
-    build_preview(rendered, stats, PREVIEW_PATH)
+    build_preview_sheet(
+        rendered,
+        stats,
+        PREVIEW_PATH,
+        title="Ashen Frontier - modules/primitive 16x16 Item Textures (16 items)",
+    )
 
     if args.comparison_before and args.comparison_out:
-        build_comparison(args.comparison_before, rendered, stats, args.comparison_out)
+        entries = [
+            (name, name, Image.open(args.comparison_before / f"{name}.png"), img)
+            for name, img in rendered.items()
+        ]
+        build_comparison_sheet(
+            entries,
+            args.comparison_out,
+            title="Primitive 16 Items: Before (Left) vs After (Right)",
+        )
 
     print(f"Generated {len(rendered)} textures in {OUT_DIR}")
     print(f"Generated preview sheet at {PREVIEW_PATH}")

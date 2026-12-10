@@ -21,6 +21,22 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 class RelicItemTextureTest {
+    private static final List<String> METAL_SCRAPS = List.of(
+            "steel_scrap",
+            "iron_scrap",
+            "copper_scrap",
+            "alloy_scrap",
+            "aluminium_scrap",
+            "stainless_steel_scrap",
+            "titanium_scrap"
+    );
+
+    private static final List<String> CIRCULAR_PARTS = List.of(
+            "bearing",
+            "seal_ring",
+            "vacuum_seal",
+            "optical_lens"
+    );
     @Test
     void allRelicItemsAndContaminationMeterFollowStyleRulesAndHaveUniqueHashes() throws Exception {
         List<String> ids = new ArrayList<>();
@@ -57,13 +73,91 @@ class RelicItemTextureTest {
         }
 
         BufferedImage wrench = readImage("/assets/ashen_frontier/textures/item/simple_wrench.png");
+        boolean hasOrthogonalShapeDiff = false;
         for (int y = 0; y < 16; y++) {
             for (int x = 0; x < 16; x++) {
                 int pixel = wrench.getRGB(x, y);
                 assertEquals(wrench.getRGB(15 - y, 15 - x), pixel,
                         "simple_wrench 持ち手軸(x+y=15)非対称: (" + x + "," + y + ")");
-                assertEquals(wrench.getRGB(y, x), pixel,
-                        "simple_wrench 直交軸(x=y)非対称: (" + x + "," + y + ")");
+                if ((pixel >>> 24) != (wrench.getRGB(y, x) >>> 24)) {
+                    hasOrthogonalShapeDiff = true;
+                }
+            }
+        }
+        assertTrue(hasOrthogonalShapeDiff, "simple_wrench は片口スパナのため直交軸(x=y)に対して非対称である必要がある");
+    }
+
+    @Test
+    void workBootsHaveLeftRightPairSeparation() throws Exception {
+        BufferedImage boots = readImage("/assets/ashen_frontier/textures/item/work_boots.png");
+        boolean hasLeft = false;
+        boolean hasRight = false;
+        for (int y = 0; y < 16; y++) {
+            assertEquals(0, boots.getRGB(7, y) >>> 24, "work_boots 中央分離(x=7)が透過でない: y=" + y);
+            assertEquals(0, boots.getRGB(8, y) >>> 24, "work_boots 中央分離(x=8)が透過でない: y=" + y);
+            for (int x = 1; x <= 6; x++) {
+                if ((boots.getRGB(x, y) >>> 24) == 255) {
+                    hasLeft = true;
+                }
+            }
+            for (int x = 9; x <= 14; x++) {
+                if ((boots.getRGB(x, y) >>> 24) == 255) {
+                    hasRight = true;
+                }
+            }
+        }
+        assertTrue(hasLeft && hasRight, "work_boots は左右1対の独立ブーツ構成である必要がある");
+    }
+
+    @Test
+    void metalScrapsShareUnifiedSilhouetteAndDistinguishByColor() throws Exception {
+        Set<Integer> base = readSilhouette(METAL_SCRAPS.get(0));
+        for (String id : METAL_SCRAPS) {
+            assertEquals(base, readSilhouette(id), "金属くず7種のシルエット不一致: " + id);
+        }
+    }
+
+    @Test
+    void gearAndCircularPartsHaveEightWaySymmetricSilhouettes() throws Exception {
+        BufferedImage gear = readImage("/assets/ashen_frontier/textures/item/gear.png");
+        assertEightWayAlphaSymmetry("gear", gear);
+        for (int y = 7; y <= 8; y++) {
+            for (int x = 7; x <= 8; x++) {
+                assertEquals(0, gear.getRGB(x, y) >>> 24, "gear 中央2x2貫通穴: (" + x + "," + y + ")");
+            }
+        }
+
+        for (String id : CIRCULAR_PARTS) {
+            BufferedImage image = readImage("/assets/ashen_frontier/textures/item/" + id + ".png");
+            assertEightWayAlphaSymmetry(id, image);
+        }
+    }
+
+    private static Set<Integer> readSilhouette(String id) throws Exception {
+        BufferedImage image = readImage("/assets/ashen_frontier/textures/item/" + id + ".png");
+        Set<Integer> mask = new HashSet<>();
+        for (int y = 0; y < 16; y++) {
+            for (int x = 0; x < 16; x++) {
+                if ((image.getRGB(x, y) >>> 24) == 255) {
+                    mask.add(y * 16 + x);
+                }
+            }
+        }
+        return mask;
+    }
+
+    private static void assertEightWayAlphaSymmetry(String id, BufferedImage image) {
+        for (int y = 0; y < 16; y++) {
+            for (int x = 0; x < 16; x++) {
+                int a = image.getRGB(x, y) >>> 24;
+                int[][] mirrors = {
+                        {15 - x, y}, {x, 15 - y}, {15 - x, 15 - y},
+                        {y, x}, {15 - y, x}, {y, 15 - x}, {15 - y, 15 - x}
+                };
+                for (int[] m : mirrors) {
+                    assertEquals(a, image.getRGB(m[0], m[1]) >>> 24,
+                            id + " 8方向シルエット非対称: (" + x + "," + y + ") vs (" + m[0] + "," + m[1] + ")");
+                }
             }
         }
     }
@@ -92,7 +186,9 @@ class RelicItemTextureTest {
                 int alpha = argb >>> 24;
                 assertTrue(alpha == 0 || alpha == 255, id + " non-binary alpha at (" + x + "," + y + "): " + alpha);
                 if (alpha == 255) {
-                    colors.add(argb & 0x00FFFFFF);
+                    int rgb = argb & 0x00FFFFFF;
+                    assertNotEquals(0x000000, rgb, id + " pure black pixel at (" + x + "," + y + ")");
+                    colors.add(rgb);
                     minX = Math.min(minX, x);
                     minY = Math.min(minY, y);
                     maxX = Math.max(maxX, x);
