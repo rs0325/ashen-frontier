@@ -1,0 +1,1952 @@
+{
+  "schema_version": 1,
+  "map_version": "earth_003",
+  "base_map_version": "earth_002",
+  "prerequisites": {
+    "issue_103_merge_commit": "7b97fded4f23b0f5498bc8f92f9f7f69c0804ec9",
+    "design_pr_168_merge_commit": "c75cee69f623eb52e5248295d1713d532fa0c266"
+  },
+  "source_asset_sha256": {
+    "manifest.json": "d57e28b44157ee120005419c84496922ee9b6e8028fbcaa5dc8a3487b3beb7a4",
+    "region.png": "3e8796cf8fc281284f2bddfd67f71278054af732d00cf6ffacd5388b2fce8abb",
+    "geology.png": "2bfa8b6c99c107233c95045e1b97449f0d9223af9b7269cc4a78bcda644c7f04",
+    "geology_profiles.json": "840f2264d9076462a4cdebc28cb27eb7c60ff19d7ac6886a8767e4d19be0f039",
+    "underground.json": "b353f97e855740a356e973f65071643cd6aca445dd2666b6dd17f66d7c0574d8",
+    "structures/earth_002/index.json": "a1fb03ee6de5ca75d9bb6a54dce96bda82d2f3c11db8b1a9b02d2f5fffd31c1e",
+    "structures/earth_002/protection.json": "e27cb8255a73caa2de75c9204af9eac347e0678e124b49260d921ede62559619"
+  },
+  "target_regions": [
+    3
+  ],
+  "geology_source": "shared_with_fixed_terrain",
+  "rock_to_slab": {
+    "minecraft:stone": "minecraft:stone_slab",
+    "minecraft:andesite": "minecraft:andesite_slab",
+    "minecraft:diorite": "minecraft:diorite_slab",
+    "minecraft:granite": "minecraft:granite_slab",
+    "minecraft:tuff": "minecraft:tuff_slab",
+    "minecraft:sandstone": "minecraft:sandstone_slab",
+    "minecraft:basalt": "minecraft:cobbled_deepslate_slab",
+    "ashen_frontier:gneiss": "minecraft:andesite_slab",
+    "ashen_frontier:limestone": "minecraft:diorite_slab",
+    "ashen_frontier:quartzite": "minecraft:diorite_slab",
+    "ashen_frontier:shale": "minecraft:stone_slab",
+    "ashen_frontier:slate": "minecraft:cobbled_deepslate_slab",
+    "ashen_frontier:peridotite": "minecraft:tuff_slab",
+    "ashen_frontier:clay_sediment": "minecraft:stone_slab"
+  },
+  "preserved_facility_boxes_xz": [
+    {
+      "id": "ashen_frontier:facilities/spawn",
+      "bounds_xz": [
+        -6696,
+        -8229,
+        -6649,
+        -8173
+      ]
+    },
+    {
+      "id": "ashen_frontier:facilities/agriculture",
+      "bounds_xz": [
+        -5448,
+        -8200,
+        -5353,
+        -8153
+      ]
+    },
+    {
+      "id": "ashen_frontier:facilities/mining",
+      "bounds_xz": [
+        -7840,
+        -9424,
+        -7761,
+        -9377
+      ]
+    },
+    {
+      "id": "ashen_frontier:facilities/arid",
+      "bounds_xz": [
+        -8184,
+        -5440,
+        -8137,
+        -5393
+      ]
+    },
+    {
+      "id": "ashen_frontier:facilities/industry",
+      "bounds_xz": [
+        -5620,
+        -6132,
+        -5525,
+        -6069
+      ]
+    },
+    {
+      "id": "ashen_frontier:facilities/coastal_industry",
+      "bounds_xz": [
+        -4098,
+        -4982,
+        -4003,
+        -4919
+      ]
+    },
+    {
+      "id": "ashen_frontier:facilities/cold_north",
+      "bounds_xz": [
+        -6612,
+        -13856,
+        -6549,
+        -13809
+      ]
+    }
+  ],
+  "preserved_rules": {
+    "regions": [
+      1,
+      2,
+      4,
+      5,
+      6,
+      7
+    ],
+    "bridges": "water_flags_bit_1",
+    "underground": "d4_supports_waterproofing_ore_faces_and_covered_d5_tunnels",
+    "facility_interiors": "preserved_facility_boxes_xz"
+  },
+  "metrics": {
+    "earth_002_d5_columns": 336274,
+    "earth_003_d5_columns": 336274,
+    "d5_column_delta": 0,
+    "features_delta": 0,
+    "extra_global_search": false,
+    "changed_cells": 228448,
+    "non_r3_changed_cells": 0,
+    "facility_changed_cells": 0,
+    "palette_before": 11,
+    "palette_after": 29,
+    "changed_by_material": {
+      "ashen_frontier:concrete_floor -> ashen_frontier:gneiss": 58691,
+      "ashen_frontier:concrete_floor -> minecraft:diorite": 49404,
+      "ashen_frontier:concrete_floor -> minecraft:granite": 23565,
+      "ashen_frontier:concrete_slab -> minecraft:diorite_slab": 18725,
+      "ashen_frontier:concrete_slab -> minecraft:andesite_slab": 18235,
+      "ashen_frontier:concrete_floor -> ashen_frontier:limestone": 17635,
+      "ashen_frontier:concrete_slab -> minecraft:granite_slab": 8939,
+      "ashen_frontier:concrete_floor -> ashen_frontier:clay_sediment": 8381,
+      "ashen_frontier:concrete_floor -> minecraft:stone": 8018,
+      "ashen_frontier:concrete_floor -> ashen_frontier:shale": 6582,
+      "ashen_frontier:concrete_floor -> minecraft:sandstone": 4035,
+      "ashen_frontier:concrete_slab -> minecraft:stone_slab": 2675,
+      "ashen_frontier:concrete_floor -> ashen_frontier:peridotite": 1349,
+      "ashen_frontier:concrete_slab -> minecraft:sandstone_slab": 835,
+      "ashen_frontier:concrete_slab -> minecraft:tuff_slab": 387,
+      "ashen_frontier:concrete_floor -> ashen_frontier:slate": 352,
+      "ashen_frontier:concrete_slab -> minecraft:cobbled_deepslate_slab": 340,
+      "ashen_frontier:concrete_floor -> ashen_frontier:quartzite": 300
+    }
+  },
+  "target_segments": [
+    {
+      "id": "branch-M01",
+      "category": "surface_walkway",
+      "r3_rock_columns": 921,
+      "geology_profiles": [
+        8
+      ],
+      "native_rocks": [
+        "ashen_frontier:gneiss",
+        "ashen_frontier:quartzite"
+      ]
+    },
+    {
+      "id": "branch-M02",
+      "category": "surface_walkway",
+      "r3_rock_columns": 4,
+      "geology_profiles": [
+        10
+      ],
+      "native_rocks": [
+        "minecraft:granite"
+      ]
+    },
+    {
+      "id": "branch-M03",
+      "category": "surface_walkway",
+      "r3_rock_columns": 2989,
+      "geology_profiles": [
+        11,
+        12,
+        13
+      ],
+      "native_rocks": [
+        "ashen_frontier:clay_sediment",
+        "ashen_frontier:limestone",
+        "ashen_frontier:shale",
+        "minecraft:sandstone"
+      ]
+    },
+    {
+      "id": "branch-M04",
+      "category": "surface_walkway",
+      "r3_rock_columns": 4,
+      "geology_profiles": [
+        10
+      ],
+      "native_rocks": [
+        "minecraft:granite"
+      ]
+    },
+    {
+      "id": "branch-M09",
+      "category": "surface_walkway",
+      "r3_rock_columns": 4394,
+      "geology_profiles": [
+        8,
+        9,
+        11
+      ],
+      "native_rocks": [
+        "ashen_frontier:gneiss",
+        "ashen_frontier:limestone",
+        "minecraft:diorite"
+      ]
+    },
+    {
+      "id": "branch-M10",
+      "category": "surface_walkway",
+      "r3_rock_columns": 20,
+      "geology_profiles": [
+        10
+      ],
+      "native_rocks": [
+        "minecraft:granite"
+      ]
+    },
+    {
+      "id": "branch-M11",
+      "category": "surface_walkway",
+      "r3_rock_columns": 916,
+      "geology_profiles": [
+        10,
+        11
+      ],
+      "native_rocks": [
+        "ashen_frontier:limestone",
+        "minecraft:granite"
+      ]
+    },
+    {
+      "id": "branch-M12",
+      "category": "surface_walkway",
+      "r3_rock_columns": 82,
+      "geology_profiles": [
+        11
+      ],
+      "native_rocks": [
+        "ashen_frontier:limestone"
+      ]
+    },
+    {
+      "id": "branch-M13",
+      "category": "surface_walkway",
+      "r3_rock_columns": 194,
+      "geology_profiles": [
+        11
+      ],
+      "native_rocks": [
+        "ashen_frontier:limestone"
+      ]
+    },
+    {
+      "id": "branch-M14",
+      "category": "surface_walkway",
+      "r3_rock_columns": 1421,
+      "geology_profiles": [
+        6,
+        7
+      ],
+      "native_rocks": [
+        "ashen_frontier:gneiss",
+        "ashen_frontier:peridotite"
+      ]
+    },
+    {
+      "id": "branch-M19",
+      "category": "surface_walkway",
+      "r3_rock_columns": 2402,
+      "geology_profiles": [
+        9,
+        10
+      ],
+      "native_rocks": [
+        "minecraft:diorite",
+        "minecraft:granite"
+      ]
+    },
+    {
+      "id": "branch-M20",
+      "category": "surface_walkway",
+      "r3_rock_columns": 2533,
+      "geology_profiles": [
+        8,
+        11
+      ],
+      "native_rocks": [
+        "ashen_frontier:gneiss",
+        "ashen_frontier:limestone"
+      ]
+    },
+    {
+      "id": "branch-M21",
+      "category": "surface_walkway",
+      "r3_rock_columns": 2697,
+      "geology_profiles": [
+        8,
+        10
+      ],
+      "native_rocks": [
+        "ashen_frontier:gneiss",
+        "minecraft:granite"
+      ]
+    },
+    {
+      "id": "branch-M22",
+      "category": "surface_walkway",
+      "r3_rock_columns": 12306,
+      "geology_profiles": [
+        8,
+        11
+      ],
+      "native_rocks": [
+        "ashen_frontier:gneiss",
+        "ashen_frontier:limestone"
+      ]
+    },
+    {
+      "id": "branch-M24",
+      "category": "surface_walkway",
+      "r3_rock_columns": 2332,
+      "geology_profiles": [
+        9,
+        10
+      ],
+      "native_rocks": [
+        "minecraft:diorite",
+        "minecraft:granite"
+      ]
+    },
+    {
+      "id": "branch-M27",
+      "category": "surface_walkway",
+      "r3_rock_columns": 3834,
+      "geology_profiles": [
+        8
+      ],
+      "native_rocks": [
+        "ashen_frontier:gneiss",
+        "ashen_frontier:quartzite",
+        "ashen_frontier:slate"
+      ]
+    },
+    {
+      "id": "branch-M29",
+      "category": "surface_walkway",
+      "r3_rock_columns": 5785,
+      "geology_profiles": [
+        9,
+        12
+      ],
+      "native_rocks": [
+        "minecraft:diorite",
+        "minecraft:stone"
+      ]
+    },
+    {
+      "id": "branch-M34",
+      "category": "surface_walkway",
+      "r3_rock_columns": 1961,
+      "geology_profiles": [
+        10
+      ],
+      "native_rocks": [
+        "minecraft:granite"
+      ]
+    },
+    {
+      "id": "branch-M35",
+      "category": "surface_walkway",
+      "r3_rock_columns": 517,
+      "geology_profiles": [
+        10
+      ],
+      "native_rocks": [
+        "minecraft:granite"
+      ]
+    },
+    {
+      "id": "branch-M36",
+      "category": "surface_walkway",
+      "r3_rock_columns": 894,
+      "geology_profiles": [
+        8,
+        10
+      ],
+      "native_rocks": [
+        "ashen_frontier:gneiss",
+        "minecraft:granite"
+      ]
+    },
+    {
+      "id": "branch-M38",
+      "category": "surface_walkway",
+      "r3_rock_columns": 2537,
+      "geology_profiles": [
+        8,
+        10
+      ],
+      "native_rocks": [
+        "ashen_frontier:gneiss",
+        "minecraft:granite"
+      ]
+    },
+    {
+      "id": "branch-M39",
+      "category": "surface_walkway",
+      "r3_rock_columns": 1176,
+      "geology_profiles": [
+        6,
+        10,
+        12
+      ],
+      "native_rocks": [
+        "ashen_frontier:gneiss",
+        "minecraft:granite",
+        "minecraft:stone"
+      ]
+    },
+    {
+      "id": "branch-W31",
+      "category": "surface_walkway",
+      "r3_rock_columns": 332,
+      "geology_profiles": [
+        13
+      ],
+      "native_rocks": [
+        "ashen_frontier:limestone",
+        "ashen_frontier:shale"
+      ]
+    },
+    {
+      "id": "landing-M02",
+      "category": "open_pit_approach_walkway",
+      "r3_rock_columns": 43,
+      "covered_underground_columns": 23,
+      "geology_profiles": [
+        10
+      ],
+      "native_rocks": [
+        "minecraft:granite"
+      ]
+    },
+    {
+      "id": "mine-entry-M01",
+      "category": "open_pit_approach_walkway",
+      "r3_rock_columns": 41,
+      "covered_underground_columns": 777,
+      "geology_profiles": [
+        8
+      ],
+      "native_rocks": [
+        "ashen_frontier:gneiss",
+        "ashen_frontier:quartzite"
+      ]
+    },
+    {
+      "id": "route-C-0",
+      "category": "surface_walkway",
+      "r3_rock_columns": 1586,
+      "geology_profiles": [
+        8,
+        13
+      ],
+      "native_rocks": [
+        "ashen_frontier:clay_sediment",
+        "ashen_frontier:gneiss"
+      ]
+    },
+    {
+      "id": "route-C-1a",
+      "category": "surface_walkway",
+      "r3_rock_columns": 2542,
+      "geology_profiles": [
+        11,
+        13
+      ],
+      "native_rocks": [
+        "ashen_frontier:clay_sediment",
+        "ashen_frontier:limestone",
+        "ashen_frontier:shale"
+      ]
+    },
+    {
+      "id": "route-C-1b",
+      "category": "surface_walkway",
+      "r3_rock_columns": 651,
+      "geology_profiles": [
+        11
+      ],
+      "native_rocks": [
+        "ashen_frontier:limestone",
+        "ashen_frontier:shale"
+      ]
+    },
+    {
+      "id": "route-C-2",
+      "category": "surface_walkway",
+      "r3_rock_columns": 2601,
+      "geology_profiles": [
+        11,
+        13,
+        14
+      ],
+      "native_rocks": [
+        "ashen_frontier:clay_sediment",
+        "ashen_frontier:limestone",
+        "ashen_frontier:shale",
+        "minecraft:sandstone"
+      ]
+    },
+    {
+      "id": "route-C-3",
+      "category": "surface_walkway",
+      "r3_rock_columns": 4839,
+      "geology_profiles": [
+        8,
+        10,
+        13
+      ],
+      "native_rocks": [
+        "ashen_frontier:clay_sediment",
+        "ashen_frontier:gneiss",
+        "minecraft:granite",
+        "minecraft:sandstone"
+      ]
+    },
+    {
+      "id": "route-C-4",
+      "category": "surface_walkway",
+      "r3_rock_columns": 5359,
+      "geology_profiles": [
+        8,
+        10
+      ],
+      "native_rocks": [
+        "ashen_frontier:gneiss",
+        "minecraft:granite"
+      ]
+    },
+    {
+      "id": "route-C-5",
+      "category": "surface_walkway",
+      "r3_rock_columns": 5549,
+      "geology_profiles": [
+        8
+      ],
+      "native_rocks": [
+        "ashen_frontier:gneiss"
+      ]
+    },
+    {
+      "id": "route-C-6",
+      "category": "surface_walkway",
+      "r3_rock_columns": 1828,
+      "geology_profiles": [
+        8
+      ],
+      "native_rocks": [
+        "ashen_frontier:gneiss"
+      ]
+    },
+    {
+      "id": "route-N-1",
+      "category": "surface_walkway",
+      "r3_rock_columns": 801,
+      "geology_profiles": [
+        8,
+        11
+      ],
+      "native_rocks": [
+        "ashen_frontier:gneiss",
+        "ashen_frontier:limestone",
+        "ashen_frontier:shale"
+      ]
+    },
+    {
+      "id": "route-N-2",
+      "category": "surface_walkway",
+      "r3_rock_columns": 2558,
+      "geology_profiles": [
+        8,
+        9,
+        10
+      ],
+      "native_rocks": [
+        "ashen_frontier:gneiss",
+        "minecraft:diorite",
+        "minecraft:granite"
+      ]
+    },
+    {
+      "id": "route-N-3",
+      "category": "surface_walkway",
+      "r3_rock_columns": 1634,
+      "geology_profiles": [
+        10
+      ],
+      "native_rocks": [
+        "minecraft:granite"
+      ]
+    },
+    {
+      "id": "route-N-4",
+      "category": "surface_walkway",
+      "r3_rock_columns": 3521,
+      "geology_profiles": [
+        10
+      ],
+      "native_rocks": [
+        "minecraft:granite"
+      ]
+    },
+    {
+      "id": "route-N-5",
+      "category": "surface_walkway",
+      "r3_rock_columns": 2020,
+      "geology_profiles": [
+        9,
+        10
+      ],
+      "native_rocks": [
+        "minecraft:diorite",
+        "minecraft:granite"
+      ]
+    },
+    {
+      "id": "route-N-6",
+      "category": "surface_walkway",
+      "r3_rock_columns": 4347,
+      "geology_profiles": [
+        9
+      ],
+      "native_rocks": [
+        "minecraft:diorite"
+      ]
+    },
+    {
+      "id": "route-N-7",
+      "category": "surface_walkway",
+      "r3_rock_columns": 2719,
+      "geology_profiles": [
+        9
+      ],
+      "native_rocks": [
+        "minecraft:diorite"
+      ]
+    },
+    {
+      "id": "route-N-8",
+      "category": "surface_walkway",
+      "r3_rock_columns": 3401,
+      "geology_profiles": [
+        9,
+        16
+      ],
+      "native_rocks": [
+        "ashen_frontier:clay_sediment",
+        "minecraft:diorite"
+      ]
+    },
+    {
+      "id": "route-N-9",
+      "category": "surface_walkway",
+      "r3_rock_columns": 848,
+      "geology_profiles": [
+        16
+      ],
+      "native_rocks": [
+        "ashen_frontier:clay_sediment"
+      ]
+    },
+    {
+      "id": "route-T-0",
+      "category": "surface_walkway",
+      "r3_rock_columns": 1491,
+      "geology_profiles": [
+        8,
+        11
+      ],
+      "native_rocks": [
+        "ashen_frontier:gneiss",
+        "ashen_frontier:limestone",
+        "ashen_frontier:shale"
+      ]
+    },
+    {
+      "id": "route-W-0",
+      "category": "surface_walkway",
+      "r3_rock_columns": 4495,
+      "geology_profiles": [
+        9,
+        10
+      ],
+      "native_rocks": [
+        "minecraft:diorite",
+        "minecraft:granite"
+      ]
+    },
+    {
+      "id": "route-W-1",
+      "category": "surface_walkway",
+      "r3_rock_columns": 6563,
+      "geology_profiles": [
+        9
+      ],
+      "native_rocks": [
+        "minecraft:diorite"
+      ]
+    },
+    {
+      "id": "route-W-2",
+      "category": "surface_walkway",
+      "r3_rock_columns": 5331,
+      "geology_profiles": [
+        9,
+        12
+      ],
+      "native_rocks": [
+        "ashen_frontier:shale",
+        "minecraft:diorite",
+        "minecraft:sandstone"
+      ]
+    },
+    {
+      "id": "route-W-3",
+      "category": "surface_walkway",
+      "r3_rock_columns": 2318,
+      "geology_profiles": [
+        6,
+        12
+      ],
+      "native_rocks": [
+        "ashen_frontier:gneiss",
+        "ashen_frontier:shale",
+        "minecraft:stone"
+      ]
+    },
+    {
+      "id": "route-W-4",
+      "category": "surface_walkway",
+      "r3_rock_columns": 1941,
+      "geology_profiles": [
+        6,
+        7
+      ],
+      "native_rocks": [
+        "ashen_frontier:gneiss",
+        "ashen_frontier:peridotite"
+      ]
+    },
+    {
+      "id": "terminal-M04",
+      "category": "open_pit_approach_walkway",
+      "r3_rock_columns": 31,
+      "covered_underground_columns": 93,
+      "geology_profiles": [
+        10
+      ],
+      "native_rocks": [
+        "minecraft:granite"
+      ]
+    },
+    {
+      "id": "terminal-M10",
+      "category": "open_pit_approach_walkway",
+      "r3_rock_columns": 198,
+      "covered_underground_columns": 276,
+      "geology_profiles": [
+        10
+      ],
+      "native_rocks": [
+        "minecraft:granite"
+      ]
+    },
+    {
+      "id": "terminal-M11",
+      "category": "open_pit_approach_walkway",
+      "r3_rock_columns": 53,
+      "covered_underground_columns": 1511,
+      "geology_profiles": [
+        11
+      ],
+      "native_rocks": [
+        "ashen_frontier:limestone"
+      ]
+    },
+    {
+      "id": "terminal-M12",
+      "category": "open_pit_approach_walkway",
+      "r3_rock_columns": 60,
+      "covered_underground_columns": 998,
+      "geology_profiles": [
+        11
+      ],
+      "native_rocks": [
+        "ashen_frontier:limestone"
+      ]
+    },
+    {
+      "id": "terminal-M13",
+      "category": "open_pit_approach_walkway",
+      "r3_rock_columns": 14,
+      "covered_underground_columns": 416,
+      "geology_profiles": [
+        11
+      ],
+      "native_rocks": [
+        "ashen_frontier:limestone"
+      ]
+    },
+    {
+      "id": "terminal-M14",
+      "category": "open_pit_approach_walkway",
+      "r3_rock_columns": 25,
+      "covered_underground_columns": 303,
+      "geology_profiles": [
+        6,
+        7
+      ],
+      "native_rocks": [
+        "ashen_frontier:gneiss",
+        "ashen_frontier:peridotite"
+      ]
+    },
+    {
+      "id": "terminal-M19",
+      "category": "open_pit_approach_walkway",
+      "r3_rock_columns": 192,
+      "covered_underground_columns": 369,
+      "geology_profiles": [
+        9,
+        10
+      ],
+      "native_rocks": [
+        "minecraft:diorite",
+        "minecraft:granite"
+      ]
+    },
+    {
+      "id": "terminal-M20",
+      "category": "open_pit_approach_walkway",
+      "r3_rock_columns": 14,
+      "covered_underground_columns": 1493,
+      "geology_profiles": [
+        11
+      ],
+      "native_rocks": [
+        "ashen_frontier:limestone"
+      ]
+    },
+    {
+      "id": "terminal-M21",
+      "category": "open_pit_approach_walkway",
+      "r3_rock_columns": 121,
+      "covered_underground_columns": 250,
+      "geology_profiles": [
+        10
+      ],
+      "native_rocks": [
+        "minecraft:granite"
+      ]
+    },
+    {
+      "id": "terminal-M22",
+      "category": "open_pit_approach_walkway",
+      "r3_rock_columns": 92,
+      "covered_underground_columns": 2188,
+      "geology_profiles": [
+        11
+      ],
+      "native_rocks": [
+        "ashen_frontier:limestone"
+      ]
+    },
+    {
+      "id": "terminal-M24",
+      "category": "open_pit_approach_walkway",
+      "r3_rock_columns": 45,
+      "covered_underground_columns": 177,
+      "geology_profiles": [
+        10
+      ],
+      "native_rocks": [
+        "minecraft:granite"
+      ]
+    },
+    {
+      "id": "terminal-M29",
+      "category": "open_pit_approach_walkway",
+      "r3_rock_columns": 253,
+      "covered_underground_columns": 211,
+      "geology_profiles": [
+        12
+      ],
+      "native_rocks": [
+        "minecraft:stone"
+      ]
+    },
+    {
+      "id": "terminal-M34",
+      "category": "open_pit_approach_walkway",
+      "r3_rock_columns": 344,
+      "covered_underground_columns": 765,
+      "geology_profiles": [
+        10
+      ],
+      "native_rocks": [
+        "minecraft:granite"
+      ]
+    },
+    {
+      "id": "terminal-M35",
+      "category": "open_pit_approach_walkway",
+      "r3_rock_columns": 38,
+      "covered_underground_columns": 268,
+      "geology_profiles": [
+        10
+      ],
+      "native_rocks": [
+        "minecraft:granite"
+      ]
+    },
+    {
+      "id": "terminal-M36",
+      "category": "open_pit_approach_walkway",
+      "r3_rock_columns": 157,
+      "covered_underground_columns": 310,
+      "geology_profiles": [
+        10
+      ],
+      "native_rocks": [
+        "minecraft:granite"
+      ]
+    },
+    {
+      "id": "terminal-M38",
+      "category": "open_pit_approach_walkway",
+      "r3_rock_columns": 64,
+      "covered_underground_columns": 995,
+      "geology_profiles": [
+        10
+      ],
+      "native_rocks": [
+        "minecraft:granite"
+      ]
+    },
+    {
+      "id": "terminal-M39",
+      "category": "open_pit_approach_walkway",
+      "r3_rock_columns": 6,
+      "covered_underground_columns": 222,
+      "geology_profiles": [
+        10
+      ],
+      "native_rocks": [
+        "minecraft:granite"
+      ]
+    }
+  ],
+  "preserved_segments": {
+    "surface_pavement_outside_r3": [
+      {
+        "id": "branch-C01",
+        "regions_columns": {
+          "1": 3621
+        }
+      },
+      {
+        "id": "branch-M03",
+        "regions_columns": {
+          "1": 490
+        }
+      },
+      {
+        "id": "branch-M05",
+        "regions_columns": {
+          "1": 140
+        }
+      },
+      {
+        "id": "branch-M06",
+        "regions_columns": {
+          "2": 865
+        }
+      },
+      {
+        "id": "branch-M07",
+        "regions_columns": {
+          "4": 228
+        }
+      },
+      {
+        "id": "branch-M08",
+        "regions_columns": {
+          "6": 762
+        }
+      },
+      {
+        "id": "branch-M09",
+        "regions_columns": {
+          "1": 7739
+        }
+      },
+      {
+        "id": "branch-M15",
+        "regions_columns": {
+          "2": 10681
+        }
+      },
+      {
+        "id": "branch-M16",
+        "regions_columns": {
+          "6": 376
+        }
+      },
+      {
+        "id": "branch-M18",
+        "regions_columns": {
+          "2": 8130
+        }
+      },
+      {
+        "id": "branch-M23",
+        "regions_columns": {
+          "4": 230
+        }
+      },
+      {
+        "id": "branch-M25",
+        "regions_columns": {
+          "1": 213
+        }
+      },
+      {
+        "id": "branch-M26",
+        "regions_columns": {
+          "6": 2124,
+          "0": 148
+        }
+      },
+      {
+        "id": "branch-M27",
+        "regions_columns": {
+          "7": 7588
+        }
+      },
+      {
+        "id": "branch-M28",
+        "regions_columns": {
+          "2": 4265,
+          "1": 131
+        }
+      },
+      {
+        "id": "branch-M37",
+        "regions_columns": {
+          "4": 4010,
+          "1": 4546
+        }
+      },
+      {
+        "id": "branch-M40",
+        "regions_columns": {
+          "4": 2742
+        }
+      },
+      {
+        "id": "branch-W30",
+        "regions_columns": {
+          "2": 2650
+        }
+      },
+      {
+        "id": "branch-W31",
+        "regions_columns": {
+          "2": 5593
+        }
+      },
+      {
+        "id": "branch-W32",
+        "regions_columns": {
+          "5": 4762
+        }
+      },
+      {
+        "id": "branch-W33",
+        "regions_columns": {
+          "2": 7898
+        }
+      },
+      {
+        "id": "landing-M05",
+        "regions_columns": {
+          "1": 10
+        }
+      },
+      {
+        "id": "route-C-6",
+        "regions_columns": {
+          "7": 3478
+        }
+      },
+      {
+        "id": "route-D-0",
+        "regions_columns": {
+          "1": 2712
+        }
+      },
+      {
+        "id": "route-D-1",
+        "regions_columns": {
+          "1": 2553,
+          "4": 67
+        }
+      },
+      {
+        "id": "route-D-2",
+        "regions_columns": {
+          "4": 2294,
+          "1": 95
+        }
+      },
+      {
+        "id": "route-D-3",
+        "regions_columns": {
+          "4": 3289
+        }
+      },
+      {
+        "id": "route-D-4",
+        "regions_columns": {
+          "4": 2844
+        }
+      },
+      {
+        "id": "route-E-0",
+        "regions_columns": {
+          "1": 2844
+        }
+      },
+      {
+        "id": "route-E-1",
+        "regions_columns": {
+          "1": 580,
+          "2": 1692
+        }
+      },
+      {
+        "id": "route-E-2",
+        "regions_columns": {
+          "2": 1886
+        }
+      },
+      {
+        "id": "route-N-0",
+        "regions_columns": {
+          "1": 3071
+        }
+      },
+      {
+        "id": "route-N-1",
+        "regions_columns": {
+          "1": 3470
+        }
+      },
+      {
+        "id": "route-S-0",
+        "regions_columns": {
+          "2": 1531
+        }
+      },
+      {
+        "id": "route-S-1",
+        "regions_columns": {
+          "2": 2784
+        }
+      },
+      {
+        "id": "route-S-2",
+        "regions_columns": {
+          "2": 354,
+          "5": 2328
+        }
+      },
+      {
+        "id": "route-S-3",
+        "regions_columns": {
+          "5": 3272
+        }
+      },
+      {
+        "id": "route-S-4",
+        "regions_columns": {
+          "5": 2299
+        }
+      },
+      {
+        "id": "route-S-5",
+        "regions_columns": {
+          "5": 2570
+        }
+      },
+      {
+        "id": "route-S-6",
+        "regions_columns": {
+          "5": 723,
+          "6": 2096
+        }
+      },
+      {
+        "id": "route-T-0",
+        "regions_columns": {
+          "1": 1447
+        }
+      },
+      {
+        "id": "route-T-1",
+        "regions_columns": {
+          "1": 3998
+        }
+      },
+      {
+        "id": "route-T-2",
+        "regions_columns": {
+          "1": 3348,
+          "2": 392
+        }
+      },
+      {
+        "id": "route-T-3",
+        "regions_columns": {
+          "2": 4764,
+          "1": 26
+        }
+      },
+      {
+        "id": "route-T-4",
+        "regions_columns": {
+          "2": 1824
+        }
+      },
+      {
+        "id": "route-T-5",
+        "regions_columns": {
+          "2": 711,
+          "5": 2209
+        }
+      },
+      {
+        "id": "route-T-6",
+        "regions_columns": {
+          "5": 3272
+        }
+      },
+      {
+        "id": "route-T-7",
+        "regions_columns": {
+          "5": 4037
+        }
+      },
+      {
+        "id": "route-T-8",
+        "regions_columns": {
+          "5": 1734,
+          "6": 2509
+        }
+      }
+    ],
+    "underground_axes": [
+      {
+        "id": "city_metro",
+        "covered_underground_columns": 1700,
+        "preserved_facility_open_columns": 0
+      },
+      {
+        "id": "spawn_decline",
+        "covered_underground_columns": 1796,
+        "preserved_facility_open_columns": 0
+      },
+      {
+        "id": "industry_utility",
+        "covered_underground_columns": 1207,
+        "preserved_facility_open_columns": 0
+      },
+      {
+        "id": "agriculture_utility",
+        "covered_underground_columns": 844,
+        "preserved_facility_open_columns": 0
+      },
+      {
+        "id": "mining_gallery",
+        "covered_underground_columns": 1068,
+        "preserved_facility_open_columns": 48
+      }
+    ],
+    "underground_only_walkways": [
+      {
+        "id": "M17_decline",
+        "underground_columns": 2769
+      },
+      {
+        "id": "facility-access-agriculture",
+        "underground_columns": 655
+      },
+      {
+        "id": "facility-access-industry",
+        "underground_columns": 856
+      },
+      {
+        "id": "landing-M15",
+        "underground_columns": 9
+      },
+      {
+        "id": "landing-M16",
+        "underground_columns": 19
+      },
+      {
+        "id": "landing-M26",
+        "underground_columns": 14
+      },
+      {
+        "id": "landing-M29",
+        "underground_columns": 48
+      },
+      {
+        "id": "mine-M01-east",
+        "underground_columns": 722
+      },
+      {
+        "id": "mine-M01-west",
+        "underground_columns": 623
+      },
+      {
+        "id": "mine-M03-east",
+        "underground_columns": 1043
+      },
+      {
+        "id": "mine-M03-west",
+        "underground_columns": 911
+      },
+      {
+        "id": "mine-M14-east",
+        "underground_columns": 225
+      },
+      {
+        "id": "mine-M14-west",
+        "underground_columns": 831
+      },
+      {
+        "id": "mine-entry-M03",
+        "underground_columns": 645
+      },
+      {
+        "id": "mine-entry-M14",
+        "underground_columns": 731
+      },
+      {
+        "id": "terminal-M15",
+        "underground_columns": 536
+      },
+      {
+        "id": "terminal-M16",
+        "underground_columns": 579
+      },
+      {
+        "id": "terminal-M18",
+        "underground_columns": 1490
+      },
+      {
+        "id": "terminal-M23",
+        "underground_columns": 801
+      },
+      {
+        "id": "terminal-M25",
+        "underground_columns": 1152
+      },
+      {
+        "id": "terminal-M26",
+        "underground_columns": 569
+      },
+      {
+        "id": "terminal-M27",
+        "underground_columns": 796
+      },
+      {
+        "id": "terminal-M28",
+        "underground_columns": 570
+      },
+      {
+        "id": "terminal-M37",
+        "underground_columns": 237
+      },
+      {
+        "id": "terminal-M40",
+        "underground_columns": 371
+      }
+    ],
+    "local_rock_passages": [
+      {
+        "id": "branch-M20",
+        "underground_rock_columns": 659
+      },
+      {
+        "id": "branch-M22",
+        "underground_rock_columns": 897
+      },
+      {
+        "id": "branch-M27",
+        "underground_rock_columns": 876
+      },
+      {
+        "id": "branch-M34",
+        "underground_rock_columns": 706
+      },
+      {
+        "id": "branch-M38",
+        "underground_rock_columns": 97
+      },
+      {
+        "id": "route-C-4",
+        "underground_rock_columns": 732
+      },
+      {
+        "id": "route-N-4",
+        "underground_rock_columns": 712
+      },
+      {
+        "id": "route-T-3",
+        "underground_rock_columns": 356
+      },
+      {
+        "id": "route-W-1",
+        "underground_rock_columns": 833
+      },
+      {
+        "id": "route-W-2",
+        "underground_rock_columns": 584
+      }
+    ],
+    "bridges_in_r3": [
+      {
+        "id": "branch-M24",
+        "bridge_columns": 17
+      },
+      {
+        "id": "branch-M29",
+        "bridge_columns": 21
+      },
+      {
+        "id": "branch-M34",
+        "bridge_columns": 47
+      },
+      {
+        "id": "route-C-2",
+        "bridge_columns": 86
+      },
+      {
+        "id": "route-C-3",
+        "bridge_columns": 161
+      },
+      {
+        "id": "route-C-4",
+        "bridge_columns": 25
+      },
+      {
+        "id": "route-N-6",
+        "bridge_columns": 9
+      },
+      {
+        "id": "route-N-7",
+        "bridge_columns": 33
+      },
+      {
+        "id": "route-N-8",
+        "bridge_columns": 45
+      },
+      {
+        "id": "route-N-9",
+        "bridge_columns": 12
+      }
+    ],
+    "facility_interior_overlaps": [
+      {
+        "id": "branch-M01",
+        "kind": "surface",
+        "facility_columns": 75
+      },
+      {
+        "id": "route-C-0",
+        "kind": "surface",
+        "facility_columns": 129
+      },
+      {
+        "id": "route-N-1",
+        "kind": "surface",
+        "facility_columns": 154
+      },
+      {
+        "id": "route-N-2",
+        "kind": "surface",
+        "facility_columns": 76
+      },
+      {
+        "id": "route-T-0",
+        "kind": "surface",
+        "facility_columns": 137
+      }
+    ]
+  },
+  "boundary_samples": [
+    {
+      "category": "region_boundary",
+      "segment_id": "branch-M03",
+      "xyz": [
+        -6627,
+        206,
+        -9433
+      ],
+      "region": 3,
+      "geology_profile": 12,
+      "native_rock": "minecraft:sandstone",
+      "earth_002_block": "ashen_frontier:concrete_slab",
+      "earth_003_block": "minecraft:sandstone_slab",
+      "in_preserved_facility": false,
+      "note": "R1-R3地域境界"
+    },
+    {
+      "category": "region_boundary",
+      "segment_id": "branch-M03",
+      "xyz": [
+        -6627,
+        206,
+        -9432
+      ],
+      "region": 1,
+      "geology_profile": 12,
+      "native_rock": "minecraft:sandstone",
+      "earth_002_block": "ashen_frontier:concrete_slab",
+      "earth_003_block": "ashen_frontier:concrete_slab",
+      "in_preserved_facility": false,
+      "note": "R1-R3地域境界"
+    },
+    {
+      "category": "region_boundary",
+      "segment_id": "branch-M27",
+      "xyz": [
+        -5285,
+        338,
+        -13064
+      ],
+      "region": 3,
+      "geology_profile": 8,
+      "native_rock": "ashen_frontier:slate",
+      "earth_002_block": "ashen_frontier:concrete_floor",
+      "earth_003_block": "ashen_frontier:slate",
+      "in_preserved_facility": false,
+      "note": "R3-R7地域境界"
+    },
+    {
+      "category": "region_boundary",
+      "segment_id": "branch-M27",
+      "xyz": [
+        -5285,
+        338,
+        -13065
+      ],
+      "region": 7,
+      "geology_profile": 8,
+      "native_rock": "ashen_frontier:slate",
+      "earth_002_block": "ashen_frontier:concrete_floor",
+      "earth_003_block": "ashen_frontier:concrete_floor",
+      "in_preserved_facility": false,
+      "note": "R3-R7地域境界"
+    },
+    {
+      "category": "region_boundary",
+      "segment_id": "branch-W31",
+      "xyz": [
+        -4297,
+        101,
+        -9496
+      ],
+      "region": 2,
+      "geology_profile": 13,
+      "native_rock": "ashen_frontier:limestone",
+      "earth_002_block": "ashen_frontier:concrete_floor",
+      "earth_003_block": "ashen_frontier:concrete_floor",
+      "in_preserved_facility": false,
+      "note": "R2-R3地域境界"
+    },
+    {
+      "category": "region_boundary",
+      "segment_id": "branch-W31",
+      "xyz": [
+        -4297,
+        101,
+        -9497
+      ],
+      "region": 3,
+      "geology_profile": 13,
+      "native_rock": "ashen_frontier:limestone",
+      "earth_002_block": "ashen_frontier:concrete_floor",
+      "earth_003_block": "ashen_frontier:limestone",
+      "in_preserved_facility": false,
+      "note": "R2-R3地域境界"
+    },
+    {
+      "category": "facility_boundary",
+      "segment_id": "branch-M01",
+      "xyz": [
+        -7808,
+        199,
+        -9377
+      ],
+      "region": 3,
+      "geology_profile": 8,
+      "native_rock": "ashen_frontier:gneiss",
+      "earth_002_block": "ashen_frontier:concrete_floor",
+      "earth_003_block": "ashen_frontier:concrete_floor",
+      "in_preserved_facility": true,
+      "note": "F3施設内部構造床とR3自然岩床の境界"
+    },
+    {
+      "category": "facility_boundary",
+      "segment_id": "branch-M01",
+      "xyz": [
+        -7808,
+        199,
+        -9376
+      ],
+      "region": 3,
+      "geology_profile": 8,
+      "native_rock": "ashen_frontier:gneiss",
+      "earth_002_block": "ashen_frontier:concrete_floor",
+      "earth_003_block": "ashen_frontier:gneiss",
+      "in_preserved_facility": false,
+      "note": "F3施設内部構造床とR3自然岩床の境界"
+    },
+    {
+      "category": "portal_boundary",
+      "segment_id": "mine-entry-M01",
+      "xyz": [
+        -7916,
+        227,
+        -9207
+      ],
+      "region": 3,
+      "geology_profile": 8,
+      "native_rock": "ashen_frontier:quartzite",
+      "earth_002_block": "ashen_frontier:concrete_floor",
+      "earth_003_block": "ashen_frontier:quartzite",
+      "in_preserved_facility": false,
+      "note": "地下坑道(被覆)側"
+    },
+    {
+      "category": "portal_boundary",
+      "segment_id": "mine-entry-M01",
+      "xyz": [
+        -7916,
+        227,
+        -9206
+      ],
+      "region": 3,
+      "geology_profile": 8,
+      "native_rock": "ashen_frontier:quartzite",
+      "earth_002_block": "ashen_frontier:concrete_floor",
+      "earth_003_block": "ashen_frontier:quartzite",
+      "in_preserved_facility": false,
+      "note": "露天アプローチ側"
+    },
+    {
+      "category": "portal_boundary",
+      "segment_id": "terminal-M10",
+      "xyz": [
+        -8269,
+        245,
+        -9879
+      ],
+      "region": 3,
+      "geology_profile": 10,
+      "native_rock": "minecraft:granite",
+      "earth_002_block": "ashen_frontier:concrete_slab",
+      "earth_003_block": "minecraft:granite_slab",
+      "in_preserved_facility": false,
+      "note": "露天アプローチ側"
+    },
+    {
+      "category": "portal_boundary",
+      "segment_id": "terminal-M10",
+      "xyz": [
+        -8269,
+        245,
+        -9880
+      ],
+      "region": 3,
+      "geology_profile": 10,
+      "native_rock": "minecraft:granite",
+      "earth_002_block": "ashen_frontier:concrete_slab",
+      "earth_003_block": "ashen_frontier:concrete_slab",
+      "in_preserved_facility": false,
+      "note": "地下坑道(被覆)側"
+    },
+    {
+      "category": "rock_slab_step",
+      "segment_id": "branch-M01",
+      "xyz": [
+        -7823,
+        201,
+        -9343
+      ],
+      "region": 3,
+      "geology_profile": 8,
+      "native_rock": "ashen_frontier:gneiss",
+      "earth_002_block": "ashen_frontier:concrete_slab",
+      "earth_003_block": "minecraft:andesite_slab",
+      "in_preserved_facility": false,
+      "note": "許可岩半段(minecraft:andesite_slab)"
+    },
+    {
+      "category": "rock_slab_step",
+      "segment_id": "branch-M01",
+      "xyz": [
+        -7822,
+        200,
+        -9343
+      ],
+      "region": 3,
+      "geology_profile": 8,
+      "native_rock": "ashen_frontier:gneiss",
+      "earth_002_block": "ashen_frontier:concrete_floor",
+      "earth_003_block": "ashen_frontier:gneiss",
+      "in_preserved_facility": false,
+      "note": "隣接自然岩(ashen_frontier:gneiss)"
+    },
+    {
+      "category": "rock_slab_step",
+      "segment_id": "branch-M03",
+      "xyz": [
+        -6732,
+        149,
+        -10065
+      ],
+      "region": 3,
+      "geology_profile": 11,
+      "native_rock": "ashen_frontier:limestone",
+      "earth_002_block": "ashen_frontier:concrete_slab",
+      "earth_003_block": "minecraft:diorite_slab",
+      "in_preserved_facility": false,
+      "note": "許可岩半段(minecraft:diorite_slab)"
+    },
+    {
+      "category": "rock_slab_step",
+      "segment_id": "branch-M03",
+      "xyz": [
+        -6732,
+        148,
+        -10064
+      ],
+      "region": 3,
+      "geology_profile": 11,
+      "native_rock": "ashen_frontier:limestone",
+      "earth_002_block": "ashen_frontier:concrete_floor",
+      "earth_003_block": "ashen_frontier:limestone",
+      "in_preserved_facility": false,
+      "note": "隣接自然岩(ashen_frontier:limestone)"
+    },
+    {
+      "category": "rock_slab_step",
+      "segment_id": "branch-M03",
+      "xyz": [
+        -6680,
+        159,
+        -10082
+      ],
+      "region": 3,
+      "geology_profile": 11,
+      "native_rock": "ashen_frontier:shale",
+      "earth_002_block": "ashen_frontier:concrete_slab",
+      "earth_003_block": "minecraft:stone_slab",
+      "in_preserved_facility": false,
+      "note": "許可岩半段(minecraft:stone_slab)"
+    },
+    {
+      "category": "rock_slab_step",
+      "segment_id": "branch-M03",
+      "xyz": [
+        -6680,
+        159,
+        -10083
+      ],
+      "region": 3,
+      "geology_profile": 11,
+      "native_rock": "ashen_frontier:shale",
+      "earth_002_block": "ashen_frontier:concrete_floor",
+      "earth_003_block": "ashen_frontier:shale",
+      "in_preserved_facility": false,
+      "note": "隣接自然岩(ashen_frontier:shale)"
+    },
+    {
+      "category": "rock_slab_step",
+      "segment_id": "branch-M03",
+      "xyz": [
+        -6630,
+        210,
+        -9704
+      ],
+      "region": 3,
+      "geology_profile": 12,
+      "native_rock": "minecraft:sandstone",
+      "earth_002_block": "ashen_frontier:concrete_slab",
+      "earth_003_block": "minecraft:sandstone_slab",
+      "in_preserved_facility": false,
+      "note": "許可岩半段(minecraft:sandstone_slab)"
+    },
+    {
+      "category": "rock_slab_step",
+      "segment_id": "branch-M03",
+      "xyz": [
+        -6629,
+        209,
+        -9704
+      ],
+      "region": 3,
+      "geology_profile": 12,
+      "native_rock": "minecraft:sandstone",
+      "earth_002_block": "ashen_frontier:concrete_floor",
+      "earth_003_block": "minecraft:sandstone",
+      "in_preserved_facility": false,
+      "note": "隣接自然岩(minecraft:sandstone)"
+    },
+    {
+      "category": "rock_slab_step",
+      "segment_id": "branch-M11",
+      "xyz": [
+        -8347,
+        248,
+        -9913
+      ],
+      "region": 3,
+      "geology_profile": 10,
+      "native_rock": "minecraft:granite",
+      "earth_002_block": "ashen_frontier:concrete_slab",
+      "earth_003_block": "minecraft:granite_slab",
+      "in_preserved_facility": false,
+      "note": "許可岩半段(minecraft:granite_slab)"
+    },
+    {
+      "category": "rock_slab_step",
+      "segment_id": "branch-M11",
+      "xyz": [
+        -8347,
+        247,
+        -9912
+      ],
+      "region": 3,
+      "geology_profile": 10,
+      "native_rock": "minecraft:granite",
+      "earth_002_block": "ashen_frontier:concrete_floor",
+      "earth_003_block": "minecraft:granite",
+      "in_preserved_facility": false,
+      "note": "隣接自然岩(minecraft:granite)"
+    },
+    {
+      "category": "rock_slab_step",
+      "segment_id": "branch-M14",
+      "xyz": [
+        -12251,
+        164,
+        -10884
+      ],
+      "region": 3,
+      "geology_profile": 7,
+      "native_rock": "ashen_frontier:peridotite",
+      "earth_002_block": "ashen_frontier:concrete_slab",
+      "earth_003_block": "minecraft:tuff_slab",
+      "in_preserved_facility": false,
+      "note": "許可岩半段(minecraft:tuff_slab)"
+    },
+    {
+      "category": "rock_slab_step",
+      "segment_id": "branch-M14",
+      "xyz": [
+        -12252,
+        164,
+        -10884
+      ],
+      "region": 3,
+      "geology_profile": 7,
+      "native_rock": "ashen_frontier:peridotite",
+      "earth_002_block": "ashen_frontier:concrete_floor",
+      "earth_003_block": "ashen_frontier:peridotite",
+      "in_preserved_facility": false,
+      "note": "隣接自然岩(ashen_frontier:peridotite)"
+    },
+    {
+      "category": "rock_slab_step",
+      "segment_id": "branch-M27",
+      "xyz": [
+        -5417,
+        337,
+        -12953
+      ],
+      "region": 3,
+      "geology_profile": 8,
+      "native_rock": "ashen_frontier:slate",
+      "earth_002_block": "ashen_frontier:concrete_slab",
+      "earth_003_block": "minecraft:cobbled_deepslate_slab",
+      "in_preserved_facility": false,
+      "note": "許可岩半段(minecraft:cobbled_deepslate_slab)"
+    },
+    {
+      "category": "rock_slab_step",
+      "segment_id": "branch-M27",
+      "xyz": [
+        -5417,
+        336,
+        -12952
+      ],
+      "region": 3,
+      "geology_profile": 8,
+      "native_rock": "ashen_frontier:gneiss",
+      "earth_002_block": "ashen_frontier:concrete_floor",
+      "earth_003_block": "ashen_frontier:gneiss",
+      "in_preserved_facility": false,
+      "note": "隣接自然岩(ashen_frontier:gneiss)"
+    },
+    {
+      "category": "preserved_bridge",
+      "segment_id": "route-C-4",
+      "xyz": [
+        -5350,
+        169,
+        -11305
+      ],
+      "region": 3,
+      "geology_profile": 8,
+      "native_rock": "ashen_frontier:gneiss",
+      "earth_002_block": "ashen_frontier:concrete_slab",
+      "earth_003_block": "ashen_frontier:concrete_slab",
+      "in_preserved_facility": false,
+      "note": "R3水上橋の床(保持)"
+    }
+  ]
+}

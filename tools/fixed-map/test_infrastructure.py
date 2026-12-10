@@ -11,6 +11,7 @@ from generate import ROOT, MAP_RESOURCES
 from generate_infrastructure import (artificial_axes, merge_cell, mine_rooms, oil_seals, put_walkway, retain_native_spurs,
                                      surface_fixtures, surface_sections, rock_sections, verify_connections, verify_corridors, verify_protection,
                                      verify_reachability, verify_recovery, verify_m26_coast, walkway_sections, verify_sightlines, verify_room_sightlines, verify_walkways, verify_water)
+from generate_earth_003_rock_surface import ALLOWED_ROCK_SLABS, RockSurfacePolicy, apply_rock_surface
 
 
 class InfrastructureTests(unittest.TestCase):
@@ -844,6 +845,104 @@ class InfrastructureTests(unittest.TestCase):
         source["retained_spurs"][-1]["columns_xz"].append([5, 4])
         with self.assertRaisesRegex(ValueError, "局所跡の外"):
             retain_native_spurs(source, underground, {}, cells, lambda x, z: (40, 0, 0), local_cuts)
+
+    def test_r3_rock_surface_uses_geology_and_preserves_pavement_bridges_facilities_and_tunnels(self):
+        region = np.full((2048, 2048), 1, dtype=np.uint8)
+        geology = np.full((2048, 2048), 10, dtype=np.uint8)
+        # x in [0, 31], z in [0, 15] -> R3, geology 10 (granite); x in [-16, -1] -> R1
+        ix0, iz0 = (0 + 16384) // 16, (0 + 16384) // 16
+        region[iz0, ix0:ix0 + 2] = 3
+        geology[iz0, ix0] = 10
+        geology[iz0, ix0 + 1] = 8
+        profiles = {
+            "thickness_salt": "geology_thickness",
+            "profiles": {
+                "10": {
+                    "reference_y": 200,
+                    "dip": {"anchor_xz": [0, 0], "gradient_xz": [0, 0]},
+                    "basement": "minecraft:granite",
+                    "layers_top_to_bottom": [{"id": "G05_0", "rock": "minecraft:granite", "thickness_blocks": [32, 32]}],
+                },
+                "8": {
+                    "reference_y": 200,
+                    "dip": {"anchor_xz": [0, 0], "gradient_xz": [0, 0]},
+                    "basement": "ashen_frontier:gneiss",
+                    "layers_top_to_bottom": [{"id": "G03_0", "rock": "ashen_frontier:gneiss", "thickness_blocks": [24, 24]}],
+                },
+            },
+        }
+        # Preserve facility box at x in [4, 7], z in [0, 3]
+        policy = RockSurfacePolicy(region, geology, profiles, 520026, target_regions=(3,),
+                                   preserved_boxes=((4, 0, 7, 3),))
+        cells = {}
+        put = lambda x, y, z, block: merge_cell(cells, (x, y, z), block)
+        # Surface walkway crossing R1(-4.. -1), R3 granite(0..3), F3 facility(4..7), R3 bridge(8..9), R3 gneiss(16..18)
+        item = dict(id="boundary-test", kind="surface",
+                    points=[[-10, 0, 100.0], [0, 0, 100.0], [2, 0, 100.5], [5, 0, 100.0],
+                            [6, 0, 100.5], [7, 0, 101.0], [8, 0, 101.5], [9, 0, 102.0],
+                            [10, 0, 101.5], [11, 0, 101.0], [12, 0, 100.5], [16, 0, 100.0], [18, 0, 100.5]])
+        def ground(x, z):
+            if 8 <= x <= 10:
+                return (99, 2, 1)  # water bridge
+            return (99, 0, 0)
+        put_walkway(item, ground, set(), put,
+                    sections={(-10, 0): 100.0, (0, 0): 100.0, (2, 0): 100.5, (5, 0): 100.0,
+                              (9, 0): 102.0, (16, 0): 100.0, (18, 0): 100.5})
+        cells = apply_rock_surface(cells, dict(walkways=[item], underground=[]), {}, ground, policy)
+        # R1 preserved as concrete
+        self.assertEqual("ashen_frontier:concrete_floor", cells[-10, 100, 0])
+        # R3 granite full block & granite_slab
+        self.assertEqual("minecraft:granite", cells[0, 100, 0])
+        self.assertEqual("minecraft:granite", cells[2, 100, 0])
+        self.assertEqual("minecraft:granite_slab", cells[2, 101, 0])
+        # Preserved facility interior in R3 stays concrete
+        self.assertEqual("ashen_frontier:concrete_floor", cells[5, 100, 0])
+        # Preserved bridge in R3 stays concrete/steel
+        self.assertEqual("ashen_frontier:concrete_floor", cells[9, 102, 0])
+        self.assertEqual("ashen_frontier:corroded_steel_floor", cells[9, 101, 0])
+        # R3 gneiss full block & andesite_slab
+        self.assertEqual("ashen_frontier:gneiss", cells[16, 100, 0])
+        self.assertEqual("minecraft:andesite_slab", cells[18, 101, 0])
+
+        # Underground walkway: open approach in R3 becomes rock, covered tunnel stays concrete
+        ug_cells = {}
+        ug_put = lambda x, y, z, block: merge_cell(ug_cells, (x, y, z), block)
+        ug_item = dict(id="portal-test", kind="underground", portal_transition_B=20,
+                       points=[[0, 0, 100.0], [16, 0, 100.0]])
+        ug_ground = lambda x, z: (101 if x < 8 else 120, 0, 0)
+        put_walkway(ug_item, ug_ground, set(), ug_put, sections={(0, 0): 100.0, (16, 0): 100.0})
+        ug_cells = apply_rock_surface(ug_cells, dict(walkways=[ug_item], underground=[]), {}, ug_ground, policy)
+        self.assertEqual("minecraft:granite", ug_cells[0, 100, 0])
+        self.assertEqual("ashen_frontier:concrete_floor", ug_cells[16, 100, 0])
+
+    def test_earth_003_mining_rock_surface_input_matches_contract_and_boundaries(self):
+        config_path = ROOT / "tools/fixed-map/input/earth_003/mining_rock_surface.json"
+        asset_dir = ROOT / MAP_RESOURCES / "earth_002"
+        config = json.loads(config_path.read_text(encoding="utf-8"))
+        policy = RockSurfacePolicy.from_config(config_path, asset_dir, self.original, verify_hashes=True)
+        self.assertEqual("earth_003", config["map_version"])
+        self.assertEqual([3], config["target_regions"])
+        self.assertEqual(0, config["metrics"]["d5_column_delta"])
+        self.assertEqual(0, config["metrics"]["features_delta"])
+        self.assertFalse(config["metrics"]["extra_global_search"])
+        self.assertEqual(0, config["metrics"]["non_r3_changed_cells"])
+        self.assertEqual(0, config["metrics"]["facility_changed_cells"])
+        self.assertGreater(len(config["target_segments"]), 0)
+        self.assertGreater(len(config["preserved_segments"]["surface_pavement_outside_r3"]), 0)
+        self.assertGreater(len(config["preserved_segments"]["underground_axes"]), 0)
+        self.assertEqual(set(ALLOWED_ROCK_SLABS.values()), set(config["rock_to_slab"].values()))
+        categories = {row["category"] for row in config["boundary_samples"]}
+        self.assertTrue({"region_boundary", "facility_boundary", "portal_boundary",
+                         "rock_slab_step", "preserved_bridge"}.issubset(categories))
+        for sample in config["boundary_samples"]:
+            x, y, z = sample["xyz"]
+            self.assertNotEqual("minecraft:air", sample["earth_002_block"])
+            self.assertNotEqual("minecraft:air", sample["earth_003_block"])
+            self.assertEqual(sample["region"], policy.region_at(x, z))
+            self.assertEqual(sample["native_rock"], policy.rock_at(x, y, z))
+            self.assertEqual(sample["in_preserved_facility"], policy.in_preserved_structure(x, z))
+            if sample["category"] == "preserved_bridge":
+                self.assertEqual(sample["earth_002_block"], sample["earth_003_block"])
 
 
 if __name__ == "__main__":

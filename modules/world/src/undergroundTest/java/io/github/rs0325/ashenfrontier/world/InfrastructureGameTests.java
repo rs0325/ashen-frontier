@@ -22,6 +22,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.chunk.storage.ChunkSerializer;
@@ -267,6 +268,105 @@ public final class InfrastructureGameTests {
                 previousX=x;previousZ=z;previousHeight=height;
             }
             helper.assertTrue(count>0,"空でない実歩行線 "+id);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template="empty", templateNamespace=AshenFrontierWorld.MOD_ID, timeoutTicks=1200)
+    public static void earth003MiningRockSurfaceMatchesGeologyAndBlocks(GameTestHelper helper) throws Exception {
+        String configured=System.getProperty("ashen_frontier.miningRockSurface","");
+        helper.assertTrue(!configured.isBlank(),"003鉱業岩床入力パスが設定されている");
+        var input=JsonParser.parseString(Files.readString(Path.of(configured),StandardCharsets.UTF_8)).getAsJsonObject();
+        var metrics=input.getAsJsonObject("metrics");
+        helper.assertTrue(metrics.get("d5_column_delta").getAsInt()==0,"D5施工列数の増分は0");
+        helper.assertTrue(metrics.get("features_delta").getAsInt()==0,"FEATURES増分は0");
+        helper.assertTrue(!metrics.get("extra_global_search").getAsBoolean(),"追加の全域探索なし");
+        helper.assertTrue(metrics.get("non_r3_changed_cells").getAsInt()==0,"R3以外の舗装を変更しない");
+        helper.assertTrue(metrics.get("facility_changed_cells").getAsInt()==0,"施設内部の構造床を変更しない");
+        var rockToSlab=input.getAsJsonObject("rock_to_slab");
+        var allowedHosts=new HashSet<String>();
+        for(var entry:rockToSlab.entrySet()) {
+            var rockId=ResourceLocation.parse(entry.getKey());
+            var slabId=ResourceLocation.parse(entry.getValue().getAsString());
+            helper.assertTrue(BuiltInRegistries.BLOCK.containsKey(rockId),"母岩が登録済み "+rockId);
+            helper.assertTrue(BuiltInRegistries.BLOCK.containsKey(slabId),"許可岩半段が登録済み "+slabId);
+            var rockState=BuiltInRegistries.BLOCK.get(rockId).defaultBlockState();
+            var slabState=BuiltInRegistries.BLOCK.get(slabId).defaultBlockState();
+            helper.assertTrue(Math.abs(rockState.getCollisionShape(EmptyBlockGetter.INSTANCE,BlockPos.ZERO).max(Direction.Axis.Y)-1.0)<1e-7,
+                    "母岩はフルブロック支持面 "+rockId);
+            helper.assertTrue(slabState.getBlock() instanceof SlabBlock
+                    && Math.abs(slabState.getCollisionShape(EmptyBlockGetter.INSTANCE,BlockPos.ZERO).max(Direction.Axis.Y)-0.5)<1e-7,
+                    "許可岩半段は下半段支持面 "+slabId);
+            allowedHosts.add(entry.getKey());
+        }
+        var generator=TerrainBasisGameTests.generator(helper);
+        var terrain=generator.terrain();
+        var map=terrain.map();
+        var geology=map.geology();
+        var profiles=geology.getAsJsonObject("profiles");
+        String saltPrefix=geology.get("thickness_salt").getAsString();
+        long seed=map.seed();
+        var settings=helper.getLevel().registryAccess().registryOrThrow(Registries.NOISE_SETTINGS)
+                .getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD).value();
+        var random=RandomState.create(settings,helper.getLevel().registryAccess().lookupOrThrow(Registries.NOISE),1);
+        var chunkCache=new HashMap<ChunkPos,net.minecraft.world.level.chunk.ChunkAccess>();
+        var samples=input.getAsJsonArray("boundary_samples");
+        helper.assertTrue(!samples.isEmpty(),"境界・岩半段標本が存在する");
+        for(var value:samples) {
+            var sample=value.getAsJsonObject();
+            var xyz=sample.getAsJsonArray("xyz");
+            int x=xyz.get(0).getAsInt(),y=xyz.get(1).getAsInt(),z=xyz.get(2).getAsInt();
+            String label=sample.get("category").getAsString()+" "+sample.get("segment_id").getAsString()+" "+x+","+y+","+z;
+            helper.assertTrue(map.region(x,z)==sample.get("region").getAsInt(),"地域一致 "+label);
+            int gid=map.geologyProfile(x,z);
+            helper.assertTrue(gid==sample.get("geology_profile").getAsInt(),"地質プロファイル一致 "+label);
+            var original=FixedUnderground.voxels(terrain.underground().cell(x,z),x,z);
+            String host=null;
+            if(original!=null) {
+                var hostState=original.state(y,1);
+                if(hostState!=null) {
+                    String id=BuiltInRegistries.BLOCK.getKey(hostState.getBlock()).toString();
+                    if(allowedHosts.contains(id))host=id;
+                }
+            }
+            if(host==null) {
+                var profile=profiles.getAsJsonObject(Integer.toString(gid));
+                var dip=profile.getAsJsonObject("dip");
+                var anchor=dip.getAsJsonArray("anchor_xz");
+                var grad=dip.getAsJsonArray("gradient_xz");
+                double top=profile.get("reference_y").getAsDouble()
+                        +(x-anchor.get(0).getAsDouble())*grad.get(0).getAsDouble()
+                        +(z-anchor.get(1).getAsDouble())*grad.get(1).getAsDouble()
+                        +TerrainMath.fbm(seed,"d4_fold",x,z,840)*18.0
+                        +TerrainMath.fbm(seed,"d4_fold_local",x,z,310)*6.0;
+                host=profile.get("basement").getAsString();
+                var layers=profile.getAsJsonArray("layers_top_to_bottom");
+                for(int i=0;i<layers.size();i++) {
+                    var layer=layers.get(i).getAsJsonObject();
+                    var range=layer.getAsJsonArray("thickness_blocks");
+                    String salt=saltPrefix+":"+gid+":"+layer.get("id").getAsString();
+                    top-=range.get(0).getAsInt()+(range.get(1).getAsInt()-range.get(0).getAsInt())
+                            *TerrainMath.noise(seed,salt,x,z,570+i*137);
+                    if(y>Math.round(top)) {host=layer.get("rock").getAsString();break;}
+                }
+            }
+            helper.assertTrue(host.equals(sample.get("native_rock").getAsString()),
+                    "Java/Pythonの地質母岩一致 "+label+" java="+host);
+            var column=terrain.column(x,z);
+            var block002=BuiltInRegistries.BLOCK.get(ResourceLocation.parse(sample.get("earth_002_block").getAsString())).defaultBlockState();
+            var block003=BuiltInRegistries.BLOCK.get(ResourceLocation.parse(sample.get("earth_003_block").getAsString())).defaultBlockState();
+            helper.assertTrue(column.state(y).equals(block002),"earth_002の実列は未上書き "+label);
+            double max002=block002.getCollisionShape(EmptyBlockGetter.INSTANCE,BlockPos.ZERO).max(Direction.Axis.Y);
+            double max003=block003.getCollisionShape(EmptyBlockGetter.INSTANCE,BlockPos.ZERO).max(Direction.Axis.Y);
+            helper.assertTrue(Math.abs(max002-max003)<1e-7,"置換前後で支持面高さ不変 "+label);
+            var pos=new ChunkPos(x>>4,z>>4);
+            var chunk=chunkCache.computeIfAbsent(pos,p-> {
+                try {return TerrainBasisGameTests.chunk(helper,generator,p,random);}
+                catch(Exception e) {throw new RuntimeException(e);}
+            });
+            helper.assertTrue(chunk.getBlockState(new BlockPos(x,y,z)).equals(block002),"実チャンクのearth_002一致 "+label);
+            helper.assertTrue(chunk.getBlockState(new BlockPos(x,y+1,z)).isAir()
+                    && chunk.getBlockState(new BlockPos(x,y+2,z)).isAir(),"実チャンクの頭上2B確保 "+label);
         }
         helper.succeed();
     }
