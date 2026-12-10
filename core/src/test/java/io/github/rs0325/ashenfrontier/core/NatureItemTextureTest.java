@@ -27,6 +27,17 @@ class NatureItemTextureTest {
             "rubber_plant_propagule"
     );
 
+    private static final List<String> ORE_CLUSTER_ITEMS = List.of(
+            "raw_hematite", "raw_magnetite", "raw_chalcopyrite", "raw_cassiterite", "raw_galena",
+            "raw_sphalerite", "raw_pentlandite", "raw_bauxite", "raw_rutile", "raw_chromite",
+            "raw_pyrolusite", "raw_molybdenite", "raw_scheelite", "raw_uraninite", "raw_cobaltite",
+            "raw_monazite", "raw_pyrite", "raw_apatite", "raw_sulfur", "raw_nitrate", "raw_spodumene"
+    );
+
+    private static final List<String> COAL_LUMP_ITEMS = List.of(
+            "raw_peat", "raw_lignite", "raw_bituminous_coal", "raw_anthracite", "raw_graphite"
+    );
+
     private static final List<String> DARK_MINERALS_AND_COALS = List.of(
             "raw_magnetite",
             "raw_pyrolusite",
@@ -71,13 +82,27 @@ class NatureItemTextureTest {
     }
 
     @Test
-    void darkMineralsAndCoalsRemainDistinguishableByColorAndSilhouette() throws Exception {
+    void sharedMineralTemplatesHaveIdenticalSilhouettesPerGroup() throws Exception {
+        Set<Integer> oreBase = readSilhouette(ORE_CLUSTER_ITEMS.get(0));
+        for (String id : ORE_CLUSTER_ITEMS) {
+            assertEquals(oreBase, readSilhouette(id), "原石テンプレート群のシルエット不一致: " + id);
+        }
+
+        Set<Integer> coalBase = readSilhouette(COAL_LUMP_ITEMS.get(0));
+        for (String id : COAL_LUMP_ITEMS) {
+            assertEquals(coalBase, readSilhouette(id), "炭系テンプレート群のシルエット不一致: " + id);
+        }
+
+        assertNotEquals(oreBase, coalBase, "原石テンプレートと炭系テンプレートは異なるシルエットであること");
+    }
+
+    @Test
+    void darkMineralsAndCoalsRemainDistinguishableByColor() throws Exception {
         Map<String, double[]> avgColors = new HashMap<>();
-        Map<String, Set<Integer>> silhouettes = new HashMap<>();
         for (String id : DARK_MINERALS_AND_COALS) {
             BufferedImage image = readImage("/assets/ashen_frontier/textures/item/" + id + ".png");
             double rSum = 0, gSum = 0, bSum = 0;
-            Set<Integer> mask = new HashSet<>();
+            int count = 0;
             for (int y = 0; y < 16; y++) {
                 for (int x = 0; x < 16; x++) {
                     int argb = image.getRGB(x, y);
@@ -85,13 +110,11 @@ class NatureItemTextureTest {
                         rSum += (argb >> 16) & 0xFF;
                         gSum += (argb >> 8) & 0xFF;
                         bSum += argb & 0xFF;
-                        mask.add(y * 16 + x);
+                        count++;
                     }
                 }
             }
-            int count = mask.size();
             avgColors.put(id, new double[]{rSum / count, gSum / count, bSum / count});
-            silhouettes.put(id, mask);
         }
         for (int i = 0; i < DARK_MINERALS_AND_COALS.size(); i++) {
             for (int j = i + 1; j < DARK_MINERALS_AND_COALS.size(); j++) {
@@ -101,15 +124,21 @@ class NatureItemTextureTest {
                 double[] cb = avgColors.get(b);
                 double colorDist = Math.sqrt(Math.pow(ca[0] - cb[0], 2) + Math.pow(ca[1] - cb[1], 2) + Math.pow(ca[2] - cb[2], 2));
                 assertTrue(colorDist >= 10.0, "暗色系ペアの平均色差が不足: " + a + " vs " + b + " (" + colorDist + ")");
-
-                Set<Integer> ma = silhouettes.get(a);
-                Set<Integer> mb = silhouettes.get(b);
-                long intersection = ma.stream().filter(mb::contains).count();
-                double union = ma.size() + mb.size() - intersection;
-                double iou = intersection / union;
-                assertTrue(iou <= 0.90, "暗色系ペアのシルエット重複が過大: " + a + " vs " + b + " (IoU=" + iou + ")");
             }
         }
+    }
+
+    private static Set<Integer> readSilhouette(String id) throws Exception {
+        BufferedImage image = readImage("/assets/ashen_frontier/textures/item/" + id + ".png");
+        Set<Integer> mask = new HashSet<>();
+        for (int y = 0; y < 16; y++) {
+            for (int x = 0; x < 16; x++) {
+                if ((image.getRGB(x, y) >>> 24) == 255) {
+                    mask.add(y * 16 + x);
+                }
+            }
+        }
+        return mask;
     }
 
     private static void assertStyleRules(String id, BufferedImage image, boolean groundedCross) {
@@ -124,7 +153,9 @@ class NatureItemTextureTest {
                 int alpha = argb >>> 24;
                 assertTrue(alpha == 0 || alpha == 255, id + " non-binary alpha at (" + x + "," + y + "): " + alpha);
                 if (alpha == 255) {
-                    colors.add(argb & 0x00FFFFFF);
+                    int rgb = argb & 0x00FFFFFF;
+                    assertNotEquals(0x000000, rgb, id + " pure black pixel at (" + x + "," + y + ")");
+                    colors.add(rgb);
                     minX = Math.min(minX, x);
                     minY = Math.min(minY, y);
                     maxX = Math.max(maxX, x);

@@ -1,12 +1,25 @@
 """カタログとGPT image原本から遺物素材・市松確認シートを再生成する。"""
-import hashlib
 import json
 import math
 import random
+import sys
 from pathlib import Path
 from PIL import Image, ImageDraw
 from items import generate_relic_item
-from ruins import VARIANT_COUNT, VARIANT_CUBE_IDS, concrete_base_tile, flatten_and_seamless, ruin_tile
+from ruins import (
+    VARIANT_COUNT,
+    VARIANT_CUBE_IDS,
+    concrete_base_tile,
+    flatten_and_seamless,
+    reinforced_concrete_fence_tile,
+    ruin_tile,
+)
+
+_TOOLS_DIR = Path(__file__).resolve().parents[1]
+if str(_TOOLS_DIR) not in sys.path:
+    sys.path.insert(0, str(_TOOLS_DIR))
+
+from item_templates import validate_sprite
 
 UNIFIED_FLOOR_MATERIALS = frozenset(("concrete", "reinforced_concrete"))
 
@@ -23,28 +36,7 @@ def cell(atlas, index, columns, rows):
 
 
 def validate_item_sprite(item_id, image, hashes):
-    if image.size != (16, 16):
-        raise ValueError(f"{item_id}: 16x16ではありません ({image.size})")
-    colors = set()
-    min_x, min_y, max_x, max_y = 16, 16, -1, -1
-    pixels = image.load()
-    for y in range(16):
-        for x in range(16):
-            r, g, b, a = pixels[x, y]
-            if a not in (0, 255):
-                raise ValueError(f"{item_id}: 非二値アルファ ({x},{y})={a}")
-            if a == 255:
-                colors.add((r, g, b))
-                min_x, min_y = min(min_x, x), min(min_y, y)
-                max_x, max_y = max(max_x, x), max(max_y, y)
-    if not (5 <= len(colors) <= 16):
-        raise ValueError(f"{item_id}: 色数が範囲外 ({len(colors)})")
-    if min_x < 1 or max_x > 14 or min_y < 1 or max_y > 14:
-        raise ValueError(f"{item_id}: 外周1px余白違反 bbox=({min_x},{min_y})..({max_x},{max_y})")
-    digest = hashlib.sha256(image.tobytes()).hexdigest()
-    if digest in hashes:
-        raise ValueError(f"アイテム素材が重複: {hashes[digest]} / {item_id}")
-    hashes[digest] = item_id
+    validate_sprite(item_id, image, hashes=hashes)
 
 
 def casing(entry, panel, top):
@@ -193,17 +185,25 @@ def main():
             equipment_draw.text((px, py+164), "front / side / top", fill="#bbbbbb")
             equipment_index += 1
         else:
-            tile = cell(structures, entry["sprite"], 8, 8).resize((16, 16), Image.Resampling.BOX)
-            image = Image.new("RGBA", (16, 16), (75, 72, 65, 255))
-            image.alpha_composite(tile)
-            if id.endswith("_window") or id.endswith("_door"):
+            if id == "reinforced_concrete_window":
+                image = concrete_base.copy()
                 frame = ImageDraw.Draw(image)
-                frame.rectangle((3, 3, 12, 10 if id.endswith("_door") else 12), fill=(0, 0, 0, 0))
-                frame.line((7, 3, 7, 12), fill=(85, 83, 77, 255), width=1)
+                frame.rectangle((3, 3, 12, 12), fill=(0, 0, 0, 0))
+                frame.line((7, 3, 7, 12), fill=(105, 103, 97, 255), width=1)
+            else:
+                tile = cell(structures, entry["sprite"], 8, 8).resize((16, 16), Image.Resampling.BOX)
+                image = Image.new("RGBA", (16, 16), (75, 72, 65, 255))
+                image.alpha_composite(tile)
+                if id.endswith("_window") or id.endswith("_door"):
+                    frame = ImageDraw.Draw(image)
+                    frame.rectangle((3, 3, 12, 10 if id.endswith("_door") else 12), fill=(0, 0, 0, 0))
+                    frame.line((7, 3, 7, 12), fill=(85, 83, 77, 255), width=1)
         material = id.rsplit("_", 1)[0]
         suffix = id.rsplit("_", 1)[-1]
-        if material in faces and (suffix in {"floor", "wall", "stairs", "slab"}
-                                  or (material in UNIFIED_FLOOR_MATERIALS and suffix == "fence")):
+        if id == "reinforced_concrete_fence":
+            image = reinforced_concrete_fence_tile(concrete_base)
+        elif material in faces and (suffix in {"floor", "wall", "stairs", "slab"}
+                                    or (material in UNIFIED_FLOOR_MATERIALS and suffix == "fence")):
             image = faces[material][0]
         if entry.get("shape") is not None:
             rx, ry = ruin_index % 8 * 184, ruin_index // 8 * 140
@@ -245,7 +245,7 @@ def main():
     sheet.paste(mpreview.convert("RGB"), (mpx+60, mpy))
     draw.text((mpx+2, mpy+68), "contamination_meter", fill="white")
     rows = ["# 劣化建材の登録・画像・回収対応表", "",
-            "確定（ユーザー承認 2026-11-27 #156、2026-12-09 #202・#203改訂、2026-12-10 #212・#216・#218・#224・#232改訂）。relics.jsonからgenerate.pyで再生成する。#156の64件から#202でコンクリート・RCの健全重複6件を代表材へ統合し、#170で鉄筋かご4件、#171で接続窓4件、#193で剥離・剥落の軽度/重度7件、#202で露出鉄筋かご2件、#216でフルブロック劣化ガラス4件と木材・アスファルトの階段/ハーフ10件、#218で剥離・剥落・腐朽段階の立体欠損階段/ハーフ20件、#224で6方向接続の中・小鉄骨8件を追加し、#232で中・小鉄骨をH形断面へ統一・鋼材4画像の継ぎ目色を修正する（計117件）。外観分類と既存品の再利用は[設計16](design/16-m2-ruins.md)を参照。", "",
+            "確定（ユーザー承認 2026-11-27 #156、2026-12-09 #202・#203改訂、2026-12-10 #212・#216・#218・#224・#232・#233改訂）。relics.jsonからgenerate.pyで再生成する。#156の64件から#202でコンクリート・RCの健全重複6件を代表材へ統合し、#170で鉄筋かご4件、#171で接続窓4件、#193で剥離・剥落の軽度/重度7件、#202で露出鉄筋かご2件、#216でフルブロック劣化ガラス4件と木材・アスファルトの階段/ハーフ10件、#218で剥離・剥落・腐朽段階の立体欠損階段/ハーフ20件、#224で6方向接続の中・小鉄骨8件を追加し、#232で中・小鉄骨をH形断面へ統一・鋼材4画像の継ぎ目色を修正、#233でコンクリート系全体の明度を引き上げ鉄筋コンクリート柵へPコンを追加する（計117件）。外観分類と既存品の再利用は[設計16](design/16-m2-ruins.md)を参照。", "",
             "| ID（ashen_frontier:） | 日本語名 | shape | 原稿セル | 回収先（同名前空間） | 工具 | 画像 |",
             "|---|---|---|---:|---|---|---|"]
     for entry in ENTRIES:
@@ -261,12 +261,12 @@ def main():
              "| 代表ID | 旧ID | 日本語 / English | 回収数 |", "|---|---|---|---:|"]
     for name, entry in materials.items():
         rows.append(f'| {entry["id"]} | {name}_wall | {entry["ja"]} / {entry["en"]} | 1 |')
-    rows += ["", "8組は硬さ2.0・pickaxe適性・暫定素材会計1 kg。階段/半段のIDは独立のまま、画像のみ共有する。二重半段の回収数は2個。旧wall用PNGも代表材と同じ原稿から再生成する。コンクリート・鉄筋コンクリートは#203で `_floor_top` / `_floor_side` 分離を廃止し、全面共通の中明度セメント灰（HSV `H=38°–50°, V=54.2–55.8%, S=5.5–7.0%`、`cube_all`）へ統一する（他6組は `_floor_top` / `_floor_side` を維持）。"]
-    rows += ["", "## 境界連続化・複数variant・Pコン陰影・剥落残り面（#203・#212）", "",
+    rows += ["", "8組は硬さ2.0・pickaxe適性・暫定素材会計1 kg。階段/半段のIDは独立のまま、画像のみ共有する。二重半段の回収数は2個。旧wall用PNGも代表材と同じ原稿から再生成する。コンクリート・鉄筋コンクリートは#203で `_floor_top` / `_floor_side` 分離を廃止し、#233で全面共通の明るい打放しセメント灰（HSV `H=38°–50°, V=67.5–69.5%, S=4.0–6.0%`、`cube_all`）へ統一する（他6組は `_floor_top` / `_floor_side` を維持）。"]
+    rows += ["", "## 境界連続化・複数variant・Pコン陰影・剥落残り面（#203・#212・#233）", "",
              "CTM等の外部Modや隣接参照BlockStateは追加せず、全タイル建材へ低周波照明勾配除去＋トーラス周期コサインブレンド（同種隣接平均 `ΔRGB ≤ 3.0`）および異段階間の外縁1〜2px母材色フェードを適用する。",
              "- 複数variant全面 `cube`（各4種・重み付き配列 `4:3:3:2`・追加24 PNG/モデル）：`cracked_{concrete,reinforced_concrete,brickwork}`、`weathered_{concrete,reinforced_concrete,brickwork,asphalt}`、`raveled_asphalt`。階段・ハーフは基準1枚を維持する。`cracked_reinforced_concrete` は全4 variantを `cracked_concrete` と同一画像に統一する。",
              "- `cracked_*` は偶数16px回転ズレと2×2中央正方形を防ぐため、対辺共通アンカー座標（コンクリート/RC: `T=(6,0), B=(6,15), L=(0,10), R=(15,10)`、レンガ: 共通目地上 `T=(2,0), B=(2,15), L=(0,6), R=(15,6)`）を全variantで共有しつつ、アンカー直後 `dist=1..2` で必ず屈曲させ、2+2対角分離・3+1非対称構成（軸平行連続最大4px、角近傍割れは `dist=1` 止め）とする。`brickwork` 系は共通4段ランニングボンド目地グリッドを維持し面内回転を禁止する。",
-             "- RCは `#212` で鉄筋位置 `{3, 4, 11, 12}` の錆・湿潤着色を全段階から撤去し、全画素を低彩度セメント灰（`S ≤ 10.5%`）に収める。健全 `reinforced_concrete_floor` はPコン4点 `((3,3),(3,12),(12,3),(12,12))` を中心暗灰凹み核（`V=30.0–38.0%`、母材比 `ΔV ≥ 16.0%`）＋4近傍ベベル陰影で表現し、剥離RC 3段階は低彩度コンクリート破断面（`V=45.5–53.5%`）を軽度→中度→重度で段階化する。",
+             "- RCは `#212` で鉄筋位置 `{3, 4, 11, 12}` の錆・湿潤着色を全段階から撤去し、全画素を低彩度セメント灰（`S ≤ 10.5%`）に収める。`#233` で健全母材を `V=67.5–69.5%` へ引き上げ、健全 `reinforced_concrete_floor` のPコン4点 `((3,3),(3,12),(12,3),(12,12))` を凹み核（`V=42.0–50.0%`、母材比 `ΔV ≥ 16.0%`）＋4近傍ベベル陰影（上・左影 `V=60.5–65.5%`、下・右縁 `V=67.0–72.0%`）へ連動調整する。剥離RC 3段階および無筋・中空欠損6種は低彩度コンクリート破断面（`V=57.5–66.5%`）を軽度→中度→重度で段階化し、がれき・旧互換RCも同系明度へ揃える。さらに `reinforced_concrete_fence`（鉄筋コンクリートの柵のみ、無筋 `concrete_fence` は母材明度統一のみ）は専用UVモデル（`post` / `side` / `inventory`）で上下2本の横木それぞれの左右側面に同じ高さ（中央行）で2つずつ、および縦柱の上面・下面（`4×4 px`）に中央Pコンを描画する。",
              "- 剥落系4系統×3段階＝12種の6方向モデル（72モデル）では、剥がれていない外殻残り面（`plane ∈ {0, 16}` 非鉄筋面）へ `#surface`（対応する `cracked_*`）、凹み内部の破断面（`0 < plane < 16` 非鉄筋面）へ `#all`、露出鉄筋面へ `#rebar` を割り当てる（要素数・`quad_bound` 不変）。"]
     rows += ["", "## 鉄筋かごの新旧対応と4段階化（#170・#186・#190・#202）", "",
              "Issueの4仮IDをそのまま採用し、#202で露出鉄筋かごを4段階（`exposed` / `corroded` / `thinned` / `broken`）へ拡張する。mesh接尾辞は旧平面形状と区別でき、既存の材質・損傷接頭辞を維持するため。旧4IDの見た目モデル・空文脈形状・登録・水平facing・保存・自身回収は変更せず、新規一覧/003制作から除外する。選択枠線とエンティティ衝突は対象廃墟ブロック（旧4IDを含む計53種）でフルブロック（`Shapes.block()`）に統一する（#190・#202）。", "",

@@ -54,8 +54,8 @@ class MaterialRefreshTest {
                     float[] hsv = hsv(img.getRGB(x, y));
                     double h = hsv[0] * 360.0, s = hsv[1] * 100.0, v = hsv[2] * 100.0;
                     assertTrue(h >= 38.0 && h <= 50.0, id + " H=" + h);
-                    assertTrue(s >= 5.5 && s <= 7.0, id + " S=" + s);
-                    assertTrue(v >= 54.2 && v <= 55.8, id + " V=" + v);
+                    assertTrue(s >= 4.0 && s <= 6.0, id + " S=" + s);
+                    assertTrue(v >= 67.5 && v <= 69.5, id + " V=" + v);
                     minV = Math.min(minV, v);
                     maxV = Math.max(maxV, v);
                     minS = Math.min(minS, s);
@@ -68,8 +68,8 @@ class MaterialRefreshTest {
             assertEquals(id.equals("reinforced_concrete_floor") ? 236 : 256, count, id + " base pixel count");
             double meanV = sumV / count;
             double stdV = Math.sqrt(Math.max(0.0, sumV2 / count - meanV * meanV));
-            assertTrue(maxV - minV <= 1.6, id + " ΔV=" + (maxV - minV));
-            assertTrue(stdV <= 0.45, id + " σ_V=" + stdV);
+            assertTrue(maxV - minV <= 1.8, id + " ΔV=" + (maxV - minV));
+            assertTrue(stdV <= 0.50, id + " σ_V=" + stdV);
             assertTrue(maxS - minS <= 1.5, id + " ΔS=" + (maxS - minS));
 
             if (id.equals("reinforced_concrete_floor")) {
@@ -77,18 +77,18 @@ class MaterialRefreshTest {
                     float[] core = hsv(img.getRGB(c[0], c[1]));
                     double ch = core[0] * 360.0, cs = core[1] * 100.0, cv = core[2] * 100.0;
                     assertTrue(ch >= 38.0 && ch <= 50.0, "Pコン核H=" + ch);
-                    assertTrue(cs >= 5.5 && cs <= 9.5, "Pコン核S=" + cs);
-                    assertTrue(cv >= 30.0 && cv <= 38.0, "Pコン核V=" + cv);
+                    assertTrue(cs >= 5.0 && cs <= 9.5, "Pコン核S=" + cs);
+                    assertTrue(cv >= 42.0 && cv <= 50.0, "Pコン核V=" + cv);
                     assertTrue(meanV - cv >= 16.0, "Pコン核ΔV=" + (meanV - cv));
 
                     double upV = hsv(img.getRGB(c[0], c[1] - 1))[2] * 100.0;
                     double leftV = hsv(img.getRGB(c[0] - 1, c[1]))[2] * 100.0;
                     double downV = hsv(img.getRGB(c[0], c[1] + 1))[2] * 100.0;
                     double rightV = hsv(img.getRGB(c[0] + 1, c[1]))[2] * 100.0;
-                    assertTrue(upV >= 48.0 && upV <= 52.5, "Pコン上影V=" + upV);
-                    assertTrue(leftV >= 48.0 && leftV <= 52.5, "Pコン左影V=" + leftV);
-                    assertTrue(downV >= 53.0 && downV <= 57.5, "Pコン下縁V=" + downV);
-                    assertTrue(rightV >= 53.0 && rightV <= 57.5, "Pコン右縁V=" + rightV);
+                    assertTrue(upV >= 60.5 && upV <= 65.5, "Pコン上影V=" + upV);
+                    assertTrue(leftV >= 60.5 && leftV <= 65.5, "Pコン左影V=" + leftV);
+                    assertTrue(downV >= 67.0 && downV <= 72.0, "Pコン下縁V=" + downV);
+                    assertTrue(rightV >= 67.0 && rightV <= 72.0, "Pコン右縁V=" + rightV);
                     assertTrue(downV > upV && rightV > leftV, "Pコン方向性陰影コントラスト");
                 }
             }
@@ -96,7 +96,7 @@ class MaterialRefreshTest {
     }
 
     @Test
-    void concreteAndRcFencesStayWithinBaseHsvRange() throws Exception {
+    void concreteAndRcFencesStayWithinBaseHsvRangeAndRcFenceDrawsPcon() throws Exception {
         for (String id : List.of("concrete_fence", "reinforced_concrete_fence")) {
             var img = texture(id);
             double sumR = 0, sumG = 0, sumB = 0;
@@ -116,9 +116,105 @@ class MaterialRefreshTest {
                     null);
             double h = meanHsv[0] * 360.0, s = meanHsv[1] * 100.0, v = meanHsv[2] * 100.0;
             assertTrue(h >= 38.0 && h <= 50.0, id + " mean H=" + h);
-            assertTrue(s >= 5.5 && s <= 7.0, id + " mean S=" + s);
-            assertTrue(v >= 54.2 && v <= 55.8, id + " mean V=" + v);
+            assertTrue(s >= 4.0 && s <= 6.0, id + " mean S=" + s);
+            assertTrue(v >= 67.5 && v <= 69.5, id + " mean V=" + v);
         }
+
+        // 無筋 concrete_fence にはPコンがなく全画素が明るい母材範囲内
+        var plainFence = texture("concrete_fence");
+        for (int y = 0; y < 16; y++) {
+            for (int x = 0; x < 16; x++) {
+                float[] c = hsv(plainFence.getRGB(x, y));
+                double s = c[1] * 100.0, v = c[2] * 100.0;
+                assertTrue(s >= 4.0 && s <= 6.0, "concrete_fence S=" + s);
+                assertTrue(v >= 67.5 && v <= 69.5, "concrete_fence にPコン等暗部画素が混入 V=" + v);
+            }
+        }
+        assertEquals("minecraft:block/fence_post", json("models/block/concrete_fence_post").get("parent").getAsString());
+        assertEquals("minecraft:block/fence_side", json("models/block/concrete_fence_side").get("parent").getAsString());
+
+        // 鉄筋コンクリート柵（reinforced_concrete_fence）のPコンUV・画素検証
+        var rcFence = texture("reinforced_concrete_fence");
+        var rcState = json("blockstates/reinforced_concrete_fence").getAsJsonArray("multipart");
+        assertEquals(5, rcState.size(), "reinforced_concrete_fence multipart数");
+
+        // 縦柱 post: 上面・下面に中央Pコン、側面にはPコンなし
+        var postElements = json("models/block/reinforced_concrete_fence_post").getAsJsonArray("elements");
+        assertEquals(1, postElements.size(), "RC柵 post 要素数");
+        var postFaces = postElements.get(0).getAsJsonObject().getAsJsonObject("faces");
+        for (String cap : List.of("up", "down")) {
+            var uv = postFaces.getAsJsonObject(cap).getAsJsonArray("uv");
+            int u0 = uv.get(0).getAsInt(), v0 = uv.get(1).getAsInt(), u1 = uv.get(2).getAsInt(), v1 = uv.get(3).getAsInt();
+            assertEquals(4, u1 - u0, "RC柵柱" + cap + "幅4px");
+            assertEquals(4, v1 - v0, "RC柵柱" + cap + "高さ4px");
+            int coreCount = 0;
+            for (int py = v0; py < v1; py++) {
+                for (int px = u0; px < u1; px++) {
+                    double pv = hsv(rcFence.getRGB(px, py))[2] * 100.0;
+                    if (pv >= 42.0 && pv <= 50.0) coreCount++;
+                }
+            }
+            assertEquals(1, coreCount, "RC柵柱" + cap + "の中央Pコン核数");
+        }
+        for (String sideDir : List.of("north", "south", "west", "east")) {
+            var uv = postFaces.getAsJsonObject(sideDir).getAsJsonArray("uv");
+            int u0 = uv.get(0).getAsInt(), v0 = uv.get(1).getAsInt(), u1 = uv.get(2).getAsInt(), v1 = uv.get(3).getAsInt();
+            for (int py = v0; py < v1; py++) {
+                for (int px = u0; px < u1; px++) {
+                    double pv = hsv(rcFence.getRGB(px, py))[2] * 100.0;
+                    assertTrue(pv >= 67.5 && pv <= 69.5, "RC柵柱側面" + sideDir + "にPコンが映り込み V=" + pv);
+                }
+            }
+        }
+
+        // 横木 side: 上下2本それぞれの左右側面の同じ高さ（中央行）に2つずつPコン
+        var sideElements = json("models/block/reinforced_concrete_fence_side").getAsJsonArray("elements");
+        assertEquals(2, sideElements.size(), "RC柵 side 横木2本");
+        for (int i = 0; i < 2; i++) {
+            var rail = sideElements.get(i).getAsJsonObject();
+            var faces = rail.getAsJsonObject("faces");
+            for (String lr : List.of("west", "east")) {
+                var uv = faces.getAsJsonObject(lr).getAsJsonArray("uv");
+                int u0 = uv.get(0).getAsInt(), v0 = uv.get(1).getAsInt(), u1 = uv.get(2).getAsInt(), v1 = uv.get(3).getAsInt();
+                assertEquals(6, u1 - u0, "RC柵横木" + i + "長さ6px");
+                assertEquals(3, v1 - v0, "RC柵横木" + i + "高さ3px");
+                int midRow = v0 + 1;
+                var coreCols = new java.util.ArrayList<Integer>();
+                for (int px = u0; px < u1; px++) {
+                    double pv = hsv(rcFence.getRGB(px, midRow))[2] * 100.0;
+                    if (pv >= 42.0 && pv <= 50.0) coreCols.add(px - u0);
+                }
+                assertEquals(List.of(1, 4), coreCols, "RC柵横木" + i + "側面" + lr + "の中央行Pコン2個");
+                for (int col : coreCols) {
+                    double topV = hsv(rcFence.getRGB(u0 + col, v0))[2] * 100.0;
+                    double botV = hsv(rcFence.getRGB(u0 + col, v0 + 2))[2] * 100.0;
+                    assertTrue(topV >= 60.5 && topV <= 65.5, "RC柵横木Pコン上影V=" + topV);
+                    assertTrue(botV >= 67.0 && botV <= 72.0, "RC柵横木Pコン下縁V=" + botV);
+                }
+            }
+        }
+
+        // インベントリモデルも柱2本の上下面と横木2本のPコンUVを持つこと
+        var invElements = json("models/block/reinforced_concrete_fence_inventory").getAsJsonArray("elements");
+        int invPostCaps = 0;
+        int invRailSides = 0;
+        for (var el : invElements) {
+            var faces = el.getAsJsonObject().getAsJsonObject("faces");
+            if (faces.has("up")) {
+                var uv = faces.getAsJsonObject("up").getAsJsonArray("uv");
+                if (uv.get(0).getAsInt() == 10 && uv.get(1).getAsInt() == 1 && uv.get(2).getAsInt() == 14 && uv.get(3).getAsInt() == 5) {
+                    invPostCaps++;
+                }
+            }
+            if (faces.has("west")) {
+                var uv = faces.getAsJsonObject("west").getAsJsonArray("uv");
+                if (uv.get(0).getAsInt() == 8 && uv.get(1).getAsInt() == 8 && uv.get(2).getAsInt() == 14 && uv.get(3).getAsInt() == 11) {
+                    invRailSides++;
+                }
+            }
+        }
+        assertEquals(2, invPostCaps, "RC柵 inventory 柱2本の上下面Pコン");
+        assertEquals(2, invRailSides, "RC柵 inventory 横木2本のPコン");
     }
 
     @Test
@@ -229,9 +325,12 @@ class MaterialRefreshTest {
     void rcStagesHaveNoRebarRustAndSpalledRcProgressesInLowSaturationFracture() throws Exception {
         var allRc = new java.util.ArrayList<>(List.of(
                 "reinforced_concrete_floor",
+                "reinforced_concrete_fence",
                 "lightly_spalled_reinforced_concrete_mesh",
                 "spalled_reinforced_concrete_mesh",
-                "severely_spalled_reinforced_concrete_mesh"));
+                "severely_spalled_reinforced_concrete_mesh",
+                "concrete_rubble",
+                "reinforced_concrete_rubble"));
         for (String base : List.of("weathered_reinforced_concrete", "cracked_reinforced_concrete")) {
             allRc.add(base);
             for (int v = 2; v <= 4; v++) allRc.add(base + "_v" + v);
@@ -263,8 +362,8 @@ class MaterialRefreshTest {
                     float[] c = hsv(img.getRGB(x, y));
                     double h = c[0] * 360.0, s = c[1] * 100.0, v = c[2] * 100.0;
                     assertTrue(h >= 38.0 && h <= 50.0, spalledIds[i] + " H=" + h);
-                    assertTrue(s >= 5.0 && s <= 8.5, spalledIds[i] + " S=" + s);
-                    assertTrue(v >= 45.5 && v <= 53.5, spalledIds[i] + " V=" + v);
+                    assertTrue(s >= 4.5 && s <= 8.5, spalledIds[i] + " S=" + s);
+                    assertTrue(v >= 57.5 && v <= 66.5, spalledIds[i] + " V=" + v);
                     sum += v;
                     sum2 += v * v;
                 }

@@ -205,6 +205,7 @@ final class SurvivalRuntime {
             var frame=data.frames.getFirst();
             if(frame.kind==Kind.INTAKE&&frame.generation>0&&IntakeService.pending(player,frame.generation))break;
             if(frame.kind==Kind.OFFLINE) { data.cursor=frame.to;data.frames.removeFirst();steps++;continue; }
+            if(frame.kind==Kind.FAINT) { Fainting.applyRescue(data.body,data.exposure);data.cursor=frame.to;data.frames.removeFirst();steps++;continue; }
             var lease=data.leases.get(frame.lease);var level=level(lease);
             if(level==null)break;
             if(frame.kind==Kind.SPAN) {
@@ -352,6 +353,22 @@ final class SurvivalRuntime {
         double grace=Math.min(state.grace,notifiedReal);state.grace-=grace;
         if(dangerous)state.damage+=.05*(notifiedReal-grace);
     }
+    /** 管理者の生理初期化前に旧ownerの全保持参照を終了・確定・解放し、RoomAirリークを防ぐ。 */
+    static void releaseAllLeases(net.minecraft.server.MinecraftServer server,PhysiologyData data) {
+        if(data==null||data.blocked())return;
+        var iterator=data.leases.values().iterator();
+        while(iterator.hasNext()) {
+            var lease=iterator.next();
+            var level=server.getLevel(ResourceKey.create(Registries.DIMENSION,ResourceLocation.parse(lease.dimension)));
+            if(level==null)continue;
+            long until=lease.end>=0?lease.end:Math.max(lease.through,data.observed>=0?data.observed:lease.from);
+            EnvironmentRetention.request(level,data.owner,lease.registration,lease.pos.above(),lease.from,until,0,EnvironmentRetention.Action.END);
+            EnvironmentRetention.request(level,data.owner,lease.registration,lease.pos.above(),lease.from,until,0,EnvironmentRetention.Action.COMMIT);
+            EnvironmentRetention.request(level,data.owner,lease.registration,lease.pos.above(),lease.from,until,0,EnvironmentRetention.Action.RELEASE);
+            iterator.remove();
+        }
+        data.currentLease=0;
+    }
     private void retire(long deadline) {
         int count=0;
         var iterator=data.leases.values().iterator();
@@ -390,6 +407,7 @@ final class SurvivalRuntime {
             body.damage=0;data.exposure.damage=0;data.exposure.enabled=false;
             data.exposure.notified=false;data.exposure.notificationTick=-1;data.exposure.grace=30;return;
         }
+        if(data.hasPendingFaint())return;
         double due=Math.floor(body.damage*2)/2;body.damage-=due;
         double gas=Math.floor(data.exposure.damage*2)/2;data.exposure.damage-=gas;due+=gas;
         if(enabled&&due>0) {

@@ -96,6 +96,33 @@ class PrimitiveTextureStyleTest {
     }
 
     @Test
+    void potteryPotsShareUnifiedTemplateSilhouette() throws IOException {
+        List<String> pots = List.of("green_pot", "dried_pot", "ceramic_pot");
+        Set<Integer> base = null;
+        for (String name : pots) {
+            String path = "/assets/ashen_frontier/textures/item/" + name + ".png";
+            BufferedImage img;
+            try (InputStream stream = PrimitiveTextureStyleTest.class.getResourceAsStream(path)) {
+                assertNotNull(stream, "Missing texture: " + path);
+                img = ImageIO.read(stream);
+            }
+            Set<Integer> mask = new HashSet<>();
+            for (int y = 0; y < 16; y++) {
+                for (int x = 0; x < 16; x++) {
+                    if (((img.getRGB(x, y) >>> 24) & 0xFF) == 255) {
+                        mask.add(y * 16 + x);
+                    }
+                }
+            }
+            if (base == null) {
+                base = mask;
+            } else {
+                assertEquals(base, mask, "土器鍋3種のシルエット不一致: " + name);
+            }
+        }
+    }
+
+    @Test
     void handheldToolsUseMinecraftHandheldParentModel() throws IOException {
         for (String name : HANDHELD_TOOLS) {
             String path = "/assets/ashen_frontier/models/item/" + name + ".json";

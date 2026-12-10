@@ -4,14 +4,19 @@ import hashlib
 import json
 import math
 import random
+import sys
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-import items
-
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
+TOOLS_DIR = ROOT / "tools"
+if str(TOOLS_DIR) not in sys.path:
+    sys.path.insert(0, str(TOOLS_DIR))
+
+from item_templates import validate_sprite
+import items
 CATALOG = json.loads((ROOT / "core/src/main/resources/catalog/nature.json").read_text(encoding="utf-8"))
 ENTRIES = {entry["id"]: entry for entry in CATALOG["entries"]}
 OUT = ROOT / "core/src/main/resources/assets/ashen_frontier/textures"
@@ -90,6 +95,7 @@ def main():
     parser.add_argument("--natural-wood", action="store_true", help="自然劣化木の3画像だけを再生成する")
     args = parser.parse_args()
     previews = []
+    item_hashes = {}
     for entry in ENTRIES.values():
         id, kind = entry["id"], entry["kind"]
         if args.natural_wood and id not in ("eroded_wood", "decomposed_wood"):
@@ -116,6 +122,10 @@ def main():
             image = ore(entry)
         elif items.has_sprite(id):
             image = items.render_sprite(id)
+            if kind == "item":
+                validate_sprite(id, image, hashes=item_hashes)
+            else:
+                validate_sprite(id, image, grounded_bottom=(id in items.GROUNDED_BLOCK_IDS))
         elif id in ("dead_tree", "fallen_log") and "sprite" in entry:
             image = sprite(entry["sprite"])
         elif kind in ("rock", "soil"):

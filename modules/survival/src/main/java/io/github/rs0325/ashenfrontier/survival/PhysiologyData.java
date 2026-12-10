@@ -53,7 +53,7 @@ public final class PhysiologyData {
             this.id=id;registration=id;this.from=from;through=from;this.pos=pos.immutable();this.dimension=dimension;
         }
     }
-    enum Kind { SPAN, HIT, JUMP, INTAKE, SLEEP, OFFLINE, MINING }
+    enum Kind { SPAN, HIT, JUMP, INTAKE, SLEEP, OFFLINE, MINING, FAINT }
     static final class Frame {
         final Kind kind;final long lease;long from,to;
         final Activity activity;final boolean submerged;boolean effects=true;
@@ -63,7 +63,7 @@ public final class PhysiologyData {
         final double a,b,c,d;final boolean vitaminC,vitaminFat;final long generation;
         Frame(Kind kind,long lease,long from,long to,Activity activity,boolean submerged,
               double a,double b,double c,double d,boolean vc,boolean vf,long generation) {
-            if(lease<0||kind==Kind.OFFLINE&&lease!=0||kind==Kind.SPAN&&from==to||from<0||to<from||!Double.isFinite(a+b+c+d)||a<0||b<0||c<0||d<0||generation<0)
+            if(lease<0||(kind==Kind.OFFLINE||kind==Kind.FAINT)&&lease!=0||kind==Kind.SPAN&&from==to||from<0||to<from||!Double.isFinite(a+b+c+d)||a<0||b<0||c<0||d<0||generation<0)
                 throw new IllegalArgumentException("生理イベント区間が不正です");
             if(kind!=Kind.SPAN&&kind!=Kind.OFFLINE&&to!=from)throw new IllegalArgumentException("単発イベントの時刻が不正です");
             this.kind=kind;this.lease=lease;this.from=from;this.to=to;this.activity=activity;this.submerged=submerged;
@@ -102,6 +102,27 @@ public final class PhysiologyData {
         observed=to;
     }
     void addFrame(Frame frame) { frames.addLast(frame);if(frame.lease!=0)leases.get(frame.lease).queued++; }
+
+    /**
+     * 気絶（死亡）クローン時に未評価フレームを破棄せず維持し、
+     * 評価済みなら即座に救命補正、未評価フレームがある場合はその末尾にFAINT境界を積む。
+     * これにより致死打の負傷・採掘・累積Sv・C06保持COMMIT/RELEASEの整合を保つ。
+     */
+    void prepareFainting() {
+        if(blocked())return;
+        online=false;
+        sleeping=false;
+        radiation=null;
+        if(frames.isEmpty()) {
+            Fainting.applyRescue(body,exposure);
+        } else {
+            addFrame(new Frame(Kind.FAINT,0,observed,observed,Activity.REST,false,0,0,0,0,false,false,0));
+        }
+    }
+    boolean hasPendingFaint() {
+        for(var frame:frames)if(frame.kind==Kind.FAINT)return true;
+        return false;
+    }
     public CompoundTag save() {
         if(blocked())throw new IllegalStateException("破損状態はAttachment serializerで原文保存してください");
         var tag=new CompoundTag();tag.putInt("format",3);tag.put("exposure",ExposureCodec.write(exposure));
@@ -227,7 +248,7 @@ public final class PhysiologyData {
                 if(f.intakeCommitted!=(f.intakeExposure!=null)||!f.intakeCommitted&&(f.a!=0||f.b!=0||f.c!=0||f.d!=0||f.vitaminC||f.vitaminFat))
                     throw new IllegalArgumentException("確定摂取の曝露または確定印が欠けています");
             }
-            if(f.from!=prior||f.to>data.observed||f.kind!=Kind.OFFLINE&&!data.leases.containsKey(f.lease))
+            if(f.from!=prior||f.to>data.observed||f.kind!=Kind.OFFLINE&&f.kind!=Kind.FAINT&&!data.leases.containsKey(f.lease))
                 throw new IllegalArgumentException("生理区間に欠落があります");
             if(f.kind==Kind.SLEEP) {
                 if(f.generation!=data.pendingSleep)throw new IllegalArgumentException("就寝候補の受領印が不正です");
