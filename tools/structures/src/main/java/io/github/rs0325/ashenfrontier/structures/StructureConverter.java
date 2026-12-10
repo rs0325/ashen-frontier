@@ -7,6 +7,7 @@ import io.github.rs0325.ashenfrontier.core.vanilla.RemovedItems;
 import io.github.rs0325.ashenfrontier.world.structure.FacilityManifest;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicEquipmentEntity;
 import io.github.rs0325.ashenfrontier.core.catalog.RuinPaneBlock;
+import io.github.rs0325.ashenfrontier.core.catalog.RuinSteelFrameBlock;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.core.BlockPos;
@@ -153,9 +154,10 @@ public final class StructureConverter {
             var tag = sanitize(local, state, raw.nbt());
             cells.put(local, new StructureInput.Cell(local, state, tag));
         }
+        var snapshot = Map.copyOf(cells);
         var view = new BlockGetter() {
             @Override public BlockState getBlockState(BlockPos pos) {
-                var cell = cells.get(pos);
+                var cell = snapshot.get(pos);
                 return cell == null ? Blocks.AIR.defaultBlockState() : cell.state();
             }
             @Override public FluidState getFluidState(BlockPos pos) { return getBlockState(pos).getFluidState(); }
@@ -163,9 +165,18 @@ public final class StructureConverter {
             @Override public int getHeight() { return input.size().getY(); }
             @Override public int getMinBuildHeight() { return 0; }
         };
-        cells.replaceAll((pos, cell) -> cell.state().getBlock() instanceof RuinPaneBlock pane
-                ? new StructureInput.Cell(pos, pane.resolveConnections(cell.state(), view, pos)
-                        .setValue(RuinPaneBlock.WATERLOGGED, false), cell.nbt()) : cell);
+        cells.replaceAll((pos, cell) -> {
+            var block = cell.state().getBlock();
+            if (block instanceof RuinPaneBlock pane) {
+                return new StructureInput.Cell(pos, pane.resolveConnections(cell.state(), view, pos)
+                        .setValue(RuinPaneBlock.WATERLOGGED, false), cell.nbt());
+            }
+            if (block instanceof RuinSteelFrameBlock frame) {
+                return new StructureInput.Cell(pos, frame.resolveConnections(cell.state(), view, pos)
+                        .setValue(RuinSteelFrameBlock.WATERLOGGED, false), cell.nbt());
+            }
+            return cell;
+        });
         validatePairs(cells);
         var markerPositions = new HashSet<BlockPos>();
         for (var marker : config.loot()) {

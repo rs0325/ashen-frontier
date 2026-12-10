@@ -1,0 +1,15 @@
+{
+  "parent": "ashen_frontier:item/display_detail",
+  "children": {
+    "block": {
+      "parent": "ashen_frontier:block/intact_small_steel_beam_inventory"
+    }
+  },
+  "item_render_order": [
+    "block"
+  ],
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "ashen_frontier:block/intact_steel_beam"
+  }
+}

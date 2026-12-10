@@ -23,6 +23,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import io.github.rs0325.ashenfrontier.world.structure.FacilityManifest;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicCatalog;
+import io.github.rs0325.ashenfrontier.core.catalog.RuinSteelFrameBlock;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -479,7 +480,8 @@ final class RuinSourceWriter {
             boolean excluded = state.getBlock() instanceof TransparentBlock
                     || state.getBlock() instanceof IronBarsBlock
                     || state.getBlock() instanceof StairBlock
-                    || state.getBlock() instanceof SlabBlock;
+                    || state.getBlock() instanceof SlabBlock
+                    || state.getBlock() instanceof RuinSteelFrameBlock;
             if (floorOnly) {
                 if (cell.pos().getY() == 0) {
                     if (!excluded) preferred.merge(id, 1, Integer::sum);

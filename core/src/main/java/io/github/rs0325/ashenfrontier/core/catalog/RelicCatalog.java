@@ -40,10 +40,14 @@ public final class RelicCatalog {
             if (ENTRIES.stream().anyMatch(entry -> entry.id().equals(base))) return base;
         }
         return switch (id) {
-            case "coated_steel_sheet", "coated_corrugated_steel_sheet" -> "intact_steel_beam";
-            case "rusted_steel_sheet", "rusted_corrugated_steel_sheet" -> "weathered_steel_beam";
-            case "perforated_steel_sheet", "perforated_corrugated_steel_sheet" -> "pitted_steel_beam";
-            case "remnant_steel_sheet", "remnant_corrugated_steel_sheet" -> "section_loss_steel_beam";
+            case "coated_steel_sheet", "coated_corrugated_steel_sheet",
+                    "intact_medium_steel_beam", "intact_small_steel_beam" -> "intact_steel_beam";
+            case "rusted_steel_sheet", "rusted_corrugated_steel_sheet",
+                    "weathered_medium_steel_beam", "weathered_small_steel_beam" -> "weathered_steel_beam";
+            case "perforated_steel_sheet", "perforated_corrugated_steel_sheet",
+                    "pitted_medium_steel_beam", "pitted_small_steel_beam" -> "pitted_steel_beam";
+            case "remnant_steel_sheet", "remnant_corrugated_steel_sheet",
+                    "section_loss_medium_steel_beam", "section_loss_small_steel_beam" -> "section_loss_steel_beam";
             case "clear_glass", "clouded_glass", "cracked_glass", "broken_glass" -> id + "_pane";
             default -> id;
         };

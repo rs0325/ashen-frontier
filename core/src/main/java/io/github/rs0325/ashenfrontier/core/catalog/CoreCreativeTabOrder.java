@@ -73,7 +73,7 @@ public final class CoreCreativeTabOrder {
 
     private static int buildingStage(String id) {
         if (id.endsWith("_rubble") || id.equals("asphalt_fragment")) return 6;
-        if (id.startsWith("severely_") || id.equals("broken_rebar_mesh") || id.equals("section_loss_steel_beam")
+        if (id.startsWith("severely_") || id.equals("broken_rebar_mesh") || id.startsWith("section_loss_")
                 || id.startsWith("remnant_") || id.startsWith("raveled_asphalt") || id.startsWith("broken_glass")) {
             return 5;
         }
@@ -81,7 +81,7 @@ public final class CoreCreativeTabOrder {
                 || id.equals("thinned_rebar_mesh") || id.startsWith("corroded_steel_") || id.startsWith("rotten_timber")) {
             return 4;
         }
-        if (id.startsWith("lightly_") || id.equals("pitted_steel_beam") || id.startsWith("perforated_")) return 3;
+        if (id.startsWith("lightly_") || id.startsWith("pitted_") || id.startsWith("perforated_")) return 3;
         if (id.startsWith("cracked_") || id.startsWith("split_timber")) return 2;
         if (id.startsWith("weathered_") || id.startsWith("rusted_") || id.equals("corroded_rebar_mesh")
                 || id.startsWith("clouded_glass")) {
@@ -91,11 +91,11 @@ public final class CoreCreativeTabOrder {
     }
 
     private static int buildingShape(String id) {
-        if (id.endsWith("_stairs") || id.endsWith("_glass_pane")
-                || id.endsWith("_steel_sheet") && !id.endsWith("_corrugated_steel_sheet")) return 1;
-        if (id.endsWith("_slab") || id.endsWith("_corrugated_steel_sheet")) return 2;
-        if (id.endsWith("_fence") || id.contains("hollow_concrete") || id.endsWith("_board")) return 3;
-        if (id.endsWith("_door")) return 4;
+        if (id.endsWith("_stairs") || id.endsWith("_glass_pane") || id.endsWith("_medium_steel_beam")) return 1;
+        if (id.endsWith("_slab") || id.endsWith("_small_steel_beam")) return 2;
+        if (id.endsWith("_fence") || id.contains("hollow_concrete") || id.endsWith("_board")
+                || (id.endsWith("_steel_sheet") && !id.endsWith("_corrugated_steel_sheet"))) return 3;
+        if (id.endsWith("_door") || id.endsWith("_corrugated_steel_sheet")) return 4;
         if (id.endsWith("_window")) return 5;
         if (id.endsWith("_pipe_casing")) return 6;
         if (id.endsWith("_cable_casing")) return 7;

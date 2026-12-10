@@ -22,7 +22,8 @@ class RuinModelTest {
     void generatedFacesNeverOverlapOutsideTheSolid() throws Exception {
         var models = new HashSet<String>();
         for (var entry : RelicCatalog.entries()) {
-            if (entry.shape() == null || entry.shape().equals("pane")) continue;
+            if (entry.shape() == null || entry.shape().equals("pane")
+                    || entry.shape().endsWith("medium_beam") || entry.shape().endsWith("small_beam")) continue;
             for (var value : json("blockstates/" + entry.id()).getAsJsonObject("variants").entrySet()) {
                 var variants = value.getValue().isJsonArray() ? value.getValue().getAsJsonArray() : new JsonArray();
                 if (!value.getValue().isJsonArray()) variants.add(value.getValue());
@@ -107,6 +108,46 @@ class RuinModelTest {
                     assertEquals("ashen_frontier:block/" + beam, textures.get("all").getAsString());
                     assertEquals(textures.get("all"), textures.get("particle"));
                 }
+            }
+        }
+    }
+
+    @Test
+    void mediumAndSmallSteelBeamsShareTexturesOmitCoreFaceAndCullOuterFace() throws Exception {
+        String[] stages = {"intact", "weathered", "pitted", "section_loss"};
+        String[] sizes = {"medium", "small"};
+        for (String stage : stages) {
+            String large = stage + "_steel_beam";
+            for (String size : sizes) {
+                String id = stage + "_" + size + "_steel_beam";
+                int coreMinZ = size.equals("medium") ? 4 : 6;
+                var blockstate = json("blockstates/" + id);
+                assertTrue(blockstate.has("multipart"), id);
+                assertEquals(7, blockstate.getAsJsonArray("multipart").size(), id);
+                for (String part : new String[]{"_core", "_arm", "_inventory"}) {
+                    var model = json("models/block/" + id + part);
+                    var textures = model.getAsJsonObject("textures");
+                    assertEquals("ashen_frontier:block/" + large, textures.get("all").getAsString(), id + part);
+                    assertEquals(textures.get("all"), textures.get("particle"), id + part);
+                    assertEquals(0, duplicateExteriorCells(model.getAsJsonArray("elements")), id + part);
+                }
+                var armElements = json("models/block/" + id + "_arm").getAsJsonArray("elements");
+                boolean sawNorthCull = false;
+                for (var element : armElements) {
+                    var obj = element.getAsJsonObject();
+                    var from = obj.getAsJsonArray("from");
+                    var to = obj.getAsJsonArray("to");
+                    var faces = obj.getAsJsonObject("faces");
+                    if (to.get(2).getAsInt() == coreMinZ) {
+                        assertFalse(faces.has("south"), "コア接合側の南端面が省略されていない: " + id);
+                    }
+                    if (from.get(2).getAsInt() == 0) {
+                        assertEquals("north", faces.getAsJsonObject("north").get("cullface").getAsString(),
+                                "北外端面にcullfaceがない: " + id);
+                        sawNorthCull = true;
+                    }
+                }
+                assertTrue(sawNorthCull, id);
             }
         }
     }
