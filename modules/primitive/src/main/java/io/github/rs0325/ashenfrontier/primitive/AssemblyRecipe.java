@@ -9,6 +9,7 @@ import net.minecraft.world.level.Level;
 import io.github.rs0325.ashenfrontier.core.recipe.ProcessingStation;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -119,7 +120,8 @@ public final class AssemblyRecipe extends ShapedRecipe {
         @Override
         public boolean matches(CraftingInput input, Level level) {
             return super.matches(input, level)
-                    && input.items().stream().allMatch(stack -> stack.getOrDefault(NatureProperties.MOISTURE.get(), 0.0) == 0);
+                    && input.items().stream().allMatch(stack -> stack.getOrDefault(NatureProperties.MOISTURE.get(), 0.0) == 0
+                            && !stack.has(DataComponents.BLOCK_ENTITY_DATA));
         }
     }
 }

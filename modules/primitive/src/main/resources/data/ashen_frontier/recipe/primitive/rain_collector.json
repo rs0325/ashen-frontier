@@ -1,0 +1,25 @@
+{
+  "type": "ashen_frontier:filter_assembly",
+  "ingredients": [
+    {
+      "item": "ashen_frontier:fiber_cloth"
+    },
+    {
+      "item": "ashen_frontier:dry_branch"
+    },
+    {
+      "item": "ashen_frontier:cordage"
+    },
+    {
+      "type": "neoforge:components",
+      "items": "ashen_frontier:ceramic_pot",
+      "components": {
+        "ashen_frontier:content_mass_kg": 0.0
+      },
+      "strict": false
+    }
+  ],
+  "result": {
+    "id": "ashen_frontier:rain_collector"
+  }
+}

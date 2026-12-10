@@ -1,0 +1,20 @@
+{
+  "type": "ashen_frontier:filter_assembly",
+  "ingredients": [
+    {
+      "item": "minecraft:oak_log"
+    },
+    {
+      "item": "ashen_frontier:cordage"
+    },
+    {
+      "item": "ashen_frontier:ceramic_tube"
+    },
+    {
+      "item": "ashen_frontier:ceramic_lid"
+    }
+  ],
+  "result": {
+    "id": "ashen_frontier:hand_pump"
+  }
+}

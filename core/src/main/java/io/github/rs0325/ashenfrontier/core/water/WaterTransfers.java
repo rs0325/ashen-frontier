@@ -91,7 +91,7 @@ public final class WaterTransfers {
         if (held.getCount() != 1 || capacityKg == null || stored == null || !Double.isFinite(stored) || stored < 0 || stored > WaterMass.MAX_KG) return result(Status.INVALID_CONTAINER);
         long contained = WaterMass.fromKg(stored);
         long capacity = WaterMass.fromKg(capacityKg);
-        if (contained > capacity) return result(Status.INVALID_CONTAINER);
+        if (contained > capacity || contained > 0 && Boolean.TRUE.equals(held.get(NatureProperties.CONCENTRATED_RESIDUE))) return result(Status.INVALID_CONTAINER);
         var definition = source.definition().orElseThrow();
         if (contained > 0 && !definition.quality().equals(held.get(NatureProperties.QUALITY)))
             return result(Status.QUALITY_MISMATCH);
@@ -138,7 +138,8 @@ public final class WaterTransfers {
         WaterSources.requireThread(player.serverLevel());
         if (!validOwner(player, owner, hand)) return result(Status.ACCESS_DENIED);
         var held = player.getItemInHand(hand);
-        if (!WaterContainerData.canEmpty(held) || held.getCount() != 1) return result(Status.INVALID_CONTAINER);
+        if (!WaterContainerData.canEmpty(held) || held.getCount() != 1
+                || Boolean.TRUE.equals(held.get(NatureProperties.CONCENTRATED_RESIDUE))) return result(Status.INVALID_CONTAINER);
         var tank = ((WaterTankOwner) owner).waterTank();
         var quality = held.get(NatureProperties.QUALITY);
         var contents = tank.contents();
@@ -160,7 +161,8 @@ public final class WaterTransfers {
         var tank = ((WaterTankOwner) owner).waterTank();
         var quality = tank.contents().quality();
         Double stored = held.get(RelicProperties.CONTENT_MASS);
-        if (stored == null || !Double.isFinite(stored) || stored < 0 || stored > WaterMass.MAX_KG)
+        if (stored == null || !Double.isFinite(stored) || stored < 0 || stored > WaterMass.MAX_KG
+                || WaterMass.fromKg(stored) > 0 && Boolean.TRUE.equals(held.get(NatureProperties.CONCENTRATED_RESIDUE)))
             return result(Status.INVALID_CONTAINER);
         if (WaterMass.fromKg(stored) > 0 && quality.isPresent()
                 && !quality.get().equals(held.get(NatureProperties.QUALITY))) return result(Status.QUALITY_MISMATCH);

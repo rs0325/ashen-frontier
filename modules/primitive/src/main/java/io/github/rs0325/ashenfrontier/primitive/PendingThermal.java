@@ -75,7 +75,7 @@ final class PendingThermal extends SavedData {
         if(probe.values().isEmpty()&&probe.reason().isEmpty())return;
         var owner=tag.getUUID("source_id");
         if(CombustionSourceQuery.lastSequence(server,owner)>tag.getLong("notification_sequence")
-                ||ThermalStationEntity.sourceInUse(server,owner))return;
+                ||ThermalStationEntity.sourceInUse(server,owner)||FuelStillEntity.sourceInUse(server,owner))return;
         if(EnvironmentRetention.request(server,owner,
                 tag.getLong("lease_generation"),BlockPos.of(tag.getLong("heat_reference")).above(),
                 tag.getLong("lease_from"),server.getGameTime(),tag.getLong("notification_sequence"),
@@ -87,7 +87,7 @@ final class PendingThermal extends SavedData {
     void work(long deadline) {
         if(jobs.isEmpty())return;
         var entry=jobs.entrySet().iterator().next();var pending=entry.getValue();
-        if(ThermalStationEntity.sourceInUse(level,entry.getKey())) { jobs.remove(entry.getKey());setDirty();return; }
+        if(ThermalStationEntity.sourceInUse(level,entry.getKey())||FuelStillEntity.sourceInUse(level,entry.getKey())) { jobs.remove(entry.getKey());setDirty();return; }
         var tag=pending.state();var pos=BlockPos.of(tag.getLong("station_position"));
         var closed=EnvironmentRetention.request(level,entry.getKey(),
                 tag.getLong("lease_generation"),BlockPos.of(tag.getLong("heat_reference")).above(),tag.getLong("lease_from"),
@@ -95,15 +95,24 @@ final class PendingThermal extends SavedData {
                 EnvironmentRetention.Action.RELEASE);
         if(closed.isPresent()&&closed.get()) { jobs.remove(entry.getKey());setDirty();return; }
         if(tag.getBoolean("discard_closed"))return;
-        var entity=new ThermalStationEntity(pos,(tag.getBoolean("hearth")?PrimitiveContent.HEARTH:PrimitiveContent.DRYING_RACK).get().defaultBlockState());
-        entity.loadWithComponents(tag,level.registryAccess());entity.setLevel(level);
         boolean complete;
-        try { complete=entity.settleDiscarded(level,pending.until()); }
-        finally { entity.setRemoved(); }
+        CompoundTag updated;
+        if (tag.getBoolean("fuel_still")) {
+            var entity = new FuelStillEntity(pos, PrimitiveContent.FUEL_STILL.get().defaultBlockState());
+            entity.loadWithComponents(tag, level.registryAccess());
+            entity.setLevel(level);
+            try { complete = entity.settleDiscarded(level, pending.until()); }
+            finally { updated = entity.saveWithoutMetadata(level.registryAccess()); entity.setRemoved(); }
+        } else {
+            var entity=new ThermalStationEntity(pos,(tag.getBoolean("hearth")?PrimitiveContent.HEARTH:PrimitiveContent.DRYING_RACK).get().defaultBlockState());
+            entity.loadWithComponents(tag,level.registryAccess());entity.setLevel(level);
+            try { complete=entity.settleDiscarded(level,pending.until()); }
+            finally { updated=entity.saveWithoutMetadata(level.registryAccess());entity.setRemoved(); }
+        }
         if(complete)jobs.remove(entry.getKey());
         else {
             jobs.remove(entry.getKey());
-            jobs.put(entry.getKey(),new Pending(pending.until(),entity.saveWithoutMetadata(level.registryAccess())));
+            jobs.put(entry.getKey(),new Pending(pending.until(),updated));
         }
         setDirty();
     }
