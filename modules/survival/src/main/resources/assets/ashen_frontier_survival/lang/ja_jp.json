@@ -42,5 +42,13 @@
   "survival.ashen_frontier.remedy.15": "粉じんの発生を止め、清浄な場所へ。",
   "survival.ashen_frontier.symptom.16": "だるい（%s）",
   "survival.ashen_frontier.remedy.16": "清浄な飲食と休息を。測定・表示で汚染域を避けてください。",
-  "intake.ashen_frontier.trace_contamination": "微量汚染あり。継続する負担には基準ゼロ確認の飲食へ切り替えてください。"
+  "intake.ashen_frontier.trace_contamination": "微量汚染あり。継続する負担には基準ゼロ確認の飲食へ切り替えてください。",
+  "entity.ashen_frontier_survival.belongings": "遺留品",
+  "survival.ashen_frontier.belongings.created": "気絶した場所に遺留品が残りました（%s）。",
+  "survival.ashen_frontier.belongings.claimed": "遺留品をすべて回収しました。",
+  "survival.ashen_frontier.belongings.partial": "一部の遺留品を回収しました（残り %s 個）。所持品に空きを作って再回収してください。",
+  "survival.ashen_frontier.belongings.full": "所持品がいっぱいのため遺留品を回収できません。",
+  "survival.ashen_frontier.belongings.denied": "この遺留品は本人または同じチームのメンバーのみ回収できます。",
+  "command.ashen_frontier.rescue.physiology": "%s の生理状態を初期化しました。",
+  "command.ashen_frontier.rescue.physiology_dead": "%s は気絶中のため、復帰後に生理状態を初期化してください。"
 }

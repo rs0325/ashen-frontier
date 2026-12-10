@@ -5,12 +5,31 @@ import io.github.rs0325.ashenfrontier.core.SoilContamination;
 import io.github.rs0325.ashenfrontier.core.food.CultivationQuery;
 import io.github.rs0325.ashenfrontier.core.food.CultivationRules;
 import io.github.rs0325.ashenfrontier.core.food.FoodOrigin;
+import io.github.rs0325.ashenfrontier.core.food.FoodProperties;
+import io.github.rs0325.ashenfrontier.core.food.FoodStorage;
 import io.github.rs0325.ashenfrontier.core.food.IntakeRules;
+import io.github.rs0325.ashenfrontier.core.rescue.RescueCommands;
+import io.github.rs0325.ashenfrontier.core.team.TeamCommands;
+import io.github.rs0325.ashenfrontier.core.team.TeamData;
+import io.github.rs0325.ashenfrontier.core.terminal.TerminalAttachments;
+import io.github.rs0325.ashenfrontier.core.terminal.TerminalModulesUpdate;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -18,7 +37,10 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.CanPlayerSleepEvent;
@@ -26,20 +48,28 @@ import net.neoforged.neoforge.event.entity.player.CanContinueSleepingEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.TreeMap;
+import java.util.UUID;
 import java.util.function.Supplier;
 
 @Mod(AshenFrontierSurvival.MOD_ID)
 public final class AshenFrontierSurvival {
     public static final String MOD_ID="ashen_frontier_survival";
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS=DeferredRegister.create(net.neoforged.neoforge.registries.NeoForgeRegistries.ATTACHMENT_TYPES,MOD_ID);
+    private static final DeferredRegister<EntityType<?>> ENTITIES=DeferredRegister.create(Registries.ENTITY_TYPE,MOD_ID);
     public static final Supplier<AttachmentType<PhysiologyData>> DATA=ATTACHMENTS.register("physiology",
-            ()->AttachmentType.builder(PhysiologyData::new).serialize(new PhysiologyAttachment()).copyOnDeath().build());
+            ()->AttachmentType.builder(PhysiologyData::new).serialize(new PhysiologyAttachment()).build());
     static final Supplier<AttachmentType<IntakeLedger>> INTAKE=ATTACHMENTS.register("intake_receipts",
             ()->AttachmentType.builder(IntakeLedger::new).serialize(new IntakeLedger.Serializer()).copyOnDeath().build());
+    public static final Supplier<EntityType<BelongingsEntity>> BELONGINGS=ENTITIES.register("belongings",
+            ()->EntityType.Builder.of(BelongingsEntity::new,MobCategory.MISC)
+                    .sized(0.7F,0.7F).fireImmune().clientTrackingRange(8).updateInterval(20).build("belongings"));
     static final ModConfigSpec SPEC;
     static final ModConfigSpec.BooleanValue EFFECTS;
     static {
@@ -48,12 +78,13 @@ public final class AshenFrontierSurvival {
         SPEC=builder.build();
     }
     static final IdentityHashMap<ServerPlayer,SurvivalRuntime> ACTIVE=new IdentityHashMap<>();
+    static final IdentityHashMap<ServerPlayer,UUID> CREATED_BELONGINGS=new IdentityHashMap<>();
     private static final TreeMap<Long,LinkedHashSet<SurvivalRuntime>> DUE=new TreeMap<>();
     static boolean APPLYING_DAMAGE;
 
     public AshenFrontierSurvival(IEventBus bus,ModContainer container) {
         Nuclides.install();ExposureSources.install();
-        ATTACHMENTS.register(bus);container.registerConfig(ModConfig.Type.SERVER,SPEC);
+        ATTACHMENTS.register(bus);ENTITIES.register(bus);container.registerConfig(ModConfig.Type.SERVER,SPEC);
         bus.addListener(PhysiologyUpdate::register);
         NeoForge.EVENT_BUS.addListener(IntakeService::use);
         NeoForge.EVENT_BUS.addListener(FoodStorageService::observe);
@@ -88,13 +119,32 @@ public final class AshenFrontierSurvival {
         });
         NeoForge.EVENT_BUS.addListener(AshenFrontierSurvival::login);
         NeoForge.EVENT_BUS.addListener(AshenFrontierSurvival::logout);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST,AshenFrontierSurvival::playerDeath);
+        NeoForge.EVENT_BUS.addListener(AshenFrontierSurvival::deathDrops);
         NeoForge.EVENT_BUS.addListener((PlayerEvent.Clone event)->{
             if(event.getOriginal() instanceof ServerPlayer original) {
+                CREATED_BELONGINGS.remove(original);
+                IntakeService.clear(original);
                 var previous=ACTIVE.remove(original);if(previous!=null)previous.logout();
-                event.getEntity().setData(DATA,PhysiologyAttachment.read(new PhysiologyAttachment().write(original.getData(DATA),original.registryAccess())));
+                var sourceData=original.getData(DATA);
+                PhysiologyData copied;
+                if(sourceData.blocked()) {
+                    copied=PhysiologyData.failed(sourceData.failure);
+                } else {
+                    var serializer=new PhysiologyAttachment();
+                    copied=serializer.read(event.getEntity(),serializer.write(sourceData,original.registryAccess()),original.registryAccess());
+                    if(event.isWasDeath())copied.prepareFainting();
+                }
+                event.getEntity().setData(DATA,copied);
             }
         });
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerRespawnEvent event)->login(new PlayerEvent.PlayerLoggedInEvent(event.getEntity())));
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerRespawnEvent event)->{
+            login(new PlayerEvent.PlayerLoggedInEvent(event.getEntity()));
+            if(event.getEntity() instanceof ServerPlayer player&&player.connection.hasChannel(TerminalModulesUpdate.TYPE)) {
+                PacketDistributor.sendToPlayer(player,new TerminalModulesUpdate(List.copyOf(player.getData(TerminalAttachments.MODULES))));
+            }
+        });
+        NeoForge.EVENT_BUS.addListener(AshenFrontierSurvival::registerCommands);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGH,AshenFrontierSurvival::tick);
         NeoForge.EVENT_BUS.addListener(AshenFrontierSurvival::playerTick);
         NeoForge.EVENT_BUS.addListener(AshenFrontierSurvival::damage);
@@ -103,7 +153,7 @@ public final class AshenFrontierSurvival {
         NeoForge.EVENT_BUS.addListener(AshenFrontierSurvival::sleep);
         NeoForge.EVENT_BUS.addListener(AshenFrontierSurvival::continueSleep);
         NeoForge.EVENT_BUS.addListener(AshenFrontierSurvival::breakSpeed);
-        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event)->{ACTIVE.clear();DUE.clear();SurvivalRuntime.INPUTS.clear();IntakeService.clear();FoodStorageService.clear();ExposureSources.clear();});
+        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event)->{ACTIVE.clear();CREATED_BELONGINGS.clear();DUE.clear();SurvivalRuntime.INPUTS.clear();IntakeService.clear();FoodStorageService.clear();ExposureSources.clear();});
     }
     public static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(MOD_ID,path); }
 
@@ -118,10 +168,100 @@ public final class AshenFrontierSurvival {
     }
     static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
         if(event.getEntity() instanceof ServerPlayer player) {
+            CREATED_BELONGINGS.remove(player);
             IntakeService.clear(player);
             FoodStorageService.detach(player);
             var runtime=ACTIVE.remove(player);if(runtime!=null)runtime.logout();
         }
+    }
+    private static void playerDeath(LivingDeathEvent event) {
+        if(!event.isCanceled()&&event.getEntity() instanceof ServerPlayer player) {
+            IntakeService.clear(player);
+            var runtime=ACTIVE.remove(player);if(runtime!=null)runtime.logout();
+        }
+    }
+    private static Vec3 safeBelongingsPos(ServerLevel level,Vec3 deathPos) {
+        int minY=level.getMinBuildHeight()+1;
+        int maxY=level.getMaxBuildHeight()-1;
+        double clampedY=Math.clamp(deathPos.y,minY,maxY);
+        var base=BlockPos.containing(deathPos.x,clampedY,deathPos.z);
+        if(isOpenBelongingsSpace(level,base))return new Vec3(deathPos.x,clampedY,deathPos.z);
+        for(int dy=1;dy<=16;dy++) {
+            var candidate=base.above(dy);
+            if(candidate.getY()<=maxY&&isOpenBelongingsSpace(level,candidate))return Vec3.atBottomCenterOf(candidate);
+        }
+        for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++) {
+            if(dx==0&&dz==0)continue;
+            var candidate=base.offset(dx,0,dz);
+            if(isOpenBelongingsSpace(level,candidate))return Vec3.atBottomCenterOf(candidate);
+        }
+        return new Vec3(deathPos.x,clampedY,deathPos.z);
+    }
+    private static boolean isOpenBelongingsSpace(ServerLevel level,BlockPos pos) {
+        var state=level.getBlockState(pos);
+        return state.getCollisionShape(level,pos).isEmpty()&&!state.getFluidState().is(FluidTags.LAVA);
+    }
+    private static void deathDrops(LivingDropsEvent event) {
+        if(!(event.getEntity() instanceof ServerPlayer player))return;
+        if(CREATED_BELONGINGS.containsKey(player)) {
+            event.getDrops().clear();event.setCanceled(true);return;
+        }
+        var stacks=new ArrayList<ItemStack>();
+        for(var drop:event.getDrops()) {
+            var stack=drop.getItem();
+            if(!stack.isEmpty())stacks.add(stack.copy());
+        }
+        if(stacks.isEmpty())return;
+        var level=player.serverLevel();
+        var server=level.getServer();
+        FoodStorageService.remember(player);
+        FoodStorageData.get(level).capture(player.getUUID(),level,player.blockPosition());
+        var belongings=BELONGINGS.get().create(level);
+        if(belongings==null)return;
+        UUID id=UUID.randomUUID();
+        String teamId=TeamData.get(server).teamFor(player.getUUID()).map(TeamData.Team::id).orElse("");
+        long now=level.getGameTime();
+        var pos=safeBelongingsPos(level,player.position());
+        belongings.setPos(pos.x,pos.y,pos.z);
+        belongings.initialize(id,player.getUUID(),player.getGameProfile().getName(),teamId,now,stacks);
+        if(level.addFreshEntity(belongings)) {
+            CREATED_BELONGINGS.put(player,id);
+            BelongingsLedger.get(server).register(id,player.getUUID(),teamId,
+                    level.dimension().location().toString(),belongings.blockPosition(),now,belongings.totalItemCount());
+            FoodStorageService.remember(belongings);
+            for(var stack:belongings.storedItems()) {
+                if(stack.has(FoodProperties.EVIDENCE)) {
+                    FoodStorage.observe(level,belongings.getUUID(),belongings.blockPosition(),stack);
+                }
+            }
+            event.getDrops().clear();
+            event.setCanceled(true);
+            player.sendSystemMessage(Component.translatable("survival.ashen_frontier.belongings.created",
+                    belongings.blockPosition().toShortString()));
+        }
+    }
+    private static void registerCommands(RegisterCommandsEvent event) {
+        TeamCommands.addSubcommand(event,Commands.literal("rescue").requires(source->source.hasPermission(2))
+                .then(Commands.literal("physiology").then(Commands.argument("player",EntityArgument.player())
+                        .executes(context->{
+                            var source=context.getSource();
+                            var target=EntityArgument.getPlayer(context,"player");
+                            if(!target.isAlive()) {
+                                source.sendFailure(Component.translatable("command.ashen_frontier.rescue.physiology_dead",
+                                        target.getGameProfile().getName()));
+                                return 0;
+                            }
+                            IntakeService.clear(target);
+                            var previous=ACTIVE.remove(target);
+                            if(previous!=null)previous.logout();
+                            SurvivalRuntime.releaseAllLeases(source.getServer(),target.getData(DATA));
+                            target.setData(DATA,new PhysiologyData());
+                            login(new PlayerEvent.PlayerLoggedInEvent(target));
+                            RescueCommands.log(source,target,"physiology_reset");
+                            source.sendSuccess(()->Component.translatable("command.ashen_frontier.rescue.physiology",
+                                    target.getGameProfile().getName()),true);
+                            return 1;
+                        }))));
     }
     static void unschedule(SurvivalRuntime runtime) {
         var set=DUE.get(runtime.scheduled);

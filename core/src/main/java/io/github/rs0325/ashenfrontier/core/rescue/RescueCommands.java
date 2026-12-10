@@ -89,7 +89,7 @@ public final class RescueCommands {
         return 1;
     }
 
-    private static void log(CommandSourceStack source, ServerPlayer target, String action) {
+    public static void log(CommandSourceStack source, ServerPlayer target, String action) {
         String line = Instant.now() + " actor=" + source.getTextName()
                 + " target=" + target.getGameProfile().getName() + " action=" + action + System.lineSeparator();
         try {
