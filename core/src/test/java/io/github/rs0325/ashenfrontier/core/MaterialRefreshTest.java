@@ -96,6 +96,32 @@ class MaterialRefreshTest {
     }
 
     @Test
+    void concreteAndRcFencesStayWithinBaseHsvRange() throws Exception {
+        for (String id : List.of("concrete_fence", "reinforced_concrete_fence")) {
+            var img = texture(id);
+            double sumR = 0, sumG = 0, sumB = 0;
+            int count = img.getWidth() * img.getHeight();
+            for (int y = 0; y < img.getHeight(); y++) {
+                for (int x = 0; x < img.getWidth(); x++) {
+                    int argb = img.getRGB(x, y);
+                    sumR += (argb >> 16) & 0xff;
+                    sumG += (argb >> 8) & 0xff;
+                    sumB += argb & 0xff;
+                }
+            }
+            float[] meanHsv = Color.RGBtoHSB(
+                    (int) Math.round(sumR / count),
+                    (int) Math.round(sumG / count),
+                    (int) Math.round(sumB / count),
+                    null);
+            double h = meanHsv[0] * 360.0, s = meanHsv[1] * 100.0, v = meanHsv[2] * 100.0;
+            assertTrue(h >= 38.0 && h <= 50.0, id + " mean H=" + h);
+            assertTrue(s >= 5.5 && s <= 7.0, id + " mean S=" + s);
+            assertTrue(v >= 54.2 && v <= 55.8, id + " mean V=" + v);
+        }
+    }
+
+    @Test
     void tileTexturesHaveLowSeamJumpAndWeatheredEdgesBlendToBase() throws Exception {
         var tiles = new java.util.ArrayList<>(List.of(
                 "concrete_floor", "reinforced_concrete_floor",
