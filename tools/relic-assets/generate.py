@@ -1,12 +1,18 @@
 """カタログとGPT image原本から遺物素材・市松確認シートを再生成する。"""
-import hashlib
 import json
 import math
 import random
+import sys
 from pathlib import Path
 from PIL import Image, ImageDraw
 from items import generate_relic_item
 from ruins import VARIANT_COUNT, VARIANT_CUBE_IDS, concrete_base_tile, flatten_and_seamless, ruin_tile
+
+_TOOLS_DIR = Path(__file__).resolve().parents[1]
+if str(_TOOLS_DIR) not in sys.path:
+    sys.path.insert(0, str(_TOOLS_DIR))
+
+from item_templates import validate_sprite
 
 UNIFIED_FLOOR_MATERIALS = frozenset(("concrete", "reinforced_concrete"))
 
@@ -23,28 +29,7 @@ def cell(atlas, index, columns, rows):
 
 
 def validate_item_sprite(item_id, image, hashes):
-    if image.size != (16, 16):
-        raise ValueError(f"{item_id}: 16x16ではありません ({image.size})")
-    colors = set()
-    min_x, min_y, max_x, max_y = 16, 16, -1, -1
-    pixels = image.load()
-    for y in range(16):
-        for x in range(16):
-            r, g, b, a = pixels[x, y]
-            if a not in (0, 255):
-                raise ValueError(f"{item_id}: 非二値アルファ ({x},{y})={a}")
-            if a == 255:
-                colors.add((r, g, b))
-                min_x, min_y = min(min_x, x), min(min_y, y)
-                max_x, max_y = max(max_x, x), max(max_y, y)
-    if not (5 <= len(colors) <= 16):
-        raise ValueError(f"{item_id}: 色数が範囲外 ({len(colors)})")
-    if min_x < 1 or max_x > 14 or min_y < 1 or max_y > 14:
-        raise ValueError(f"{item_id}: 外周1px余白違反 bbox=({min_x},{min_y})..({max_x},{max_y})")
-    digest = hashlib.sha256(image.tobytes()).hexdigest()
-    if digest in hashes:
-        raise ValueError(f"アイテム素材が重複: {hashes[digest]} / {item_id}")
-    hashes[digest] = item_id
+    validate_sprite(item_id, image, hashes=hashes)
 
 
 def casing(entry, panel, top):

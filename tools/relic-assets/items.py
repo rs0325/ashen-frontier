@@ -1,26 +1,17 @@
 """16x16ドット絵作風ガイドに基づく遺物アイテム50品＋土壌汚染測定器1品の決定的生成。"""
-from PIL import Image
+import math
+import sys
+from pathlib import Path
 
+_TOOLS_DIR = Path(__file__).resolve().parents[1]
+if str(_TOOLS_DIR) not in sys.path:
+    sys.path.insert(0, str(_TOOLS_DIR))
 
-def _hex(code):
-    return (int(code[0:2], 16), int(code[2:4], 16), int(code[4:6], 16), 255)
+from item_templates import concentric_ring_grid, load_template, make_palette, render_grid
 
 
 def _palette(**mapping):
-    table = {".": (0, 0, 0, 0)}
-    for key, code in mapping.items():
-        table[key] = _hex(code)
-    return table
-
-
-def _render(grid, pal):
-    if len(grid) != 16 or any(len(row) != 16 for row in grid):
-        raise ValueError("Grid must be 16x16")
-    img = Image.new("RGBA", (16, 16))
-    for y, row in enumerate(grid):
-        for x, ch in enumerate(row):
-            img.putpixel((x, y), pal[ch])
-    return img
+    return make_palette(**mapping)
 
 
 # =============================================================================
@@ -108,174 +99,58 @@ _CONTAMINATION_METER_PAL = _palette(
 
 # =============================================================================
 # 2. 金属・構造スクラップ (10品)
+#    金属くず7種は共有テンプレート metal_scrap_pile を使用し色パレットで区別する。
 # =============================================================================
 
-# 鋼くず (steel_scrap): 確定試作。剪断山形鋼片＋局所錆
-_STEEL_SCRAP_GRID = [
-    "................",
-    ".........22220..",
-    "........2777660.",
-    "...22202766540..",
-    "..27776766550...",
-    "..276544445220..",
-    "...265400277760.",
-    "....05422766560.",
-    "..2205276653440.",
-    ".2777676651440..",
-    ".276655654400...",
-    "..26535440220...",
-    "...01440027760..",
-    "....0000..2540..",
-    "...........00...",
-    "................",
-]
-_STEEL_SCRAP_PAL = _palette(**{
-    "0": "22262c", "1": "563626", "2": "383e46", "3": "7a4e36",
-    "4": "505862", "5": "707984", "6": "959faa", "7": "c0c9d2",
-})
+_METAL_SCRAP_GRID = load_template("metal_scrap_pile")
 
-# 鉄くず (iron_scrap): 赤錆の回った剪断鉄板＋折れたボルト/鉄片
-_IRON_SCRAP_GRID = [
-    "................",
-    ".....kkkkk......",
-    "....k54321k.....",
-    "...k543r211o....",
-    "..k543rr211o....",
-    "..k432o2r21ok...",
-    "..k4322221ok4k..",
-    "..k321111ok542o.",
-    ".kk3r2111k43r1o.",
-    ".k543rr21k43r1o.",
-    ".k4322111k322o..",
-    "..k321111o21o...",
-    "...o2111oo1o....",
-    "....oooo..o.....",
-    "................",
-    "................",
-]
+# 鋼くず (steel_scrap): 中灰＋微錆茶
+_STEEL_SCRAP_GRID = _METAL_SCRAP_GRID
+_STEEL_SCRAP_PAL = _palette(
+    o="22262c", k="383e46", a="7a4e36",
+    **{"1": "4e5660", "2": "68717c", "3": "85909c", "4": "a4aeb9", "5": "c4cdd6"},
+)
+
+# 鉄くず (iron_scrap): 赤錆茶＋鮮やか赤錆
+_IRON_SCRAP_GRID = _METAL_SCRAP_GRID
 _IRON_SCRAP_PAL = _palette(
-    o="2c1e19", k="463028", r="b05832",
-    **{"1": "593f35", "2": "755140", "3": "916146", "4": "a87556", "5": "c29270"}
+    o="2c1e19", k="463028", a="c76438",
+    **{"1": "593f35", "2": "755140", "3": "916146", "4": "a87556", "5": "c29270"},
 )
 
-# 銅くず (copper_scrap): S字にカールした赤銅帯片＋緑青アクセント
-_COPPER_SCRAP_GRID = [
-    "................",
-    ".....kkkkk......",
-    "....k55443k.....",
-    "...k5433221o....",
-    "...k432oo21o....",
-    "...k32o..o1o....",
-    "....k32k........",
-    ".....k432k......",
-    "......k5432k....",
-    ".......k4321o...",
-    "...kk...k321o...",
-    "..k54k.k43v1o...",
-    "..k432k43vv1o...",
-    "...o3222211o....",
-    "....ooooooo.....",
-    "................",
-]
+# 銅くず (copper_scrap): 赤銅＋緑青アクセント
+_COPPER_SCRAP_GRID = _METAL_SCRAP_GRID
 _COPPER_SCRAP_PAL = _palette(
-    o="331c14", k="522d20", v="59917e",
-    **{"1": "733d28", "2": "965234", "3": "b86942", "4": "d48759", "5": "e8ad7d"}
+    o="331c14", k="522d20", a="59917e",
+    **{"1": "733d28", "2": "965234", "3": "b86942", "4": "d48759", "5": "e8ad7d"},
 )
 
-# 合金くず (alloy_scrap): 真鍮〜ブロンズ色の段付きフランジ欠片
-_ALLOY_SCRAP_GRID = [
-    "................",
-    "....kkkkkk......",
-    "...k554432k.....",
-    "..k54332211o....",
-    "..k432oo211o....",
-    "..k432oo221kk...",
-    "..k3222234543k..",
-    "...o2111234321o.",
-    "....ooo1233211o.",
-    "......k432211o..",
-    ".....k432211o...",
-    ".....k32211o....",
-    ".....k2111o.....",
-    "......oooo......",
-    "................",
-    "................",
-]
+# 合金くず (alloy_scrap): 真鍮金
+_ALLOY_SCRAP_GRID = _METAL_SCRAP_GRID
 _ALLOY_SCRAP_PAL = _palette(
-    o="302716", k="4d3f24",
-    **{"1": "6b5832", "2": "8a7442", "3": "ab9255", "4": "c7b06e", "5": "e0cc8c"}
+    o="302716", k="4d3f24", a="785e2a",
+    **{"1": "6b5832", "2": "8a7442", "3": "ab9255", "4": "c7b06e", "5": "e0cc8c"},
 )
 
-# アルミニウムくず (aluminium_scrap): 明るい銀白のくの字折れ薄板＋リベット
-_ALUMINIUM_SCRAP_GRID = [
-    "................",
-    "......kkkk......",
-    ".....k5544k.....",
-    "....k544432k....",
-    "...k54243321o...",
-    "..k544333211o...",
-    ".k54332211oo....",
-    ".k433221oo......",
-    "..k32212344k....",
-    "...k21234554k...",
-    "....k23454332o..",
-    ".....k3442321o..",
-    "......o22211o...",
-    ".......ooooo....",
-    "................",
-    "................",
-]
+# アルミニウムくず (aluminium_scrap): 高明度銀白
+_ALUMINIUM_SCRAP_GRID = _METAL_SCRAP_GRID
 _ALUMINIUM_SCRAP_PAL = _palette(
-    o="474d54", k="68717a",
-    **{"1": "8a949e", "2": "a8b2bc", "3": "c4cdd6", "4": "dce3ea", "5": "f0f5fa"}
+    o="474d54", k="68717a", a="98a3ad",
+    **{"1": "8a949e", "2": "a8b2bc", "3": "c4cdd6", "4": "dce3ea", "5": "f0f5fa"},
 )
 
-# ステンレス鋼くず (stainless_steel_scrap): 青白い鏡面斜め光沢の鋭角厚板
-_STAINLESS_STEEL_SCRAP_GRID = [
-    "................",
-    "..........kkk...",
-    ".........k543o..",
-    ".......kk5432o..",
-    "......k544321o..",
-    "....kk5433211o..",
-    "...k54432211o...",
-    "..k543322112o...",
-    ".k5432211232o...",
-    ".k4322112342o...",
-    "..o321123431o...",
-    "...o2123431o....",
-    "....o23321o.....",
-    ".....ooooo......",
-    "................",
-    "................",
-]
+# ステンレス鋼くず (stainless_steel_scrap): 冷青銀
+_STAINLESS_STEEL_SCRAP_GRID = _METAL_SCRAP_GRID
 _STAINLESS_STEEL_SCRAP_PAL = _palette(
-    o="28333d", k="41505e",
-    **{"1": "5f7282", "2": "7f94a6", "3": "a1b6c7", "4": "c5d8e6", "5": "e4f0f8"}
+    o="28333d", k="41505e", a="6a8499",
+    **{"1": "5f7282", "2": "7f94a6", "3": "a1b6c7", "4": "c5d8e6", "5": "e4f0f8"},
 )
 
-# チタンくず (titanium_scrap): 紫味暗灰の鋭角削り出しL字・段付き金属片
-_TITANIUM_SCRAP_GRID = [
-    "................",
-    ".......kkkkkk...",
-    "......k554432o..",
-    ".....k5433221o..",
-    "....k54322111o..",
-    "...k4322111oo...",
-    "..k5432111o.....",
-    ".k543211234kk...",
-    ".k43211234432o..",
-    ".k32112343221o..",
-    "..k2123322111o..",
-    "...o22211111o...",
-    "....oooooooo....",
-    "................",
-    "................",
-    "................",
-]
+# チタンくず (titanium_scrap): 紫味暗銀
+_TITANIUM_SCRAP_GRID = _METAL_SCRAP_GRID
 _TITANIUM_SCRAP_PAL = _palette(
-    o="272430", k="403b4d",
-    **{"1": "595369", "2": "746d87", "3": "9189a6", "4": "afa7c4", "5": "cfc8e0"}
+    o="272430", k="403b4d", a="6a5f82",
+    **{"1": "595369", "2": "746d87", "3": "9189a6", "4": "afa7c4", "5": "cfc8e0"},
 )
 
 # 木片 (wood_scrap): 裂けた2本のささくれ木片が斜め交差
@@ -356,52 +231,35 @@ _INSULATION_SCRAP_PAL = _palette(
 # 3. 機械部品 (12品)
 # =============================================================================
 
-# 軸受 (bearing): 外輪・内輪の間に鋼球が並ぶ対称ボールベアリング
-_BEARING_GRID = [
-    "................",
-    ".....kkkkkk.....",
-    "...kk444332kk...",
-    "..k4422542231o..",
-    ".k432114311221o.",
-    ".k4254o22o5421o.",
-    ".k4243o..o4321o.",
-    ".k3211o..o1121o.",
-    ".k3211o..o1121o.",
-    ".k3254o..o5421o.",
-    ".k2243o22o4321o.",
-    ".k211114311111o.",
-    "..o2122542211o..",
-    "...oo211111oo...",
-    ".....oooooo.....",
-    "................",
-]
+# 軸受 (bearing): 正規の14px対称円（外輪・8方向鋼球軌道・内輪・中央穴）
+def _bearing_decorator(x, y, dist, ch):
+    if ch in ("k", "o"):
+        return ch
+    if 3.2 <= dist < 4.85:
+        angle = math.atan2(y - 7.5, x - 7.5)
+        sector = abs(((angle + math.pi) % (math.pi / 4.0)) - math.pi / 8.0)
+        if sector > 0.20:
+            return "5" if (x - 7.5) + (y - 7.5) < 0.0 else "4"
+        return "1"
+    return ch
+
+
+_BEARING_GRID = concentric_ring_grid(
+    outer_r=6.9,
+    inner_r=2.1,
+    levels=("1", "2", "3", "4"),
+    decorator=_bearing_decorator,
+)
 _BEARING_PAL = _palette(
     o="232830", k="3b424d",
     **{"1": "565f6c", "2": "737d8c", "3": "949fad", "4": "b8c2cf", "5": "dce4ee"}
 )
 
-# 歯車 (gear): 8枚歯・中央軸穴の対称平歯車
-_GEAR_GRID = [
-    "................",
-    "......kkkk......",
-    "......k43o......",
-    "..kk..k43o..kk..",
-    ".k43kk4332kk32o.",
-    ".k433432222321o.",
-    "..oo432oo221oo..",
-    ".kkk42o..o21ooo.",
-    ".k4332o..o2111o.",
-    "..oo322oo211oo..",
-    ".k322222211211o.",
-    ".k21oo2111oo11o.",
-    "..oo..k21o..oo..",
-    "......k21o......",
-    "......oooo......",
-    "................",
-]
+# 歯車 (gear): 参考画像準拠の8方向放射歯＋中央2x2角穴の対称平歯車
+_GEAR_GRID = load_template("spur_gear_8")
 _GEAR_PAL = _palette(
     o="25282e", k="3e434c",
-    **{"1": "595f6b", "2": "757d8a", "3": "959eab", "4": "b8c1cc"}
+    **{"1": "595f6b", "2": "757d8a", "3": "959eab", "4": "b8c1cc", "5": "dce3ec"}
 )
 
 # 弁 (valve): 赤い丸ハンドルホイール付きT字真鍮ゲートバルブ
@@ -549,49 +407,37 @@ _SPRING_PAL = _palette(
     **{"1": "586170", "2": "788292", "3": "9ba5b5", "4": "bfc8d6", "5": "e0e7f0"}
 )
 
-# シールリング (seal_ring): 黒ゴム製Oリング（中央大開口・左上ゴム艶）
-_SEAL_RING_GRID = [
-    "................",
-    ".....kkkkkk.....",
-    "...kk433221kk...",
-    "..k4321111110o..",
-    ".k4310oooo0110o.",
-    ".k321o....o110o.",
-    ".k310o....o010o.",
-    ".k210o....o010o.",
-    ".k210o....o010o.",
-    ".k110o....o000o.",
-    ".k1100oooo0000o.",
-    "..o1100000000o..",
-    "...oo000000oo...",
-    ".....oooooo.....",
-    "................",
-    "................",
-]
+# シールリング (seal_ring): 正規の14px対称円Oリング（黒ゴム＋左上ゴム艶）
+_SEAL_RING_GRID = concentric_ring_grid(
+    outer_r=6.9,
+    inner_r=3.6,
+    levels=("0", "1", "2", "3", "4"),
+)
 _SEAL_RING_PAL = _palette(
     o="16181c", k="262930",
     **{"0": "30343d", "1": "424752", "2": "59606e", "3": "767e8f", "4": "99a2b3"}
 )
 
-# 真空シール (vacuum_seal): 金属フランジ＋内側橙バイトンリング＋4ボルト穴
-_VACUUM_SEAL_GRID = [
-    "................",
-    ".....kkkkkk.....",
-    "...kk443322kk...",
-    "..k4o3rrrr2o1o..",
-    ".k43rrRRRRrr21o.",
-    ".k43rRo..oRr21o.",
-    ".k32rRo..oRr11o.",
-    ".k32rRo..oRr11o.",
-    ".k32rRo..oRr11o.",
-    ".k21rRo..oRr11o.",
-    ".k21rrRRRRrr11o.",
-    "..o2o1rrrr1o1o..",
-    "...oo211111oo...",
-    ".....oooooo.....",
-    "................",
-    "................",
-]
+# 真空シール (vacuum_seal): 正規の14px対称金属フランジ＋内側橙バイトンリング＋4ボルト穴
+_VACUUM_BOLTS = frozenset(((4, 4), (11, 4), (4, 11), (11, 11)))
+
+
+def _vacuum_seal_decorator(x, y, dist, ch):
+    if ch in ("k", "o"):
+        return ch
+    if (x, y) in _VACUUM_BOLTS:
+        return "o"
+    if dist <= 4.35:
+        return "R" if (x - 7.5) + (y - 7.5) < 0.5 else "r"
+    return ch
+
+
+_VACUUM_SEAL_GRID = concentric_ring_grid(
+    outer_r=6.9,
+    inner_r=2.8,
+    levels=("1", "2", "3", "4"),
+    decorator=_vacuum_seal_decorator,
+)
 _VACUUM_SEAL_PAL = _palette(
     o="262a30", k="414852", r="8c3e1e", R="d97136",
     **{"1": "5f6875", "2": "808b99", "3": "a5b0bd", "4": "cad4e0"}
@@ -947,25 +793,27 @@ _CERAMIC_FRAGMENT_PAL = _palette(
     **{"1": "8c877e", "2": "adaba2", "3": "cccac2", "4": "e3e1da", "5": "f5f3ed"}
 )
 
-# 光学レンズ (optical_lens): 暗金属鏡筒リング＋シアン光学ガラス反射
-_OPTICAL_LENS_GRID = [
-    "................",
-    ".....kkkkkk.....",
-    "...kk222211kk...",
-    "..k21bbbbbb10o..",
-    ".k21bb554BBb10o.",
-    ".k21b554BBBBb0o.",
-    ".k21b54BBBbb10o.",
-    ".k11b4BBBbbb10o.",
-    ".k11bBBBbbb4b0o.",
-    ".k10bbBbbb44b0o.",
-    ".k10bbbbbbbb00o.",
-    "..o10bbbbbb00o..",
-    "...oo000000oo...",
-    ".....oooooo.....",
-    "................",
-    "................",
-]
+# 光学レンズ (optical_lens): 正規の14px対称暗金属鏡筒リング＋円形シアン光学ガラス面
+def _optical_lens_decorator(x, y, dist, ch):
+    if ch in ("k", "o"):
+        return ch
+    if dist <= 4.85:
+        dx, dy = x - 7.5, y - 7.5
+        if dx < 0 and dy < 0 and 1.8 <= dist <= 3.6:
+            return "5" if dist >= 2.6 else "4"
+        if dx > 1.0 and dy > 1.0 and 2.2 <= dist <= 3.2:
+            return "4"
+        return "B" if dx + dy < 0.8 else "b"
+    return ch
+
+
+_OPTICAL_LENS_GRID = concentric_ring_grid(
+    outer_r=6.9,
+    inner_r=0.0,
+    levels=("0", "1", "2"),
+    inner_edge=None,
+    decorator=_optical_lens_decorator,
+)
 _OPTICAL_LENS_PAL = _palette(
     o="1b1f26", k="303742",
     b="366987", B="5ba2c7",
@@ -1367,4 +1215,4 @@ def generate_relic_item(item_id):
     if item_id not in _ITEM_SPECS:
         raise KeyError(f"未定義の遺物アイテムID: {item_id}")
     grid, pal = _ITEM_SPECS[item_id]
-    return _render(grid, pal)
+    return render_grid(grid, pal)
