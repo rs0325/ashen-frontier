@@ -146,8 +146,17 @@ public final class RelicGameTests {
                         null, null, ItemStack.EMPTY).isEmpty(), "工具なしのloot: " + entry.id());
             if (block instanceof DoorBlock) helper.assertTrue(Block.getDrops(state.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER),
                     helper.getLevel(), BlockPos.ZERO, null, null, tool).isEmpty(), "扉の上半分から二重回収: " + entry.id());
-            if (block instanceof SlabBlock) helper.assertTrue(Block.getDrops(state.setValue(SlabBlock.TYPE, SlabType.DOUBLE),
-                    helper.getLevel(), BlockPos.ZERO, null, null, tool).getFirst().getCount() == 2, "二重ハーフの回収数が不正: " + entry.id());
+            if (block instanceof SlabBlock) {
+                var doubleDrops = Block.getDrops(state.setValue(SlabBlock.TYPE, SlabType.DOUBLE),
+                        helper.getLevel(), BlockPos.ZERO, null, null, tool);
+                if (spalled != null) {
+                    RuinGameTests.verifySpalledDrops(helper, entry,
+                            new NatureDataProvider.SpalledLoot(spalled.doubleCount(), spalled.doubleCount(), spalled.doubleSteelScrapChance()),
+                            doubleDrops);
+                } else {
+                    helper.assertTrue(doubleDrops.getFirst().getCount() == 2, "二重ハーフの回収数が不正: " + entry.id());
+                }
+            }
             count++;
         }
         AshenFrontierCore.LOGGER.info("遺物loot・扉・ハーフ検証: {}件成功", count);
@@ -216,7 +225,11 @@ public final class RelicGameTests {
                 Map.entry("concrete_stairs", SoundType.STONE),
                 Map.entry("intact_brickwork_slab", SoundType.STONE),
                 Map.entry("intact_asphalt", SoundType.STONE),
-                Map.entry("intact_asphalt_slab", SoundType.STONE));
+                Map.entry("intact_asphalt_slab", SoundType.STONE),
+                Map.entry("spalled_reinforced_concrete_stairs", SoundType.STONE),
+                Map.entry("broken_concrete_slab", SoundType.STONE),
+                Map.entry("spalled_brickwork_stairs", SoundType.STONE),
+                Map.entry("rotten_timber_slab", SoundType.WOOD));
         for (var sample : expectedSamples.entrySet()) {
             var actual = RelicContent.block(sample.getKey()).defaultBlockState().getSoundType(level, pos, null);
             helper.assertTrue(actual == sample.getValue(), "代表遺物音が期待と異なる: " + sample.getKey());

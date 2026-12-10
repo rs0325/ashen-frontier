@@ -102,12 +102,18 @@ def material_faces(atlas, entry):
     return top, side
 
 
+ENTRY_IDS = frozenset(e["id"] for e in ENTRIES)
+
+
 def shared_texture_id(entry):
     id = entry["id"]
     if id.endswith("_glass"):
         return f"{id}_pane"
     if entry.get("shape") in {"stairs", "slab"}:
-        return id.removesuffix("_stairs").removesuffix("_slab")
+        base = id.removesuffix("_stairs").removesuffix("_slab")
+        if f"{base}_mesh" in ENTRY_IDS:
+            return f"{base}_mesh"
+        return base
     return id
 
 
@@ -222,7 +228,7 @@ def main():
         draw.text((px+2, py+68), id[:29], fill="white")
         draw.text((px+2, py+82), id[29:], fill="white")
     rows = ["# 劣化建材の登録・画像・回収対応表", "",
-            "確定（ユーザー承認 2026-11-27 #156、2026-12-09 #202・#203改訂、2026-12-10 #212・#216改訂）。relics.jsonからgenerate.pyで再生成する。#156の64件から#202でコンクリート・RCの健全重複6件を代表材へ統合し、#170で鉄筋かご4件、#171で接続窓4件、#193で剥離・剥落の軽度/重度7件、#202で露出鉄筋かご2件、#216でフルブロック劣化ガラス4件と木材・アスファルトの階段/ハーフ10件を追加する（計89件）。外観分類と既存品の再利用は[設計16](design/16-m2-ruins.md)を参照。", "",
+            "確定（ユーザー承認 2026-11-27 #156、2026-12-09 #202・#203改訂、2026-12-10 #212・#216・#218改訂）。relics.jsonからgenerate.pyで再生成する。#156の64件から#202でコンクリート・RCの健全重複6件を代表材へ統合し、#170で鉄筋かご4件、#171で接続窓4件、#193で剥離・剥落の軽度/重度7件、#202で露出鉄筋かご2件、#216でフルブロック劣化ガラス4件と木材・アスファルトの階段/ハーフ10件、#218で剥離・剥落・腐朽段階の立体欠損階段/ハーフ20件を追加する（計109件）。外観分類と既存品の再利用は[設計16](design/16-m2-ruins.md)を参照。", "",
             "| ID（ashen_frontier:） | 日本語名 | shape | 原稿セル | 回収先（同名前空間） | 工具 | 画像 |",
             "|---|---|---|---:|---|---|---|"]
     for entry in ENTRIES:
@@ -232,7 +238,7 @@ def main():
         tool = "axe" if entry["material"] == "wood" else "pickaxe"
         tex_id = shared_texture_id(entry)
         rows.append(f'| {id} | {entry["ja"]} | {entry["shape"]} | {entry["sprite"]} | {entry["recovery"]} | {tool} | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/{tex_id}.png) |')
-    rows += ["", "全件が硬さ2.0、Blockと同名BlockItem。全構成物（`kind == \"structure\"`）に採掘工具条件（木系 `#ashen_frontier:wood_tools`、その他 `#ashen_frontier:rock_tools`）を統一付与し、階段・ハーフおよびフルブロックガラスは母材・対応板ガラスのテクスチャを共有して重複PNGを持たない（#202・#216）。対象外の建材は暫定素材会計1 kg・自身1個回収（二重ハーフは2個）。#193の剥離・剥落4系統×3段階（計12種）は残存体積に応じた `mass_kg`（充実材 0.9 / 0.75 / 0.5 kg、中空 0.75 / 0.5 / 0.35 kg）を持ち、適正工具（ツルハシ）での採掘時に母材がれき（軽度3・中度2・重度1、中空は軽度2・中度1〜2・重度1）と鉄筋コンクリートの `steel_scrap`（中度50%・重度1個確定）を直接回収する。#202の露出鉄筋かご4段階（`exposed` / `corroded` / `thinned` / `broken`）は段階質量（`0.45 / 0.40 / 0.30 / 0.15 kg`）を持ち、ツルハシ採掘時に `steel_scrap`（`3 / 2〜3 / 2 / 1個`）を直接回収する。損傷は静的、専用修理なし。"]
+    rows += ["", "全件が硬さ2.0、Blockと同名BlockItem。全構成物（`kind == \"structure\"`）に採掘工具条件（木系 `#ashen_frontier:wood_tools`、その他 `#ashen_frontier:rock_tools`）を統一付与し、階段・ハーフおよびフルブロックガラスは母材・対応板ガラスのテクスチャを共有して重複PNGを持たない（#202・#216・#218）。対象外の建材は暫定素材会計1 kg・自身1個回収（二重ハーフは2個）。#193の剥離・剥落4系統×3段階（計12種）は残存体積に応じた `mass_kg`（充実材 0.9 / 0.75 / 0.5 kg、中空 0.75 / 0.5 / 0.35 kg）を持ち、適正工具（ツルハシ）での採掘時に母材がれき（軽度3・中度2・重度1、中空は軽度2・中度1〜2・重度1）と鉄筋コンクリートの `steel_scrap`（中度50%・重度1個確定）を直接回収する。#218の剥離・剥落階段/ハーフ18種は体積比連動（階段 `0.68 / 0.56 / 0.38 kg`・ハーフ `0.45 / 0.38 / 0.25 kg`、母材がれき階段 `2 / 1〜2 / 1個`・単一ハーフ `1〜2 / 1 / 1個`・二重ハーフ `3 / 2 / 1個`、RC追加 `steel_scrap` 階段 `0 / 37.5% / 75%`・単一ハーフ `0 / 25% / 50%`・二重ハーフ `0 / 50% / 1個確定`）、腐朽木材階段/ハーフ2種は斧で自身回収（`1.0 kg`）とする。#202の露出鉄筋かご4段階（`exposed` / `corroded` / `thinned` / `broken`）は段階質量（`0.45 / 0.40 / 0.30 / 0.15 kg`）を持ち、ツルハシ採掘時に `steel_scrap`（`3 / 2〜3 / 2 / 1個`）を直接回収する。損傷は静的、専用修理なし。"]
     rows += ["", "## 床壁の代表材（#169・#202）", "",
              "全面材は既存floor IDを代表とする。旧wallは登録・保存・設置を維持し、適正工具で代表材1個へ回収する。新規一覧から除外し、002の原稿・資産は再生成しない。未リリースかつ同梱NBTで未使用の `intact_{concrete,reinforced_concrete}{,_stairs,_slab}` 6 IDは#202で代表材（`{concrete,reinforced_concrete}_{floor,stairs,slab}`）へ統合削除し、`tools/structures` 取り込み時の自動正規化辞書で互換を維持する。", "",
              "| 代表ID | 旧ID | 日本語 / English | 回収数 |", "|---|---|---|---:|"]

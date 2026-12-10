@@ -281,6 +281,30 @@ class ModularRuinSynthesisTest {
         assertEquals(SlabType.BOTTOM, tiltedAsphalt.getValue(SlabBlock.TYPE));
         assertFalse(tiltedAsphalt.getValue(SlabBlock.WATERLOGGED));
 
+        // 5c. 立体欠損階段・ハーフの最大30°傾斜丸めと水没解除
+        var spalledRcStair = RelicContent.block("spalled_reinforced_concrete_stairs").defaultBlockState()
+                .setValue(StairBlock.FACING, Direction.EAST)
+                .setValue(StairBlock.HALF, Half.BOTTOM)
+                .setValue(StairBlock.WATERLOGGED, true);
+        var tiltedSpalledRc = ModularRuinTilter.orientState(spalledRcStair, r30x);
+        assertEquals(Direction.EAST, tiltedSpalledRc.getValue(StairBlock.FACING));
+        assertEquals(Half.BOTTOM, tiltedSpalledRc.getValue(StairBlock.HALF));
+        assertFalse(tiltedSpalledRc.getValue(StairBlock.WATERLOGGED));
+        var severelyBrokenSlab = RelicContent.block("severely_broken_concrete_slab").defaultBlockState()
+                .setValue(SlabBlock.TYPE, SlabType.TOP)
+                .setValue(SlabBlock.WATERLOGGED, true);
+        var tiltedBrokenSlab = ModularRuinTilter.orientState(severelyBrokenSlab, r30x);
+        assertEquals(SlabType.TOP, tiltedBrokenSlab.getValue(SlabBlock.TYPE));
+        assertFalse(tiltedBrokenSlab.getValue(SlabBlock.WATERLOGGED));
+        var rottenTimberStair = RelicContent.block("rotten_timber_stairs").defaultBlockState()
+                .setValue(StairBlock.FACING, Direction.NORTH)
+                .setValue(StairBlock.HALF, Half.TOP)
+                .setValue(StairBlock.WATERLOGGED, true);
+        var tiltedRottenTimber = ModularRuinTilter.orientState(rottenTimberStair, r30x);
+        assertEquals(Direction.NORTH, tiltedRottenTimber.getValue(StairBlock.FACING));
+        assertEquals(Half.TOP, tiltedRottenTimber.getValue(StairBlock.HALF));
+        assertFalse(tiltedRottenTimber.getValue(StairBlock.WATERLOGGED));
+
         // 6. 非ゼロ傾斜時の DoorBlock は AIR 化
         var door = Blocks.IRON_DOOR.defaultBlockState().setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER);
         assertTrue(ModularRuinTilter.orientState(door, r10x).isAir());

@@ -98,6 +98,27 @@ public final class RelicModels extends BlockStateProvider {
         return model;
     }
 
+    private ModelFile carvedModel(String name, String id, RuinGeometry geometry, RuinGeometry.CarvedPart part) {
+        String baseId = RelicCatalog.textureId(id);
+        var texture = modLoc("block/" + baseId);
+        var model = models().getBuilder(name).texture("all", texture).texture("particle", texture).renderType("cutout");
+        if (geometry.rebarFrom < geometry.boxes.length) {
+            model.texture("rebar", modLoc("block/" + (geometry == RuinGeometry.SEVERE_RC_MESH
+                    ? "corroded_rebar_mesh" : "exposed_rebar_mesh")));
+        }
+        String surface = surfaceTexture(baseId);
+        if (surface != null) model.texture("surface", modLoc("block/" + surface));
+        for (var face : geometry.carvedFaces(part)) {
+            int[] b = face.bounds();
+            int plane = b[face.direction().getAxis().ordinal()];
+            String faceTex = face.rebar() ? "#rebar"
+                    : (surface != null && (plane == 0 || plane == 16) ? "#surface" : "#all");
+            model.element().from(b[0], b[1], b[2]).to(b[3], b[4], b[5])
+                    .face(face.direction()).texture(faceTex).end().end();
+        }
+        return model;
+    }
+
     private void blockItem(NatureCatalog.Entry entry, String model) {
         itemModels().getBuilder(entry.id()).parent(new ModelFile.UncheckedModelFile(ItemDisplay.of(entry).parent()))
                 .texture("particle", modLoc("block/" + RelicCatalog.textureId(entry.id())))
@@ -125,7 +146,18 @@ public final class RelicModels extends BlockStateProvider {
             var unifiedTex = modLoc("block/" + material + "_floor");
             var top = modLoc("block/" + material + "_floor_top");
             var side = modLoc("block/" + material + "_floor_side");
-            if (block instanceof StairBlock stairs && unifiedMaterial) stairsBlock(stairs, unifiedTex);
+            var carved = RuinGeometry.forCarvedStairOrSlab(entry);
+            if (block instanceof StairBlock stairs && carved != null) {
+                stairsBlock(stairs,
+                        carvedModel(id, id, carved, RuinGeometry.CarvedPart.STAIR_STRAIGHT),
+                        carvedModel(id + "_inner", id, carved, RuinGeometry.CarvedPart.STAIR_INNER),
+                        carvedModel(id + "_outer", id, carved, RuinGeometry.CarvedPart.STAIR_OUTER));
+            } else if (block instanceof SlabBlock slab && carved != null) {
+                slabBlock(slab,
+                        carvedModel(id, id, carved, RuinGeometry.CarvedPart.SLAB_BOTTOM),
+                        carvedModel(id + "_top", id, carved, RuinGeometry.CarvedPart.SLAB_TOP),
+                        new ModelFile.UncheckedModelFile(modLoc("block/" + RelicCatalog.textureId(id) + "_up")));
+            } else if (block instanceof StairBlock stairs && unifiedMaterial) stairsBlock(stairs, unifiedTex);
             else if (block instanceof SlabBlock slab && unifiedMaterial) slabBlock(slab, unifiedTex, unifiedTex);
             else if (unifiedMaterial && (id.endsWith("_floor") || RelicCatalog.isLegacyWall(id)))
                 simpleBlock(block, models().cubeAll(id, unifiedTex));

@@ -79,13 +79,37 @@ public final class NatureDataProvider implements DataProvider {
             var spalled = spalledLoot(id);
             String extraPool = "";
             if (spalled != null) {
+                var fnList = new ArrayList<String>();
                 if (spalled.minCount() != spalled.maxCount()) {
-                    functions = ",\"functions\":[{\"function\":\"minecraft:set_count\",\"count\":{\"type\":\"minecraft:uniform\",\"min\":"
-                            + spalled.minCount() + ",\"max\":" + spalled.maxCount() + "}}]";
+                    fnList.add("{\"function\":\"minecraft:set_count\",\"count\":{\"type\":\"minecraft:uniform\",\"min\":"
+                            + spalled.minCount() + ",\"max\":" + spalled.maxCount() + "}}");
                 } else if (spalled.minCount() > 1) {
-                    functions = ",\"functions\":[{\"function\":\"minecraft:set_count\",\"count\":" + spalled.minCount() + "}]";
+                    fnList.add("{\"function\":\"minecraft:set_count\",\"count\":" + spalled.minCount() + "}");
                 }
-                if (spalled.steelScrapChance() > 0) {
+                if (id.endsWith("_slab") && (spalled.doubleCount() != spalled.minCount() || spalled.minCount() != spalled.maxCount())) {
+                    fnList.add("{\"function\":\"minecraft:set_count\",\"count\":" + spalled.doubleCount()
+                            + ",\"conditions\":[{\"condition\":\"minecraft:block_state_property\",\"block\":\"ashen_frontier:"
+                            + id + "\",\"properties\":{\"type\":\"double\"}}]}");
+                }
+                functions = fnList.isEmpty() ? "" : ",\"functions\":[" + String.join(",", fnList) + "]";
+                if (id.endsWith("_slab") && (spalled.steelScrapChance() > 0 || spalled.doubleSteelScrapChance() > 0)) {
+                    String isDouble = ",{\"condition\":\"minecraft:block_state_property\",\"block\":\"ashen_frontier:"
+                            + id + "\",\"properties\":{\"type\":\"double\"}}";
+                    String isNotDouble = ",{\"condition\":\"minecraft:inverted\",\"term\":{\"condition\":\"minecraft:block_state_property\",\"block\":\"ashen_frontier:"
+                            + id + "\",\"properties\":{\"type\":\"double\"}}}";
+                    if (spalled.steelScrapChance() > 0) {
+                        String chance = spalled.steelScrapChance() < 1.0
+                                ? ",{\"condition\":\"minecraft:random_chance\",\"chance\":" + spalled.steelScrapChance() + "}" : "";
+                        extraPool += ",{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"ashen_frontier:steel_scrap\"}],\"conditions\":[{\"condition\":\"minecraft:survives_explosion\"}"
+                                + condition + isNotDouble + chance + "]}";
+                    }
+                    if (spalled.doubleSteelScrapChance() > 0) {
+                        String chance = spalled.doubleSteelScrapChance() < 1.0
+                                ? ",{\"condition\":\"minecraft:random_chance\",\"chance\":" + spalled.doubleSteelScrapChance() + "}" : "";
+                        extraPool += ",{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"ashen_frontier:steel_scrap\"}],\"conditions\":[{\"condition\":\"minecraft:survives_explosion\"}"
+                                + condition + isDouble + chance + "]}";
+                    }
+                } else if (spalled.steelScrapChance() > 0) {
                     String chance = spalled.steelScrapChance() < 1.0
                             ? ",{\"condition\":\"minecraft:random_chance\",\"chance\":" + spalled.steelScrapChance() + "}" : "";
                     extraPool = ",{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"ashen_frontier:steel_scrap\"}],\"conditions\":[{\"condition\":\"minecraft:survives_explosion\"}"
@@ -293,9 +317,14 @@ public final class NatureDataProvider implements DataProvider {
         writes.add(DataProvider.saveStable(output, JsonParser.parseString(json), root.resolve(path + ".json")));
     }
 
-    record SpalledLoot(int minCount, int maxCount, double steelScrapChance) {}
+    public record SpalledLoot(int minCount, int maxCount, double steelScrapChance,
+                              int doubleCount, double doubleSteelScrapChance) {
+        public SpalledLoot(int minCount, int maxCount, double steelScrapChance) {
+            this(minCount, maxCount, steelScrapChance, minCount, steelScrapChance);
+        }
+    }
 
-    static SpalledLoot spalledLoot(String id) {
+    public static SpalledLoot spalledLoot(String id) {
         return switch (id) {
             case "exposed_rebar_mesh" -> new SpalledLoot(3, 3, 0);
             case "corroded_rebar_mesh" -> new SpalledLoot(2, 3, 0);
@@ -307,6 +336,16 @@ public final class NatureDataProvider implements DataProvider {
             case "broken_concrete", "lightly_broken_hollow_concrete", "spalled_brickwork" -> new SpalledLoot(2, 2, 0);
             case "broken_hollow_concrete" -> new SpalledLoot(1, 2, 0);
             case "severely_broken_concrete", "severely_broken_hollow_concrete", "severely_spalled_brickwork" -> new SpalledLoot(1, 1, 0);
+            case "lightly_spalled_reinforced_concrete_stairs", "lightly_broken_concrete_stairs", "lightly_spalled_brickwork_stairs" -> new SpalledLoot(2, 2, 0);
+            case "lightly_spalled_reinforced_concrete_slab", "lightly_broken_concrete_slab", "lightly_spalled_brickwork_slab" -> new SpalledLoot(1, 2, 0, 3, 0);
+            case "spalled_reinforced_concrete_stairs" -> new SpalledLoot(1, 2, 0.375);
+            case "spalled_reinforced_concrete_slab" -> new SpalledLoot(1, 1, 0.25, 2, 0.5);
+            case "broken_concrete_stairs", "spalled_brickwork_stairs" -> new SpalledLoot(1, 2, 0);
+            case "broken_concrete_slab", "spalled_brickwork_slab" -> new SpalledLoot(1, 1, 0, 2, 0);
+            case "severely_spalled_reinforced_concrete_stairs" -> new SpalledLoot(1, 1, 0.75);
+            case "severely_spalled_reinforced_concrete_slab" -> new SpalledLoot(1, 1, 0.5, 1, 1.0);
+            case "severely_broken_concrete_stairs", "severely_spalled_brickwork_stairs" -> new SpalledLoot(1, 1, 0);
+            case "severely_broken_concrete_slab", "severely_spalled_brickwork_slab" -> new SpalledLoot(1, 1, 0, 1, 0);
             default -> null;
         };
     }

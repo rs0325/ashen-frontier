@@ -19,6 +19,16 @@
     "ashen_frontier:split_timber_stairs",
     "ashen_frontier:intact_asphalt_stairs",
     "ashen_frontier:weathered_asphalt_stairs",
-    "ashen_frontier:raveled_asphalt_stairs"
+    "ashen_frontier:raveled_asphalt_stairs",
+    "ashen_frontier:lightly_spalled_reinforced_concrete_stairs",
+    "ashen_frontier:spalled_reinforced_concrete_stairs",
+    "ashen_frontier:severely_spalled_reinforced_concrete_stairs",
+    "ashen_frontier:lightly_broken_concrete_stairs",
+    "ashen_frontier:broken_concrete_stairs",
+    "ashen_frontier:severely_broken_concrete_stairs",
+    "ashen_frontier:lightly_spalled_brickwork_stairs",
+    "ashen_frontier:spalled_brickwork_stairs",
+    "ashen_frontier:severely_spalled_brickwork_stairs",
+    "ashen_frontier:rotten_timber_stairs"
   ]
 }

@@ -192,6 +192,138 @@ class RebarMeshModelTest {
         }
     }
 
+    @Test
+    void carvedStairsAndSlabsMatchExposedBoundaryAndMonotonicVolume() throws Exception {
+        var reference = json("catalog/directional-ruin-geometry.json");
+        String[][] stages = {
+                {"lightly_spalled_reinforced_concrete_mesh", "lightly_spalled_reinforced_concrete"},
+                {"spalled_reinforced_concrete_mesh", "spalled_reinforced_concrete"},
+                {"severely_spalled_reinforced_concrete_mesh", "severely_spalled_reinforced_concrete"},
+                {"lightly_broken_concrete", "lightly_broken_concrete"},
+                {"broken_concrete", "broken_concrete"},
+                {"severely_broken_concrete", "severely_broken_concrete"},
+                {"lightly_spalled_brickwork", "lightly_spalled_brickwork"},
+                {"spalled_brickwork", "spalled_brickwork"},
+                {"severely_spalled_brickwork", "severely_spalled_brickwork"},
+                {"rotten_timber", "rotten_timber"}
+        };
+        String[] parts = {"slab_bottom", "slab_top", "stair_straight", "stair_inner", "stair_outer"};
+        String[] names = {"west", "east", "down", "up", "north", "south"};
+        var volumes = new java.util.HashMap<String, Integer>();
+        int checkedModels = 0;
+        for (String[] stage : stages) {
+            String baseId = stage[0], prefix = stage[1];
+            var spec = reference.getAsJsonObject(baseId);
+            var boxes = spec.getAsJsonArray("boxes");
+            boolean hasRebar = boxes.size() > spec.get("concrete_boxes").getAsInt();
+            String surface = SURFACE_TEXTURES.get(baseId);
+
+            // 二重ハーフは既存フルブロックの上向き欠損モデル <base>_up を参照する
+            var slabState = json("assets/ashen_frontier/blockstates/" + prefix + "_slab.json").getAsJsonObject("variants");
+            assertEquals("ashen_frontier:block/" + baseId + "_up",
+                    slabState.getAsJsonObject("type=double").get("model").getAsString(), prefix + "_slab double");
+
+            for (String part : parts) {
+                int[][][] occupied = new int[16][16][16];
+                int volume = 0;
+                for (int x = 0; x < 16; x++) {
+                    for (int z = 0; z < 16; z++) {
+                        int d = Math.min(boxes.get((z / 4) * 4 + (x / 4)).getAsJsonArray().get(2).getAsInt(), 6);
+                        int yMin, yMax, rebarMin, rebarMax;
+                        if (part.equals("slab_bottom")) {
+                            yMin = 0; yMax = 8 - d; rebarMin = 0; rebarMax = 5;
+                        } else if (part.equals("slab_top")) {
+                            yMin = 8 + d; yMax = 16; rebarMin = 11; rebarMax = 16;
+                        } else {
+                            boolean upper = switch (part) {
+                                case "stair_straight" -> x >= 8;
+                                case "stair_inner" -> x >= 8 || z >= 8;
+                                default -> x >= 8 && z >= 8;
+                            };
+                            yMin = 0; yMax = (upper ? 16 : 8) - d;
+                            rebarMin = 0; rebarMax = upper ? 13 : 5;
+                        }
+                        for (int y = yMin; y < yMax; y++) {
+                            occupied[x][y][z] = 1;
+                            volume++;
+                        }
+                        if (hasRebar) {
+                            for (int y = rebarMin; y < rebarMax; y++) {
+                                if (occupied[x][y][z] == 0 && inRebarLattice(x, y, z)) {
+                                    occupied[x][y][z] = 2;
+                                    volume++;
+                                }
+                            }
+                        }
+                    }
+                }
+                volumes.put(prefix + ":" + part, volume);
+
+                var expected = new java.util.HashMap<String, String>();
+                for (int x = 0; x < 16; x++) for (int y = 0; y < 16; y++) for (int z = 0; z < 16; z++) {
+                    int value = occupied[x][y][z];
+                    if (value == 0) continue;
+                    int[] p = {x, y, z};
+                    for (int side = 0; side < 6; side++) {
+                        int axis = side / 2, sign = side % 2 == 0 ? -1 : 1, u = (axis + 1) % 3, v = (axis + 2) % 3;
+                        int q = p[axis] + sign;
+                        int[] neighbor = p.clone();
+                        neighbor[axis] = q;
+                        if (q >= 0 && q < 16 && occupied[neighbor[0]][neighbor[1]][neighbor[2]] != 0) continue;
+                        int plane = p[axis] + (sign > 0 ? 1 : 0);
+                        String tex = value == 2 ? "#rebar" : (surface != null && (plane == 0 || plane == 16) ? "#surface" : "#all");
+                        expected.put(names[side] + ":" + plane + ":" + p[u] + ":" + p[v], tex);
+                    }
+                }
+
+                String modelName = switch (part) {
+                    case "slab_bottom" -> prefix + "_slab";
+                    case "slab_top" -> prefix + "_slab_top";
+                    case "stair_straight" -> prefix + "_stairs";
+                    case "stair_inner" -> prefix + "_stairs_inner";
+                    default -> prefix + "_stairs_outer";
+                };
+                String path = "assets/ashen_frontier/models/block/" + modelName + ".json";
+                var model = json(path);
+                assertEquals("minecraft:cutout", model.get("render_type").getAsString(), path);
+                var textures = model.getAsJsonObject("textures");
+                assertEquals("ashen_frontier:block/" + baseId, textures.get("all").getAsString(), path);
+                if (surface != null) {
+                    assertEquals("ashen_frontier:block/" + surface, textures.get("surface").getAsString(), path);
+                } else {
+                    assertFalse(textures.has("surface"), path + " must not define #surface");
+                }
+                if (hasRebar) {
+                    assertEquals("ashen_frontier:block/" + (baseId.startsWith("severely_") ? "corroded_rebar_mesh" : "exposed_rebar_mesh"),
+                            textures.get("rebar").getAsString(), path);
+                } else {
+                    assertFalse(textures.has("rebar"), path + " must not define #rebar");
+                }
+                assertTrue(boundaryMatches(model, expected), path);
+                checkedModels++;
+            }
+        }
+        assertEquals(50, checkedModels);
+        for (String[] family : new String[][]{
+                {"lightly_spalled_reinforced_concrete", "spalled_reinforced_concrete", "severely_spalled_reinforced_concrete"},
+                {"lightly_broken_concrete", "broken_concrete", "severely_broken_concrete"},
+                {"lightly_spalled_brickwork", "spalled_brickwork", "severely_spalled_brickwork"}}) {
+            for (String part : parts) {
+                int vl = volumes.get(family[0] + ":" + part);
+                int vm = volumes.get(family[1] + ":" + part);
+                int vs = volumes.get(family[2] + ":" + part);
+                assertTrue(vl > vm && vm > vs, family[0] + " " + part + ": " + vl + "/" + vm + "/" + vs);
+            }
+        }
+    }
+
+    private static boolean inRebarLattice(int x, int y, int z) {
+        int count = (((x >= 3 && x < 5) || (x >= 11 && x < 13)) ? 1 : 0)
+                + (((y >= 3 && y < 5) || (y >= 11 && y < 13)) ? 1 : 0)
+                + (((z >= 3 && z < 5) || (z >= 11 && z < 13)) ? 1 : 0);
+        return count >= 2;
+    }
+
     private boolean boundaryMatches(JsonObject model, Map<String,String> expected) {
         var actual=new java.util.HashMap<String,String>();
         for(var value:model.getAsJsonArray("elements")) {
