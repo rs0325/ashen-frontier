@@ -5,6 +5,7 @@ import java.util.Set;
 import java.util.stream.Stream;
 import net.minecraft.data.PackOutput;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
@@ -18,6 +19,7 @@ import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
+import net.neoforged.neoforge.client.model.generators.BlockModelBuilder;
 import net.neoforged.neoforge.client.model.generators.BlockStateProvider;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
@@ -174,6 +176,83 @@ public final class RelicModels extends BlockStateProvider {
         return model;
     }
 
+    private void addRcFencePostElement(BlockModelBuilder model,
+                                       int zFrom, int zTo, boolean cullCaps) {
+        var post = model.element().from(6, 0, zFrom).to(10, 16, zTo);
+        var down = post.face(Direction.DOWN).texture("#texture").uvs(10, 1, 14, 5);
+        if (cullCaps) down.cullface(Direction.DOWN);
+        down.end();
+        var up = post.face(Direction.UP).texture("#texture").uvs(10, 1, 14, 5);
+        if (cullCaps) up.cullface(Direction.UP);
+        up.end();
+        for (var dir : Direction.Plane.HORIZONTAL) {
+            post.face(dir).texture("#texture").uvs(0, 0, 4, 16).end();
+        }
+        post.end();
+    }
+
+    private void addRcFenceRailElement(BlockModelBuilder model,
+                                       int yFrom, int yTo, int zFrom, int zTo, boolean includeNorth, boolean cullNorth) {
+        var rail = model.element().from(7, yFrom, zFrom).to(9, yTo, zTo);
+        if (includeNorth) {
+            var north = rail.face(Direction.NORTH).texture("#texture").uvs(0, 0, 2, 3);
+            if (cullNorth) north.cullface(Direction.NORTH);
+            north.end();
+        }
+        rail.face(Direction.WEST).texture("#texture").uvs(8, 8, 14, 11).end();
+        rail.face(Direction.EAST).texture("#texture").uvs(8, 8, 14, 11).end();
+        rail.face(Direction.UP).texture("#texture").uvs(0, 0, 2, 6).end();
+        rail.face(Direction.DOWN).texture("#texture").uvs(0, 0, 2, 6).end();
+        rail.end();
+    }
+
+    private void addRcFenceStubElement(BlockModelBuilder model,
+                                       int yFrom, int yTo, int zFrom, int zTo, Direction omittedFace) {
+        var stub = model.element().from(7, yFrom, zFrom).to(9, yTo, zTo);
+        for (var dir : Direction.values()) {
+            if (dir == omittedFace) continue;
+            var face = stub.face(dir).texture("#texture");
+            if (dir == Direction.UP || dir == Direction.DOWN) face.uvs(0, 0, 2, 1);
+            else if (dir == Direction.WEST || dir == Direction.EAST) face.uvs(0, 0, 1, 3);
+            else face.uvs(0, 0, 2, 3);
+            face.end();
+        }
+        stub.end();
+    }
+
+    private void reinforcedConcreteFence(FenceBlock fence, String id, ResourceLocation texture) {
+        var post = models().getBuilder(id + "_post").texture("texture", texture).texture("particle", texture);
+        addRcFencePostElement(post, 6, 10, true);
+
+        var side = models().getBuilder(id + "_side").texture("texture", texture).texture("particle", texture);
+        addRcFenceRailElement(side, 12, 15, 0, 6, true, true);
+        addRcFenceRailElement(side, 6, 9, 0, 6, true, true);
+
+        var multipart = getMultipartBuilder(fence);
+        multipart.part().modelFile(post).addModel().end();
+        for (var direction : Direction.Plane.HORIZONTAL) {
+            var part = multipart.part().modelFile(side);
+            int rotY = switch (direction) {
+                case EAST -> 90;
+                case SOUTH -> 180;
+                case WEST -> 270;
+                default -> 0;
+            };
+            if (rotY != 0) part.rotationY(rotY);
+            part.addModel().condition(PipeBlock.PROPERTY_BY_DIRECTION.get(direction), true).end();
+        }
+
+        var inv = models().getBuilder(id + "_inventory").texture("texture", texture).texture("particle", texture);
+        addRcFencePostElement(inv, 1, 5, false);
+        addRcFencePostElement(inv, 11, 15, false);
+        addRcFenceRailElement(inv, 12, 15, 5, 11, false, false);
+        addRcFenceRailElement(inv, 6, 9, 5, 11, false, false);
+        addRcFenceStubElement(inv, 12, 15, 0, 1, Direction.SOUTH);
+        addRcFenceStubElement(inv, 12, 15, 15, 16, Direction.NORTH);
+        addRcFenceStubElement(inv, 6, 9, 0, 1, Direction.SOUTH);
+        addRcFenceStubElement(inv, 6, 9, 15, 16, Direction.NORTH);
+    }
+
     private void blockItem(NatureCatalog.Entry entry, String model) {
         itemModels().getBuilder(entry.id()).parent(new ModelFile.UncheckedModelFile(ItemDisplay.of(entry).parent()))
                 .texture("particle", modLoc("block/" + RelicCatalog.textureId(entry.id())))
@@ -224,8 +303,12 @@ public final class RelicModels extends BlockStateProvider {
             else if (block instanceof SlabBlock slab) slabBlock(slab,
                     modLoc("block/" + id.replace("_slab", entry.shape() == null ? "_floor" : "")), texture);
             else if (block instanceof FenceBlock fence) {
-                fenceBlock(fence, texture);
-                models().fenceInventory(id + "_inventory", texture);
+                if (id.equals("reinforced_concrete_fence")) {
+                    reinforcedConcreteFence(fence, id, texture);
+                } else {
+                    fenceBlock(fence, texture);
+                    models().fenceInventory(id + "_inventory", texture);
+                }
                 blockItem(entry, id + "_inventory");
                 continue;
             } else if (block instanceof DoorBlock door) {

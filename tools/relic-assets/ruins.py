@@ -15,23 +15,23 @@ VARIANT_CUBE_IDS = (
 )
 VARIANT_COUNT = 4
 
-# コンクリート・RC健全母材の厳密なセメント灰パレット:
-# 全色が H=38..50°, S=5.5..7.0%, V=54.2..55.8% (ΔV<=1.6%, ΔS<=1.5%) を8bit量子化後でも満たす。
+# コンクリート・RC健全母材の厳密な明るいセメント灰パレット:
+# 全色が H=38..50°, S=4.0..6.0%, V=67.5..69.5% (ΔV<=1.8%, σ_V<=0.50%, ΔS<=1.5%) を8bit量子化後でも満たす。
 CONCRETE_BASE_PALETTE = (
-    (139, 137, 131),  # H=45.0°, S=5.76%, V=54.51%
-    (140, 137, 131),  # H=40.0°, S=6.43%, V=54.90%
-    (140, 138, 132),  # H=45.0°, S=5.71%, V=54.90%
-    (141, 139, 132),  # H=46.7°, S=6.38%, V=55.29%
-    (141, 139, 133),  # H=45.0°, S=5.67%, V=55.29%
-    (142, 140, 133),  # H=46.7°, S=6.34%, V=55.69%
+    (173, 171, 165),  # H=45.0°, S=4.62%, V=67.84%
+    (174, 171, 165),  # H=40.0°, S=5.17%, V=68.24%
+    (174, 172, 166),  # H=45.0°, S=4.60%, V=68.24%
+    (175, 173, 166),  # H=46.7°, S=5.14%, V=68.63%
+    (175, 173, 167),  # H=45.0°, S=4.57%, V=68.63%
+    (176, 174, 167),  # H=46.7°, S=5.11%, V=69.02%
 )
 
 # 健全RCの型枠セパレータ（Pコン）凹み核と4近傍ベベル陰影:
-# 核: H=42.9°, S=8.05%, V=34.12% (母材比ΔV≈20.8%)
-# 上・左内側影: H=46.7°, S=7.03%, V=50.20% / 下・右受光縁: H=46.7°, S=6.25%, V=56.47%
-RC_PCON_CORE = (87, 85, 80)
-RC_PCON_SHADOW = (128, 126, 119)
-RC_PCON_RIM = (144, 142, 135)
+# 核: H=46.7°, S=7.63%, V=46.27% (母材比ΔV≈22.2%)
+# 上・左内側影: H=48.0°, S=6.25%, V=62.75% / 下・右受光縁: H=46.7°, S=5.03%, V=70.20%
+RC_PCON_CORE = (118, 116, 109)
+RC_PCON_SHADOW = (160, 158, 150)
+RC_PCON_RIM = (179, 177, 170)
 RC_PCON_POINTS = ((3, 3), (3, 12), (12, 3), (12, 12))
 
 # レンガ4段ランニングボンドの共通目地グリッド（高さ4px周期・横8px半枚ずらし、対辺連続）
@@ -133,6 +133,26 @@ def concrete_base_tile(source_tile, pcon=False):
             out.putpixel((px - 1, py), RC_PCON_SHADOW + (255,))
             out.putpixel((px, py + 1), RC_PCON_RIM + (255,))
             out.putpixel((px + 1, py), RC_PCON_RIM + (255,))
+    return out
+
+
+def reinforced_concrete_fence_tile(concrete_base):
+    """鉄筋コンクリート柵専用16x16テクスチャ。
+    - [0..7, 0..16): 柱側面・横木上下端面用の無地セメント灰
+    - [10..14, 1..5): 縦柱の上面・下面(4x4)用 中央Pコンベベル
+    - [8..14, 8..11): 横木側面(6x3)用 同じ高さ(中央行)に2つ配置したPコン
+    """
+    out = concrete_base.copy()
+    # 縦柱上面・下面(4x4: u=10..13, v=1..4) 中央2x2ベベルPコン
+    out.putpixel((11, 2), RC_PCON_CORE + (255,))
+    out.putpixel((12, 2), RC_PCON_SHADOW + (255,))
+    out.putpixel((11, 3), RC_PCON_SHADOW + (255,))
+    out.putpixel((12, 3), RC_PCON_RIM + (255,))
+    # 横木側面(6x3: u=8..13, v=8..10) 中央行(v=9)の対称位置(u=9, 12)に2つ
+    for u in (9, 12):
+        out.putpixel((u, 8), RC_PCON_SHADOW + (255,))
+        out.putpixel((u, 9), RC_PCON_CORE + (255,))
+        out.putpixel((u, 10), RC_PCON_RIM + (255,))
     return out
 
 
@@ -249,8 +269,8 @@ def _weathered_concrete_tile(base, variant):
         [(2, 4, 5), (6, 3, 6), (10, 6, 5), (13, 4, 4), (4, 10, 3)],
         [(5, 3, 5), (11, 2, 6), (3, 6, 5), (8, 7, 5), (12, 9, 4)],
     )
-    stain_dark = hsv_to_rgb8(42.0, 8.2, 48.8)
-    stain_mid = hsv_to_rgb8(43.0, 7.4, 51.4)
+    stain_dark = hsv_to_rgb8(42.0, 7.2, 60.8)
+    stain_mid = hsv_to_rgb8(43.0, 6.4, 63.8)
     for x, y0, length in stain_patterns[variant]:
         for k in range(length):
             yy = min(13, y0 + k)
@@ -267,9 +287,9 @@ def _weathered_concrete_tile(base, variant):
 def _cracked_concrete_tile(base, variant):
     """無筋・RC共通のひび割れタイル。対辺アンカー T=(6,0), B=(6,15), L=(0,10), R=(15,10) を共有。"""
     tile = base.copy()
-    core = hsv_to_rgb8(40.0, 7.2, 32.0)   # V=28..36%
-    mid = hsv_to_rgb8(42.0, 6.8, 45.2)    # V=44..50% (1px内側)
-    edge = hsv_to_rgb8(44.0, 6.4, 48.2)   # V=44..50% (最外縁アンカーのみ)
+    core = hsv_to_rgb8(40.0, 6.5, 42.5)   # V=38..47%
+    mid = hsv_to_rgb8(42.0, 6.0, 57.5)    # V=56..63% (1px内側)
+    edge = hsv_to_rgb8(44.0, 5.6, 60.5)   # V=56..63% (最外縁アンカーのみ)
     anchors = set()
 
     # 各variantは2+2対角分離または3+1非対称構成とし、アンカー直後(dist=1..2)で必ず屈曲させる。
@@ -332,30 +352,42 @@ def _spalled_rc_mesh_tile(base, atlas, stage):
         grid[0][x] = grid[15][x] = avg
 
     tile = Image.new("RGBA", (16, 16))
-    # 軽度→中度→重度で明度を下げつつ凹凸コントラストを強める (H=38..50°, S=5.0..8.5%, V=45.5..53.5%)
-    base_v = (51.8, 49.8, 47.8)[stage]
+    # 軽度→中度→重度で明度を下げつつ凹凸コントラストを強める (H=38..50°, S=4.5..8.0%, V=57.5..66.5%)
+    base_v = (64.5, 62.3, 60.1)[stage]
     amp_v = (0.95, 1.55, 2.25)[stage]
-    sat = (6.2, 6.8, 7.5)[stage]
+    sat = (5.2, 5.8, 6.5)[stage]
     for y in range(16):
         for x in range(16):
-            v_target = max(45.8, min(53.3, base_v + grid[y][x] * amp_v))
+            v_target = max(57.8, min(66.2, base_v + grid[y][x] * amp_v))
             tile.putpixel((x, y), hsv_to_rgb8(45.0, sat, v_target) + (255,))
     return tile
 
 
 def _broken_concrete_tile(base, atlas, sprite_index, stage):
-    """無筋・中空コンクリートの軽度/中度/重度欠損タイル。破断面をV=46..53.5%へ整える。"""
+    """無筋・中空コンクリートの軽度/中度/重度欠損タイル。破断面をV=57.5..66.5%へ整える。"""
     raw = flatten_and_seamless(_crop_ruin_cell(atlas, sprite_index), margin=2, lowfreq_strength=0.6)
     grid = _detail_grid(raw)
     tile = base.copy()
     strength = (0.45, 0.70, 0.92)[stage]
     for y in range(16):
         for x in range(16):
-            v_target = max(46.2, min(53.4, 51.0 - stage * 1.1 + grid[y][x] * 2.1))
-            frac = hsv_to_rgb8(43.0, 6.6 + stage * 0.4, v_target)
+            v_target = max(58.0, min(66.2, 64.0 - stage * 1.2 + grid[y][x] * 2.1))
+            frac = hsv_to_rgb8(43.0, 5.6 + stage * 0.4, v_target)
             cur = tile.getpixel((x, y))[:3]
             tile.putpixel((x, y), blend_rgb(cur, frac, strength) + (255,))
     return edge_fade_to_base(tile, base)
+
+
+def _concrete_rubble_tile(atlas, sprite_index, mean_v, amp_v, sat):
+    """コンクリート系がれき・旧剥離RCの明度を新セメント灰へ揃える。"""
+    raw = flatten_and_seamless(_crop_ruin_cell(atlas, sprite_index), margin=3, lowfreq_strength=0.6)
+    grid = _detail_grid(raw)
+    tile = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            v_target = max(48.0, min(71.5, mean_v + grid[y][x] * amp_v))
+            tile.putpixel((x, y), hsv_to_rgb8(43.0, sat, v_target) + (255,))
+    return tile
 
 
 def _weathered_brickwork_tile(base, variant):
@@ -594,7 +626,17 @@ def ruin_tile(entry, atlas, variant=0, concrete_base=None):
     if index in (20, 21, 22, 23):
         return flatten_and_seamless(_crop_ruin_cell(atlas, index, inset=0.14), margin=3, lowfreq_strength=0.75)
 
-    # その他の劣化建材（木材・がれき・旧RC等）もシームレス化を適用
+    # コンクリート系がれき・旧互換剥離RC（明るいセメント灰へ連動調整）
+    if id == "concrete_rubble":
+        return _concrete_rubble_tile(atlas, index, mean_v=63.0, amp_v=5.5, sat=6.0)
+    if id == "reinforced_concrete_rubble":
+        return _concrete_rubble_tile(atlas, index, mean_v=62.0, amp_v=6.0, sat=6.5)
+    if id == "spalled_reinforced_concrete":
+        return _concrete_rubble_tile(atlas, index, mean_v=62.5, amp_v=4.5, sat=6.2)
+    if id == "severely_spalled_reinforced_concrete":
+        return _concrete_rubble_tile(atlas, index, mean_v=60.5, amp_v=5.0, sat=6.8)
+
+    # その他の劣化建材（木材・レンガがれき等）もシームレス化を適用
     tile = flatten_and_seamless(_crop_ruin_cell(atlas, index), margin=3, lowfreq_strength=0.6)
     if "timber" in id and ("split" in id or "rotten" in id):
         draw = ImageDraw.Draw(tile)

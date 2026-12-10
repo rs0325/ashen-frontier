@@ -7,8 +7,7 @@
     },
     {
       "apply": {
-        "model": "ashen_frontier:block/reinforced_concrete_fence_side",
-        "uvlock": true
+        "model": "ashen_frontier:block/reinforced_concrete_fence_side"
       },
       "when": {
         "north": "true"
@@ -17,7 +16,15 @@
     {
       "apply": {
         "model": "ashen_frontier:block/reinforced_concrete_fence_side",
-        "uvlock": true,
+        "y": 90
+      },
+      "when": {
+        "east": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "ashen_frontier:block/reinforced_concrete_fence_side",
         "y": 180
       },
       "when": {
@@ -27,21 +34,10 @@
     {
       "apply": {
         "model": "ashen_frontier:block/reinforced_concrete_fence_side",
-        "uvlock": true,
         "y": 270
       },
       "when": {
         "west": "true"
-      }
-    },
-    {
-      "apply": {
-        "model": "ashen_frontier:block/reinforced_concrete_fence_side",
-        "uvlock": true,
-        "y": 90
-      },
-      "when": {
-        "east": "true"
       }
     }
   ]
