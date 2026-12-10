@@ -15,6 +15,11 @@
     "ashen_frontier:cracked_concrete_slab",
     "ashen_frontier:intact_brickwork_slab",
     "ashen_frontier:weathered_brickwork_slab",
-    "ashen_frontier:cracked_brickwork_slab"
+    "ashen_frontier:cracked_brickwork_slab",
+    "ashen_frontier:weathered_timber_slab",
+    "ashen_frontier:split_timber_slab",
+    "ashen_frontier:intact_asphalt_slab",
+    "ashen_frontier:weathered_asphalt_slab",
+    "ashen_frontier:raveled_asphalt_slab"
   ]
 }

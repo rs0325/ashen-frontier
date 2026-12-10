@@ -62,7 +62,7 @@ public final class CoreCreativeTabOrder {
         if (id.contains("steel")) return 4;
         if (id.contains("asphalt")) return 5;
         if (id.contains("timber")) return 6;
-        if (id.endsWith("_glass_pane")) return 7;
+        if (id.endsWith("_glass_pane") || id.endsWith("_glass")) return 7;
         if (id.startsWith("firebrick_")) return 8;
         if (id.startsWith("insulation_")) return 9;
         if (id.startsWith("chemical_tile_")) return 10;
@@ -74,24 +74,25 @@ public final class CoreCreativeTabOrder {
     private static int buildingStage(String id) {
         if (id.endsWith("_rubble") || id.equals("asphalt_fragment")) return 6;
         if (id.startsWith("severely_") || id.equals("broken_rebar_mesh") || id.equals("section_loss_steel_beam")
-                || id.startsWith("remnant_") || id.equals("raveled_asphalt") || id.equals("broken_glass_pane")) {
+                || id.startsWith("remnant_") || id.startsWith("raveled_asphalt") || id.startsWith("broken_glass")) {
             return 5;
         }
-        if (id.startsWith("spalled_") || id.equals("broken_concrete") || id.equals("broken_hollow_concrete")
+        if (id.startsWith("spalled_") || id.startsWith("broken_concrete") || id.startsWith("broken_hollow_concrete")
                 || id.equals("thinned_rebar_mesh") || id.startsWith("corroded_steel_") || id.startsWith("rotten_timber")) {
             return 4;
         }
         if (id.startsWith("lightly_") || id.equals("pitted_steel_beam") || id.startsWith("perforated_")) return 3;
         if (id.startsWith("cracked_") || id.startsWith("split_timber")) return 2;
         if (id.startsWith("weathered_") || id.startsWith("rusted_") || id.equals("corroded_rebar_mesh")
-                || id.equals("clouded_glass_pane")) {
+                || id.startsWith("clouded_glass")) {
             return 1;
         }
         return 0;
     }
 
     private static int buildingShape(String id) {
-        if (id.endsWith("_stairs") || id.endsWith("_steel_sheet") && !id.endsWith("_corrugated_steel_sheet")) return 1;
+        if (id.endsWith("_stairs") || id.endsWith("_glass_pane")
+                || id.endsWith("_steel_sheet") && !id.endsWith("_corrugated_steel_sheet")) return 1;
         if (id.endsWith("_slab") || id.endsWith("_corrugated_steel_sheet")) return 2;
         if (id.endsWith("_fence") || id.contains("hollow_concrete") || id.endsWith("_board")) return 3;
         if (id.endsWith("_door")) return 4;

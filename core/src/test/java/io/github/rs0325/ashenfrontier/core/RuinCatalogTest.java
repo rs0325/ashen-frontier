@@ -82,8 +82,8 @@ class RuinCatalogTest {
             String textureId = RelicCatalog.textureId(entry.id());
             var png = getClass().getResource("/assets/ashen_frontier/textures/block/" + textureId + ".png");
             assertNotNull(png, id);
-            if (entry.shape().equals("stairs") || entry.shape().equals("slab")) {
-                assertNotEquals(entry.id(), textureId, "階段・ハーフは母材画像を共有する: " + id);
+            if (entry.shape().equals("stairs") || entry.shape().equals("slab") || entry.id().endsWith("_glass")) {
+                assertNotEquals(entry.id(), textureId, "階段・ハーフ・フルブロックガラスは母材/板ガラス画像を共有する: " + id);
                 assertNull(getClass().getResource("/assets/ashen_frontier/textures/block/" + entry.id() + ".png"),
                         "重複PNGが残存: " + id);
             }
@@ -93,11 +93,12 @@ class RuinCatalogTest {
             for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) {
                 int alpha = image.getRGB(x,y) >>> 24;
                 assertTrue(alpha == 0 || alpha == 255, id);
-                if (!entry.id().endsWith("_glass_window") && !entry.id().endsWith("_glass_pane")) assertEquals(255, alpha, id);
+                if (!entry.id().endsWith("_glass_window") && !entry.id().endsWith("_glass_pane")
+                        && !entry.id().endsWith("_glass")) assertEquals(255, alpha, id);
             }
             count++;
         }
-        assertEquals(75, count);
+        assertEquals(89, count);
     }
 
     private HashSet<String> values(String path) throws Exception {

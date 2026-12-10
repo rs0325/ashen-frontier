@@ -102,6 +102,15 @@ def material_faces(atlas, entry):
     return top, side
 
 
+def shared_texture_id(entry):
+    id = entry["id"]
+    if id.endswith("_glass"):
+        return f"{id}_pane"
+    if entry.get("shape") in {"stairs", "slab"}:
+        return id.removesuffix("_stairs").removesuffix("_slab")
+    return id
+
+
 def main():
     structures = Image.open(HERE / "source-atlas.png").convert("RGBA")
     items = Image.open(HERE / "item-atlas.png").convert("RGBA")
@@ -144,8 +153,10 @@ def main():
     for i, entry in enumerate(ENTRIES):
         id, kind = entry["id"], entry["kind"]
         variants = None
+        tex_id = shared_texture_id(entry)
         if entry.get("shape") is not None:
-            image = ruin_tile(entry, ruins, variant=0, concrete_base=concrete_base)
+            tile_entry = entry if tex_id == id else {**entry, "id": tex_id}
+            image = ruin_tile(tile_entry, ruins, variant=0, concrete_base=concrete_base)
             if id in VARIANT_CUBE_IDS:
                 variants = [image] + [ruin_tile(entry, ruins, variant=v, concrete_base=concrete_base) for v in range(1, VARIANT_COUNT)]
                 for v in range(1, VARIANT_COUNT):
@@ -196,7 +207,7 @@ def main():
             ruins_draw.text((rx,ry+87),id[29:],fill="white")
             ruins_draw.text((rx,ry+105),"16px / 4x / 2x2 variants" if variants else "16px / 4x / tiling",fill="#bbbbbb")
             ruin_index += 1
-        if entry.get("shape") not in {"stairs", "slab"}:
+        if tex_id == id:
             target = OUT / ("item" if kind == "item" else "block") / f"{id}.png"
             target.parent.mkdir(parents=True, exist_ok=True)
             image.save(target)
@@ -211,7 +222,7 @@ def main():
         draw.text((px+2, py+68), id[:29], fill="white")
         draw.text((px+2, py+82), id[29:], fill="white")
     rows = ["# 劣化建材の登録・画像・回収対応表", "",
-            "確定（ユーザー承認 2026-11-27 #156、2026-12-09 #202・#203改訂、2026-12-10 #212改訂）。relics.jsonからgenerate.pyで再生成する。#156の64件から#202でコンクリート・RCの健全重複6件を代表材へ統合し、#170で鉄筋かご4件、#171で接続窓4件、#193で剥離・剥落の軽度/重度7件、#202で露出鉄筋かご2件を追加する（計75件）。外観分類と既存品の再利用は[設計16](design/16-m2-ruins.md)を参照。", "",
+            "確定（ユーザー承認 2026-11-27 #156、2026-12-09 #202・#203改訂、2026-12-10 #212・#216改訂）。relics.jsonからgenerate.pyで再生成する。#156の64件から#202でコンクリート・RCの健全重複6件を代表材へ統合し、#170で鉄筋かご4件、#171で接続窓4件、#193で剥離・剥落の軽度/重度7件、#202で露出鉄筋かご2件、#216でフルブロック劣化ガラス4件と木材・アスファルトの階段/ハーフ10件を追加する（計89件）。外観分類と既存品の再利用は[設計16](design/16-m2-ruins.md)を参照。", "",
             "| ID（ashen_frontier:） | 日本語名 | shape | 原稿セル | 回収先（同名前空間） | 工具 | 画像 |",
             "|---|---|---|---:|---|---|---|"]
     for entry in ENTRIES:
@@ -219,9 +230,9 @@ def main():
             continue
         id = entry["id"]
         tool = "axe" if entry["material"] == "wood" else "pickaxe"
-        tex_id = id.removesuffix("_stairs").removesuffix("_slab") if entry.get("shape") in {"stairs", "slab"} else id
+        tex_id = shared_texture_id(entry)
         rows.append(f'| {id} | {entry["ja"]} | {entry["shape"]} | {entry["sprite"]} | {entry["recovery"]} | {tool} | [16px](../core/src/main/resources/assets/ashen_frontier/textures/block/{tex_id}.png) |')
-    rows += ["", "全件が硬さ2.0、Blockと同名BlockItem。全構成物（`kind == \"structure\"`）に採掘工具条件（木系 `#ashen_frontier:wood_tools`、その他 `#ashen_frontier:rock_tools`）を統一付与し、階段・ハーフの重複同一PNG 14枚を廃止して母材テクスチャを共有する（#202）。対象外の建材は暫定素材会計1 kg・自身1個回収（二重ハーフは2個）。#193の剥離・剥落4系統×3段階（計12種）は残存体積に応じた `mass_kg`（充実材 0.9 / 0.75 / 0.5 kg、中空 0.75 / 0.5 / 0.35 kg）を持ち、適正工具（ツルハシ）での採掘時に母材がれき（軽度3・中度2・重度1、中空は軽度2・中度1〜2・重度1）と鉄筋コンクリートの `steel_scrap`（中度50%・重度1個確定）を直接回収する。#202の露出鉄筋かご4段階（`exposed` / `corroded` / `thinned` / `broken`）は段階質量（`0.45 / 0.40 / 0.30 / 0.15 kg`）を持ち、ツルハシ採掘時に `steel_scrap`（`3 / 2〜3 / 2 / 1個`）を直接回収する。損傷は静的、専用修理なし。"]
+    rows += ["", "全件が硬さ2.0、Blockと同名BlockItem。全構成物（`kind == \"structure\"`）に採掘工具条件（木系 `#ashen_frontier:wood_tools`、その他 `#ashen_frontier:rock_tools`）を統一付与し、階段・ハーフおよびフルブロックガラスは母材・対応板ガラスのテクスチャを共有して重複PNGを持たない（#202・#216）。対象外の建材は暫定素材会計1 kg・自身1個回収（二重ハーフは2個）。#193の剥離・剥落4系統×3段階（計12種）は残存体積に応じた `mass_kg`（充実材 0.9 / 0.75 / 0.5 kg、中空 0.75 / 0.5 / 0.35 kg）を持ち、適正工具（ツルハシ）での採掘時に母材がれき（軽度3・中度2・重度1、中空は軽度2・中度1〜2・重度1）と鉄筋コンクリートの `steel_scrap`（中度50%・重度1個確定）を直接回収する。#202の露出鉄筋かご4段階（`exposed` / `corroded` / `thinned` / `broken`）は段階質量（`0.45 / 0.40 / 0.30 / 0.15 kg`）を持ち、ツルハシ採掘時に `steel_scrap`（`3 / 2〜3 / 2 / 1個`）を直接回収する。損傷は静的、専用修理なし。"]
     rows += ["", "## 床壁の代表材（#169・#202）", "",
              "全面材は既存floor IDを代表とする。旧wallは登録・保存・設置を維持し、適正工具で代表材1個へ回収する。新規一覧から除外し、002の原稿・資産は再生成しない。未リリースかつ同梱NBTで未使用の `intact_{concrete,reinforced_concrete}{,_stairs,_slab}` 6 IDは#202で代表材（`{concrete,reinforced_concrete}_{floor,stairs,slab}`）へ統合削除し、`tools/structures` 取り込み時の自動正規化辞書で互換を維持する。", "",
              "| 代表ID | 旧ID | 日本語 / English | 回収数 |", "|---|---|---|---:|"]

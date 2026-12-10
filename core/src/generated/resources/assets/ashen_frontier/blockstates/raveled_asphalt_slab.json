@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "ashen_frontier:block/raveled_asphalt_slab"
+    },
+    "type=double": {
+      "model": "ashen_frontier:block/raveled_asphalt"
+    },
+    "type=top": {
+      "model": "ashen_frontier:block/raveled_asphalt_slab_top"
+    }
+  }
+}

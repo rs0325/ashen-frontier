@@ -145,6 +145,8 @@ public final class RelicModels extends BlockStateProvider {
                 doorBlockWithRenderType(door, texture, texture, "cutout");
                 itemModels().getBuilder(id).parent(new ModelFile.UncheckedModelFile(ItemDisplay.SMALL.parent())).texture("layer0", texture);
                 continue;
+            } else if (block instanceof RuinGlassBlock) {
+                simpleBlock(block, models().cubeAll(id, texture).renderType("cutout"));
             } else if (block instanceof RuinPaneBlock pane) {
                 var post = ruinModel(id + "_post", id, RuinGeometry.PANE_POST, RuinGeometry.PANE_POST.boxes, Direction.Axis.Y);
                 var arm = ruinModel(id + "_arm", id, pane.arm, pane.arm.boxes, Direction.Axis.Y);

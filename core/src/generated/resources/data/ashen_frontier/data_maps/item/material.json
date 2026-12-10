@@ -39,6 +39,9 @@
     "ashen_frontier:broken_concrete": {
       "mass_kg": 0.75
     },
+    "ashen_frontier:broken_glass": {
+      "mass_kg": 1.0
+    },
     "ashen_frontier:broken_glass_pane": {
       "mass_kg": 1.0
     },
@@ -90,10 +93,16 @@
     "ashen_frontier:clay_sediment_nitrate_ore": {
       "mass_kg": 1.0
     },
+    "ashen_frontier:clear_glass": {
+      "mass_kg": 1.0
+    },
     "ashen_frontier:clear_glass_pane": {
       "mass_kg": 1.0
     },
     "ashen_frontier:clear_glass_window": {
+      "mass_kg": 1.0
+    },
+    "ashen_frontier:clouded_glass": {
       "mass_kg": 1.0
     },
     "ashen_frontier:clouded_glass_pane": {
@@ -214,6 +223,9 @@
       "mass_kg": 1.0
     },
     "ashen_frontier:cracked_concrete_stairs": {
+      "mass_kg": 1.0
+    },
+    "ashen_frontier:cracked_glass": {
       "mass_kg": 1.0
     },
     "ashen_frontier:cracked_glass_pane": {
@@ -463,6 +475,12 @@
     "ashen_frontier:intact_asphalt": {
       "mass_kg": 1.0
     },
+    "ashen_frontier:intact_asphalt_slab": {
+      "mass_kg": 1.0
+    },
+    "ashen_frontier:intact_asphalt_stairs": {
+      "mass_kg": 1.0
+    },
     "ashen_frontier:intact_brickwork": {
       "mass_kg": 1.0
     },
@@ -614,6 +632,12 @@
       "mass_kg": 1.0
     },
     "ashen_frontier:raveled_asphalt": {
+      "mass_kg": 1.0
+    },
+    "ashen_frontier:raveled_asphalt_slab": {
+      "mass_kg": 1.0
+    },
+    "ashen_frontier:raveled_asphalt_stairs": {
       "mass_kg": 1.0
     },
     "ashen_frontier:raw_anthracite": {
@@ -861,6 +885,12 @@
     "ashen_frontier:split_timber_board": {
       "mass_kg": 1.0
     },
+    "ashen_frontier:split_timber_slab": {
+      "mass_kg": 1.0
+    },
+    "ashen_frontier:split_timber_stairs": {
+      "mass_kg": 1.0
+    },
     "ashen_frontier:spring": {
       "mass_kg": 1.0
     },
@@ -909,6 +939,12 @@
     "ashen_frontier:weathered_asphalt": {
       "mass_kg": 1.0
     },
+    "ashen_frontier:weathered_asphalt_slab": {
+      "mass_kg": 1.0
+    },
+    "ashen_frontier:weathered_asphalt_stairs": {
+      "mass_kg": 1.0
+    },
     "ashen_frontier:weathered_brickwork": {
       "mass_kg": 1.0
     },
@@ -940,6 +976,12 @@
       "mass_kg": 1.0
     },
     "ashen_frontier:weathered_timber": {
+      "mass_kg": 1.0
+    },
+    "ashen_frontier:weathered_timber_slab": {
+      "mass_kg": 1.0
+    },
+    "ashen_frontier:weathered_timber_stairs": {
       "mass_kg": 1.0
     },
     "ashen_frontier:wood_scrap": {

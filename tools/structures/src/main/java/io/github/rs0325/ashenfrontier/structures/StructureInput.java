@@ -24,14 +24,26 @@ import java.util.HashSet;
 /** 入力アダプター共通の、原点正規化前のブロック集合。 */
 public record StructureInput(BlockPos size, BlockPos offset, List<Cell> cells) {
     public static final int DATA_VERSION = 3955;
-    private static final Map<String, String> LEGACY_ID_ALIASES = Map.of(
-            "ashen_frontier:intact_concrete", "ashen_frontier:concrete_floor",
-            "ashen_frontier:intact_concrete_stairs", "ashen_frontier:concrete_stairs",
-            "ashen_frontier:intact_concrete_slab", "ashen_frontier:concrete_slab",
-            "ashen_frontier:intact_reinforced_concrete", "ashen_frontier:reinforced_concrete_floor",
-            "ashen_frontier:intact_reinforced_concrete_stairs", "ashen_frontier:reinforced_concrete_stairs",
-            "ashen_frontier:intact_reinforced_concrete_slab", "ashen_frontier:reinforced_concrete_slab"
-    );
+    private static final Map<String, String> LEGACY_ID_ALIASES = buildAliases();
+
+    private static Map<String, String> buildAliases() {
+        var aliases = new HashMap<String, String>();
+        aliases.put("ashen_frontier:intact_concrete", "ashen_frontier:concrete_floor");
+        aliases.put("ashen_frontier:intact_concrete_stairs", "ashen_frontier:concrete_stairs");
+        aliases.put("ashen_frontier:intact_concrete_slab", "ashen_frontier:concrete_slab");
+        aliases.put("ashen_frontier:intact_reinforced_concrete", "ashen_frontier:reinforced_concrete_floor");
+        aliases.put("ashen_frontier:intact_reinforced_concrete_stairs", "ashen_frontier:reinforced_concrete_stairs");
+        aliases.put("ashen_frontier:intact_reinforced_concrete_slab", "ashen_frontier:reinforced_concrete_slab");
+        aliases.put("minecraft:glass", "ashen_frontier:clear_glass");
+        aliases.put("minecraft:tinted_glass", "ashen_frontier:clouded_glass");
+        aliases.put("minecraft:glass_pane", "ashen_frontier:clear_glass_pane");
+        for (String color : List.of("white", "orange", "magenta", "light_blue", "yellow", "lime", "pink",
+                "gray", "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black")) {
+            aliases.put("minecraft:" + color + "_stained_glass", "ashen_frontier:clouded_glass");
+            aliases.put("minecraft:" + color + "_stained_glass_pane", "ashen_frontier:clouded_glass_pane");
+        }
+        return Map.copyOf(aliases);
+    }
     public record Cell(BlockPos pos, BlockState state, CompoundTag nbt) {}
 
     static String normalizeStateText(String text) {

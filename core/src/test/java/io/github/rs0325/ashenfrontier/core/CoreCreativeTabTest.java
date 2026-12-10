@@ -17,9 +17,9 @@ class CoreCreativeTabTest {
         long expectedCount = RelicCatalog.entries().stream()
                 .filter(e -> e.kind().equals("structure") && !RelicCatalog.isLegacy(e.id()))
                 .count();
-        assertEquals(109, expectedCount);
-        assertEquals(109, ids.size());
-        assertEquals(109, new HashSet<>(ids).size());
+        assertEquals(123, expectedCount);
+        assertEquals(123, ids.size());
+        assertEquals(123, new HashSet<>(ids).size());
 
         assertSequence(ids,
                 "reinforced_concrete_floor", "reinforced_concrete_stairs", "reinforced_concrete_slab",
@@ -45,12 +45,18 @@ class CoreCreativeTabTest {
                 "corroded_steel_floor", "corroded_steel_stairs", "corroded_steel_slab",
                 "section_loss_steel_beam", "remnant_steel_sheet", "steel_rubble");
         assertSequence(ids,
-                "intact_asphalt", "weathered_asphalt", "raveled_asphalt", "asphalt_fragment");
+                "intact_asphalt", "intact_asphalt_stairs", "intact_asphalt_slab",
+                "weathered_asphalt", "weathered_asphalt_stairs", "weathered_asphalt_slab",
+                "raveled_asphalt", "raveled_asphalt_stairs", "raveled_asphalt_slab", "asphalt_fragment");
         assertSequence(ids,
-                "weathered_timber", "split_timber", "split_timber_board",
+                "weathered_timber", "weathered_timber_stairs", "weathered_timber_slab",
+                "split_timber", "split_timber_stairs", "split_timber_slab", "split_timber_board",
                 "rotten_timber", "rotten_timber_board", "timber_rubble");
         assertSequence(ids,
-                "clear_glass_pane", "clouded_glass_pane", "cracked_glass_pane", "broken_glass_pane");
+                "clear_glass", "clear_glass_pane",
+                "clouded_glass", "clouded_glass_pane",
+                "cracked_glass", "cracked_glass_pane",
+                "broken_glass", "broken_glass_pane");
         assertSequence(ids,
                 "firebrick_floor", "insulation_floor", "chemical_tile_floor",
                 "shielding_floor", "composite_floor");

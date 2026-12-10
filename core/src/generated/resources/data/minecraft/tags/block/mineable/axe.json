@@ -7,6 +7,10 @@
     "ashen_frontier:split_timber_board",
     "ashen_frontier:rotten_timber_board",
     "ashen_frontier:timber_rubble",
+    "ashen_frontier:weathered_timber_stairs",
+    "ashen_frontier:weathered_timber_slab",
+    "ashen_frontier:split_timber_stairs",
+    "ashen_frontier:split_timber_slab",
     "ashen_frontier:dead_tree",
     "ashen_frontier:fallen_log",
     "ashen_frontier:eroded_wood"

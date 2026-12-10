@@ -199,9 +199,11 @@ public final class RelicGameTests {
             count++;
         }
         var expectedSamples = Map.ofEntries(
+                Map.entry("clear_glass", SoundType.GLASS),
                 Map.entry("clear_glass_pane", SoundType.GLASS),
                 Map.entry("broken_glass_window", SoundType.GLASS),
                 Map.entry("weathered_timber", SoundType.WOOD),
+                Map.entry("weathered_timber_stairs", SoundType.WOOD),
                 Map.entry("timber_rubble", SoundType.WOOD),
                 Map.entry("intact_steel_beam", SoundType.METAL),
                 Map.entry("exposed_rebar_mesh", SoundType.METAL),
@@ -213,7 +215,8 @@ public final class RelicGameTests {
                 Map.entry("insulation_floor", SoundType.WOOL),
                 Map.entry("concrete_stairs", SoundType.STONE),
                 Map.entry("intact_brickwork_slab", SoundType.STONE),
-                Map.entry("intact_asphalt", SoundType.STONE));
+                Map.entry("intact_asphalt", SoundType.STONE),
+                Map.entry("intact_asphalt_slab", SoundType.STONE));
         for (var sample : expectedSamples.entrySet()) {
             var actual = RelicContent.block(sample.getKey()).defaultBlockState().getSoundType(level, pos, null);
             helper.assertTrue(actual == sample.getValue(), "代表遺物音が期待と異なる: " + sample.getKey());
