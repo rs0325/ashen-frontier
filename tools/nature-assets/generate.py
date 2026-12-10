@@ -8,6 +8,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
+import items
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 CATALOG = json.loads((ROOT / "core/src/main/resources/catalog/nature.json").read_text(encoding="utf-8"))
@@ -92,7 +94,7 @@ def main():
         id, kind = entry["id"], entry["kind"]
         if args.natural_wood and id not in ("eroded_wood", "decomposed_wood"):
             continue
-        if kind in ("water", "oil"):
+        if kind == "oil":
             for suffix in ("still", "flow"):
                 image = fluid(entry, suffix == "flow")
                 target = OUT / "block" / f"{id}_{suffix}.png"
@@ -112,10 +114,14 @@ def main():
                 end.save(OUT / "block/eroded_wood_top.png")
         elif kind == "ore":
             image = ore(entry)
-        elif "sprite" in entry:
+        elif items.has_sprite(id):
+            image = items.render_sprite(id)
+        elif id in ("dead_tree", "fallen_log") and "sprite" in entry:
             image = sprite(entry["sprite"])
-        else:
+        elif kind in ("rock", "soil"):
             image = noise(id, entry["color"], kind == "rock" and id in ("shale", "slate", "gneiss", "quartzite"))
+        else:
+            continue
         target = OUT / ("item" if kind == "item" else "block") / f"{id}.png"
         target.parent.mkdir(parents=True, exist_ok=True)
         image.save(target)

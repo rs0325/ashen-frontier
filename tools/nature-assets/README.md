@@ -2,9 +2,9 @@
 
 カタログの正本は`core/src/main/resources/catalog/nature.json`。登録・datagen・素材生成はこのファイルを読む。
 
-岩石の粒状模様、土、液体の周期模様は固定シードのコードで生成する。その他は組込みGPT imageで生成した`source-atlas.png`を使う。プロンプトは`prompt.txt`に保存する。バニラ画像は読み込まない。
+岩石の粒状模様、土、液体の周期模様は固定シードのコードで生成する。自然素材2Dアイテム34種（原鉱23種・石炭4種・地表採集/生物7種）および同一スプライトを共有する地上自然物8種（`dead_grass`, `fiber_bundle`, `loose_pebble`, `loose_flint`, `fallen_branch`, `seed_specimen`, `fungus_specimen`, `rubber_plant_propagule`）は、`items.py` により段階パレット・素材色セルアウト輪郭・左上光源・完全二値アルファの16×16ドット絵として決定的に生成する（`cross` モデルの接地自然物ブロックは底辺 `y=15` 接地、アイテム34種は外周1px透明余白）。その他の旧スプライト・鉱石オーバーレイ・自然劣化木は組込みGPT imageで生成した `source-atlas.png` を使う。プロンプトは `prompt.txt` に保存する。バニラ画像は読み込まない。
 
-Pillow 13.0.0で`generate.py`を実行する。アトラスをセル単位に切り、BOXで16×16へ面積平均してからアルファを二値化する。最近傍だけでは細い繊維や粒を取り落とし、Lanczosでは輪郭にリンギングが出るため、面積平均を採用する。拡大した確認シートは最近傍。鉱石は母岩と、鉱物の色を付けた粒のオーバーレイを合成する。
+Pillow 13.0.0で `generate.py` を実行する。`source-atlas.png` を使う旧スプライトはアトラスをセル単位に切り、BOXで16×16へ面積平均してからアルファを二値化する。拡大した確認シートは最近傍。鉱石は母岩と、鉱物の色を付けた粒のオーバーレイを合成する。
 
 ```powershell
 python tools/nature-assets/generate.py
