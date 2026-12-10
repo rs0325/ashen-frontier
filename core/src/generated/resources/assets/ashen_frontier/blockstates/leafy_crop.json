@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "stage=0": {
+      "model": "ashen_frontier:block/leafy_crop_stage0"
+    },
+    "stage=1": {
+      "model": "ashen_frontier:block/leafy_crop_stage1"
+    },
+    "stage=2": {
+      "model": "ashen_frontier:block/leafy_crop_stage2"
+    },
+    "stage=3": {
+      "model": "ashen_frontier:block/leafy_crop_stage3"
+    }
+  }
+}

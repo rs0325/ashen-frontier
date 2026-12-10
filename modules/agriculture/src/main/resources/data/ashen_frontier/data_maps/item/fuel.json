@@ -1,0 +1,8 @@
+{
+  "values": {
+    "ashen_frontier:fuelwood": {
+      "profile": "ashen_frontier:dry_wood",
+      "heating_value_j_kg": 16000000.0
+    }
+  }
+}

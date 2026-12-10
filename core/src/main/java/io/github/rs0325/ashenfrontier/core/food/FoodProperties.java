@@ -20,6 +20,8 @@ public final class FoodProperties {
             "crop_species", b -> b.persistent(ResourceLocation.CODEC).networkSynchronized(ResourceLocation.STREAM_CODEC));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<FoodOrigin>> ORIGIN = COMPONENTS.registerComponentType(
             "food_origin", b -> b.persistent(FoodOrigin.CODEC).networkSynchronized(ByteBufCodecs.fromCodecWithRegistries(FoodOrigin.CODEC)));
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<FoodOrigin>> WATER_ORIGIN = COMPONENTS.registerComponentType(
+            "water_origin", b -> b.persistent(FoodOrigin.CODEC).networkSynchronized(ByteBufCodecs.fromCodecWithRegistries(FoodOrigin.CODEC)));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<FoodEvidence>> EVIDENCE = COMPONENTS.registerComponentType(
             "food_evidence", b -> b.persistent(FoodEvidence.CODEC).networkSynchronized(ByteBufCodecs.fromCodecWithRegistries(FoodEvidence.CODEC)));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> PROFILE = COMPONENTS.registerComponentType(

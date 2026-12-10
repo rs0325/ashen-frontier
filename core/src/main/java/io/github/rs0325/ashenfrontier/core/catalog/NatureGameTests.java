@@ -144,7 +144,7 @@ public final class NatureGameTests {
         var buildingIds = CoreCreativeTab.BUILDING_BLOCKS.get().getDisplayItems().stream()
                 .map(stack -> BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath()).toList();
         helper.assertTrue(buildingIds.size() == 151, "建築ブロック件数: " + buildingIds.size());
-        helper.assertTrue(CoreCreativeTab.NATURAL_BLOCKS.get().getDisplayItems().size() == 73, "自然ブロック件数");
+        helper.assertTrue(CoreCreativeTab.NATURAL_BLOCKS.get().getDisplayItems().size() == 78, "自然ブロック件数");
         assertAscendingOrder(helper, buildingIds,
                 "reinforced_concrete_floor", "weathered_reinforced_concrete",
                 "cracked_reinforced_concrete", "lightly_spalled_reinforced_concrete_mesh",

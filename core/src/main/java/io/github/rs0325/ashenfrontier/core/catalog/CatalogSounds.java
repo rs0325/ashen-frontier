@@ -26,7 +26,7 @@ public final class CatalogSounds {
             case "natural" -> switch (entry.material()) {
                 case "wood" -> SoundType.WOOD;
                 case "stone", "flint" -> SoundType.STONE;
-                case "fiber", "seed", "fungus" -> SoundType.GRASS;
+                case "fiber", "seed", "fungus", "plant" -> SoundType.GRASS;
                 default -> throw new IllegalArgumentException("未対応の自然物素材系統: " + entry.id() + " (" + entry.material() + ")");
             };
             default -> throw new IllegalArgumentException("未対応のブロック種別: " + entry.id() + " (" + entry.kind() + ")");

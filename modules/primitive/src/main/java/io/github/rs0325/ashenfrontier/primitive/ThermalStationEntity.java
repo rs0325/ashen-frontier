@@ -5,6 +5,8 @@ import io.github.rs0325.ashenfrontier.core.environment.EnvironmentRetention;
 import io.github.rs0325.ashenfrontier.core.AshenFrontierCore;
 import io.github.rs0325.ashenfrontier.core.catalog.NatureProperties;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicProperties;
+import io.github.rs0325.ashenfrontier.core.food.FoodOrigin;
+import io.github.rs0325.ashenfrontier.core.food.FoodProperties;
 import io.github.rs0325.ashenfrontier.core.recipe.WaterTank;
 import io.github.rs0325.ashenfrontier.core.recipe.WaterMass;
 import io.github.rs0325.ashenfrontier.core.water.WaterTankOwner;
@@ -113,6 +115,7 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
     private boolean lit;
     private boolean restored,discardClosed;
     private long evaporatedMg;
+    private FoodOrigin tankWaterOrigin;
 
     public ThermalStationEntity(BlockPos pos, BlockState state) {
         super(PrimitiveContent.THERMAL_ENTITY.get(), pos, state);
@@ -156,10 +159,26 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
         if (hearth() && held.has(RelicProperties.CONTENT_MASS.get())
                 && (!held.is(PrimitiveContent.item("ceramic_pot"))
                 || held.getOrDefault(RelicProperties.CONTENT_MASS.get(), 0.0) > 0 || player.isShiftKeyDown())) {
-            var result = player.isShiftKeyDown()
+            boolean emptying = player.isShiftKeyDown();
+            boolean wasEmpty = waterTank().contents().massKg() == 0;
+            FoodOrigin incomingOrigin = held.get(FoodProperties.ORIGIN);
+            var result = emptying
                     ? WaterTransfers.tankToContainer(player, hand, this, 4)
                     : WaterTransfers.containerToTank(player, hand, this, 4);
             if (result.movedMg() > 0) {
+                if (!emptying) {
+                    if (wasEmpty) {
+                        tankWaterOrigin = (incomingOrigin != null && incomingOrigin.state() == FoodOrigin.State.CONFIRMED) ? incomingOrigin : null;
+                    } else if (tankWaterOrigin != null && (incomingOrigin == null
+                            || incomingOrigin.state() != FoodOrigin.State.CONFIRMED
+                            || !tankWaterOrigin.mapVersion().equals(incomingOrigin.mapVersion())
+                            || !tankWaterOrigin.manifest().equals(incomingOrigin.manifest())
+                            || !tankWaterOrigin.profile().equals(incomingOrigin.profile()))) {
+                        tankWaterOrigin = null;
+                    }
+                } else if (waterTank().contents().massKg() == 0) {
+                    tankWaterOrigin = null;
+                }
                 station.cancel(player);
                 releaseHeat(boilingHeat.reset());
             }
@@ -519,7 +538,8 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
                 }
                 boolean advanced = station.advanceInterval(serverPlayer, facility(), sample, recipeJ, processTemperature, processSeconds);
                 if (boiling() || advanced) suppliedProcessJ = retainedJ;
-                if (station.finish(serverPlayer, facility(), environment, processTemperature)) {
+                if (station.finish(serverPlayer, facility(), environment, processTemperature, Optional.ofNullable(tankWaterOrigin))) {
+                    if (waterTank().contents().massKg() == 0) tankWaterOrigin = null;
                     if (boiling()) {
                         evaporatedMg += 200_000;
                         ResearchManager.report(serverPlayer, AshenFrontierCore.id("water_event"), "boiled_water");
@@ -697,6 +717,7 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
         if (Double.isFinite(boilingHeat.temperatureK())) tag.putDouble("water_temperature_k", boilingHeat.temperatureK());
         tag.putDouble("water_reserved_j", boilingHeat.reservedJoules());
         tag.putDouble("water_sensible_j", boilingHeat.sensibleJoules());
+        if (tankWaterOrigin != null) tag.put("tank_water_origin", FoodOrigin.CODEC.encodeStart(NbtOps.INSTANCE, tankWaterOrigin).getOrThrow());
     }
 
     @Override
@@ -728,6 +749,8 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
         evaporatedMg = tag.getLong("evaporated_mg");
         boilingHeat.restore(tag.contains("water_temperature_k") ? tag.getDouble("water_temperature_k") : Double.NaN,
                 tag.getDouble("water_reserved_j"), tag.getDouble("water_sensible_j"));
+        tankWaterOrigin = tag.contains("tank_water_origin")
+                ? FoodOrigin.CODEC.parse(NbtOps.INSTANCE, tag.get("tank_water_origin")).result().orElse(null) : null;
         if (level != null && !level.isClientSide) setLit(lit);
         worker = null;
         igniting = false;

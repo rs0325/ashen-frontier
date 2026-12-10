@@ -60,18 +60,18 @@ public class PrimitiveGameTests {
             }
         }
         check(building.getDisplayItems().size() == 151, "building_blocks件数=" + building.getDisplayItems().size());
-        check(natural.getDisplayItems().size() == 73, "natural_blocks件数=" + natural.getDisplayItems().size());
+        check(natural.getDisplayItems().size() == 78, "natural_blocks件数=" + natural.getDisplayItems().size());
         check(functional.getDisplayItems().size() == 40, "functional_blocks件数=" + functional.getDisplayItems().size());
         check(tools.getDisplayItems().size() == 22, "tools件数=" + tools.getDisplayItems().size());
-        check(materials.getDisplayItems().size() == 79, "materials件数=" + materials.getDisplayItems().size());
-        check(all.size() == 365, "5タブ合計365件: " + all.size());
+        check(materials.getDisplayItems().size() == 83, "materials件数=" + materials.getDisplayItems().size());
+        check(all.size() == 374, "5タブ合計374件: " + all.size());
 
         var expected = net.minecraft.core.registries.BuiltInRegistries.ITEM.stream()
                 .filter(item -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).getNamespace().equals(AshenFrontierCore.NAMESPACE))
                 .filter(item -> !io.github.rs0325.ashenfrontier.core.catalog.RelicCatalog.isLegacy(
                         net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).getPath()))
                 .toList();
-        check(all.containsAll(expected) && all.size() == expected.size(), "非legacy全365件が漏れなく含まれる");
+        check(all.containsAll(expected) && all.size() == expected.size(), "非legacy全374件が漏れなく含まれる");
 
         var funcIds = functional.getDisplayItems().stream()
                 .map(s -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).getPath()).toList();

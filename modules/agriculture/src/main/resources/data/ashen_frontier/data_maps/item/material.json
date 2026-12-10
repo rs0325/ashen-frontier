@@ -1,0 +1,19 @@
+{
+  "values": {
+    "ashen_frontier:crop_residue": {
+      "mass_kg": 0.5
+    },
+    "ashen_frontier:fuelwood": {
+      "mass_kg": 1.0
+    },
+    "ashen_frontier:compost": {
+      "mass_kg": 1.0
+    },
+    "ashen_frontier:compost_bin": {
+      "mass_kg": 2.2
+    },
+    "ashen_frontier:mushroom_bed": {
+      "mass_kg": 3.1
+    }
+  }
+}

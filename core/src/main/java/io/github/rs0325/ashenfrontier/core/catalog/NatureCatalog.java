@@ -75,6 +75,11 @@ public final class NatureCatalog {
             return kind.equals("natural") && shape == null && !id.equals("dead_tree") && !id.equals("fallen_log");
         }
 
+        public boolean crop() {
+            return id.equals("barley_crop") || id.equals("soybean_crop") || id.equals("leafy_crop")
+                    || id.equals("flax_crop") || id.equals("coppice_willow");
+        }
+
         public boolean sediment() {
             return kind.equals("sediment") || kind.equals("falling_sediment") || kind.equals("mud") || layer();
         }

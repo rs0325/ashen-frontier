@@ -12,7 +12,12 @@ public final class FoodInheritance {
     public static void apply(ItemStack source, int consumed, ItemStack target, String recipe) {
         var evidence=source.get(FoodProperties.EVIDENCE);
         var nutrition=NutritionData.get(source);
-        if(evidence==null&&nutrition.isEmpty()) return;
+        if(evidence==null&&nutrition.isEmpty()) {
+            if(consumed>0&&!target.isEmpty()&&source.has(FoodProperties.ORIGIN)) {
+                target.set(FoodProperties.ORIGIN,source.get(FoodProperties.ORIGIN));
+            }
+            return;
+        }
         if(consumed<=0||target.isEmpty()) throw new IllegalArgumentException("食品継承の個数が不正です");
         double ratio=consumed/(double)target.getCount();
         nutrition.ifPresent(n->target.set(FoodProperties.NUTRITION,new NutritionData(n.energyJoules()*ratio,n.proteinKg()*ratio,
