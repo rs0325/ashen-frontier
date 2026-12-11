@@ -195,12 +195,14 @@ final class StationFoodAging {
 
     /** 加工完了後にスロット状態と FoodAging を同期する。 */
     void onFinished(ProcessingStation station) {
-        for (int i = 0; i < inputs.length; i++) {
+        int inputLimit = Math.min(inputs.length, station.inputSlots());
+        for (int i = 0; i < inputLimit; i++) {
             if (station.input(i).isEmpty()) {
                 inputs[i] = null;
             }
         }
-        for (int i = 0; i < outputs.length; i++) {
+        int outputLimit = Math.min(outputs.length, station.outputSlots());
+        for (int i = 0; i < outputLimit; i++) {
             var out = station.output(i);
             if (out.isEmpty()) {
                 outputs[i] = null;

@@ -1,0 +1,15 @@
+{
+  "item.ashen_frontier.cloth_dust_mask": "布製防じんマスク",
+  "item.ashen_frontier.cartridge_respirator": "カートリッジ式防じんマスク",
+  "item.ashen_frontier.fiber_hat": "編み笠",
+  "item.ashen_frontier.padded_hood": "中綿入り防寒頭巾",
+  "item.ashen_frontier.fiber_tunic": "繊維の上衣",
+  "item.ashen_frontier.fiber_rain_cape": "繊維の雨蓑",
+  "item.ashen_frontier.padded_work_coat": "中綿入り防寒衣",
+  "item.ashen_frontier.fiber_trousers": "繊維の作業ズボン",
+  "item.ashen_frontier.padded_trousers": "中綿入り防寒ズボン",
+  "item.ashen_frontier.fiber_boots": "繊維の編み靴",
+  "item.ashen_frontier.fiber_gloves": "繊維の手袋",
+  "research.ashen_frontier.t0.protective_clothing": "防寒・防護縫製",
+  "research.ashen_frontier.t0.protective_clothing.description": "乾燥した植物繊維と布・火口を組み合わせ、中綿入りの防寒衣類を仕立てる。"
+}

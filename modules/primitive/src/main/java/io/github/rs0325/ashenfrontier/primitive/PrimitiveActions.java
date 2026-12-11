@@ -34,7 +34,7 @@ public final class PrimitiveActions {
                 (player, id) -> id.equals("pebble") && player.getMainHandItem().is(NatureContent.item("pebble"))
                         || id.equals("fiber") && player.getMainHandItem().is(NatureContent.item("plant_fiber")));
         ResearchManager.registerConditionType(AshenFrontierCore.id("primitive_crafting"),
-                (player, id) -> Set.of("chopper", "cordage").contains(id));
+                (player, id) -> Set.of("chopper", "cordage", "fiber_cloth").contains(id));
         NeoForge.EVENT_BUS.addListener(PrimitiveActions::observe);
         NeoForge.EVENT_BUS.addListener(PrimitiveActions::place);
         NeoForge.EVENT_BUS.addListener((PlayerEvent.BreakSpeed event) -> {

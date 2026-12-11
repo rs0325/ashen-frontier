@@ -1,0 +1,22 @@
+{
+  "name": "research.ashen_frontier.t0.protective_clothing",
+  "description": "research.ashen_frontier.t0.protective_clothing.description",
+  "prerequisites": [
+    "ashen_frontier:t0/fiberworking"
+  ],
+  "conditions": [
+    {
+      "type": "ashen_frontier:primitive_crafting",
+      "id": "fiber_cloth"
+    },
+    {
+      "type": "ashen_frontier:armory_crafting",
+      "id": "basic_clothing"
+    }
+  ],
+  "unlocks": [
+    "ashen_frontier:armory/padded_hood",
+    "ashen_frontier:armory/padded_work_coat",
+    "ashen_frontier:armory/padded_trousers"
+  ]
+}

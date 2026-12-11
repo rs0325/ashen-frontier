@@ -1089,7 +1089,7 @@ public class PotteryGameTests {
     }
 
     private static void select(KnappingSurfaceEntity table, ServerPlayer player, String name) {
-        for (int i = 0; i < 30 && !table.saveWithoutMetadata(player.registryAccess()).getString("selected").equals(id("primitive/" + name).toString()); i++) {
+        for (int i = 0; i < 200 && !table.saveWithoutMetadata(player.registryAccess()).getString("selected").equals(id("primitive/" + name).toString()); i++) {
             tableUse(table, player, ItemStack.EMPTY, true);
         }
         check(table.saveWithoutMetadata(player.registryAccess()).getString("selected").equals(id("primitive/" + name).toString()), "台石で製法選択 " + name);
