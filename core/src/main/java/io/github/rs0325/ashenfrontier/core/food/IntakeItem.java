@@ -1,6 +1,8 @@
 package io.github.rs0325.ashenfrontier.core.food;
 
 import io.github.rs0325.ashenfrontier.core.catalog.RelicProperties;
+import io.github.rs0325.ashenfrontier.core.medical.MedicalItem;
+import io.github.rs0325.ashenfrontier.core.medical.MedicalUse;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -18,6 +20,19 @@ public final class IntakeItem extends Item {
     @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         var stack = player.getItemInHand(hand);
         if (player.isUsingItem()) return InteractionResultHolder.pass(stack);
+        if (water && player.isShiftKeyDown()) {
+            if (player instanceof ServerPlayer server) {
+                if (!MedicalUse.request(server, hand, MedicalUse.Action.START)) {
+                    FoodUseCancel.send(server);
+                    return InteractionResultHolder.fail(stack);
+                }
+                server.startUsingItem(hand);
+                return InteractionResultHolder.consume(stack);
+            }
+            if (!MedicalItem.canClientStartWash(stack)) return InteractionResultHolder.fail(stack);
+            player.startUsingItem(hand);
+            return InteractionResultHolder.consume(stack);
+        }
         if (player instanceof ServerPlayer server) {
             if (!FoodUse.request(server, hand, FoodUse.Action.START)) {
                 FoodUseCancel.send(server);
@@ -43,13 +58,20 @@ public final class IntakeItem extends Item {
     @Override public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
         if (entity instanceof ServerPlayer player) {
             var hand = player.getUsedItemHand();
-            FoodUse.request(player, hand, FoodUse.Action.FINISH);
+            if (!water || !MedicalUse.post(player, hand, MedicalUse.Action.FINISH).handled()) {
+                FoodUse.request(player, hand, FoodUse.Action.FINISH);
+            }
             return player.getItemInHand(hand);
         }
         return stack;
     }
     @Override public void releaseUsing(ItemStack stack, Level level, LivingEntity entity, int remaining) {
-        if (entity instanceof ServerPlayer player) FoodUse.request(player, player.getUsedItemHand(), FoodUse.Action.CANCEL);
+        if (entity instanceof ServerPlayer player) {
+            var hand = player.getUsedItemHand();
+            if (!water || !MedicalUse.post(player, hand, MedicalUse.Action.CANCEL).handled()) {
+                FoodUse.request(player, hand, FoodUse.Action.CANCEL);
+            }
+        }
     }
     @Override public int getUseDuration(ItemStack stack, LivingEntity entity) { return 32; }
     @Override public void inventoryTick(ItemStack stack, Level level, net.minecraft.world.entity.Entity entity, int slot, boolean selected) {
