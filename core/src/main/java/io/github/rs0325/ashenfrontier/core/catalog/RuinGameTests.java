@@ -243,6 +243,7 @@ public final class RuinGameTests {
             helper.assertTrue(frame.getStateDefinition().getPossibleStates().size() == 128, "中小鉄骨の状態数: " + id);
             var coreBoxes = loadModelBoxes("/assets/ashen_frontier/models/block/" + id + "_core.json");
             var armBoxes = loadModelBoxes("/assets/ashen_frontier/models/block/" + id + "_arm.json");
+            var armXBoxes = loadModelBoxes("/assets/ashen_frontier/models/block/" + id + "_arm_x.json");
             for (var state : frame.getStateDefinition().getPossibleStates()) {
                 helper.assertTrue(BlockState.CODEC.parse(NbtOps.INSTANCE,
                         BlockState.CODEC.encodeStart(NbtOps.INSTANCE, state).getOrThrow()).getOrThrow() == state,
@@ -250,7 +251,12 @@ public final class RuinGameTests {
                 var rendered = frame.core.shape(coreBoxes);
                 for (var direction : Direction.values()) {
                     if (!state.getValue(RuinSteelFrameBlock.PROPERTY_BY_DIRECTION.get(direction))) continue;
-                    rendered = Shapes.or(rendered, frame.arm.shape(rotateNorthBoxes(armBoxes, direction)));
+                    int[][] dirBoxes = switch (direction) {
+                        case WEST -> armXBoxes;
+                        case EAST -> rotateNorthBoxes(armXBoxes, Direction.SOUTH);
+                        default -> rotateNorthBoxes(armBoxes, direction);
+                    };
+                    rendered = Shapes.or(rendered, frame.arm.shape(dirBoxes));
                 }
                 var shape = state.getShape(level, pos);
                 var collision = state.getCollisionShape(level, pos);

@@ -138,9 +138,9 @@ def concrete_base_tile(source_tile, pcon=False):
 
 def reinforced_concrete_fence_tile(concrete_base):
     """鉄筋コンクリート柵専用16x16テクスチャ。
-    - [0..7, 0..16): 柱側面・横木上下端面用の無地セメント灰
+    - [0..6, 0..16): 横木全面・スタブ用の無地セメント灰
+    - [6..10, 0..16): 縦柱側面(4x16)用 レール高さ(v=2, 8)の中央Pコン
     - [10..14, 1..5): 縦柱の上面・下面(4x4)用 中央Pコンベベル
-    - [8..14, 8..11): 横木側面(6x3)用 同じ高さ(中央行)に2つ配置したPコン
     """
     out = concrete_base.copy()
     # 縦柱上面・下面(4x4: u=10..13, v=1..4) 中央2x2ベベルPコン
@@ -148,11 +148,12 @@ def reinforced_concrete_fence_tile(concrete_base):
     out.putpixel((12, 2), RC_PCON_SHADOW + (255,))
     out.putpixel((11, 3), RC_PCON_SHADOW + (255,))
     out.putpixel((12, 3), RC_PCON_RIM + (255,))
-    # 横木側面(6x3: u=8..13, v=8..10) 中央行(v=9)の対称位置(u=9, 12)に2つ
-    for u in (9, 12):
-        out.putpixel((u, 8), RC_PCON_SHADOW + (255,))
-        out.putpixel((u, 9), RC_PCON_CORE + (255,))
-        out.putpixel((u, 10), RC_PCON_RIM + (255,))
+    # 縦柱側面(4x16: u=6..9, v=0..15) 上レール(y=12..15 -> v=2)と下レール(y=6..9 -> v=8)の中央行にPコン
+    for v in (2, 8):
+        out.putpixel((7, v - 1), RC_PCON_SHADOW + (255,))
+        out.putpixel((7, v), RC_PCON_CORE + (255,))
+        out.putpixel((7, v + 1), RC_PCON_RIM + (255,))
+        out.putpixel((8, v), RC_PCON_RIM + (255,))
     return out
 
 
