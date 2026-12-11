@@ -52,32 +52,11 @@ import java.util.function.Consumer;
 @GameTestHolder(AshenFrontierKinetics.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class NaturalPrimeMoverGameTests {
-    private static final WaterSourceKey.MapRef MAP = new WaterSourceKey.MapRef("kinetics_252_fixture", 1, "c".repeat(64));
-    private static final WaterSourceKey ACTIVE_RIVER = new WaterSourceKey(MAP, WaterSourceKey.Kind.SURFACE, "active_river");
-    private static final WaterSourceKey DEPLETED_RIVER = new WaterSourceKey(MAP, WaterSourceKey.Kind.SURFACE, "depleted_river");
-    private static final Map<BlockPos, WaterSourceKey> SURFACE_ACCESS = new HashMap<>();
-
-    private static boolean fixtureConnected;
+    private static final WaterSourceKey ACTIVE_RIVER = KineticsWaterFixture.ACTIVE_RIVER;
+    private static final WaterSourceKey DEPLETED_RIVER = KineticsWaterFixture.DEPLETED_RIVER;
 
     private static void bindSurfaceWater(ServerLevel level) {
-        List<WaterSourceDefinition> defs = List.of(
-                new WaterSourceDefinition(ACTIVE_RIVER, AshenFrontierCore.id("raw_water"),
-                        Optional.of(new WaterSourceDefinition.Stock(10_000_000L, 5_000_000L))),
-                new WaterSourceDefinition(DEPLETED_RIVER, AshenFrontierCore.id("raw_water"),
-                        Optional.of(new WaterSourceDefinition.Stock(10_000_000L, 0L)))
-        );
-        WaterSourceAccessProvider provider = (lvl, pos, kind) -> kind == WaterSourceKey.Kind.SURFACE
-                ? Optional.ofNullable(SURFACE_ACCESS.get(pos)).map(k -> new WaterSourceAccessProvider.Access(k, false))
-                : Optional.empty();
-        var file = net.minecraft.world.level.dimension.DimensionType.getStorageFolder(level.dimension(),
-                        level.getServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT))
-                .resolve("data").resolve(WaterSources.ID + ".dat");
-        if (!fixtureConnected && java.nio.file.Files.notExists(file)) {
-            WaterSources.initializeNewWorld(level, MAP, defs, provider);
-        } else {
-            WaterSources.bindDefinitions(level, MAP, defs, provider);
-        }
-        fixtureConnected = true;
+        KineticsWaterFixture.bind(level);
     }
 
     private static ServerPlayer playerNear(ServerLevel level, BlockPos pos, boolean unlockResearch) {
@@ -108,7 +87,7 @@ public final class NaturalPrimeMoverGameTests {
     public static void waterwheelSurfaceModesVanillaRejectFreezeDepletedAndNonConsuming(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         bindSurfaceWater(level);
-        SURFACE_ACCESS.clear();
+        KineticsWaterFixture.clear();
 
         BlockPos wheelPos = helper.absolutePos(new BlockPos(3, 4, 3));
         BlockPos shaftPos = wheelPos.south();
@@ -140,7 +119,7 @@ public final class NaturalPrimeMoverGameTests {
             // 2. 自Mod非枯渇表流水で下掛け稼働し、長期評価しても水源残量を減らさないこと
             var rawFluidBlock = NatureContent.fluids().get("raw_water").block().get().defaultBlockState();
             level.setBlock(lowerWater, rawFluidBlock, Block.UPDATE_ALL);
-            SURFACE_ACCESS.put(lowerWater.immutable(), ACTIVE_RIVER);
+            KineticsWaterFixture.put(lowerWater.immutable(), ACTIVE_RIVER);
             long beforeMg = WaterTransfers.inspect(level, lowerWater, WaterSourceKey.Kind.SURFACE).remainingMg().orElseThrow();
 
             wheelBe.evaluateNow(level);
@@ -161,15 +140,15 @@ public final class NaturalPrimeMoverGameTests {
             BlockPos oppositeSide = wheelPos.west();
             level.setBlock(sideDropWater, rawFluidBlock, Block.UPDATE_ALL);
             level.setBlock(oppositeSide, rawFluidBlock, Block.UPDATE_ALL);
-            SURFACE_ACCESS.put(sideDropWater.immutable(), ACTIVE_RIVER);
-            SURFACE_ACCESS.put(oppositeSide.immutable(), ACTIVE_RIVER);
+            KineticsWaterFixture.put(sideDropWater.immutable(), ACTIVE_RIVER);
+            KineticsWaterFixture.put(oppositeSide.immutable(), ACTIVE_RIVER);
             wheelBe.evaluateNow(level);
             KineticNetworkManager.get(level).flushNow();
             helper.assertTrue(wheelBe.mode() == NaturalPrimeMoverModel.WaterwheelMode.UNDERSHOT,
                     "両側同水位の平坦河川(落差0)では段差モードにならないこと");
 
             level.setBlock(oppositeSide, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-            SURFACE_ACCESS.remove(oppositeSide);
+            KineticsWaterFixture.remove(oppositeSide);
             wheelBe.evaluateNow(level);
             KineticNetworkManager.get(level).flushNow();
             helper.assertTrue(wheelBe.mode() == NaturalPrimeMoverModel.WaterwheelMode.BREASTSHOT, "片側高水位・反対側非水没の落差で段差モードへ移行");
@@ -183,7 +162,7 @@ public final class NaturalPrimeMoverGameTests {
                     "完全水没時はOBSTRUCTED停止");
             level.setBlock(upperCenter, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
             level.setBlock(sideDropWater, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-            SURFACE_ACCESS.remove(sideDropWater);
+            KineticsWaterFixture.remove(sideDropWater);
 
             // 5. T <= 273.15 K で FROZEN 停止、昇温で復帰
             tempRef.set(273.15);
@@ -200,7 +179,7 @@ public final class NaturalPrimeMoverGameTests {
             BlockPos secondWheelPos = wheelPos.south(2);
             BlockPos secondLower = secondWheelPos.below();
             level.setBlock(secondLower, rawFluidBlock, Block.UPDATE_ALL);
-            SURFACE_ACCESS.put(secondLower.immutable(), ACTIVE_RIVER);
+            KineticsWaterFixture.put(secondLower.immutable(), ACTIVE_RIVER);
             level.setBlock(secondWheelPos, KineticsContent.WATERWHEEL.get().defaultBlockState().setValue(WaterwheelBlock.FACING, Direction.NORTH), Block.UPDATE_ALL);
             var secondBe = (WaterwheelBlockEntity) level.getBlockEntity(secondWheelPos);
             wheelBe.evaluateNow(level);
@@ -214,7 +193,7 @@ public final class NaturalPrimeMoverGameTests {
             BlockPos coplanarWheelPos = wheelPos.east(2);
             BlockPos coplanarLower = coplanarWheelPos.below();
             level.setBlock(coplanarLower, rawFluidBlock, Block.UPDATE_ALL);
-            SURFACE_ACCESS.put(coplanarLower.immutable(), ACTIVE_RIVER);
+            KineticsWaterFixture.put(coplanarLower.immutable(), ACTIVE_RIVER);
             level.setBlock(coplanarWheelPos, KineticsContent.WATERWHEEL.get().defaultBlockState().setValue(WaterwheelBlock.FACING, Direction.NORTH), Block.UPDATE_ALL);
             var coplanarBe = (WaterwheelBlockEntity) level.getBlockEntity(coplanarWheelPos);
             wheelBe.evaluateNow(level);
@@ -224,17 +203,17 @@ public final class NaturalPrimeMoverGameTests {
                     "同一平面(da=0)で3x3が重なる2台目水車も干渉で出力0");
             level.setBlock(coplanarWheelPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
             level.setBlock(coplanarLower, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-            SURFACE_ACCESS.remove(coplanarLower);
+            KineticsWaterFixture.remove(coplanarLower);
 
             // 7. 水源枯渇で DEPLETED 停止
-            SURFACE_ACCESS.put(lowerWater.immutable(), DEPLETED_RIVER);
+            KineticsWaterFixture.put(lowerWater.immutable(), DEPLETED_RIVER);
             wheelBe.evaluateNow(level);
             KineticNetworkManager.get(level).flushNow();
             helper.assertTrue(wheelBe.status() == KineticStatus.DEPLETED && shaftBe.omegaRadS() == 0.0,
                     "水源枯渇でDEPLETED停止");
 
             // 8. 保存復元と右クリック点検
-            SURFACE_ACCESS.put(lowerWater.immutable(), ACTIVE_RIVER);
+            KineticsWaterFixture.put(lowerWater.immutable(), ACTIVE_RIVER);
             wheelBe.evaluateNow(level);
             CompoundTag saved = wheelBe.saveWithoutMetadata(level.registryAccess());
             wheelBe.loadWithComponents(saved, level.registryAccess());
@@ -244,7 +223,7 @@ public final class NaturalPrimeMoverGameTests {
             helper.assertTrue(wheelBe.status() == KineticStatus.RUNNING, "空手右クリック点検後も稼働維持");
         } finally {
             NeoForge.EVENT_BUS.unregister(envListener);
-            SURFACE_ACCESS.clear();
+            KineticsWaterFixture.clear();
         }
         helper.succeed();
     }
@@ -395,7 +374,7 @@ public final class NaturalPrimeMoverGameTests {
     public static void naturalPrimeMoverResearchUnlockAndMultiSourceChunkReconnect(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         bindSurfaceWater(level);
-        SURFACE_ACCESS.clear();
+        KineticsWaterFixture.clear();
 
         BlockPos wheelPos = helper.absolutePos(new BlockPos(3, 5, 6));
         BlockPos shaftPos = wheelPos.south();
@@ -414,7 +393,7 @@ public final class NaturalPrimeMoverGameTests {
             // 1. 水車 + 軸 + 風車の複数原動機同時接続とチャンクアンロード→再構築
             var rawFluidBlock = NatureContent.fluids().get("raw_water").block().get().defaultBlockState();
             level.setBlock(lowerWater, rawFluidBlock, Block.UPDATE_ALL);
-            SURFACE_ACCESS.put(lowerWater.immutable(), ACTIVE_RIVER);
+            KineticsWaterFixture.put(lowerWater.immutable(), ACTIVE_RIVER);
 
             level.setBlock(wheelPos, KineticsContent.WATERWHEEL.get().defaultBlockState().setValue(WaterwheelBlock.FACING, Direction.NORTH), Block.UPDATE_ALL);
             level.setBlock(shaftPos, KineticsContent.WOODEN_SHAFT.get().defaultBlockState().setValue(KineticBlock.AXIS, Direction.Axis.Z), Block.UPDATE_ALL);
@@ -449,7 +428,7 @@ public final class NaturalPrimeMoverGameTests {
                     "表流水観測とtimber_board製作実績でt1/natural_prime_moversが解放されること");
         } finally {
             NeoForge.EVENT_BUS.unregister(envListener);
-            SURFACE_ACCESS.clear();
+            KineticsWaterFixture.clear();
         }
         helper.succeed();
     }
