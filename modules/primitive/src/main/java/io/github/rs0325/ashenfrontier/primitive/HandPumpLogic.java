@@ -45,7 +45,7 @@ final class HandPumpLogic {
         boolean environmentActive;
     }
 
-    record Intake(BlockPos pos, WaterSourceKey.Kind kind, int headY, WaterTransfers.Snapshot snapshot) {}
+    record Intake(BlockPos pos, WaterSourceKey.Kind kind, double headY, WaterTransfers.Snapshot snapshot) {}
 
     private HandPumpLogic() {}
 
@@ -90,7 +90,7 @@ final class HandPumpLogic {
         if (snap.definition().isEmpty()) return Optional.empty();
         var access = provider.resolve(level, pos, WaterSourceKey.Kind.AQUIFER);
         if (access.isEmpty()) return Optional.empty();
-        int headY = access.get().headY() == Integer.MAX_VALUE ? pos.getY() : access.get().headY();
+        double headY = access.get().headY() == Integer.MAX_VALUE ? pos.getY() : access.get().exactHeadY();
         return Optional.of(new Intake(pos, WaterSourceKey.Kind.AQUIFER, headY, snap));
     }
 

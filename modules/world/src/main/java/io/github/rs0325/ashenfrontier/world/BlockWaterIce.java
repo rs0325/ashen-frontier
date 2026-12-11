@@ -57,7 +57,7 @@ public final class BlockWaterIce {
         var level=event.getLevel();var pos=event.getPos();var state=event.getState();
         var stored=get(level,pos);
         if(!FixedWaterSources.ice(state) && !(state.is(Blocks.MOVING_PISTON)&&stored!=null))return;
-        var context=FixedWaterSources.bound(level);
+        var context=DynamicWaterSources.boundFixed(level);
         if(context.isEmpty())return;
         ItemStack recovery=ItemStack.EMPTY;
         for(var entity:event.getDrops()) {
@@ -82,9 +82,9 @@ public final class BlockWaterIce {
 
     /** 設置の取消し/消費が完了してから呼ぶ。タグなし氷は自然源へ格上げしない。 */
     public static void placed(ServerLevel level,BlockPos pos,ItemStack stack) {
-        if(FixedWaterSources.bound(level).isEmpty() || !FixedWaterSources.ice(level.getBlockState(pos)))return;
+        if(DynamicWaterSources.boundFixed(level).isEmpty() || !FixedWaterSources.ice(level.getBlockState(pos)))return;
         var old=get(level,pos);
-        boolean nativePosition=FixedWaterSources.bound(level).orElseThrow().nativeIce(pos,level.getBlockState(pos))!=null;
+        boolean nativePosition=DynamicWaterSources.boundFixed(level).orElseThrow().nativeIce(pos,level.getBlockState(pos))!=null;
         long mg=stack.getOrDefault(NatureProperties.ICE_WATER_MG,0L);
         var quality=stack.getOrDefault(NatureProperties.QUALITY,raw());
         put(level,pos,new Entry(mg,quality,old!=null&&old.claimed || nativePosition));
@@ -92,7 +92,7 @@ public final class BlockWaterIce {
 
     /** ピストン成功前の読取り。自然氷をここでは減算しない。 */
     public static Map<BlockPos,Moving> moving(ServerLevel level,List<BlockPos> positions) {
-        var result=new HashMap<BlockPos,Moving>();var context=FixedWaterSources.bound(level);
+        var result=new HashMap<BlockPos,Moving>();var context=DynamicWaterSources.boundFixed(level);
         if(context.isEmpty())return result;
         for(var pos:positions) {
             var state=level.getBlockState(pos);if(!FixedWaterSources.ice(state))continue;
@@ -120,8 +120,8 @@ public final class BlockWaterIce {
         for(var pos:values.keySet())clear(level,pos);
         moved.forEach((pos,value)->{
             var old=get(level,pos);
-            boolean original=FixedWaterSources.bound(level).orElseThrow().nativeIce(pos,
-                    FixedWaterSources.bound(level).orElseThrow().terrain.column(pos.getX(),pos.getZ()).state(pos.getY()))!=null;
+            boolean original=DynamicWaterSources.boundFixed(level).orElseThrow().nativeIce(pos,
+                    DynamicWaterSources.boundFixed(level).orElseThrow().terrain.column(pos.getX(),pos.getZ()).state(pos.getY()))!=null;
             put(level,pos,new Entry(value.mg,value.quality,old!=null&&old.claimed || original));
         });
     }
