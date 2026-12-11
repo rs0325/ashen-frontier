@@ -126,21 +126,26 @@ public final class WoodenChuteBlock extends Block implements EntityBlock {
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hit) {
         if (stack.isEmpty()) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        if (level.isClientSide) return ItemInteractionResult.SUCCESS;
-        if (!(player instanceof ServerPlayer serverPlayer)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
 
         if (stack.is(KineticsContent.item("wooden_mallet"))) {
-            Direction next = cycleOutlet(state.getValue(OUTLET));
-            level.setBlock(pos, state.setValue(OUTLET, next), Block.UPDATE_ALL);
-            if (level.getBlockEntity(pos) instanceof WoodenChuteBlockEntity chute) {
-                chute.wakeUp(serverPlayer.serverLevel());
+            if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
+                if (!LogisticsActions.consumeMallet(serverPlayer, stack)) {
+                    return ItemInteractionResult.CONSUME;
+                }
+                Direction next = cycleOutlet(state.getValue(OUTLET));
+                level.setBlock(pos, state.setValue(OUTLET, next), Block.UPDATE_ALL);
+                if (level.getBlockEntity(pos) instanceof WoodenChuteBlockEntity chute) {
+                    chute.wakeUp(serverLevel);
+                }
+                serverPlayer.displayClientMessage(Component.translatable("logistics.ashen_frontier.chute.outlet",
+                        Component.translatable("logistics.ashen_frontier.dir." + next.getSerializedName())), true);
             }
-            serverPlayer.displayClientMessage(Component.translatable("logistics.ashen_frontier.chute.outlet",
-                    Component.translatable("logistics.ashen_frontier.dir." + next.getSerializedName())), true);
-            return ItemInteractionResult.CONSUME;
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
 
-        if (level.getBlockEntity(pos) instanceof WoodenChuteBlockEntity chute) {
+        if (level.isClientSide) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (player instanceof ServerPlayer serverPlayer
+                && level.getBlockEntity(pos) instanceof WoodenChuteBlockEntity chute) {
             ItemStack leftover = chute.insert(serverPlayer.serverLevel(), Direction.UP, stack.copy(), false);
             if (leftover.getCount() != stack.getCount()) {
                 if (!serverPlayer.isCreative()) {

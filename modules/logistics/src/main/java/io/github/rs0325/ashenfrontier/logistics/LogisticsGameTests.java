@@ -33,10 +33,12 @@ import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
@@ -49,11 +51,15 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.lang.management.ManagementFactory;
+import java.lang.management.ThreadMXBean;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
@@ -459,24 +465,205 @@ public final class LogisticsGameTests {
             helper.assertTrue(found, "FUNCTIONAL_BLOCKSタブに " + id + " が存在すること");
         }
 
-        // 性能予算確認（warmup + 3回中央値）: 32スパン相当のスリープ＆稼働更新が予算(< 1 ms/tick)内であること
-        long[] samplesNs = new long[3];
-        // warmup
-        for (int i = 0; i < 32; i++) {
-            LogisticsMath.beltRequiredTorqueNm(16, i % 4);
-        }
-        for (int run = 0; run < 3; run++) {
-            long t0 = System.nanoTime();
-            for (int i = 0; i < 32; i++) {
-                LogisticsMath.beltRequiredTorqueNm(16, i % 4);
-                LogisticsMath.beltSpeedMps(6.0);
-                LogisticsMath.matchesSorter(SorterMode.HEAVY_MASS, false, 0.4, 0.0);
+        // 実設備配置による性能予算確認（warmup 10回 + 3回中央値・ThreadCpuClock優先）:
+        // 32スパン相当（2本の16B実スパンのコントローラ＋16シュート＋16仕分け器、実運用では10〜20 tick間隔）の更新中央値が1 ms未満
+        BlockPos perfBase = helper.absolutePos(new BlockPos(2, 5, 2));
+        List<BeltConveyorBlockEntity> spanControllers = new java.util.ArrayList<>();
+        List<WoodenChuteBlockEntity> chutes = new java.util.ArrayList<>();
+        List<MechanicalSorterBlockEntity> sorters = new java.util.ArrayList<>();
+        for (int s = 0; s < 2; s++) {
+            for (int i = 0; i < 16; i++) {
+                BlockPos bp = perfBase.east(i).south(s * 2);
+                level.setBlock(bp, LogisticsContent.BELT_CONVEYOR.get().defaultBlockState()
+                        .setValue(BeltConveyorBlock.FACING, Direction.EAST), Block.UPDATE_ALL);
+                if (i == 0) {
+                    spanControllers.add((BeltConveyorBlockEntity) level.getBlockEntity(bp));
+                }
             }
-            samplesNs[run] = System.nanoTime() - t0;
+        }
+        for (int i = 0; i < 16; i++) {
+            BlockPos cp = perfBase.east(i).south(5);
+            level.setBlock(cp, LogisticsContent.WOODEN_CHUTE.get().defaultBlockState(), Block.UPDATE_ALL);
+            chutes.add((WoodenChuteBlockEntity) level.getBlockEntity(cp));
+            BlockPos sp = perfBase.east(i).south(7);
+            level.setBlock(sp, LogisticsContent.MECHANICAL_SORTER.get().defaultBlockState(), Block.UPDATE_ALL);
+            sorters.add((MechanicalSorterBlockEntity) level.getBlockEntity(sp));
+        }
+        ThreadMXBean mx = ManagementFactory.getThreadMXBean();
+        boolean useCpu = mx.isCurrentThreadCpuTimeSupported() && mx.isThreadCpuTimeEnabled();
+        Runnable tickBatch = () -> {
+            for (var b : spanControllers) b.onScheduledTick(level);
+            for (var c : chutes) c.onScheduledTick(level);
+            for (var s : sorters) s.onScheduledTick(level);
+        };
+        // JITウォームアップ（10回）
+        for (int w = 0; w < 10; w++) {
+            tickBatch.run();
+        }
+        long[] samplesNs = new long[3];
+        for (int run = 0; run < 3; run++) {
+            long t0 = useCpu ? mx.getCurrentThreadCpuTime() : System.nanoTime();
+            tickBatch.run();
+            long t1 = useCpu ? mx.getCurrentThreadCpuTime() : System.nanoTime();
+            samplesNs[run] = Math.max(0L, t1 - t0);
         }
         Arrays.sort(samplesNs);
         long medianNs = samplesNs[1];
-        helper.assertTrue(medianNs < 1_000_000L, "32スパン計算の中央値が1 ms未満であること: " + medianNs + " ns");
+        helper.assertTrue(medianNs < 1_000_000L, "実設備（16B×2スパン+16シュート+16仕分け器）の更新中央値が1 ms未満であること: " + medianNs + " ns");
+
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "logistics_review")
+    public static void repairedCrateConcurrencyExplosionShiftPlaceAndWoodenCrateExplosion(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos pos = helper.absolutePos(new BlockPos(2, 2, 2));
+        level.setBlock(pos, RelicContent.block("damaged_storage_crate").defaultBlockState(), Block.UPDATE_ALL);
+        var entity = (RelicEquipmentEntity) level.getBlockEntity(pos);
+        entity.domainData().putBoolean(DamagedStorageCrateActions.KEY_REPAIRED, true);
+        entity.setChanged();
+
+        // 1. Shift+右クリックでのブロック隣接設置がキャンセルされないこと
+        ServerPlayer p1 = playerNear(level, pos, true);
+        ServerPlayer p2 = playerNear(level, pos, true);
+        p1.setShiftKeyDown(true);
+        p1.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(LogisticsContent.item("wooden_chute")));
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+        var interactEv = new PlayerInteractEvent.RightClickBlock(p1, InteractionHand.MAIN_HAND, pos, hit);
+        NeoForge.EVENT_BUS.post(interactEv);
+        helper.assertTrue(!interactEv.isCanceled(), "修復済み保管容器へのShift+右クリック設置が阻害されないこと");
+
+        // 2. 2つのGUIとLogisticsEndpointの同時操作でアイテム複製・消失が起きないこと
+        CrateInventory shared1 = DamagedStorageCrateActions.sharedInventory(entity, level);
+        CrateInventory shared2 = DamagedStorageCrateActions.sharedInventory(entity, level);
+        helper.assertTrue(shared1 == shared2, "同一BEに対して単一の共有CrateInventoryが返ること");
+        var ep = LogisticsEndpoint.Registry.find(level, pos, Direction.UP).orElseThrow();
+        ep.insert(level, Direction.UP, new ItemStack(Items.OAK_LOG, 10), false);
+        var menu1 = new CrateInventory.CrateMenu(1, p1.getInventory(), shared1);
+        var menu2 = new CrateInventory.CrateMenu(2, p2.getInventory(), shared2);
+        // プレイヤー1がGUI経由で取り出す前に自動搬送で4個搬出 -> 残り6個がGUIへ即反映
+        ItemStack extracted = ep.extract(level, Direction.DOWN, 4, false);
+        helper.assertTrue(extracted.getCount() == 4 && menu1.getSlot(0).getItem().getCount() == 6
+                && menu2.getSlot(0).getItem().getCount() == 6, "自動搬出が全GUIへ即時反映され複製されないこと");
+        // プレイヤー1がGUIで全量取り出し -> プレイヤー2・搬送窓口からも0個
+        menu1.quickMoveStack(p1, 0);
+        helper.assertTrue(menu2.getSlot(0).getItem().isEmpty() && ep.extract(level, Direction.DOWN, 1, false).isEmpty(),
+                "GUI操作後に他GUI・搬送窓口からも重複取得できないこと");
+
+        // 3. 非プレイヤー破壊（level.destroyBlock）でも中身がドロップしdomainDataから消去されること
+        ep.insert(level, Direction.UP, new ItemStack(KineticsContent.item("timber_board"), 5), false);
+        level.destroyBlock(pos, true);
+        helper.assertTrue(!entity.domainData().contains(DamagedStorageCrateActions.KEY_CRATE_INV),
+                "非プレイヤー破壊でもdomainDataから中身が除去されること");
+        List<ItemEntity> droppedBoards = level.getEntitiesOfClass(ItemEntity.class,
+                new AABB(pos.offset(-2, -2, -2).getCenter(), pos.offset(2, 2, 2).getCenter()),
+                e -> e.getItem().is(KineticsContent.item("timber_board")));
+        int boardTotal = droppedBoards.stream().mapToInt(e -> e.getItem().getCount()).sum();
+        helper.assertTrue(boardTotal == 5, "非プレイヤー破壊で中身5個がワールドへドロップすること: " + boardTotal);
+
+        // 4. wooden_crate 爆発破壊時に中身が消失せずドロップに含まれること
+        BlockPos wcPos = pos.east(4);
+        level.setBlock(wcPos, LogisticsContent.WOODEN_CRATE.get().defaultBlockState(), Block.UPDATE_ALL);
+        var wcBe = (WoodenCrateBlockEntity) level.getBlockEntity(wcPos);
+        wcBe.insert(level, Direction.UP, new ItemStack(KineticsContent.item("timber_board"), 4), false);
+        List<ItemStack> expDrops = level.getBlockState(wcPos).getDrops(new LootParams.Builder(level)
+                .withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(wcPos))
+                .withParameter(LootContextParams.TOOL, ItemStack.EMPTY)
+                .withParameter(LootContextParams.EXPLOSION_RADIUS, 4.0f)
+                .withOptionalParameter(LootContextParams.BLOCK_ENTITY, wcBe));
+        boolean hasBoards = expDrops.stream().anyMatch(s -> s.is(KineticsContent.item("timber_board")) && s.getCount() == 4);
+        helper.assertTrue(hasBoards, "wooden_crateの爆発破壊時に中身がドロップへ含まれること");
+
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "logistics_review2")
+    public static void belt17BlockBoundaryMalletSplitChunkUnloadAndVanillaWakeup(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos start = helper.absolutePos(new BlockPos(1, 4, 2));
+
+        // 1. 17B連結（16B FLAT + 17B目 DESCENDING）の自動2スパン分割と境界受け渡し
+        for (int i = 0; i < 16; i++) {
+            level.setBlock(start.east(i), LogisticsContent.BELT_CONVEYOR.get().defaultBlockState()
+                    .setValue(BeltConveyorBlock.FACING, Direction.EAST)
+                    .setValue(BeltConveyorBlock.SLOPE, BeltSlope.FLAT), Block.UPDATE_ALL);
+        }
+        BlockPos belt17 = start.east(16).below();
+        level.setBlock(belt17, LogisticsContent.BELT_CONVEYOR.get().defaultBlockState()
+                .setValue(BeltConveyorBlock.FACING, Direction.EAST)
+                .setValue(BeltConveyorBlock.SLOPE, BeltSlope.DESCENDING), Block.UPDATE_ALL);
+
+        var span1 = BeltConveyorBlockEntity.resolveSpan(level, start);
+        var span2 = BeltConveyorBlockEntity.resolveSpan(level, belt17);
+        helper.assertTrue(span1.length() == 16 && span2.length() == 1, "17B連結が16B+1Bへ自動分割されること");
+
+        // スパン1（index 2）へ軸+クランク接続、スパン2にも駆動確認前にまずスパン1終端から17B目への受け渡しを確認
+        BlockPos shaftPos = start.east(2).south();
+        BlockPos crankPos = shaftPos.south();
+        level.setBlock(shaftPos, KineticsContent.WOODEN_SHAFT.get().defaultBlockState()
+                .setValue(KineticBlock.AXIS, Direction.Axis.Z), Block.UPDATE_ALL);
+        level.setBlock(crankPos, KineticsContent.HAND_CRANK.get().defaultBlockState()
+                .setValue(KineticBlock.FACING, Direction.SOUTH), Block.UPDATE_ALL);
+        KineticNetworkManager.get(level).flushNow();
+
+        ServerPlayer player = playerNear(level, crankPos, true);
+        level.addNewPlayer(player);
+        try {
+            rightClickBlock(level, player, crankPos, Direction.SOUTH, ItemStack.EMPTY);
+            KineticNetworkManager.get(level).flushNow();
+
+            var tail1 = (BeltConveyorBlockEntity) level.getBlockEntity(start);
+            var head1 = (BeltConveyorBlockEntity) level.getBlockEntity(start.east(15));
+            var be17 = (BeltConveyorBlockEntity) level.getBlockEntity(belt17);
+            head1.insert(level, Direction.UP, new ItemStack(KineticsContent.item("timber_board"), 2), false);
+            for (int step = 0; step < 6; step++) {
+                tail1.onScheduledTick(level);
+            }
+            helper.assertTrue(be17.item().getCount() == 2, "16B境界のFLAT->DESCENDINGへ荷物が引き渡されること");
+
+            // 2. 木槌で途中（index 8）を向き反転して分断 -> 軸のない後半(9..15)がIDLE停止し、木槌WEARが1消費されること
+            ItemStack mallet = new ItemStack(KineticsContent.item("wooden_mallet"));
+            double wearBefore = mallet.get(ItemProperties.WEAR).value();
+            player.setShiftKeyDown(true);
+            rightClickBlock(level, player, start.east(8), Direction.UP, mallet);
+            player.setShiftKeyDown(false);
+            helper.assertTrue(mallet.get(ItemProperties.WEAR).value() == wearBefore + 1.0, "木槌操作でWEARが1増加すること");
+            var detached = (BeltConveyorBlockEntity) level.getBlockEntity(start.east(10));
+            helper.assertTrue(detached.kineticStatus() == KineticStatus.IDLE && detached.omegaRadS() == 0.0,
+                    "木槌分断で軸から切り離された後半スパンがIDLE停止すること");
+
+            // 3. チャンクアンロード通知で軸側チャンクが外れたと仮定した際、隣接側も安全に再評価されること
+            BeltConveyorBlockEntity.onChunkUnload(level, new ChunkPos(shaftPos.east(16)));
+            // 4. バニラ樽経由の起床とシュート下面搬入拒否
+            BlockPos barrelPos = start.south(6);
+            BlockPos chutePos = barrelPos.below();
+            level.setBlock(barrelPos, Blocks.BARREL.defaultBlockState(), Block.UPDATE_ALL);
+            level.setBlock(chutePos, LogisticsContent.WOODEN_CHUTE.get().defaultBlockState(), Block.UPDATE_ALL);
+            var chute = (WoodenChuteBlockEntity) level.getBlockEntity(chutePos);
+            chute.onScheduledTick(level);
+            helper.assertTrue(chute.isSleeping(), "空のバニラ樽の下のシュートはスリープしていること");
+            helper.assertTrue(chute.insert(level, Direction.DOWN, new ItemStack(Items.OAK_LOG, 1), false).getCount() == 1,
+                    "重力シュートは下面からの搬入を拒否すること");
+
+            // バニラ樽アダプタ経由でアイテム搬入 -> スリープ中のシュートが自動起床すること
+            var barrelEp = LogisticsEndpoint.Registry.find(level, barrelPos, Direction.UP).orElseThrow();
+            barrelEp.insert(level, Direction.UP, new ItemStack(Items.OAK_LOG, 2), false);
+            helper.assertTrue(!chute.isSleeping(), "バニラ樽への搬入で直下のスリープ中シュートが起床すること");
+
+            // バニラ樽のGUI閉鎖イベントでもスリープ中シュートが起床すること
+            var barrelBe = (BarrelBlockEntity) level.getBlockEntity(barrelPos);
+            chute.onScheduledTick(level);
+            chute.onScheduledTick(level);
+            barrelBe.clearContent();
+            chute.onScheduledTick(level);
+            helper.assertTrue(chute.isSleeping(), "空後は再スリープ");
+            barrelBe.setItem(0, new ItemStack(Items.OAK_LOG, 1));
+            var vanillaMenu = ChestMenu.threeRows(99, player.getInventory(), barrelBe);
+            NeoForge.EVENT_BUS.post(new PlayerContainerEvent.Close(player, vanillaMenu));
+            helper.assertTrue(!chute.isSleeping(), "バニラ樽GUI操作後の閉鎖で直下シュートが起床すること");
+        } finally {
+            level.removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
+        }
 
         helper.succeed();
     }

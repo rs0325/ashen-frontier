@@ -26,6 +26,7 @@
   "logistics.ashen_frontier.dir.south": "南斜め下（45°）",
   "logistics.ashen_frontier.dir.east": "東斜め下（45°）",
   "logistics.ashen_frontier.dir.west": "西斜め下（45°）",
+  "logistics.ashen_frontier.belt.facing": "コンベア向き: %s",
   "logistics.ashen_frontier.belt.slope.flat": "コンベア傾斜: 水平",
   "logistics.ashen_frontier.belt.slope.ascending": "コンベア傾斜: 上り",
   "logistics.ashen_frontier.belt.slope.descending": "コンベア傾斜: 下り",

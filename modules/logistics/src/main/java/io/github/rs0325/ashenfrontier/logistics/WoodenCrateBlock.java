@@ -17,6 +17,7 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -55,13 +56,18 @@ public final class WoodenCrateBlock extends Block implements EntityBlock {
 
     @Override
     protected List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
-        if (builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof WoodenCrateBlockEntity crate
-                && builder.getOptionalParameter(LootContextParams.EXPLOSION_RADIUS) == null) {
-            ItemStack drop = new ItemStack(this);
-            if (!crate.inventory().isEmpty()) {
-                drop.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(crate.inventory().rawItems()));
+        if (builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof WoodenCrateBlockEntity crate) {
+            if (builder.getOptionalParameter(LootContextParams.EXPLOSION_RADIUS) == null) {
+                ItemStack drop = new ItemStack(this);
+                if (!crate.inventory().isEmpty()) {
+                    drop.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(crate.inventory().rawItems()));
+                }
+                return List.of(drop);
             }
-            return List.of(drop);
+            // 爆発破壊時は中身が消失しないよう内容物をすべてドロップする
+            List<ItemStack> drops = new ArrayList<>(super.getDrops(state, builder));
+            drops.addAll(crate.inventory().nonEmptyCopies());
+            return drops;
         }
         return super.getDrops(state, builder);
     }

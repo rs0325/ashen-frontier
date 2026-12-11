@@ -187,7 +187,7 @@ public final class WoodenChuteBlockEntity extends BlockEntity implements Logisti
 
     @Override
     public ItemStack insert(ServerLevel level, Direction side, ItemStack stack, boolean simulate) {
-        if (stack.isEmpty()) return ItemStack.EMPTY;
+        if (stack.isEmpty() || side == Direction.DOWN) return stack.copy();
         if (buffer.isEmpty()) {
             int move = Math.min(stack.getMaxStackSize(), stack.getCount());
             if (!simulate) {
@@ -237,7 +237,16 @@ public final class WoodenChuteBlockEntity extends BlockEntity implements Logisti
     public void onLoad() {
         super.onLoad();
         if (level instanceof ServerLevel serverLevel) {
+            LogisticsWakeup.trackSleeper(serverLevel, worldPosition);
             wakeUp(serverLevel);
+        }
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        if (level instanceof ServerLevel serverLevel) {
+            LogisticsWakeup.untrackSleeper(serverLevel, worldPosition);
         }
     }
 

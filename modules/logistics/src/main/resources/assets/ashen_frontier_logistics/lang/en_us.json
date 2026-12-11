@@ -26,6 +26,7 @@
   "logistics.ashen_frontier.dir.south": "Diagonal Down South (45°)",
   "logistics.ashen_frontier.dir.east": "Diagonal Down East (45°)",
   "logistics.ashen_frontier.dir.west": "Diagonal Down West (45°)",
+  "logistics.ashen_frontier.belt.facing": "Conveyor facing: %s",
   "logistics.ashen_frontier.belt.slope.flat": "Conveyor slope: Flat",
   "logistics.ashen_frontier.belt.slope.ascending": "Conveyor slope: Ascending",
   "logistics.ashen_frontier.belt.slope.descending": "Conveyor slope: Descending",

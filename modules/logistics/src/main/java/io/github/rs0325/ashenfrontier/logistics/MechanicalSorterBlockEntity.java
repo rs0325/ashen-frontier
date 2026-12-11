@@ -34,6 +34,17 @@ public final class MechanicalSorterBlockEntity extends BlockEntity implements Lo
         return buffer;
     }
 
+    /** 詰まり時にプレイヤーが内部バッファを手動回収する。 */
+    public ItemStack takeBufferManual(ServerLevel level) {
+        if (buffer.isEmpty()) return ItemStack.EMPTY;
+        ItemStack out = buffer.copy();
+        buffer = ItemStack.EMPTY;
+        setChanged();
+        LogisticsWakeup.wakeAdjacent(level, worldPosition);
+        wakeUp(level);
+        return out;
+    }
+
     public ItemStack sample() {
         return sample;
     }
@@ -261,7 +272,16 @@ public final class MechanicalSorterBlockEntity extends BlockEntity implements Lo
     public void onLoad() {
         super.onLoad();
         if (level instanceof ServerLevel serverLevel) {
+            LogisticsWakeup.trackSleeper(serverLevel, worldPosition);
             wakeUp(serverLevel);
+        }
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        if (level instanceof ServerLevel serverLevel) {
+            LogisticsWakeup.untrackSleeper(serverLevel, worldPosition);
         }
     }
 

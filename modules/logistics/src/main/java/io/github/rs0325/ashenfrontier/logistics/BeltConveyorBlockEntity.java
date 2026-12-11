@@ -15,13 +15,16 @@ import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -30,12 +33,15 @@ import java.util.Set;
  * 同一向き直線連結の最大16 Bを1スパン（1 KineticNetwork負荷ノード）へ集約し、
  * スパン内任意ブロック側面への軸接続で一体駆動する。
  * ItemEntityを一切生成せず、終端満杯時はベルト上で整列停止してスリープする。
+ * 同期は離散状態変化（搬入出・速度変化・整列停止切替）時のみ送り、クライアントで時刻補間する。
  */
 public final class BeltConveyorBlockEntity extends BlockEntity implements LogisticsEndpoint {
     private static final int MAX_LINE_SCAN = 256;
+    private static final Map<ServerLevel, Set<BlockPos>> LOADED_BELTS = new IdentityHashMap<>();
 
     private ItemStack item = ItemStack.EMPTY;
     private double progress; // 0.0..1.0 within this 1m block
+    private long lastSyncGameTime;
     private KineticStatus kineticStatus = KineticStatus.IDLE;
     private double omegaRadS;
     private boolean scheduled;
@@ -52,6 +58,10 @@ public final class BeltConveyorBlockEntity extends BlockEntity implements Logist
 
     public double progress() {
         return progress;
+    }
+
+    public long lastSyncGameTime() {
+        return lastSyncGameTime;
     }
 
     public KineticStatus kineticStatus() {
@@ -85,99 +95,129 @@ public final class BeltConveyorBlockEntity extends BlockEntity implements Logist
         }
     }
 
+    /** 直線連結されたベルト列全体を収集する（unloadingChunkが指定されていればそのチャンクを除外する）。 */
+    public static List<BlockPos> collectFullLine(ServerLevel level, BlockPos origin, ChunkPos unloadingChunk) {
+        if (!isLoaded(level, origin, unloadingChunk)) return List.of();
+        BlockState originState = level.getBlockState(origin);
+        if (!(originState.getBlock() instanceof BeltConveyorBlock)) return List.of();
+        Direction facing = originState.getValue(BeltConveyorBlock.FACING);
+
+        BlockPos start = origin.immutable();
+        Set<BlockPos> seenBack = new HashSet<>();
+        seenBack.add(start);
+        for (int i = 0; i < MAX_LINE_SCAN; i++) {
+            BlockPos prev = prevBeltPos(level, start, facing, unloadingChunk);
+            if (prev == null || !seenBack.add(prev)) break;
+            start = prev;
+        }
+
+        List<BlockPos> line = new ArrayList<>();
+        Set<BlockPos> seenFwd = new HashSet<>();
+        BlockPos cur = start;
+        for (int i = 0; i < MAX_LINE_SCAN && cur != null && seenFwd.add(cur); i++) {
+            line.add(cur);
+            cur = nextBeltPos(level, cur, facing, unloadingChunk);
+        }
+        return line;
+    }
+
+    /** 直線連結列を最大16 Bごとのスパン一覧へ分割する。 */
+    public static List<SpanInfo> splitLineToSpans(ServerLevel level, List<BlockPos> line, Direction facing) {
+        if (line.isEmpty()) return List.of();
+        List<SpanInfo> spans = new ArrayList<>();
+        for (int start = 0; start < line.size(); start += LogisticsMath.BELT_MAX_SPAN) {
+            int end = Math.min(line.size(), start + LogisticsMath.BELT_MAX_SPAN);
+            List<BlockPos> sub = List.copyOf(line.subList(start, end));
+            int asc = 0;
+            int desc = 0;
+            for (BlockPos p : sub) {
+                BeltSlope slope = level.getBlockState(p).getValue(BeltConveyorBlock.SLOPE);
+                if (slope == BeltSlope.ASCENDING) asc++;
+                else if (slope == BeltSlope.DESCENDING) desc++;
+            }
+            int deltaY = Math.max(0, asc - desc);
+            double tauReq = LogisticsMath.beltRequiredTorqueNm(sub.size(), deltaY);
+            spans.add(new SpanInfo(sub, facing, deltaY, tauReq));
+        }
+        return spans;
+    }
+
     public static SpanInfo resolveSpan(ServerLevel level, BlockPos origin) {
+        return resolveSpan(level, origin, null);
+    }
+
+    public static SpanInfo resolveSpan(ServerLevel level, BlockPos origin, ChunkPos unloadingChunk) {
+        if (!isLoaded(level, origin, unloadingChunk)) {
+            return new SpanInfo(List.of(origin.immutable()), Direction.NORTH, 0,
+                    LogisticsMath.beltRequiredTorqueNm(1, 0));
+        }
         BlockState originState = level.getBlockState(origin);
         if (!(originState.getBlock() instanceof BeltConveyorBlock)) {
             return new SpanInfo(List.of(origin.immutable()), Direction.NORTH, 0,
                     LogisticsMath.beltRequiredTorqueNm(1, 0));
         }
         Direction facing = originState.getValue(BeltConveyorBlock.FACING);
-
-        // 1. 入力側（後方）終端まで遡る
-        BlockPos start = origin.immutable();
-        Set<BlockPos> seenBack = new HashSet<>();
-        seenBack.add(start);
-        for (int i = 0; i < MAX_LINE_SCAN; i++) {
-            BlockPos prev = prevBeltPos(level, start, facing);
-            if (prev == null || !seenBack.add(prev)) break;
-            start = prev;
-        }
-
-        // 2. 出力側（前方）終端まで直列収集する
-        List<BlockPos> line = new ArrayList<>();
-        Set<BlockPos> seenFwd = new HashSet<>();
-        BlockPos cur = start;
-        for (int i = 0; i < MAX_LINE_SCAN && cur != null && seenFwd.add(cur); i++) {
-            line.add(cur);
-            cur = nextBeltPos(level, cur, facing);
-        }
-
+        List<BlockPos> line = collectFullLine(level, origin, unloadingChunk);
         int idx = line.indexOf(origin);
         if (idx < 0) {
             return new SpanInfo(List.of(origin.immutable()), facing, 0,
                     LogisticsMath.beltRequiredTorqueNm(1, 0));
         }
-
-        // 3. 最大16 Bごとの決定的なスパンへ分割
-        int chunkStart = (idx / LogisticsMath.BELT_MAX_SPAN) * LogisticsMath.BELT_MAX_SPAN;
-        int chunkEnd = Math.min(line.size(), chunkStart + LogisticsMath.BELT_MAX_SPAN);
-        List<BlockPos> spanBlocks = List.copyOf(line.subList(chunkStart, chunkEnd));
-
-        int asc = 0;
-        int desc = 0;
-        for (BlockPos p : spanBlocks) {
-            BeltSlope slope = level.getBlockState(p).getValue(BeltConveyorBlock.SLOPE);
-            if (slope == BeltSlope.ASCENDING) asc++;
-            else if (slope == BeltSlope.DESCENDING) desc++;
-        }
-        int deltaY = Math.max(0, asc - desc);
-        double tauReq = LogisticsMath.beltRequiredTorqueNm(spanBlocks.size(), deltaY);
-        return new SpanInfo(spanBlocks, facing, deltaY, tauReq);
+        List<SpanInfo> spans = splitLineToSpans(level, line, facing);
+        return spans.get(idx / LogisticsMath.BELT_MAX_SPAN);
     }
 
-    private static BlockPos nextBeltPos(ServerLevel level, BlockPos pos, Direction facing) {
+    private static boolean isLoaded(ServerLevel level, BlockPos pos, ChunkPos unloadingChunk) {
+        if (!level.hasChunkAt(pos)) return false;
+        if (unloadingChunk != null && ChunkPos.asLong(pos) == unloadingChunk.toLong()) return false;
+        return true;
+    }
+
+    private static BlockPos nextBeltPos(ServerLevel level, BlockPos pos, Direction facing, ChunkPos unloadingChunk) {
+        if (!isLoaded(level, pos, unloadingChunk)) return null;
         BlockState state = level.getBlockState(pos);
         if (!(state.getBlock() instanceof BeltConveyorBlock)) return null;
         BeltSlope slope = state.getValue(BeltConveyorBlock.SLOPE);
         if (slope == BeltSlope.ASCENDING) {
             BlockPos up = pos.relative(facing).above();
-            return isMatchingBelt(level, up, facing, BeltSlope.FLAT, BeltSlope.ASCENDING) ? up : null;
+            return isMatchingBelt(level, up, facing, unloadingChunk, BeltSlope.FLAT, BeltSlope.ASCENDING) ? up : null;
         }
         if (slope == BeltSlope.FLAT) {
             BlockPos fwd = pos.relative(facing);
-            if (isMatchingBelt(level, fwd, facing, BeltSlope.FLAT, BeltSlope.ASCENDING)) return fwd;
+            if (isMatchingBelt(level, fwd, facing, unloadingChunk, BeltSlope.FLAT, BeltSlope.ASCENDING)) return fwd;
             BlockPos down = pos.relative(facing).below();
-            if (isMatchingBelt(level, down, facing, BeltSlope.DESCENDING)) return down;
+            if (isMatchingBelt(level, down, facing, unloadingChunk, BeltSlope.DESCENDING)) return down;
             return null;
         }
         // DESCENDING
         BlockPos down = pos.relative(facing).below();
-        return isMatchingBelt(level, down, facing, BeltSlope.DESCENDING, BeltSlope.FLAT) ? down : null;
+        return isMatchingBelt(level, down, facing, unloadingChunk, BeltSlope.DESCENDING, BeltSlope.FLAT) ? down : null;
     }
 
-    private static BlockPos prevBeltPos(ServerLevel level, BlockPos pos, Direction facing) {
+    private static BlockPos prevBeltPos(ServerLevel level, BlockPos pos, Direction facing, ChunkPos unloadingChunk) {
+        if (!isLoaded(level, pos, unloadingChunk)) return null;
         BlockState state = level.getBlockState(pos);
         if (!(state.getBlock() instanceof BeltConveyorBlock)) return null;
         BeltSlope slope = state.getValue(BeltConveyorBlock.SLOPE);
         Direction back = facing.getOpposite();
         if (slope == BeltSlope.DESCENDING) {
             BlockPos upBack = pos.relative(back).above();
-            return isMatchingBelt(level, upBack, facing, BeltSlope.FLAT, BeltSlope.DESCENDING) ? upBack : null;
+            return isMatchingBelt(level, upBack, facing, unloadingChunk, BeltSlope.FLAT, BeltSlope.DESCENDING) ? upBack : null;
         }
-        // FLAT or ASCENDING
         BlockPos downBack = pos.relative(back).below();
-        if (isMatchingBelt(level, downBack, facing, BeltSlope.ASCENDING)) return downBack;
+        if (isMatchingBelt(level, downBack, facing, unloadingChunk, BeltSlope.ASCENDING)) return downBack;
         BlockPos flatBack = pos.relative(back);
-        if (isMatchingBelt(level, flatBack, facing, BeltSlope.FLAT)) return flatBack;
+        if (isMatchingBelt(level, flatBack, facing, unloadingChunk, BeltSlope.FLAT)) return flatBack;
         if (slope == BeltSlope.FLAT) {
             BlockPos upBack = pos.relative(back).above();
-            if (isMatchingBelt(level, upBack, facing, BeltSlope.DESCENDING)) return upBack;
+            if (isMatchingBelt(level, upBack, facing, unloadingChunk, BeltSlope.DESCENDING)) return upBack;
         }
         return null;
     }
 
-    private static boolean isMatchingBelt(ServerLevel level, BlockPos pos, Direction facing, BeltSlope... allowed) {
-        if (!level.hasChunkAt(pos)) return false;
+    private static boolean isMatchingBelt(ServerLevel level, BlockPos pos, Direction facing,
+                                          ChunkPos unloadingChunk, BeltSlope... allowed) {
+        if (!isLoaded(level, pos, unloadingChunk)) return false;
         BlockState s = level.getBlockState(pos);
         if (!(s.getBlock() instanceof BeltConveyorBlock) || s.getValue(BeltConveyorBlock.FACING) != facing) {
             return false;
@@ -189,11 +229,50 @@ public final class BeltConveyorBlockEntity extends BlockEntity implements Logist
         return false;
     }
 
-    /** スパンの構成（長さ・傾斜）変化時に接続中の動力網トポロジを再評価する。 */
+    /**
+     * 対象位置の直線ベルト列全体（16B分割後の全サブスパン含む）のトポロジ・動力状態を再評価する。
+     */
     public static void notifySpanTopologyChanged(ServerLevel level, BlockPos pos) {
-        SpanInfo span = resolveSpan(level, pos);
+        notifySpanTopologyChanged(level, pos, null);
+    }
+
+    public static void notifySpanTopologyChanged(ServerLevel level, BlockPos pos, ChunkPos unloadingChunk) {
         KineticNetworkManager mgr = KineticNetworkManager.get(level);
-        List<BlockPos> attachments = findAttachmentBlocks(level, span);
+        if (!isLoaded(level, pos, unloadingChunk)
+                || !(level.getBlockState(pos).getBlock() instanceof BeltConveyorBlock)) {
+            mgr.markTopologyDirty(pos);
+            return;
+        }
+        Direction facing = level.getBlockState(pos).getValue(BeltConveyorBlock.FACING);
+        List<BlockPos> fullLine = collectFullLine(level, pos, unloadingChunk);
+        List<SpanInfo> spans = splitLineToSpans(level, fullLine, facing);
+        for (SpanInfo span : spans) {
+            refreshSingleSpan(level, span, unloadingChunk);
+        }
+        mgr.markTopologyDirty(pos);
+    }
+
+    /** 向き反転・傾斜変更・破壊で分断された旧スパン群と現在位置の両方を確実に再評価する。 */
+    public static void notifySplitSeedsChanged(ServerLevel level, Set<BlockPos> seeds) {
+        Set<BlockPos> visited = new HashSet<>();
+        KineticNetworkManager mgr = KineticNetworkManager.get(level);
+        for (BlockPos seed : seeds) {
+            mgr.markTopologyDirty(seed);
+            if (!level.hasChunkAt(seed)) continue;
+            if (!(level.getBlockState(seed).getBlock() instanceof BeltConveyorBlock)) continue;
+            if (visited.contains(seed)) continue;
+            Direction facing = level.getBlockState(seed).getValue(BeltConveyorBlock.FACING);
+            List<BlockPos> fullLine = collectFullLine(level, seed, null);
+            visited.addAll(fullLine);
+            for (SpanInfo span : splitLineToSpans(level, fullLine, facing)) {
+                refreshSingleSpan(level, span, null);
+            }
+        }
+    }
+
+    private static void refreshSingleSpan(ServerLevel level, SpanInfo span, ChunkPos unloadingChunk) {
+        KineticNetworkManager mgr = KineticNetworkManager.get(level);
+        List<BlockPos> attachments = findAttachmentBlocks(level, span, unloadingChunk);
         if (attachments.isEmpty()) {
             propagateKineticState(level, span, KineticNode.NodeState.IDLE);
         } else {
@@ -201,16 +280,63 @@ public final class BeltConveyorBlockEntity extends BlockEntity implements Logist
                 mgr.markTopologyDirty(attach);
             }
         }
-        mgr.markTopologyDirty(pos);
         if (level.getBlockEntity(span.controller()) instanceof BeltConveyorBlockEntity ctrl) {
             ctrl.wakeSpan(level);
         }
     }
 
+    /** チャンクアンロード時: アンロード対象チャンクに隣接するロード済みベルトスパンを再評価し、無動力稼働・旧トルクを防ぐ。 */
+    public static void onChunkUnload(ServerLevel level, ChunkPos unloaded) {
+        Set<BlockPos> tracked = LOADED_BELTS.get(level);
+        if (tracked == null || tracked.isEmpty()) return;
+        List<BlockPos> affected = new ArrayList<>();
+        for (BlockPos pos : List.copyOf(tracked)) {
+            int dx = Math.abs((pos.getX() >> 4) - unloaded.x);
+            int dz = Math.abs((pos.getZ() >> 4) - unloaded.z);
+            if (dx == 0 && dz == 0) {
+                tracked.remove(pos);
+            } else if (dx <= 1 && dz <= 1 && (dx + dz == 1)) {
+                affected.add(pos);
+            }
+        }
+        Set<BlockPos> handled = new HashSet<>();
+        for (BlockPos pos : affected) {
+            if (handled.contains(pos) || !isLoaded(level, pos, unloaded)) continue;
+            if (!(level.getBlockState(pos).getBlock() instanceof BeltConveyorBlock)) continue;
+            Direction facing = level.getBlockState(pos).getValue(BeltConveyorBlock.FACING);
+            List<BlockPos> line = collectFullLine(level, pos, unloaded);
+            handled.addAll(line);
+            for (SpanInfo span : splitLineToSpans(level, line, facing)) {
+                refreshSingleSpan(level, span, unloaded);
+            }
+        }
+    }
+
+    /** チャンクロード時: 隣接チャンクのロード済みベルトや搬送設備を再同期・起床させる。 */
+    public static void onChunkLoad(ServerLevel level, ChunkPos loaded) {
+        Set<BlockPos> tracked = LOADED_BELTS.get(level);
+        if (tracked == null || tracked.isEmpty()) return;
+        Set<BlockPos> seeds = new HashSet<>();
+        for (BlockPos pos : List.copyOf(tracked)) {
+            int dx = Math.abs((pos.getX() >> 4) - loaded.x);
+            int dz = Math.abs((pos.getZ() >> 4) - loaded.z);
+            if (dx <= 1 && dz <= 1 && (dx + dz <= 1)) {
+                seeds.add(pos);
+            }
+        }
+        if (!seeds.isEmpty()) {
+            notifySplitSeedsChanged(level, seeds);
+        }
+    }
+
+    public static void onLevelUnload(ServerLevel level) {
+        LOADED_BELTS.remove(level);
+    }
+
     /** 隣接ブロック変化時に軸接続の有無と下流空きを再確認する。 */
     void onNeighborChanged(ServerLevel level) {
         SpanInfo span = resolveSpan(level, worldPosition);
-        List<BlockPos> attachments = findAttachmentBlocks(level, span);
+        List<BlockPos> attachments = findAttachmentBlocks(level, span, null);
         if (attachments.isEmpty() && (kineticStatus != KineticStatus.IDLE || omegaRadS != 0.0)) {
             propagateKineticState(level, span, KineticNode.NodeState.IDLE);
         }
@@ -218,21 +344,22 @@ public final class BeltConveyorBlockEntity extends BlockEntity implements Logist
     }
 
     /** スパン内で側面（CW/CCW）に外部KineticNodeが接続されているブロック一覧を返す。 */
-    private static List<BlockPos> findAttachmentBlocks(ServerLevel level, SpanInfo span) {
+    private static List<BlockPos> findAttachmentBlocks(ServerLevel level, SpanInfo span, ChunkPos unloadingChunk) {
         List<BlockPos> result = new ArrayList<>();
         Direction cw = span.facing().getClockWise();
         Direction ccw = span.facing().getCounterClockWise();
         for (BlockPos p : span.blocks()) {
-            if (isNonBeltKineticNeighbor(level, p.relative(cw), cw.getOpposite())
-                    || isNonBeltKineticNeighbor(level, p.relative(ccw), ccw.getOpposite())) {
+            if (isNonBeltKineticNeighbor(level, p.relative(cw), cw.getOpposite(), unloadingChunk)
+                    || isNonBeltKineticNeighbor(level, p.relative(ccw), ccw.getOpposite(), unloadingChunk)) {
                 result.add(p);
             }
         }
         return result;
     }
 
-    private static boolean isNonBeltKineticNeighbor(ServerLevel level, BlockPos neighborPos, Direction sideOnNeighbor) {
-        if (!level.hasChunkAt(neighborPos)) return false;
+    private static boolean isNonBeltKineticNeighbor(ServerLevel level, BlockPos neighborPos,
+                                                    Direction sideOnNeighbor, ChunkPos unloadingChunk) {
+        if (!isLoaded(level, neighborPos, unloadingChunk)) return false;
         BlockEntity be = level.getBlockEntity(neighborPos);
         if (be == null || be.isRemoved() || be instanceof BeltConveyorBlockEntity) return false;
         KineticNode node = KineticNode.Registry.find(level, neighborPos);
@@ -257,8 +384,7 @@ public final class BeltConveyorBlockEntity extends BlockEntity implements Logist
         this.kineticStatus = state.status();
         this.omegaRadS = state.omegaRadS();
         if (changed) {
-            setChanged();
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+            syncClient(level);
         }
     }
 
@@ -273,8 +399,8 @@ public final class BeltConveyorBlockEntity extends BlockEntity implements Logist
         Direction facing = state.getValue(BeltConveyorBlock.FACING);
         Direction cw = facing.getClockWise();
         Direction ccw = facing.getCounterClockWise();
-        boolean hasCw = isNonBeltKineticNeighbor(level, selfPos.relative(cw), cw.getOpposite());
-        boolean hasCcw = isNonBeltKineticNeighbor(level, selfPos.relative(ccw), ccw.getOpposite());
+        boolean hasCw = isNonBeltKineticNeighbor(level, selfPos.relative(cw), cw.getOpposite(), null);
+        boolean hasCcw = isNonBeltKineticNeighbor(level, selfPos.relative(ccw), ccw.getOpposite(), null);
         if (!hasCw && !hasCcw) return null;
 
         return new KineticNode() {
@@ -286,23 +412,22 @@ public final class BeltConveyorBlockEntity extends BlockEntity implements Logist
             @Override
             public List<Edge> kineticEdges(ServerLevel srv) {
                 List<Edge> edges = new ArrayList<>();
-                if (isNonBeltKineticNeighbor(srv, selfPos.relative(cw), cw.getOpposite())) {
+                if (isNonBeltKineticNeighbor(srv, selfPos.relative(cw), cw.getOpposite(), null)) {
                     KineticNode n = KineticNode.Registry.find(srv, selfPos.relative(cw));
                     if (n != null) {
                         int s = n.coaxialPortSign(srv, cw.getOpposite());
                         if (s != 0) edges.add(Edge.rigid(selfPos.relative(cw), Rational.of(s, 1), 0.0));
                     }
                 }
-                if (isNonBeltKineticNeighbor(srv, selfPos.relative(ccw), ccw.getOpposite())) {
+                if (isNonBeltKineticNeighbor(srv, selfPos.relative(ccw), ccw.getOpposite(), null)) {
                     KineticNode n = KineticNode.Registry.find(srv, selfPos.relative(ccw));
                     if (n != null) {
                         int s = n.coaxialPortSign(srv, ccw.getOpposite());
                         if (s != 0) edges.add(Edge.rigid(selfPos.relative(ccw), Rational.of(s, 1), 0.0));
                     }
                 }
-                // 同一スパンに複数の軸接続がある場合は1:1剛体連結し、二重負荷にならないようにする
                 SpanInfo span = resolveSpan(srv, selfPos);
-                List<BlockPos> attachments = findAttachmentBlocks(srv, span);
+                List<BlockPos> attachments = findAttachmentBlocks(srv, span, null);
                 if (attachments.size() > 1) {
                     BlockPos primary = attachments.getFirst();
                     if (selfPos.equals(primary)) {
@@ -319,7 +444,7 @@ public final class BeltConveyorBlockEntity extends BlockEntity implements Logist
             @Override
             public KineticSolver.NodeSpec kineticSpec(ServerLevel srv) {
                 SpanInfo span = resolveSpan(srv, selfPos);
-                List<BlockPos> attachments = findAttachmentBlocks(srv, span);
+                List<BlockPos> attachments = findAttachmentBlocks(srv, span, null);
                 boolean isPrimary = attachments.isEmpty() || selfPos.equals(attachments.getFirst());
                 KineticSolver.LoadSpec load = isPrimary
                         ? new KineticSolver.LoadSpec(true, span.requiredTorqueNm(), 0.0, LogisticsMath.BELT_MIN_OMEGA_RAD_S)
@@ -341,7 +466,7 @@ public final class BeltConveyorBlockEntity extends BlockEntity implements Logist
         };
     }
 
-    /** スパンコントローラ（先頭/入力端ブロック）を起床させる。 */
+    /** スパンコントローラ（入力端ブロック）を起床させる。 */
     public void wakeSpan(ServerLevel level) {
         if (isRemoved()) return;
         SpanInfo span = resolveSpan(level, worldPosition);
@@ -362,7 +487,6 @@ public final class BeltConveyorBlockEntity extends BlockEntity implements Logist
         scheduled = false;
         if (isRemoved()) return;
         SpanInfo span = resolveSpan(level, worldPosition);
-        // コントローラでなくなっていたら新コントローラへ委譲
         if (!worldPosition.equals(span.controller())) {
             if (level.getBlockEntity(span.controller()) instanceof BeltConveyorBlockEntity ctrl) {
                 ctrl.wakeAsController(level, span);
@@ -380,6 +504,7 @@ public final class BeltConveyorBlockEntity extends BlockEntity implements Logist
             double step = LogisticsMath.beltSpeedMps(omegaRadS) * dtSeconds;
             int len = span.length();
             boolean anyChanged = false;
+            boolean tailFreed = false;
 
             // 出力側（len-1）から入力側（0）へ逆順処理し、終端満杯時はベルト上で整列停止する
             for (int i = len - 1; i >= 0; i--) {
@@ -393,7 +518,6 @@ public final class BeltConveyorBlockEntity extends BlockEntity implements Logist
                 double nextProg = beltI.progress + step;
                 if (i == len - 1) {
                     if (nextProg >= 1.0) {
-                        // 下流LogisticsEndpointへ移送（ItemEntityは一切生成しない）
                         Optional<EndpointWithSide> down = resolveExitEndpoint(level, posI, span.facing());
                         if (down.isPresent()) {
                             ItemStack leftover = down.get().endpoint().insert(level, down.get().side(), beltI.item.copy(), false);
@@ -402,19 +526,21 @@ public final class BeltConveyorBlockEntity extends BlockEntity implements Logist
                                 beltI.progress = leftover.isEmpty() ? 0.0 : 1.0;
                                 beltI.syncClient(level);
                                 anyChanged = true;
+                                if (i == 0 && leftover.isEmpty()) tailFreed = true;
                                 LogisticsWakeup.wakeAdjacent(level, posI);
                                 continue;
                             }
                         }
-                        // 下流満杯・未接続時はベルト終端で整列停止
+                        // 下流満杯・未接続時はベルト終端で整列停止（変化時のみ同期）
                         if (beltI.progress < 1.0) {
                             beltI.progress = 1.0;
                             beltI.syncClient(level);
                             anyChanged = true;
                         }
                     } else {
+                        // 同一ブロック内の滑らか前進はクライアント時刻補間に任せ、過剰同期を抑える
                         beltI.progress = nextProg;
-                        beltI.syncClient(level);
+                        beltI.setChanged();
                         anyChanged = true;
                     }
                 } else {
@@ -428,6 +554,7 @@ public final class BeltConveyorBlockEntity extends BlockEntity implements Logist
                             beltNext.syncClient(level);
                             beltI.syncClient(level);
                             anyChanged = true;
+                            if (i == 0) tailFreed = true;
                         } else if (beltI.progress < 1.0) {
                             beltI.progress = 1.0;
                             beltI.syncClient(level);
@@ -435,10 +562,15 @@ public final class BeltConveyorBlockEntity extends BlockEntity implements Logist
                         }
                     } else {
                         beltI.progress = Math.min(1.0, nextProg);
-                        beltI.syncClient(level);
+                        beltI.setChanged();
                         anyChanged = true;
                     }
                 }
+            }
+
+            // 入力端（i == 0）が空いたら上流スパン・シュート・仕分け器を起床させ、17B+連結の永久停止を防ぐ
+            if (tailFreed) {
+                LogisticsWakeup.wakeAdjacent(level, span.controller());
             }
 
             if (canSpanAdvance(level, span)) {
@@ -499,10 +631,29 @@ public final class BeltConveyorBlockEntity extends BlockEntity implements Logist
             return Optional.of(new EndpointWithSide(sideEp.get(), entrySide));
         }
         Optional<LogisticsEndpoint> topEp = LogisticsEndpoint.Registry.find(level, exitPos, Direction.UP);
-        return topEp.map(ep -> new EndpointWithSide(ep, Direction.UP));
+        if (topEp.isPresent()) {
+            return Optional.of(new EndpointWithSide(topEp.get(), Direction.UP));
+        }
+        // 16B境界で FLAT -> DESCENDING へ接続する下流ベルトを受け渡し可能にする
+        if (slope == BeltSlope.FLAT) {
+            BlockPos stepDown = headPos.relative(facing).below();
+            if (level.hasChunkAt(stepDown)) {
+                BlockState downState = level.getBlockState(stepDown);
+                if (downState.getBlock() instanceof BeltConveyorBlock
+                        && downState.getValue(BeltConveyorBlock.FACING) == facing
+                        && downState.getValue(BeltConveyorBlock.SLOPE) == BeltSlope.DESCENDING) {
+                    Optional<LogisticsEndpoint> downEp = LogisticsEndpoint.Registry.find(level, stepDown, entrySide);
+                    if (downEp.isPresent()) {
+                        return Optional.of(new EndpointWithSide(downEp.get(), entrySide));
+                    }
+                }
+            }
+        }
+        return Optional.empty();
     }
 
     private void syncClient(ServerLevel level) {
+        this.lastSyncGameTime = level.getGameTime();
         setChanged();
         level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
     }
@@ -569,7 +720,17 @@ public final class BeltConveyorBlockEntity extends BlockEntity implements Logist
     public void onLoad() {
         super.onLoad();
         if (level instanceof ServerLevel serverLevel) {
+            LOADED_BELTS.computeIfAbsent(serverLevel, k -> new HashSet<>()).add(worldPosition.immutable());
             notifySpanTopologyChanged(serverLevel, worldPosition);
+        }
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        if (level instanceof ServerLevel serverLevel) {
+            Set<BlockPos> set = LOADED_BELTS.get(serverLevel);
+            if (set != null) set.remove(worldPosition);
         }
     }
 
@@ -578,6 +739,7 @@ public final class BeltConveyorBlockEntity extends BlockEntity implements Logist
         super.saveAdditional(tag, registries);
         if (!item.isEmpty()) tag.put("item", item.save(registries));
         tag.putDouble("progress", progress);
+        tag.putLong("sync_tick", lastSyncGameTime);
         tag.putString("kinetic_status", kineticStatus.name());
         tag.putDouble("omega", omegaRadS);
     }
@@ -587,6 +749,7 @@ public final class BeltConveyorBlockEntity extends BlockEntity implements Logist
         super.loadAdditional(tag, registries);
         item = tag.contains("item") ? ItemStack.parseOptional(registries, tag.getCompound("item")) : ItemStack.EMPTY;
         progress = tag.getDouble("progress");
+        lastSyncGameTime = tag.getLong("sync_tick");
         try {
             kineticStatus = tag.contains("kinetic_status") ? KineticStatus.valueOf(tag.getString("kinetic_status")) : KineticStatus.IDLE;
         } catch (IllegalArgumentException ignored) {

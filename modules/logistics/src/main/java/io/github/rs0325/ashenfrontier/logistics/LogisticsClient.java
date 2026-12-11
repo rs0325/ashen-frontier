@@ -2,6 +2,7 @@ package io.github.rs0325.ashenfrontier.logistics;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import io.github.rs0325.ashenfrontier.kinetics.network.KineticStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -18,9 +19,10 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
 /**
  * 織布ベルトコンベア上の荷物描画レンダラ。
- * 描画距離削減設定（conveyorItemRenderDistance）・簡略化設定に従う。
+ * 描画距離削減設定（conveyorItemRenderDistance）・簡略化設定に従い、
+ * 稼働中は最終同期時刻からのクライアント時刻補間で滑らかに描画する。
  */
-@EventBusSubscriber(modid = AshenFrontierLogistics.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = AshenFrontierLogistics.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
 public final class LogisticsClient {
     private LogisticsClient() {}
 
@@ -52,7 +54,19 @@ public final class LogisticsClient {
             BlockState state = entity.getBlockState();
             Direction facing = state.getValue(BeltConveyorBlock.FACING);
             BeltSlope slope = state.getValue(BeltConveyorBlock.SLOPE);
-            double t = LogisticsConfig.simplifiedConveyorRendering() ? 0.5 : entity.progress();
+            double t;
+            if (LogisticsConfig.simplifiedConveyorRendering()) {
+                t = 0.5;
+            } else {
+                t = entity.progress();
+                var level = entity.getLevel();
+                if (level != null && t < 1.0 - 1e-6
+                        && entity.kineticStatus() == KineticStatus.RUNNING
+                        && Math.abs(entity.omegaRadS()) >= LogisticsMath.BELT_MIN_OMEGA_RAD_S) {
+                    double elapsedSec = Math.max(0.0, (level.getGameTime() - entity.lastSyncGameTime() + partialTick) / 20.0);
+                    t = Math.min(1.0, t + LogisticsMath.beltSpeedMps(entity.omegaRadS()) * elapsedSec);
+                }
+            }
             double offset = t - 0.5;
             double y = switch (slope) {
                 case FLAT -> 0.45;

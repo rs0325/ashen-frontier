@@ -233,9 +233,11 @@ public final class CrateInventory implements Container {
                 return;
             }
             if (slotId >= 0 && slotId < containerSlots) {
-                if (clickType == ClickType.SWAP && button >= 0 && button < 9) {
-                    ItemStack hotbar = player.getInventory().getItem(button);
-                    if (!canReplaceSlot(slotId, hotbar, player)) return;
+                if (clickType == ClickType.SWAP) {
+                    ItemStack incoming = (button >= 0 && button < 9)
+                            ? player.getInventory().getItem(button)
+                            : (button == 40 ? player.getOffhandItem() : ItemStack.EMPTY);
+                    if (!canReplaceSlot(slotId, incoming, player)) return;
                 } else if (clickType == ClickType.PICKUP) {
                     ItemStack carried = getCarried();
                     if (!carried.isEmpty()) {
@@ -304,7 +306,8 @@ public final class CrateInventory implements Container {
         }
 
         private void enforceMassLimitAfterEdit(Player player) {
-            // 入れ子または質量超過が万一発生した場合はプレイヤー所持品へ戻す
+            if (player.level().isClientSide) return;
+            // 入れ子または質量超過が万一発生した場合はサーバー側でプレイヤー所持品へ戻す
             for (int i = containerSlots - 1; i >= 0; i--) {
                 ItemStack s = crate.getItem(i);
                 if (s.isEmpty()) continue;

@@ -95,19 +95,26 @@ public final class MechanicalSorterBlock extends HorizontalDirectionalBlock impl
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hit) {
         if (stack.isEmpty()) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        if (level.isClientSide) return ItemInteractionResult.SUCCESS;
+
+        if (stack.is(KineticsContent.item("wooden_mallet"))) {
+            if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer
+                    && level.getBlockEntity(pos) instanceof MechanicalSorterBlockEntity sorter) {
+                if (!LogisticsActions.consumeMallet(serverPlayer, stack)) {
+                    return ItemInteractionResult.CONSUME;
+                }
+                boolean nextLeft = !state.getValue(BRANCH_LEFT);
+                level.setBlock(pos, state.setValue(BRANCH_LEFT, nextLeft), Block.UPDATE_ALL);
+                sorter.wakeUp(serverLevel);
+                serverPlayer.displayClientMessage(Component.translatable(
+                        nextLeft ? "logistics.ashen_frontier.sorter.branch_left" : "logistics.ashen_frontier.sorter.branch_right"), true);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
+
+        if (level.isClientSide) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         if (!(player instanceof ServerPlayer serverPlayer)
                 || !(level.getBlockEntity(pos) instanceof MechanicalSorterBlockEntity sorter)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        }
-
-        if (stack.is(KineticsContent.item("wooden_mallet"))) {
-            boolean nextLeft = !state.getValue(BRANCH_LEFT);
-            level.setBlock(pos, state.setValue(BRANCH_LEFT, nextLeft), Block.UPDATE_ALL);
-            sorter.wakeUp(serverPlayer.serverLevel());
-            serverPlayer.displayClientMessage(Component.translatable(
-                    nextLeft ? "logistics.ashen_frontier.sorter.branch_left" : "logistics.ashen_frontier.sorter.branch_right"), true);
-            return ItemInteractionResult.CONSUME;
         }
 
         if (sorter.mode() == SorterMode.SAMPLE) {
@@ -138,6 +145,12 @@ public final class MechanicalSorterBlock extends HorizontalDirectionalBlock impl
                 sorter.wakeUp(serverPlayer.serverLevel());
                 serverPlayer.displayClientMessage(Component.translatable("logistics.ashen_frontier.sorter.mode_changed",
                         Component.translatable(next.translationKey())), true);
+            } else if (!sorter.buffer().isEmpty()) {
+                // 両出口詰まり等で滞留した内部バッファを素手右クリックで安全に回収できるようにする
+                ItemStack taken = sorter.takeBufferManual(serverPlayer.serverLevel());
+                if (!taken.isEmpty() && !serverPlayer.getInventory().add(taken)) {
+                    serverPlayer.drop(taken, false);
+                }
             } else if (sorter.mode() == SorterMode.SAMPLE && !sorter.sample().isEmpty()) {
                 sorter.clearSample();
                 serverPlayer.displayClientMessage(Component.translatable("logistics.ashen_frontier.sorter.sample_cleared"), true);
