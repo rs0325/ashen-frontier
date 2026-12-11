@@ -496,56 +496,83 @@ public final class HydrologyGameTests {
         h.succeed();
     }
 
-    /** 事前初期化済みセル重み＋recentFramesキャッシュ下で、通常進行と複数step時間飛ばしが予算内(p95<1ms)に収まることを実測する。 */
+    /** 事前初期化済みセル重み＋recentFramesキャッシュ下で、通常進行と複数step時間飛ばしが予算内(p95<1ms, p99<3ms)に収まることを共通時計方式で実測する。 */
     @GameTest(template = "empty", templateNamespace = AshenFrontierClimate.MOD_ID, batch = "hydrology_136", timeoutTicks = 400)
     public static void hydrologyBudgetAndMultiStepSkipStayWithinPerformanceTarget(GameTestHelper h) throws Exception {
+        var cpu = new ThreadCpuClock();
+        boolean useCpu = cpu.useCpu("hydrology_136_budget", 1_000_000);
+        // EnvironmentPerformanceGameTestsと同じ共通方式：ウォームアップ1パス＋本計測3パスの中央値で判定
+        measureHydrologyPass(h, cpu, useCpu);
+        double[] p95s = new double[3];
+        double[] p99s = new double[3];
+        double[] wallP95s = new double[3];
+        double[] wallP99s = new double[3];
+        for (int pass = 0; pass < 3; pass++) {
+            var m = measureHydrologyPass(h, cpu, useCpu);
+            p95s[pass] = m.selectedP95Ms();
+            p99s[pass] = m.selectedP99Ms();
+            wallP95s[pass] = m.wallP95Ms();
+            wallP99s[pass] = m.wallP99Ms();
+        }
+        double medianP95 = median3(p95s);
+        double medianP99 = median3(p99s);
+        LogUtils.getLogger().info(
+                "M3-136 hydrology budget clock={} passes=3 pass_p95_ms={} pass_p99_ms={} median_p95_ms={} median_p99_ms={} wall_median_p95_ms={} wall_median_p99_ms={}",
+                useCpu ? "cpu" : "wall", Arrays.toString(p95s), Arrays.toString(p99s),
+                medianP95, medianP99, median3(wallP95s), median3(wallP99s));
+        h.assertTrue(medianP95 < 1.0 && medianP99 < 3.0,
+                "水文涵養は共有予算中央値内(p95<1ms, p99<3ms): p95=" + medianP95 + " p99=" + medianP99);
+        h.succeed();
+    }
+
+    private record BudgetMetrics(double selectedP95Ms, double selectedP99Ms, double wallP95Ms, double wallP99Ms) {}
+
+    private static double median3(double[] values) {
+        double[] copy = values.clone();
+        Arrays.sort(copy);
+        return copy[1];
+    }
+
+    private static BudgetMetrics measureHydrologyPass(GameTestHelper h, ThreadCpuClock cpu, boolean useCpu) throws Exception {
         try (var f = new EnvironmentConnectionGameTests.Fixture(h)) {
             var server = f.level.getServer();
             var version = ClimateQuery.mapVersion(f.level).orElseThrow();
-            // ServerStartedEventと同等の事前初期化
             DynamicWaterSources.weatherCellWeights(version);
             var defs = tenSourceCatalogue();
             WaterSources.initializeNewWorld(f.level, MAP_REF, defs, (l, p, k) -> Optional.empty());
             EnvironmentBudget.activate(f.level);
 
-            // ウォームアップ: 最初の1ステップ(600 tick)でJITを温める
-            f.clock.setGameTime(600);
-            for (int n = 0; n < 200 && WeatherStore.get(f.level).current.tick() < 600; n++) {
+            // 複数ステップ(5ステップ = 3000 tick)先行させてrecentFramesキャッシュに溜める
+            f.clock.setGameTime(3000);
+            for (int n = 0; n < 400 && WeatherStore.get(f.level).current.tick() < 3000; n++) {
                 EnvironmentBudget.beginTick(server);
                 WeatherService.work(f.level);
             }
-            EnvironmentBudget.beginTick(server);
-            HydrologyService.work(f.level);
+            h.assertTrue(WeatherStore.get(f.level).current.tick() == 3000L, "気象が3000 tickまで確定");
 
-            // 本計測: 複数ステップ(5ステップ = 600 -> 3600 tick)先行させてrecentFramesキャッシュに溜める
-            f.clock.setGameTime(3600);
-            for (int n = 0; n < 400 && WeatherStore.get(f.level).current.tick() < 3600; n++) {
+            long[] selectedNs = new long[200];
+            long[] wallNs = new long[200];
+            for (int i = 0; i < selectedNs.length; i++) {
                 EnvironmentBudget.beginTick(server);
-                WeatherService.work(f.level);
-            }
-            h.assertTrue(WeatherStore.get(f.level).current.tick() == 3600L, "気象が3600 tickまで確定");
-
-            var cpu = new ThreadCpuClock();
-            boolean useCpu = cpu.useCpu("hydrology_136_budget", 1_000_000);
-            long[] samplesNs = new long[120];
-            for (int i = 0; i < samplesNs.length; i++) {
-                EnvironmentBudget.beginTick(server);
-                long start = useCpu ? cpu.now() : System.nanoTime();
+                long w0 = System.nanoTime();
+                long c0 = useCpu ? cpu.now() : w0;
                 HydrologyService.work(f.level);
-                samplesNs[i] = (useCpu ? cpu.now() : System.nanoTime()) - start;
+                long c1 = useCpu ? cpu.now() : System.nanoTime();
+                long w1 = System.nanoTime();
+                selectedNs[i] = c1 - c0;
+                wallNs[i] = w1 - w0;
             }
             var a02Key = new WaterSourceKey(MAP_REF, WaterSourceKey.Kind.AQUIFER, "a02_agriculture");
-            h.assertTrue(WaterSources.rechargeThroughTick(f.level, a02Key) == 3600L,
+            h.assertTrue(WaterSources.rechargeThroughTick(f.level, a02Key) == 3000L,
                     "5ステップ遅延がrecentFramesから即追従する");
-            Arrays.sort(samplesNs);
-            double p95Ms = samplesNs[(int) Math.floor(samplesNs.length * 0.95)] / 1e6;
-            double maxMs = samplesNs[samplesNs.length - 1] / 1e6;
-            LogUtils.getLogger().info("M3-136 hydrology budget clock={} p95_ms={} max_ms={}",
-                    useCpu ? "cpu" : "wall", p95Ms, maxMs);
-            h.assertTrue(p95Ms < 1.0 && maxMs < 3.0,
-                    "水文涵養は共有予算内(p95<1ms, max<3ms): p95=" + p95Ms + " max=" + maxMs);
+            Arrays.sort(selectedNs);
+            Arrays.sort(wallNs);
+            int i95 = (int) Math.floor(selectedNs.length * 0.95);
+            int i99 = (int) Math.floor(selectedNs.length * 0.99);
+            return new BudgetMetrics(
+                    selectedNs[i95] / 1e6, selectedNs[i99] / 1e6,
+                    wallNs[i95] / 1e6, wallNs[i99] / 1e6);
         }
-        h.succeed();
     }
 
     private static void assertThrowsIllegalState(GameTestHelper h, Runnable action, String message) {

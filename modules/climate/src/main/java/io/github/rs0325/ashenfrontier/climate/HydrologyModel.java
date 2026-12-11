@@ -155,10 +155,15 @@ public final class HydrologyModel {
         double[] w = weights.weights();
         for (int i = 0; i < cells.length; i++) {
             int cell = cells[i];
-            WeatherState state = frame.cell(cell);
             double weight = w[i];
-            if (state.contaminatedRain() == wantContaminated && state.rainKgM2GameSecond() > 0) {
-                weightedRainRate += state.rainKgM2GameSecond() * weight;
+            double rainRate = frame.get(cell, WeatherFrame.RAIN);
+            if (rainRate > 0) {
+                boolean contaminated = WeatherState.isContaminatedRain(
+                        (int) frame.get(cell, WeatherFrame.EVENTS),
+                        frame.get(cell, WeatherFrame.POLLUTION));
+                if (contaminated == wantContaminated) {
+                    weightedRainRate += rainRate * weight;
+                }
             }
             double melt = meltInput.meltKgM2(cell, fromTick, toTick, wantContaminated);
             if (!Double.isFinite(melt) || melt < 0)
