@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "HB",
+    "SC"
+  ],
+  "key": {
+    "S": {
+      "item": "ashen_frontier:wooden_shaft"
+    },
+    "H": {
+      "item": "ashen_frontier:tool_handle"
+    },
+    "B": {
+      "item": "ashen_frontier:timber_board"
+    },
+    "C": {
+      "item": "ashen_frontier:cordage"
+    }
+  },
+  "result": {
+    "id": "ashen_frontier:hand_crank",
+    "count": 1
+  }
+}

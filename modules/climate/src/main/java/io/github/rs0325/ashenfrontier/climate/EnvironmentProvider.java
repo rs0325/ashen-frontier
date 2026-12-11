@@ -369,7 +369,7 @@ public final class EnvironmentProvider {
             double seconds=GameTime.gameSeconds(b-a,row.day);
             double gameA=row.gameFrom+GameTime.gameSeconds(a-row.from,row.day);
             double energy=SolarEnergy.between(MapCoordinates.latitude(pos.getZ()),row.reference,gameA,gameA+seconds)*row.transmission;
-            double rain=(row.rain+row.snow)*seconds;
+            double rain=row.rain*seconds;
             result.add(new EnvironmentSample(a,b,row.day,local.state().get().temperatureK(),row.air.pressurePa(),row.humidity,
                     rain,energy,rain>0?Optional.of(AshenFrontierCore.id(row.contaminated?"contaminated_water":"raw_water")):Optional.empty(),
                     local.covered(),local.ventilated()));

@@ -21,11 +21,21 @@ public final class HandPumpPhysics {
 
     /** 実ブロック差SI mでの吸上げ高さ。水頭がポンプ位置以上なら0 m。 */
     public static double suctionLiftM(int pumpY, int headY) {
+        return suctionLiftM(pumpY, (double) headY);
+    }
+
+    /** 連続水頭h(t)に対する吸上げ高さSI m。水頭がポンプ位置以上なら0 m。 */
+    public static double suctionLiftM(int pumpY, double headY) {
         return Math.max(0.0, pumpY - headY);
     }
 
     /** 局所気圧で吸上げ可能か。 */
     public static boolean canLift(int pumpY, int headY, double pressurePa) {
+        return canLift(pumpY, (double) headY, pressurePa);
+    }
+
+    /** 局所気圧で連続水頭h(t)から吸上げ可能か。 */
+    public static boolean canLift(int pumpY, double headY, double pressurePa) {
         return suctionLiftM(pumpY, headY) <= maxSuctionHeadM(pressurePa);
     }
 

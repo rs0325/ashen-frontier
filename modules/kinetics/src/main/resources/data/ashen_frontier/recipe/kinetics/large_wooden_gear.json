@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CBC",
+    "BSB",
+    "   "
+  ],
+  "key": {
+    "S": {
+      "item": "ashen_frontier:wooden_shaft"
+    },
+    "B": {
+      "item": "ashen_frontier:timber_board"
+    },
+    "C": {
+      "item": "ashen_frontier:cordage"
+    }
+  },
+  "result": {
+    "id": "ashen_frontier:large_wooden_gear",
+    "count": 1
+  }
+}

@@ -26,6 +26,8 @@ import io.github.rs0325.ashenfrontier.core.catalog.NatureCatalog;
 import io.github.rs0325.ashenfrontier.core.catalog.NatureContent;
 import io.github.rs0325.ashenfrontier.core.catalog.NatureProperties;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicContent;
+import io.github.rs0325.ashenfrontier.core.catalog.RelicContent;
+import io.github.rs0325.ashenfrontier.core.catalog.RelicEquipmentEntity;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicProperties;
 import io.github.rs0325.ashenfrontier.core.recipe.WaterMass;
 import net.minecraft.core.BlockPos;
@@ -472,6 +474,27 @@ public final class WaterSourceGameTests {
         h.assertTrue(WaterTransfers.sourceToContainer(player, pos, InteractionHand.OFF_HAND, 1).status() == WaterTransfers.Status.ACCESS_DENIED,
                 "メインハンドの許可をオフハンドへ借用しない");
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        h.succeed();
+    }
+
+    @GameTest(batch = "water_sources", template = "empty", templateNamespace = AshenFrontierCore.MOD_ID)
+    public static void sourceToMachineTankDebitsLedgerAtomically(GameTestHelper h) {
+        var level = h.getLevel(); bind(level);
+        var intake = h.absolutePos(new BlockPos(2, 2, 2));
+        var tankPos = h.absolutePos(new BlockPos(3, 2, 2));
+        source(level, intake, "large", "raw_water", false);
+        long before = WaterTransfers.inspect(level, intake, WaterSourceKey.Kind.SURFACE).remainingMg().orElseThrow();
+
+        level.setBlock(tankPos, RelicContent.block("damaged_hand_pump").defaultBlockState(), Block.UPDATE_ALL);
+        var machine = (RelicEquipmentEntity) level.getBlockEntity(tankPos);
+        var res = WaterTransfers.sourceToMachineTank(level, intake, WaterSourceKey.Kind.SURFACE, machine, 2.0);
+        long after = WaterTransfers.inspect(level, intake, WaterSourceKey.Kind.SURFACE).remainingMg().orElseThrow();
+        h.assertTrue(res.status() == WaterTransfers.Status.SUCCESS && res.movedMg() == 2_000_000L, "無人機械採水が成功: " + res.status());
+        h.assertTrue(before - after == 2_000_000L, "台帳残量が原子的に減算");
+        h.assertTrue(Math.abs(machine.waterTank().contents().massKg() - 2.0) < 1e-6, "機械槽へ2kg格納");
+
+        level.setBlock(intake, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(tankPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         h.succeed();
     }
 
