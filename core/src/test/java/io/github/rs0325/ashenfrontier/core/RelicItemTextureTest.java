@@ -110,6 +110,19 @@ class RelicItemTextureTest {
     }
 
     @Test
+    void protectiveGlovesFillFingerGapsWithOutlinePixels() throws Exception {
+        BufferedImage gloves = readImage("/assets/ashen_frontier/textures/item/protective_gloves.png");
+        for (int y = 2; y <= 5; y++) {
+            int startX = y == 2 ? 6 : 5;
+            int endX = y == 2 ? 10 : (y == 3 ? 12 : 13);
+            for (int x = startX; x <= endX; x++) {
+                assertEquals(255, gloves.getRGB(x, y) >>> 24,
+                        "protective_gloves 指間の隙間が透過のまま: (" + x + "," + y + ")");
+            }
+        }
+    }
+
+    @Test
     void metalScrapsShareUnifiedSilhouetteAndDistinguishByColor() throws Exception {
         Set<Integer> base = readSilhouette(METAL_SCRAPS.get(0));
         for (String id : METAL_SCRAPS) {
