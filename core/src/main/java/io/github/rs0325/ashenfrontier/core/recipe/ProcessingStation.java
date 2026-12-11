@@ -342,6 +342,11 @@ public final class ProcessingStation {
     private boolean available(CommonRecipe recipe) {
         var slots = recipe.ingredientSlots(recipeInput());
         if (slots.isEmpty()) return false;
+        if (recipe.processing().requireDryInputs()) {
+            for (int slot : slots.get()) {
+                if (inputs.get(slot).getOrDefault(NatureProperties.MOISTURE.get(), 0.0) > 0.0) return false;
+            }
+        }
         if (recipe.typeId().equals(AshenFrontierCore.id("food_soaking"))) {
             var prepType = BuiltInRegistries.DATA_COMPONENT_TYPE.get(AshenFrontierCore.id("food_prep"));
             if (prepType != null) {

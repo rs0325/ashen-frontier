@@ -1,0 +1,35 @@
+{
+  "type": "ashen_frontier:fiberworking",
+  "inputs": [
+    {
+      "item": "ashen_frontier:cloth_dust_mask"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "ashen_frontier:tinder",
+      "count": 1
+    }
+  ],
+  "conditions": {
+    "facility": "ashen_frontier:knapping_surface",
+    "duration_seconds": 10,
+    "catalyst": {
+      "id": "ashen_frontier:biface",
+      "components": {
+        "!ashen_frontier_core:wear": {}
+      }
+    }
+  },
+  "processing": {
+    "inputs": [
+      {
+        "ingredient": 0,
+        "count": 1
+      }
+    ],
+    "loss_kg": 0.1,
+    "tool_wear": 1,
+    "require_dry_inputs": true
+  }
+}

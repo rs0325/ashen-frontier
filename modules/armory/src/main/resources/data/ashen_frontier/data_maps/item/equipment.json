@@ -1,0 +1,121 @@
+{
+  "values": {
+    "ashen_frontier:cloth_dust_mask": {
+      "slot": "head",
+      "thermal_resistance_m2_k_w": 0.0031,
+      "vapor_permeability": 0.45,
+      "dust_reduction": 0.40,
+      "cut_reduction": 0.01,
+      "initial_wear_max": 64,
+      "gas_radiation_warning": true,
+      "repair_category": "light"
+    },
+    "ashen_frontier:cartridge_respirator": {
+      "slot": "head",
+      "thermal_resistance_m2_k_w": 0.00465,
+      "vapor_permeability": 0.40,
+      "rain_reduction": 0.05,
+      "dust_reduction": 0.90,
+      "cut_reduction": 0.03,
+      "initial_wear_max": 240,
+      "gas_radiation_warning": true,
+      "repair_category": "cartridge"
+    },
+    "ashen_frontier:fiber_hat": {
+      "slot": "head",
+      "thermal_resistance_m2_k_w": 0.00775,
+      "vapor_permeability": 0.45,
+      "rain_reduction": 0.15,
+      "solar_transmittance": 0.70,
+      "cut_reduction": 0.02,
+      "initial_wear_max": 80,
+      "repair_category": "light"
+    },
+    "ashen_frontier:padded_hood": {
+      "slot": "head",
+      "thermal_resistance_m2_k_w": 0.02325,
+      "vapor_permeability": 0.40,
+      "rain_reduction": 0.15,
+      "dust_reduction": 0.15,
+      "cut_reduction": 0.04,
+      "initial_wear_max": 96,
+      "repair_category": "light"
+    },
+    "ashen_frontier:fiber_tunic": {
+      "slot": "chest",
+      "thermal_resistance_m2_k_w": 0.03875,
+      "vapor_permeability": 0.45,
+      "rain_reduction": 0.15,
+      "cut_reduction": 0.10,
+      "wound_barrier": 0.15,
+      "bite_reduction": 0.10,
+      "initial_wear_max": 96,
+      "repair_category": "standard"
+    },
+    "ashen_frontier:fiber_rain_cape": {
+      "slot": "chest",
+      "thermal_resistance_m2_k_w": 0.02325,
+      "vapor_permeability": 0.25,
+      "rain_reduction": 0.65,
+      "cut_reduction": 0.05,
+      "initial_wear_max": 80,
+      "repair_category": "standard"
+    },
+    "ashen_frontier:padded_work_coat": {
+      "slot": "chest",
+      "thermal_resistance_m2_k_w": 0.10075,
+      "vapor_permeability": 0.38,
+      "rain_reduction": 0.25,
+      "cut_reduction": 0.14,
+      "wound_barrier": 0.20,
+      "bite_reduction": 0.15,
+      "initial_wear_max": 120,
+      "repair_category": "standard"
+    },
+    "ashen_frontier:fiber_trousers": {
+      "slot": "legs",
+      "thermal_resistance_m2_k_w": 0.03875,
+      "vapor_permeability": 0.45,
+      "rain_reduction": 0.10,
+      "cut_reduction": 0.08,
+      "wound_barrier": 0.15,
+      "bite_reduction": 0.10,
+      "initial_wear_max": 96,
+      "repair_category": "standard"
+    },
+    "ashen_frontier:padded_trousers": {
+      "slot": "legs",
+      "thermal_resistance_m2_k_w": 0.06975,
+      "vapor_permeability": 0.38,
+      "rain_reduction": 0.20,
+      "cut_reduction": 0.11,
+      "wound_barrier": 0.20,
+      "bite_reduction": 0.12,
+      "initial_wear_max": 120,
+      "repair_category": "standard"
+    },
+    "ashen_frontier:fiber_boots": {
+      "slot": "feet",
+      "thermal_resistance_m2_k_w": 0.0093,
+      "vapor_permeability": 0.45,
+      "rain_reduction": 0.05,
+      "cut_reduction": 0.04,
+      "fall_reduction": 0.10,
+      "fall_max_reduction_hp": 1.0,
+      "wound_barrier": 0.05,
+      "bite_reduction": 0.05,
+      "initial_wear_max": 120,
+      "repair_category": "standard"
+    },
+    "ashen_frontier:fiber_gloves": {
+      "slot": "hands",
+      "thermal_resistance_m2_k_w": 0.00465,
+      "vapor_permeability": 0.45,
+      "cut_reduction": 0.03,
+      "bite_reduction": 0.05,
+      "hand_contact_reduction": 0.60,
+      "initial_wear_max": 96,
+      "repair_category": "light"
+    }
+  }
+}

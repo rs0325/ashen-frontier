@@ -1,8 +1,13 @@
 package io.github.rs0325.ashenfrontier.core.catalog;
 
 import io.github.rs0325.ashenfrontier.core.AshenFrontierCore;
+import io.github.rs0325.ashenfrontier.core.ItemProperties;
+import io.github.rs0325.ashenfrontier.core.equipment.ClothingArmorItem;
+import io.github.rs0325.ashenfrontier.core.equipment.CoreArmorMaterials;
+import io.github.rs0325.ashenfrontier.core.equipment.HandEquipmentItem;
 import net.minecraft.core.registries.Registries;
 import io.github.rs0325.ashenfrontier.core.food.IntakeItem;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -60,6 +65,28 @@ public final class RelicContent {
                         if (entry.id().equals("sealed_reagent_container")) properties.component(RelicProperties.REAGENT.get(), AshenFrontierCore.id(quality));
                     }
                     if (entry.behavior().equals("simple_tool")) properties.stacksTo(1);
+                    if (entry.id().equals("work_jacket")) {
+                        properties.stacksTo(1)
+                                .component(ItemProperties.WEAR.get(), ItemProperties.Wear.of(0, 200))
+                                .component(NatureProperties.MOISTURE.get(), 0.0);
+                        return new ClothingArmorItem(CoreArmorMaterials.WORK_RELIC, ArmorItem.Type.CHESTPLATE, properties);
+                    }
+                    if (entry.id().equals("work_boots")) {
+                        properties.stacksTo(1)
+                                .component(ItemProperties.WEAR.get(), ItemProperties.Wear.of(0, 360))
+                                .component(NatureProperties.MOISTURE.get(), 0.0);
+                        return new ClothingArmorItem(CoreArmorMaterials.WORK_RELIC, ArmorItem.Type.BOOTS, properties);
+                    }
+                    if (entry.id().equals("protective_gloves")) {
+                        properties.stacksTo(1)
+                                .component(ItemProperties.WEAR.get(), ItemProperties.Wear.of(0, 240))
+                                .component(NatureProperties.MOISTURE.get(), 0.0);
+                        return new HandEquipmentItem(properties);
+                    }
+                    if (entry.id().equals("salvaged_cloth") || entry.id().equals("insulation_scrap")
+                            || entry.id().equals("filter_cartridge") || entry.id().equals("seal_ring")) {
+                        properties.component(NatureProperties.MOISTURE.get(), 0.0);
+                    }
                     if (entry.behavior().equals("food") || entry.id().equals("sealed_water_container"))
                         return new IntakeItem(properties, entry.id().equals("sealed_water_container"));
                     return entry.behavior().equals("document") ? new ArchiveDocumentItem(properties) : new Item(properties);

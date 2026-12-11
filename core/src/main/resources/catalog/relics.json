@@ -1430,7 +1430,7 @@
       "recovery": "seal_ring",
       "behavior": "stored_salvage",
       "domain": "core",
-      "mass_kg": 1.0,
+      "mass_kg": 0.05,
       "sprite": 27
     },
     {
@@ -1443,7 +1443,7 @@
       "recovery": "filter_cartridge",
       "behavior": "stored_salvage",
       "domain": "core",
-      "mass_kg": 1.0,
+      "mass_kg": 0.2,
       "sprite": 28
     },
     {
@@ -1586,7 +1586,7 @@
       "recovery": "protective_gloves",
       "behavior": "survival_supply",
       "domain": "core",
-      "mass_kg": 1.0,
+      "mass_kg": 0.25,
       "sprite": 39
     },
     {

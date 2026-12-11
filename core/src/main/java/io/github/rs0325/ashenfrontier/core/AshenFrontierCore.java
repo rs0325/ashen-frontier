@@ -38,6 +38,9 @@ import io.github.rs0325.ashenfrontier.core.catalog.NatureProperties;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicProperties;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicContent;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicModels;
+import io.github.rs0325.ashenfrontier.core.equipment.CoreArmorMaterials;
+import io.github.rs0325.ashenfrontier.core.equipment.EquipmentProfile;
+import io.github.rs0325.ashenfrontier.core.equipment.HandEquipment;
 import io.github.rs0325.ashenfrontier.core.loot.LifeSupportLootModifiers;
 
 @Mod(AshenFrontierCore.MOD_ID)
@@ -51,6 +54,9 @@ public final class AshenFrontierCore {
         RemovedLootModifiers.register(modEventBus);
         LifeSupportLootModifiers.register(modEventBus);
         MaterialData.register(modEventBus);
+        EquipmentProfile.register(modEventBus);
+        CoreArmorMaterials.register(modEventBus);
+        HandEquipment.register(modEventBus);
         WaterContainerData.register(modEventBus);
         WaterInteraction.register();
         FoodProperties.register(modEventBus);

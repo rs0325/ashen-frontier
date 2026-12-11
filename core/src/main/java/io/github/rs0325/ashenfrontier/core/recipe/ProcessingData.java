@@ -14,16 +14,22 @@ import java.util.Optional;
 
 /** CommonRecipeと同じレシピ内に保存・同期する限定的な加工指定。入力番号はIngredient順で、スロット順ではない。 */
 public record ProcessingData(List<Input> inputs, Optional<Water> water, double lossKg, double toolWear,
-                             List<Inheritance> inheritance, boolean requiresEnvironment) {
-    public static final ProcessingData EMPTY = new ProcessingData(List.of(), Optional.empty(), 0, 0, List.of(), false);
+                             List<Inheritance> inheritance, boolean requiresEnvironment, boolean requireDryInputs) {
+    public static final ProcessingData EMPTY = new ProcessingData(List.of(), Optional.empty(), 0, 0, List.of(), false, false);
     public static final Codec<ProcessingData> CODEC = RecordCodecBuilder.create(i -> i.group(
             Input.CODEC.listOf().optionalFieldOf("inputs", List.of()).forGetter(ProcessingData::inputs),
             Water.CODEC.optionalFieldOf("water").forGetter(ProcessingData::water),
             Codec.doubleRange(0, Double.MAX_VALUE).optionalFieldOf("loss_kg", 0.0).forGetter(ProcessingData::lossKg),
             Codec.doubleRange(0, Double.MAX_VALUE).optionalFieldOf("tool_wear", 0.0).forGetter(ProcessingData::toolWear),
             Inheritance.CODEC.listOf().optionalFieldOf("inheritance", List.of()).forGetter(ProcessingData::inheritance),
-            Codec.BOOL.optionalFieldOf("requires_environment", false).forGetter(ProcessingData::requiresEnvironment)
+            Codec.BOOL.optionalFieldOf("requires_environment", false).forGetter(ProcessingData::requiresEnvironment),
+            Codec.BOOL.optionalFieldOf("require_dry_inputs", false).forGetter(ProcessingData::requireDryInputs)
     ).apply(i, ProcessingData::new));
+
+    public ProcessingData(List<Input> inputs, Optional<Water> water, double lossKg, double toolWear,
+                          List<Inheritance> inheritance, boolean requiresEnvironment) {
+        this(inputs, water, lossKg, toolWear, inheritance, requiresEnvironment, false);
+    }
 
     public ProcessingData {
         inputs = List.copyOf(inputs);
