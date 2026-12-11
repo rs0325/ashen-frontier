@@ -59,6 +59,7 @@ public final class AshenFrontierClimate {
         NeoForge.EVENT_BUS.addListener(AshenFrontierClimate::tick);
         NeoForge.EVENT_BUS.addListener(WeatherService::started);
         NeoForge.EVENT_BUS.addListener(WeatherService::tick);
+        HydrologyService.install();
     }
 
     private static void reload(ModConfigEvent.Reloading event) {
@@ -68,6 +69,7 @@ public final class AshenFrontierClimate {
     private static void beforeStart(ServerAboutToStartEvent event) {
         PENDING_DAY_LENGTH.set(0);
         WeatherService.reset();
+        HydrologyService.reset();
         var root=event.getServer().getWorldPath(LevelResource.ROOT);
         var roomPaths=new java.util.ArrayList<java.nio.file.Path>();
         roomPaths.add(root.resolve("data/ashen_frontier_room_air.dat"));
@@ -93,6 +95,12 @@ public final class AshenFrontierClimate {
                         ((FixedMapChunkGenerator)stem.generator()).mapVersion(),
                         event.getServer().getWorldData().worldGenOptions().seed()^((FixedMapChunkGenerator)stem.generator()).mapVersion().manifestHash().hashCode());
             } catch(IOException|RuntimeException e) { throw new IllegalStateException("保存済み気象を読めません",e); }
+        }
+        var hydrologyPath=event.getServer().getWorldPath(LevelResource.ROOT).resolve("data/"+HydrologyStore.ID+".dat");
+        if(Files.exists(hydrologyPath)) {
+            try {
+                HydrologyStore.verify(NbtIo.readCompressed(hydrologyPath,NbtAccounter.unlimitedHeap()).getCompound("data"));
+            } catch(IOException|RuntimeException e) { throw new IllegalStateException("保存済み水文端数を読めません",e); }
         }
         if (!Files.exists(path)) return;
         // SavedDataが破損履歴を新規時計に置換する前に検査する。
