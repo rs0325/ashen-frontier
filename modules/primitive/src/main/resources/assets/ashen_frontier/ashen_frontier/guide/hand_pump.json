@@ -1,0 +1,43 @@
+{
+  "category": "water",
+  "order": 20,
+  "icon": "ashen_frontier:hand_pump",
+  "items": [
+    "ashen_frontier:hand_pump",
+    "ashen_frontier:damaged_hand_pump"
+  ],
+  "research": "ashen_frontier:t0/water_supply",
+  "title": "guide.ashen_frontier.hand_pump.title",
+  "summary": "guide.ashen_frontier.hand_pump.summary",
+  "placement": "guide.ashen_frontier.hand_pump.placement",
+  "steps": [
+    {
+      "hold": "guide.ashen_frontier.hand_pump.step1.hold",
+      "target": "guide.ashen_frontier.hand_pump.step1.target",
+      "action": "guide.ashen_frontier.hand_pump.step1.action",
+      "result": "guide.ashen_frontier.hand_pump.step1.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.hand_pump.step2.hold",
+      "target": "guide.ashen_frontier.hand_pump.step2.target",
+      "action": "guide.ashen_frontier.hand_pump.step2.action",
+      "result": "guide.ashen_frontier.hand_pump.step2.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.hand_pump.step3.hold",
+      "target": "guide.ashen_frontier.hand_pump.step3.target",
+      "action": "guide.ashen_frontier.hand_pump.step3.action",
+      "result": "guide.ashen_frontier.hand_pump.step3.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.hand_pump.step4.hold",
+      "target": "guide.ashen_frontier.hand_pump.step4.target",
+      "action": "guide.ashen_frontier.hand_pump.step4.action",
+      "result": "guide.ashen_frontier.hand_pump.step4.result"
+    }
+  ],
+  "troubleshooting": [
+    "guide.ashen_frontier.hand_pump.trouble1",
+    "guide.ashen_frontier.hand_pump.trouble2"
+  ]
+}
