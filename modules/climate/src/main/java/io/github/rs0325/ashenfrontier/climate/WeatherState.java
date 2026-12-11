@@ -8,5 +8,8 @@ public record WeatherState(double pressureAnomalyPa, double temperatureAnomalyK,
                            double windXMps, double windZMps, double cloudFraction,
                            double rainKgM2GameSecond, double snowKgM2GameSecond,
                            double dustKgM3, double pollutionKgM3, int events, double severity) {
-    public boolean contaminatedRain() { return (events & WeatherEvent.ACID_RAIN.bit()) != 0 || pollutionKgM3 > 60e-9; }
+    public boolean contaminatedRain() { return isContaminatedRain(events, pollutionKgM3); }
+    static boolean isContaminatedRain(int events, double pollutionKgM3) {
+        return (events & WeatherEvent.ACID_RAIN.bit()) != 0 || pollutionKgM3 > 60e-9;
+    }
 }

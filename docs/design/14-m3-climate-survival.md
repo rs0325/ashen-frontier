@@ -1268,7 +1268,7 @@ Issue #126の全完成条件に以下を加える。手元の計算例だけで�
 
 - `#123`（[承認済み水源配置](m2-water-layout.md)）の不圧帯水層式 $M = \rho A_{\mathrm{eff}} S_y (h - h_{\mathrm{min}})$（$\rho = 1000\,\mathrm{kg/m^3}$、$1\,\mathrm{kg} = 10^6\,\mathrm{mg}$）を逆解きし、現在残量 $M_{\mathrm{rem}}\,[\mathrm{mg}]$ から動的ピエゾ水頭 `headY`（連続水頭 $h(t)$ の整数部 `floor`、範囲 $[h_{\mathrm{min}}, h_{\mathrm{max}}]$）を一意に導出する：
   $$h(t) = h_{\mathrm{min}} + \frac{M_{\mathrm{rem}}}{\rho \, A_{\mathrm{eff}} \, S_y \times 10^6} = h_{\mathrm{min}} + (h_{\mathrm{max}} - h_{\mathrm{min}}) \frac{M_{\mathrm{rem}}}{M_{\mathrm{cap}}}$$
-- `core` の `WaterSources` に残量読み取りメソッドを追加し、`world` の `FixedWaterSources.resolve(..., AQUIFER)` が固定初期水頭の代わりに上記 `headY` を `Access.headY()` へ返す。これにより、揚水で残量が減ると水位が低下して高所取水面や最大吸上げ揚程を超えた浅井戸から揚水不能となり、降雨涵養で回復すると再び取水可能になる。
+- `core` の `WaterSources` に残量読み取りメソッドを追加し、`world` の動的解決アダプタ（`DynamicWaterSources`）が固定初期水頭の代わりに上記 `headY` を `Access.headY()`（整数部 `floor`）、連続水頭 $h(t)$ を `Access.exactHeadY()` へ返す。取水面の水頭内外判定（`y < exactHeadY`）、携帯採水の受入高さ判定（`WaterTransfers`）、および手動揚水の揚程判定（`HandPumpLogic`）は連続水頭 `exactHeadY()` を共通基準とし、初期満水近傍からの少量採水による `floor` 1 m 急落を防ぎつつ、水位低下で高所取水面や揚程超過ポンプを停止させ、涵養回復で再び取水可能にする。
 - 表流水（`nw05`, `nw06`, `nw16`）はチャンク生成済みの水面ブロックYを書き換えず、残量 $M_{\mathrm{rem}} = 0$ で採水拒否（`DEPLETED`）、$M_{\mathrm{rem}} > 0$ で初期水面Yを `Access.headY()` とする `#122` Q5 を維持する。
 
 ### 3. 表流水3系・帯水層7系の集水面積・有効涵養率表
@@ -1298,7 +1298,7 @@ Issue #126の全完成条件に以下を加える。手元の計算例だけで�
 ### 4. 季節積雪（#178 S1）との水収支接続
 
 1. **雨雪分離の一本化**: `#134` の `WeatherState` が分離済みの `rainKgM2GameSecond`（液体雨）と `snowKgM2GameSecond`（降雪）を維持し、`EnvironmentSample` の液体降水には雪を混ぜない。**降雪分は即時の雨水回収器（`#110`）や即時涵養（`#136`）へ入れず、`climate` の季節積雪台帳 `SWE`（積雪水当量 $\mathrm{kg/m^2}$、通常雪 / 汚染雪の品質内訳を保持）へ全量保留**する。
-2. **Degree-Day融雪**: 地表気温 $T > 273.15\,\mathrm{K}$ の区間で $M_{\mathrm{melt}} = \min(\mathrm{SWE},\, k_m (T - 273.15) \Delta t_{\mathrm{GAME}})$（融雪係数 $k_m = 4.0\,\mathrm{kg/(m^2\cdot K\cdot GAME日)} \approx 4.63\times 10^{-5}\,\mathrm{kg/(m^2\cdot K\cdot GAME\,s)}$）により `SWE` から差し引き、**差し引いた実量だけを `#136` の同区間液体入力へ品質別に一度だけ加算**する。
+2. **Degree-Day融雪**: 地表気温 $T > 273.15\,\mathrm{K}$ の区間で $M_{\mathrm{melt}} = \min(\mathrm{SWE},\, k_m (T - 273.15) \Delta t_{\mathrm{GAME}})$（融雪係数 $k_m = 4.0\,\mathrm{kg/(m^2\cdot K\cdot GAME日)} \approx 4.63\times 10^{-5}\,\mathrm{kg/(m^2\cdot K\cdot GAME\,s)}$）により `SWE` から差し引き、**差し引いた実量だけを `#136` の同区間液体入力（`HydrologyModel.MeltInput`）へ品質別に一度だけ加算**する。同一セルを共有する複数水源から同区間に対して複数回照会されるため `meltKgM2` は冪等な読み取りとし、`SWE` の減算は `#178` 側で区間確定時に一度だけ行う。`HydrologyService` は `MeltInput.readyThroughTick()` を超えて涵養を確定せず、未確定の融雪分を `0` でスキップしない。
 3. **見た目雪層と破壊時非増殖**:
    - `SWE` からバニラ雪層 `1〜4`（最大 `1/2 B`：`1層 = 2.0 kg/m²` 水当量、4層で `>= 8.0 kg/m²`）へ写像し、全サーバー `128 列/tick` 上限キューでロード中適格地表へ反映する。
    - バニラ雪玉からの無限水化や未追跡水量を防ぐため、**季節雪層（S1）の通常破壊では雪アイテムをドロップさせず（台帳 `SWE` から該当層分 `2.0 kg/m²` のみ減算・消去）**、季節雪の水資源化は「気温上昇による融雪 → `#136` 表流水/帯水層涵養」に一本化する（固体の氷採取は `#123` の自然氷台帳 `ice_g01` 等を維持）。

@@ -25,6 +25,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalLong;
 
 /** dimension単位の水源の正本。操作の公開入口はWaterTransfers。 */
 public final class WaterSources extends SavedData {
@@ -155,6 +156,22 @@ public final class WaterSources extends SavedData {
     public static Optional<WaterSourceAccessProvider> accessProvider(ServerLevel level) {
         var data = get(level);
         return data == null ? Optional.empty() : Optional.ofNullable(data.provider);
+    }
+
+    /** 接続済み有限水源の現在残量mgを返す。未接続・未登録・無限源はempty。初期化・補給は行わない。 */
+    public static OptionalLong remainingMg(ServerLevel level, WaterSourceKey key) {
+        Objects.requireNonNull(key);
+        WaterSources data = get(level);
+        if (data == null || data.provider == null) return OptionalLong.empty();
+        WaterBudget budget = data.budget(key);
+        return budget == null ? OptionalLong.empty() : OptionalLong.of(budget.remaining());
+    }
+
+    /** 接続済み台帳の全水源定義を返す。未接続は空。初期化・補給は行わない。 */
+    public static List<WaterSourceDefinition> definitions(ServerLevel level) {
+        WaterSources data = get(level);
+        if (data == null || data.provider == null) return List.of();
+        return List.copyOf(data.definitions.values());
     }
 
     static void requireThread(ServerLevel level) {

@@ -83,7 +83,7 @@ public final class WaterTransfers {
         if (source.status() != Status.SUCCESS) return result(source.status());
         if (kind == WaterSourceKey.Kind.AQUIFER) {
             var access = WaterSources.get(level).provider.resolve(level, intake, kind);
-            if (access.isEmpty() || player.getY() + .75 > access.get().headY()) return result(Status.ACCESS_DENIED);
+            if (access.isEmpty() || player.getY() + .75 > access.get().exactHeadY()) return result(Status.ACCESS_DENIED);
         }
         ItemStack held = player.getItemInHand(hand);
         Double capacityKg = WaterContainerData.capacity(held);
