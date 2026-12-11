@@ -1,0 +1,42 @@
+{
+  "type": "ashen_frontier:armory_dry_assembly",
+  "category": "equipment",
+  "research": "ashen_frontier:t0/fiberworking",
+  "ingredients": [
+    {
+      "type": "neoforge:components",
+      "items": "ashen_frontier:cloth_dust_mask",
+      "components": {
+        "ashen_frontier:moisture_kg": 0.0
+      },
+      "strict": false
+    },
+    {
+      "type": "neoforge:components",
+      "items": "ashen_frontier:filter_cartridge",
+      "components": {
+        "ashen_frontier:moisture_kg": 0.0
+      },
+      "strict": false
+    },
+    {
+      "type": "neoforge:components",
+      "items": "ashen_frontier:seal_ring",
+      "components": {
+        "ashen_frontier:moisture_kg": 0.0
+      },
+      "strict": false
+    },
+    {
+      "type": "neoforge:components",
+      "items": "ashen_frontier:cordage",
+      "components": {
+        "ashen_frontier:moisture_kg": 0.0
+      },
+      "strict": false
+    }
+  ],
+  "result": {
+    "id": "ashen_frontier:cartridge_respirator"
+  }
+}

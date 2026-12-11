@@ -436,7 +436,7 @@ public class PrimitiveGameTests {
         emptyHand(player);
         player.setShiftKeyDown(true);
         use(helper, table, player, Direction.NORTH);
-        for (int i = 0; i < 20 && !table.saveWithoutMetadata(helper.getLevel().registryAccess()).getString("selected").equals(id("primitive/" + recipe).toString()); i++) {
+        for (int i = 0; i < 200 && !table.saveWithoutMetadata(helper.getLevel().registryAccess()).getString("selected").equals(id("primitive/" + recipe).toString()); i++) {
             emptyHand(player);
             use(helper, table, player, Direction.UP);
         }

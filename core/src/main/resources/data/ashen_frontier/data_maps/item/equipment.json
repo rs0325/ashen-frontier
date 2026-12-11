@@ -1,0 +1,38 @@
+{
+  "values": {
+    "ashen_frontier:work_jacket": {
+      "slot": "chest",
+      "thermal_resistance_m2_k_w": 0.062,
+      "vapor_permeability": 0.40,
+      "rain_reduction": 0.45,
+      "cut_reduction": 0.18,
+      "wound_barrier": 0.25,
+      "bite_reduction": 0.20,
+      "initial_wear_max": 200,
+      "repair_category": "standard"
+    },
+    "ashen_frontier:work_boots": {
+      "slot": "feet",
+      "thermal_resistance_m2_k_w": 0.0155,
+      "vapor_permeability": 0.35,
+      "rain_reduction": 0.15,
+      "cut_reduction": 0.08,
+      "fall_reduction": 0.20,
+      "fall_max_reduction_hp": 2.0,
+      "wound_barrier": 0.10,
+      "bite_reduction": 0.10,
+      "initial_wear_max": 360,
+      "repair_category": "standard"
+    },
+    "ashen_frontier:protective_gloves": {
+      "slot": "hands",
+      "thermal_resistance_m2_k_w": 0.00775,
+      "vapor_permeability": 0.35,
+      "cut_reduction": 0.06,
+      "bite_reduction": 0.10,
+      "hand_contact_reduction": 0.90,
+      "initial_wear_max": 240,
+      "repair_category": "light"
+    }
+  }
+}

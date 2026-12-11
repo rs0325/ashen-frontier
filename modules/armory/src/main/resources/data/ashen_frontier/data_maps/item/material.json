@@ -1,0 +1,15 @@
+{
+  "values": {
+    "ashen_frontier:cloth_dust_mask": { "mass_kg": 0.2 },
+    "ashen_frontier:cartridge_respirator": { "mass_kg": 0.55 },
+    "ashen_frontier:fiber_hat": { "mass_kg": 0.4 },
+    "ashen_frontier:padded_hood": { "mass_kg": 0.6 },
+    "ashen_frontier:fiber_tunic": { "mass_kg": 0.8 },
+    "ashen_frontier:fiber_rain_cape": { "mass_kg": 1.6 },
+    "ashen_frontier:padded_work_coat": { "mass_kg": 1.9 },
+    "ashen_frontier:fiber_trousers": { "mass_kg": 0.8 },
+    "ashen_frontier:padded_trousers": { "mass_kg": 1.9 },
+    "ashen_frontier:fiber_boots": { "mass_kg": 0.8 },
+    "ashen_frontier:fiber_gloves": { "mass_kg": 0.3 }
+  }
+}
