@@ -1,0 +1,48 @@
+{
+  "category": "water",
+  "order": 40,
+  "icon": "ashen_frontier:solar_still",
+  "items": [
+    "ashen_frontier:solar_still"
+  ],
+  "research": "ashen_frontier:t0/water_supply",
+  "title": "guide.ashen_frontier.solar_still.title",
+  "summary": "guide.ashen_frontier.solar_still.summary",
+  "placement": "guide.ashen_frontier.solar_still.placement",
+  "steps": [
+    {
+      "hold": "guide.ashen_frontier.solar_still.step1.hold",
+      "target": "guide.ashen_frontier.solar_still.step1.target",
+      "action": "guide.ashen_frontier.solar_still.step1.action",
+      "result": "guide.ashen_frontier.solar_still.step1.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.solar_still.step2.hold",
+      "target": "guide.ashen_frontier.solar_still.step2.target",
+      "action": "guide.ashen_frontier.solar_still.step2.action",
+      "result": "guide.ashen_frontier.solar_still.step2.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.solar_still.step3.hold",
+      "target": "guide.ashen_frontier.solar_still.step3.target",
+      "action": "guide.ashen_frontier.solar_still.step3.action",
+      "result": "guide.ashen_frontier.solar_still.step3.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.solar_still.step4.hold",
+      "target": "guide.ashen_frontier.solar_still.step4.target",
+      "action": "guide.ashen_frontier.solar_still.step4.action",
+      "result": "guide.ashen_frontier.solar_still.step4.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.solar_still.step5.hold",
+      "target": "guide.ashen_frontier.solar_still.step5.target",
+      "action": "guide.ashen_frontier.solar_still.step5.action",
+      "result": "guide.ashen_frontier.solar_still.step5.result"
+    }
+  ],
+  "troubleshooting": [
+    "guide.ashen_frontier.solar_still.trouble1",
+    "guide.ashen_frontier.solar_still.trouble2"
+  ]
+}

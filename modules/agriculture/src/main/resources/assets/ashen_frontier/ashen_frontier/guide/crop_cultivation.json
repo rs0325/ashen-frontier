@@ -1,0 +1,53 @@
+{
+  "category": "agriculture",
+  "order": 10,
+  "icon": "ashen_frontier:preserved_seed",
+  "items": [
+    "ashen_frontier:preserved_seed",
+    "ashen_frontier:barley_crop",
+    "ashen_frontier:soybean_crop",
+    "ashen_frontier:leafy_crop",
+    "ashen_frontier:flax_crop",
+    "ashen_frontier:coppice_willow"
+  ],
+  "research": "ashen_frontier:t0/cultivation",
+  "title": "guide.ashen_frontier.crop_cultivation.title",
+  "summary": "guide.ashen_frontier.crop_cultivation.summary",
+  "placement": "guide.ashen_frontier.crop_cultivation.placement",
+  "steps": [
+    {
+      "hold": "guide.ashen_frontier.crop_cultivation.step1.hold",
+      "target": "guide.ashen_frontier.crop_cultivation.step1.target",
+      "action": "guide.ashen_frontier.crop_cultivation.step1.action",
+      "result": "guide.ashen_frontier.crop_cultivation.step1.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.crop_cultivation.step2.hold",
+      "target": "guide.ashen_frontier.crop_cultivation.step2.target",
+      "action": "guide.ashen_frontier.crop_cultivation.step2.action",
+      "result": "guide.ashen_frontier.crop_cultivation.step2.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.crop_cultivation.step3.hold",
+      "target": "guide.ashen_frontier.crop_cultivation.step3.target",
+      "action": "guide.ashen_frontier.crop_cultivation.step3.action",
+      "result": "guide.ashen_frontier.crop_cultivation.step3.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.crop_cultivation.step4.hold",
+      "target": "guide.ashen_frontier.crop_cultivation.step4.target",
+      "action": "guide.ashen_frontier.crop_cultivation.step4.action",
+      "result": "guide.ashen_frontier.crop_cultivation.step4.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.crop_cultivation.step5.hold",
+      "target": "guide.ashen_frontier.crop_cultivation.step5.target",
+      "action": "guide.ashen_frontier.crop_cultivation.step5.action",
+      "result": "guide.ashen_frontier.crop_cultivation.step5.result"
+    }
+  ],
+  "troubleshooting": [
+    "guide.ashen_frontier.crop_cultivation.trouble1",
+    "guide.ashen_frontier.crop_cultivation.trouble2"
+  ]
+}
