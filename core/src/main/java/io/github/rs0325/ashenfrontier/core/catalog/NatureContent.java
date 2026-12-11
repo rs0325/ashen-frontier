@@ -1,10 +1,13 @@
 package io.github.rs0325.ashenfrontier.core.catalog;
 
 import io.github.rs0325.ashenfrontier.core.AshenFrontierCore;
+import io.github.rs0325.ashenfrontier.core.food.FoodProperties;
 import io.github.rs0325.ashenfrontier.core.food.IntakeItem;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -82,6 +85,19 @@ public final class NatureContent {
                 ITEM_ENTRIES.put(id, ITEMS.register(id, () -> new BlockItem(block.get(), itemProperties(entry))));
             } else if (id.equals("barley_grain") || id.equals("soybean") || id.equals("leafy_greens") || id.equals("oyster_mushroom")) {
                 ITEM_ENTRIES.put(id, ITEMS.register(id, () -> new IntakeItem(itemProperties(entry), false)));
+            } else if (id.equals("preserved_seed") || id.equals("preserved_fungus")) {
+                String withSpeciesKey = "item.ashen_frontier." + id + ".with_species";
+                ITEM_ENTRIES.put(id, ITEMS.register(id, () -> new Item(itemProperties(entry)) {
+                    @Override
+                    public Component getName(ItemStack stack) {
+                        var species = stack.get(FoodProperties.CROP_SPECIES);
+                        if (species != null) {
+                            return Component.translatable(withSpeciesKey,
+                                    Component.translatable("crop_species." + species.getNamespace() + "." + species.getPath()));
+                        }
+                        return super.getName(stack);
+                    }
+                }));
             } else {
                 ITEM_ENTRIES.put(id, ITEMS.register(id, () -> new Item(itemProperties(entry))));
             }

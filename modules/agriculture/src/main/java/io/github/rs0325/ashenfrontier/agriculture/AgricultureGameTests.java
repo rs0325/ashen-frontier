@@ -239,16 +239,36 @@ public class AgricultureGameTests {
         var all = new HashSet<Item>();
         for (var tab : List.of(building, natural, functional, tools, materials)) {
             tab.buildContents(params);
+            var tabItems = new HashSet<Item>();
+            var tabStacks = new java.util.ArrayList<ItemStack>();
             for (var stack : tab.getDisplayItems()) {
-                helper.assertTrue(all.add(stack.getItem()), "タブ間でアイテム重複");
+                helper.assertTrue(tabStacks.stream().noneMatch(existing -> ItemStack.isSameItemSameComponents(existing, stack)),
+                        "同一タブ内で同一スタックが重複: " + stack);
+                tabStacks.add(stack);
+                tabItems.add(stack.getItem());
+            }
+            for (var item : tabItems) {
+                helper.assertTrue(all.add(item), "タブ間でアイテム重複: " + item);
             }
         }
         helper.assertTrue(building.getDisplayItems().size() == 151, "building=" + building.getDisplayItems().size());
         helper.assertTrue(natural.getDisplayItems().size() == 78, "natural=" + natural.getDisplayItems().size());
         helper.assertTrue(functional.getDisplayItems().size() == 42, "functional=" + functional.getDisplayItems().size());
         helper.assertTrue(tools.getDisplayItems().size() == 22, "tools=" + tools.getDisplayItems().size());
-        helper.assertTrue(materials.getDisplayItems().size() == 92, "materials=" + materials.getDisplayItems().size());
-        helper.assertTrue(all.size() == 385, "5タブ合計385件: " + all.size());
+        helper.assertTrue(materials.getDisplayItems().size() == 96, "materials=" + materials.getDisplayItems().size());
+        helper.assertTrue(all.size() == 385, "5タブのユニークItem合計385件: " + all.size());
+        var seedSpecies = materials.getDisplayItems().stream()
+                .filter(s -> s.is(NatureContent.item("preserved_seed")))
+                .map(s -> s.get(FoodProperties.CROP_SPECIES.get()))
+                .toList();
+        helper.assertTrue(seedSpecies.size() == 5 && seedSpecies.stream().allMatch(java.util.Objects::nonNull),
+                "クリエイティブタブに5植物の種別付き保存種子が揃っていない: " + seedSpecies);
+        var fungusSpecies = materials.getDisplayItems().stream()
+                .filter(s -> s.is(NatureContent.item("preserved_fungus")))
+                .map(s -> s.get(FoodProperties.CROP_SPECIES.get()))
+                .toList();
+        helper.assertTrue(fungusSpecies.equals(List.of(AshenFrontierCore.id("oyster_mushroom"))),
+                "クリエイティブタブにヒラタケ種別付き保存菌類がない: " + fungusSpecies);
         helper.succeed();
     }
 
@@ -1113,6 +1133,124 @@ public class AgricultureGameTests {
                     "冷却後の炉横で食品乾燥が開始できてしまった（無燃料永久乾燥）");
         } finally {
             level.removePlayerImmediately(player, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+            levelData.setGameTime(savedTime);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", templateNamespace = AshenFrontierAgriculture.MOD_ID, batch = "real_block_258")
+    public static void realBlockInteractionCompostBinMushroomBedAndCreativeSeeds(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var levelData = (net.minecraft.world.level.storage.ServerLevelData) level.getLevelData();
+        long savedTime = level.getGameTime();
+        try (var fx = new Fixture(level)) {
+            // 1. クリエイティブタブの種別付き種子を取り出して表示名確認＋一般土へ実右クリック播種で研究解放
+            var params = new CreativeModeTab.ItemDisplayParameters(
+                    net.minecraft.world.flag.FeatureFlags.VANILLA_SET, true, level.registryAccess());
+            var materials = CoreCreativeTab.MATERIALS.get();
+            materials.buildContents(params);
+            ItemStack creativeFlaxSeed = materials.getDisplayItems().stream()
+                    .filter(s -> s.is(NatureContent.item("preserved_seed"))
+                            && AshenFrontierCore.id("flax").equals(s.get(FoodProperties.CROP_SPECIES.get())))
+                    .findFirst().orElseThrow().copy();
+            helper.assertTrue(creativeFlaxSeed.getHoverName().getString().contains("Flax")
+                            || creativeFlaxSeed.getHoverName().getString().contains("亜麻")
+                            || creativeFlaxSeed.getHoverName().getContents().toString().contains("preserved_seed.with_species"),
+                    "種別付き保存種子の表示名に種別が反映されない: " + creativeFlaxSeed.getHoverName());
+
+            var lockedPlayer = makePlayer(level, "agri-locked-258");
+            var player = makePlayer(level, "agri-real-258");
+
+            // 2. 堆肥槽：実ブロック useItemOn / useWithoutItem 経路
+            var binPos = helper.absolutePos(new BlockPos(2, 2, 2));
+            level.setBlock(binPos, AgricultureContent.COMPOST_BIN.get().defaultBlockState(), 3);
+            var binHit = new BlockHitResult(Vec3.atCenterOf(binPos), Direction.UP, binPos, false);
+
+            // 研究未解放プレイヤーは残渣投入が拒否される
+            lockedPlayer.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AgricultureContent.item("crop_residue"), 2));
+            level.getBlockState(binPos).useItemOn(lockedPlayer.getMainHandItem(), level, lockedPlayer, InteractionHand.MAIN_HAND, binHit);
+            helper.assertTrue(lockedPlayer.getMainHandItem().getCount() == 2, "研究未解放で堆肥槽へ投入できた");
+
+            // 記録資料の閲覧＋クリエイティブタブの亜麻種子播種で t0/cultivation 解放
+            var soilPos = helper.absolutePos(new BlockPos(1, 2, 2));
+            level.setBlock(soilPos, NatureContent.block("poor_soil").defaultBlockState(), 3);
+            ResearchManager.reportKnowledge(player, AshenFrontierCore.id("field_manual"));
+            player.setItemInHand(InteractionHand.MAIN_HAND, creativeFlaxSeed);
+            rightClickBlock(player, soilPos);
+            helper.assertTrue(level.getBlockState(soilPos.above()).is(NatureContent.block("flax_crop")), "タブの亜麻種子で播種できない");
+            helper.assertTrue(ResearchManager.isUnlocked(player, AshenFrontierCore.id("t0/cultivation")), "播種でt0/cultivationが解放されない");
+
+            // 空の土鍋は空容器として拒否され、残渣2束＋水0.5kg投入でstopReasonがクリアされる
+            var emptyPot = new ItemStack(PrimitiveContent.item("ceramic_pot"));
+            helper.assertTrue(WaterHelper.isWaterContainer(emptyPot), "空の土鍋が水容器として認識されない");
+            player.setItemInHand(InteractionHand.MAIN_HAND, emptyPot);
+            level.getBlockState(binPos).useItemOn(player.getMainHandItem(), level, player, InteractionHand.MAIN_HAND, binHit);
+
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AgricultureContent.item("crop_residue"), 2));
+            level.getBlockState(binPos).useItemOn(player.getMainHandItem(), level, player, InteractionHand.MAIN_HAND, binHit);
+            level.getBlockState(binPos).useItemOn(player.getMainHandItem(), level, player, InteractionHand.MAIN_HAND, binHit);
+            var bin = (CompostBinEntity) level.getBlockEntity(binPos);
+            helper.assertTrue(bin.residueCount() == 2, "useItemOnで残渣2束が投入されない");
+
+            player.setItemInHand(InteractionHand.MAIN_HAND, waterContainer("clean_water", 1.0, CONFIRMED_WATER));
+            level.getBlockState(binPos).useItemOn(player.getMainHandItem(), level, player, InteractionHand.MAIN_HAND, binHit);
+            helper.assertTrue(bin.stopReason().isEmpty(), "残渣と水投入後にstopReasonがクリアされない: " + bin.stopReason());
+
+            levelData.setGameTime(savedTime + 96_000L);
+            bin.work();
+            helper.assertTrue(bin.isOutputReady(), "4 GAME日後に堆肥が完成しない");
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            level.getBlockState(binPos).useWithoutItem(level, player, binHit);
+            helper.assertTrue(countItem(player, AgricultureContent.item("compost")) == 1, "useWithoutItemで堆肥を回収できない");
+
+            // 3. 菌床：実ブロック useItemOn / useWithoutItem 経路
+            levelData.setGameTime(savedTime);
+            var bedPos = helper.absolutePos(new BlockPos(4, 2, 2));
+            level.setBlock(bedPos, AgricultureContent.MUSHROOM_BED.get().defaultBlockState(), 3);
+            var bedHit = new BlockHitResult(Vec3.atCenterOf(bedPos), Direction.UP, bedPos, false);
+            var bed = (MushroomBedEntity) level.getBlockEntity(bedPos);
+
+            // 空の菌床へ菌種や未加熱残渣を右クリックしても投入されない
+            player.setItemInHand(InteractionHand.MAIN_HAND, fungus(CONFIRMED_FUNGUS));
+            level.getBlockState(bedPos).useItemOn(player.getMainHandItem(), level, player, InteractionHand.MAIN_HAND, bedHit);
+            helper.assertTrue(bed.phase() == MushroomBedEntity.Phase.EMPTY && player.getMainHandItem().getCount() == 1,
+                    "空の菌床へ菌種を直接接種できてしまった");
+
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AgricultureContent.item("crop_residue"), 1));
+            level.getBlockState(bedPos).useItemOn(player.getMainHandItem(), level, player, InteractionHand.MAIN_HAND, bedHit);
+            helper.assertTrue(bed.phase() == MushroomBedEntity.Phase.EMPTY && player.getMainHandItem().getCount() == 1,
+                    "未加熱残渣が菌床へ投入された");
+
+            // 確認済み加熱基質を useItemOn で投入 → 冷却 → 接種 → 収穫 → Shift空手クリア
+            var certRes = AgricultureOriginHelper.deriveCertifiedResidue(CONFIRMED_BED);
+            var heatedSub = new ItemStack(AgricultureContent.item("crop_residue"), 1);
+            heatedSub.set(AgricultureContent.SUBSTRATE_STATE.get(), "heated");
+            heatedSub.set(FoodProperties.ORIGIN, certRes);
+            heatedSub.set(FoodProperties.WATER_ORIGIN, CONFIRMED_WATER);
+            heatedSub.set(ItemProperties.TEMPERATURE.get(), new ItemProperties.Temperature(295.0, savedTime));
+            player.setItemInHand(InteractionHand.MAIN_HAND, heatedSub);
+            level.getBlockState(bedPos).useItemOn(player.getMainHandItem(), level, player, InteractionHand.MAIN_HAND, bedHit);
+            helper.assertTrue(bed.phase() == MushroomBedEntity.Phase.READY_FOR_SPAWN, "冷却済み加熱基質がREADY_FOR_SPAWNにならない");
+
+            player.setItemInHand(InteractionHand.MAIN_HAND, fungus(CONFIRMED_FUNGUS));
+            level.getBlockState(bedPos).useItemOn(player.getMainHandItem(), level, player, InteractionHand.MAIN_HAND, bedHit);
+            helper.assertTrue(bed.phase() == MushroomBedEntity.Phase.GROWING, "useItemOnでヒラタケ菌種を接種できない");
+
+            levelData.setGameTime(savedTime + 72_000L);
+            bed.work();
+            helper.assertTrue(bed.phase() == MushroomBedEntity.Phase.MATURE, "3 GAME日で菌床が成熟しない");
+
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            level.getBlockState(bedPos).useWithoutItem(level, player, bedHit);
+            helper.assertTrue(bed.phase() == MushroomBedEntity.Phase.SPENT, "useWithoutItemで収穫後にSPENTにならない");
+            helper.assertTrue(countItem(player, NatureContent.item("oyster_mushroom")) == 2, "菌床収穫のヒラタケ収量不一致");
+
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            player.setShiftKeyDown(true);
+            level.getBlockState(bedPos).useWithoutItem(level, player, bedHit);
+            player.setShiftKeyDown(false);
+            helper.assertTrue(bed.phase() == MushroomBedEntity.Phase.EMPTY, "Shift空手useWithoutItemで消耗基質がクリアされない");
+        } finally {
             levelData.setGameTime(savedTime);
         }
         helper.succeed();

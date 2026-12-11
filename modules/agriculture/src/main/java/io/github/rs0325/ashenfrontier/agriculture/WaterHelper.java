@@ -1,10 +1,12 @@
 package io.github.rs0325.ashenfrontier.agriculture;
 
+import io.github.rs0325.ashenfrontier.core.catalog.NatureContent;
 import io.github.rs0325.ashenfrontier.core.catalog.NatureProperties;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicProperties;
 import io.github.rs0325.ashenfrontier.core.food.FoodOrigin;
 import io.github.rs0325.ashenfrontier.core.food.FoodProperties;
 import io.github.rs0325.ashenfrontier.core.recipe.WaterMass;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -17,7 +19,15 @@ final class WaterHelper {
     private WaterHelper() {}
 
     static boolean isWaterContainer(ItemStack stack) {
-        return stack.has(RelicProperties.CONTENT_MASS.get()) && stack.has(NatureProperties.QUALITY.get());
+        if (!stack.has(RelicProperties.CONTENT_MASS.get())) return false;
+        if (stack.has(RelicProperties.REAGENT.get())) return false;
+        var quality = stack.get(NatureProperties.QUALITY.get());
+        if (quality == null) {
+            var path = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+            return path.equals("ceramic_pot") || path.equals("sealed_water_container");
+        }
+        var qPath = quality.getPath();
+        return NatureContent.fluids().containsKey(qPath) && !qPath.contains("oil");
     }
 
     static boolean isProhibitedContainer(ItemStack stack) {

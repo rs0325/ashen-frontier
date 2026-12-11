@@ -23,6 +23,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
+import java.util.Locale;
 import java.util.Optional;
 
 /** 堆肥槽の状態。清浄残渣2束＋水0.5 kgで4 GAME日熟成し、堆肥1個を生成する。未確認水の混入時は由来を昇格させない。 */
@@ -184,10 +185,13 @@ public final class CompostBinEntity extends BlockEntity implements WaterTankOwne
             held.shrink(1);
             residueCount++;
             lastTick = player.serverLevel().getGameTime();
-            setChanged();
             if (isActive()) {
+                stopReason = "";
                 player.serverLevel().scheduleTick(worldPosition, getBlockState().getBlock(), TICK_INTERVAL);
+            } else if (residueCount >= CultivationModel.COMPOST_REQUIRED_RESIDUE) {
+                stopReason = "dry";
             }
+            setChanged();
             player.displayClientMessage(Component.translatable("agriculture.ashen_frontier.compost_residue_added",
                     residueCount, CultivationModel.COMPOST_REQUIRED_RESIDUE), true);
             return;
@@ -233,21 +237,33 @@ public final class CompostBinEntity extends BlockEntity implements WaterTankOwne
                 waterOrigin = null;
             }
             lastTick = player.serverLevel().getGameTime();
-            setChanged();
             if (isActive()) {
+                stopReason = "";
                 player.serverLevel().scheduleTick(worldPosition, getBlockState().getBlock(), TICK_INTERVAL);
             }
+            setChanged();
             player.displayClientMessage(Component.translatable("agriculture.ashen_frontier.compost_watered"), true);
             return;
         }
 
         // 4. 状態案内
-        int pct = (int) Math.round(100.0 * progressSeconds / CultivationModel.COMPOST_CYCLE_GAME_SECONDS);
-        if (!stopReason.isEmpty()) {
+        if (outputReady) {
+            player.displayClientMessage(Component.translatable("agriculture.ashen_frontier.compost_ready_empty_hand"), true);
+            return;
+        }
+        String waterText = String.format(Locale.ROOT, "%.2f", tank.contents().massKg());
+        if (residueCount < CultivationModel.COMPOST_REQUIRED_RESIDUE) {
+            player.displayClientMessage(Component.translatable("agriculture.ashen_frontier.compost_need_residue",
+                    residueCount, CultivationModel.COMPOST_REQUIRED_RESIDUE, waterText), true);
+        } else if (tank.contents().massKg() < CultivationModel.COMPOST_REQUIRED_WATER_KG - 1e-9) {
+            player.displayClientMessage(Component.translatable("agriculture.ashen_frontier.compost_need_water",
+                    residueCount, CultivationModel.COMPOST_REQUIRED_RESIDUE, waterText), true);
+        } else if (!stopReason.isEmpty()) {
             player.displayClientMessage(Component.translatable("agriculture.ashen_frontier.stop." + stopReason), true);
         } else {
+            int pct = (int) Math.round(100.0 * progressSeconds / CultivationModel.COMPOST_CYCLE_GAME_SECONDS);
             player.displayClientMessage(Component.translatable("agriculture.ashen_frontier.compost_status",
-                    pct, residueCount, CultivationModel.COMPOST_REQUIRED_RESIDUE), true);
+                    pct, residueCount, CultivationModel.COMPOST_REQUIRED_RESIDUE, waterText), true);
         }
     }
 
