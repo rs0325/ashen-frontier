@@ -1,26 +1,33 @@
 package io.github.rs0325.ashenfrontier.world;
 
+import com.google.gson.JsonParser;
 import io.github.rs0325.ashenfrontier.core.water.WaterSourceAccessProvider;
 import io.github.rs0325.ashenfrontier.core.water.WaterSourceKey;
 import io.github.rs0325.ashenfrontier.core.water.WaterSources;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
 
 import javax.imageio.ImageIO;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.math.BigInteger;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
 /**
  * earth_002の固定水源配置（FixedWaterSources）へ動的ピエゾ水頭モデルと気象セル重みを提供するアダプタ。
- * 地形生成ソースのmanifestハッシュを変えずに、core台帳の現在残量から帯水層水頭を動的導出する。
+ * 地形生成ソースのmanifestハッシュを変えずに、core台帳の現在残量から帯水層水頭と取水面範囲を動的解決する。
  */
 public final class DynamicWaterSources implements WaterSourceAccessProvider {
     /** 64×64気象セル（512B格子）に対する水源領域の面積重み。weightsの合計は1.0。 */
@@ -33,26 +40,48 @@ public final class DynamicWaterSources implements WaterSourceAccessProvider {
         }
     }
 
-    private record AquiferRange(int low, int high, long initialMg, long capacityMg) {}
+    private record AquiferMask(WaterLayout.Aquifer aquifer, byte[] bits, long initialMg, long capacityMg) {
+        boolean contains(int x, int z) {
+            var a = aquifer;
+            if (x < a.x0() || z < a.z0() || x >= a.x0() + a.width() || z >= a.z0() + a.depth()) return false;
+            int at = (z - a.z0()) * a.width() + x - a.x0();
+            return (bits[at >> 3] & (1 << (at & 7))) != 0;
+        }
+    }
 
     private static final Set<ServerLevel> NEW = Collections.newSetFromMap(new IdentityHashMap<>());
+    private static final Map<MapVersion, List<AquiferMask>> AQUIFER_MASKS = new HashMap<>();
     private static final Map<MapVersion, Map<String, CellWeights>> WEATHER_WEIGHTS = new HashMap<>();
 
     final FixedWaterSources base;
-    private final Map<String, AquiferRange> ranges;
+    private final List<AquiferMask> masks;
 
-    DynamicWaterSources(FixedWaterSources base) {
+    DynamicWaterSources(MapVersion version, FixedWaterSources base) {
         this.base = base;
-        var map = new HashMap<String, AquiferRange>();
-        var cat = base.catalogue;
-        for (var a : cat.layout.aquifers) {
-            var def = cat.definitions.stream()
-                    .filter(d -> d.key().kind() == WaterSourceKey.Kind.AQUIFER && d.key().localKey().equals(a.id()))
-                    .findFirst().orElseThrow();
-            var stock = def.stock().orElseThrow();
-            map.put(a.id(), new AquiferRange(a.low(), a.high(), stock.initialMg(), stock.capacityMg()));
-        }
-        this.ranges = Map.copyOf(map);
+        this.masks = aquiferMasks(version);
+    }
+
+    static synchronized List<AquiferMask> aquiferMasks(MapVersion version) {
+        if (!version.isPreview()) return List.of();
+        return AQUIFER_MASKS.computeIfAbsent(version, v -> {
+            var cat = FixedWaterSources.catalogue(v);
+            String path = "/data/ashen_frontier/fixed_map/" + v.mapVersion() + "/water_sources.json";
+            try (var stream = DynamicWaterSources.class.getResourceAsStream(path)) {
+                if (stream == null) throw new IllegalStateException("水源配置がありません");
+                var doc = JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonObject();
+                var rows = doc.getAsJsonArray("aquifers");
+                var list = new ArrayList<AquiferMask>(rows.size());
+                for (int i = 0; i < rows.size(); i++) {
+                    var row = rows.get(i).getAsJsonObject();
+                    var a = cat.layout.aquifers.get(i);
+                    byte[] bits = Base64.getDecoder().decode(row.get("eligible_bits").getAsString());
+                    list.add(new AquiferMask(a, bits, row.get("initial_mg").getAsLong(), row.get("capacity_mg").getAsLong()));
+                }
+                return List.copyOf(list);
+            } catch (IOException e) {
+                throw new IllegalStateException("水源配置を読めません", e);
+            }
+        });
     }
 
     static void newWorld(ServerLevel level) {
@@ -62,7 +91,7 @@ public final class DynamicWaterSources implements WaterSourceAccessProvider {
     static void connect(ServerLevel level, FixedMapChunkGenerator generator) {
         if (!generator.mapVersion().isPreview()) return;
         var base = new FixedWaterSources(generator.mapVersion(), generator.terrain());
-        var provider = new DynamicWaterSources(base);
+        var provider = new DynamicWaterSources(generator.mapVersion(), base);
         if (NEW.remove(level)) {
             WaterSources.initializeNewWorld(level, base.catalogue.map, base.catalogue.definitions, provider);
         } else {
@@ -80,19 +109,39 @@ public final class DynamicWaterSources implements WaterSourceAccessProvider {
 
     @Override
     public Optional<Access> resolve(ServerLevel level, BlockPos pos, WaterSourceKey.Kind kind) {
-        var resolved = base.resolve(level, pos, kind);
-        if (resolved.isEmpty()) return Optional.empty();
-        var access = resolved.get();
         if (kind == WaterSourceKey.Kind.SURFACE) {
+            var resolved = base.resolve(level, pos, kind);
+            if (resolved.isEmpty()) return Optional.empty();
+            var access = resolved.get();
             int surfaceY = base.terrain.map().waterSurface(pos.getX(), pos.getZ());
             return Optional.of(new Access(access.key(), access.designatedOceanSource(), surfaceY));
         }
-        var range = ranges.get(access.key().localKey());
-        if (range == null) return resolved;
-        long remainingMg = WaterSources.remainingMg(level, access.key()).orElse(range.initialMg());
-        int headY = dynamicHeadY(range.low(), range.high(), remainingMg, range.capacityMg());
-        double exactHeadY = continuousHeadY(range.low(), range.high(), remainingMg, range.capacityMg());
-        return Optional.of(new Access(access.key(), false, headY, exactHeadY));
+        if (!level.hasChunkAt(pos)) return Optional.empty();
+        int x = pos.getX(), z = pos.getZ(), y = pos.getY();
+        if (!MapCoordinates.contains(x, z)) return Optional.empty();
+        for (var mask : masks) {
+            var a = mask.aquifer;
+            if (!mask.contains(x, z) || y < a.low() || y >= a.high()) continue;
+            var key = base.catalogue.key(kind, a.id());
+            long remainingMg = WaterSources.remainingMg(level, key).orElse(mask.initialMg);
+            double exactHeadY = continuousHeadY(a.low(), a.high(), remainingMg, mask.capacityMg);
+            // 動的水頭より上の高所取水面は水頭外として拒否し、満水側へ上昇した帯は解決を許可する。
+            if (y >= exactHeadY) continue;
+            var original = base.terrain.column(x, z);
+            if (original.waterProtected(y) || !a.permeable(original.state(y))
+                    || !level.getBlockState(pos).equals(original.state(y))) return Optional.empty();
+            for (var direction : Direction.Plane.HORIZONTAL) {
+                var air = pos.relative(direction);
+                if (!level.hasChunkAt(air) || !level.getBlockState(air).isAir()
+                        || !level.getBlockState(air.above()).isAir()) continue;
+                var support = level.getBlockState(air.below());
+                if (!support.getCollisionShape(level, air.below()).isEmpty()) {
+                    int headY = dynamicHeadY(a.low(), a.high(), remainingMg, mask.capacityMg);
+                    return Optional.of(new Access(key, false, headY, exactHeadY));
+                }
+            }
+        }
+        return Optional.empty();
     }
 
     @Override
@@ -128,31 +177,31 @@ public final class DynamicWaterSources implements WaterSourceAccessProvider {
 
     /**
      * earth_002の表流水3系・帯水層7系ごとの64×64気象セル（512B格子）面積重みを返す。
-     * 初回のみ算定してキャッシュする。読み取り専用で残量やワールド状態を変更しない。
+     * ServerStartedEventで事前初期化してキャッシュし、稼働中tickのスパイクを防ぐ。
      */
     public static synchronized Map<String, CellWeights> weatherCellWeights(MapVersion version) {
         if (!version.isPreview()) return Map.of();
         return WEATHER_WEIGHTS.computeIfAbsent(version, v -> {
-            var cat = FixedWaterSources.catalogue(v);
             var result = new LinkedHashMap<String, CellWeights>();
             long[][] surfaceCounts = surfaceWeatherCellCounts(v);
             String[] names = {"", "", "nw05", "nw06", "nw16"};
             for (int id = 2; id <= 4; id++) {
                 result.put(names[id], toWeights(surfaceCounts[id]));
             }
-            for (var a : cat.layout.aquifers) {
+            for (var mask : aquiferMasks(v)) {
+                var a = mask.aquifer;
                 long[] counts = new long[4096];
                 int width = a.width(), depth = a.depth(), x0 = a.x0(), z0 = a.z0();
-                // 包絡内を16B格子で走査し気象セル交差重みを算定（A_eff実列と同包絡）
-                int step = 1;
-                for (int dz = 0; dz < depth; dz += step) {
-                    int wz = z0 + dz;
-                    int cz = (wz - MapCoordinates.MIN) >> 9;
-                    for (int dx = 0; dx < width; dx += step) {
-                        int wx = x0 + dx;
-                        if (!a.contains(wx, wz)) continue;
-                        int cx = (wx - MapCoordinates.MIN) >> 9;
-                        counts[cz * 64 + cx]++;
+                byte[] bits = mask.bits;
+                for (int dz = 0; dz < depth; dz++) {
+                    int cz = (z0 + dz - MapCoordinates.MIN) >> 9;
+                    int rowCellBase = cz * 64;
+                    int rowOffset = dz * width;
+                    for (int dx = 0; dx < width; dx++) {
+                        int at = rowOffset + dx;
+                        if ((bits[at >> 3] & (1 << (at & 7))) == 0) continue;
+                        int cx = (x0 + dx - MapCoordinates.MIN) >> 9;
+                        counts[rowCellBase + cx]++;
                     }
                 }
                 result.put(a.id(), toWeights(counts));

@@ -7,6 +7,7 @@ import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.storage.LevelResource;
+import io.github.rs0325.ashenfrontier.world.DynamicWaterSources;
 import io.github.rs0325.ashenfrontier.world.FixedMapChunkGenerator;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -115,6 +116,7 @@ public final class AshenFrontierClimate {
         var level = event.getServer().overworld();
         ClimateQuery.mapVersion(level).ifPresent(version -> {
             FixedClimate.require(version);
+            DynamicWaterSources.weatherCellWeights(version);
             ClimateClock.get(level);
         });
         initializeDayLength(PENDING_DAY_LENGTH, TICKS_PER_DAY::get);

@@ -298,4 +298,74 @@ public final class WaterPlacementGameTests {
         }
         h.succeed();
     }
+
+    @GameTest(batch="water_placement",template="empty",timeoutTicks=1200)
+    public static void dynamicWaterSourcesRejectDriedHighIntakeAndAllowRaisedHead(GameTestHelper h) throws Exception {
+        var ver=version();
+        var terrain=new FixedTerrain(ver);
+        var base=new FixedWaterSources(ver,terrain);
+        var dynamic=new DynamicWaterSources(ver,base);
+        var level=h.getLevel();
+        var server=level.getServer();
+        var tempDir=Files.createTempDirectory(Path.of("."),"dynamic-water-136-");
+        var preset=net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.WORLD_PRESET,AshenFrontierCore.id("fixed_map"));
+        var generator=(FixedMapChunkGenerator)level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.WORLD_PRESET)
+                .getHolderOrThrow(preset).value().createWorldDimensions().overworld();
+        var type=level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.DIMENSION_TYPE)
+                .getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION_TYPE,AshenFrontierCore.id("fixed_map")));
+        var clock=new net.minecraft.world.level.storage.PrimaryLevelData(server.getWorldData().getLevelSettings(),
+                new net.minecraft.world.level.levelgen.WorldOptions(47,false,false),
+                net.minecraft.world.level.storage.PrimaryLevelData.SpecialWorldProperty.NONE,com.mojang.serialization.Lifecycle.stable());
+        clock.setGameTime(0);
+        var access=net.minecraft.world.level.storage.LevelStorageSource.createDefault(tempDir).createAccess("dynamic");
+        var iso=new ServerLevel(server,net.minecraft.Util.backgroundExecutor(),access,clock,net.minecraft.world.level.Level.OVERWORLD,
+                new net.minecraft.world.level.dimension.LevelStem(type,generator),
+                net.minecraft.server.level.progress.LoggerChunkProgressListener.createCompleted(),false,47,List.of(),false,null);
+        try {
+            // A1の初期残量を低水位(headY=69 < 71)で初期化し、高所取水面が拒否されること・涵養回復で再開・満水上昇帯の解決を検証
+            var a1Key=base.catalogue.key(WaterSourceKey.Kind.AQUIFER,"a01_central");
+            var a1Def=base.catalogue.definitions.stream().filter(d->d.key().equals(a1Key)).findFirst().orElseThrow();
+            long a1Cap=a1Def.stock().orElseThrow().capacityMg();
+            long lowRem=a1Cap/2; // h = 60 + 18 * 0.5 = 69.0 (< 71)
+            var customDefs=new ArrayList<WaterSourceDefinition>();
+            for(var d:base.catalogue.definitions) {
+                if(d.key().equals(a1Key)) customDefs.add(new WaterSourceDefinition(a1Key,d.quality(),Optional.of(new WaterSourceDefinition.Stock(a1Cap,lowRem))));
+                else customDefs.add(d);
+            }
+            WaterSources.initializeNewWorld(iso,base.catalogue.map,customDefs,dynamic);
+            var intake=new BlockPos(-6460,71,-8175);
+            columnPatch(iso,terrain,-6461,-8175,3,69,78);
+
+            // 1) 低下時(h=69.0): y=71の高所取水面はNO_SOURCEで停止する
+            h.assertTrue(dynamic.resolve(iso,intake,WaterSourceKey.Kind.AQUIFER).isEmpty(),"動的水位69ではy=71の高所取水面を解決しない");
+            h.assertTrue(WaterTransfers.inspect(iso,intake,WaterSourceKey.Kind.AQUIFER).status()==WaterTransfers.Status.NO_SOURCE,"WaterTransfers.inspectもNO_SOURCE");
+
+            // 2) 初期水準へ回復(h=72.0): y=71が再び解決される
+            clock.setGameTime(600);
+            WaterSources.applyRecharge(iso,a1Key,a1Def.quality(),0,600,a1Def.stock().orElseThrow().initialMg()-lowRem);
+            var atInit=dynamic.resolve(iso,intake,WaterSourceKey.Kind.AQUIFER);
+            h.assertTrue(atInit.isPresent() && atInit.get().headY()==72,"初期水準回復でy=71がheadY=72で解決");
+
+            // 3) 満水側へ上昇(h=78.0): 初期水頭以上(y=72..77)の自然透水母岩が解決される
+            var raised=new BlockPos(-6460,72,-8175);
+            if(terrain.column(raised.getX(),raised.getZ()).state(raised.getY()).equals(terrain.column(intake.getX(),intake.getZ()).state(intake.getY()))) {
+                // y=72の隣接列(-6461, -8175)に足場(y=71)と2B空気(y=72,73)を用意する
+                iso.setBlock(new BlockPos(-6461,71,-8175),Blocks.STONE.defaultBlockState(),Block.UPDATE_CLIENTS);
+                iso.setBlock(new BlockPos(-6461,72,-8175),Blocks.AIR.defaultBlockState(),Block.UPDATE_CLIENTS);
+                iso.setBlock(new BlockPos(-6461,73,-8175),Blocks.AIR.defaultBlockState(),Block.UPDATE_CLIENTS);
+                h.assertTrue(dynamic.resolve(iso,raised,WaterSourceKey.Kind.AQUIFER).isEmpty(),"初期水頭72ではy=72は水頭外");
+                clock.setGameTime(1200);
+                WaterSources.applyRecharge(iso,a1Key,a1Def.quality(),600,1200,a1Cap-a1Def.stock().orElseThrow().initialMg());
+                var atFull=dynamic.resolve(iso,raised,WaterSourceKey.Kind.AQUIFER);
+                h.assertTrue(atFull.isPresent() && atFull.get().headY()==78,"満水上昇後はy=72がheadY=78で解決");
+            }
+        } finally {
+            iso.close();
+            access.close();
+            try(var walk=Files.walk(tempDir)) {
+                walk.sorted(Comparator.reverseOrder()).forEach(path->{ try { Files.deleteIfExists(path); } catch(Exception ignored) {} });
+            }
+        }
+        h.succeed();
+    }
 }

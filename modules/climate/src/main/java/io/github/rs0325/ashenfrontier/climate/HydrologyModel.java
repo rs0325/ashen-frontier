@@ -20,6 +20,7 @@ import java.util.Optional;
 public final class HydrologyModel {
     static final MathContext PRECISION = MathContext.DECIMAL128;
     private static final BigDecimal MG_PER_KG = BigDecimal.valueOf(1_000_000L);
+    private static final BigDecimal SECONDS_PER_GAME_DAY = BigDecimal.valueOf(86_400L);
     private static final BigDecimal MAX_LONG = BigDecimal.valueOf(Long.MAX_VALUE);
 
     public enum RainAcceptance { RAW_ONLY, CONTAMINATED_ONLY, NONE }
@@ -41,13 +42,22 @@ public final class HydrologyModel {
         }
     }
 
-    /** #178（季節積雪S1）からの品質別融雪水当量入力（kg/m²、非負）。 */
+    /**
+     * #178（季節積雪S1）からの品質別融雪水当量入力（kg/m²、非負）。
+     * 同一セルを共有する複数水源から同区間に対して複数回呼ばれるため、meltKgM2は冪等な読み取りとする。
+     * SWE台帳からの減算は#178側で区間確定時に一度だけ行い、readyThroughTick()で確定済み時刻を通知する。
+     */
     @FunctionalInterface
     public interface MeltInput {
         MeltInput ZERO = (cell, fromTick, toTick, contaminated) -> 0.0;
 
         /** 指定気象セル(0..4095)・区間[fromTick, toTick]でSWEから差し引かれた融雪水当量kg/m²を返す。 */
         double meltKgM2(int cell, long fromTick, long toTick, boolean contaminated);
+
+        /** この入力が確定済みで冪等に照会可能な末尾tick。HydrologyServiceはこの時刻を超えて涵養を確定しない。 */
+        default long readyThroughTick() {
+            return Long.MAX_VALUE;
+        }
     }
 
     /** 端数加算結果。offeredMgはWaterSources.applyRechargeへ渡す非負整数mg、nextRemainderMgは[0, 1)。 */
@@ -87,10 +97,6 @@ public final class HydrologyModel {
         return kindName + ":" + localKey;
     }
 
-    public static String storageKey(WaterSourceKey.Kind kind, String localKey) {
-        return storageKey(kind.name(), localKey);
-    }
-
     public static String storageKey(WaterSourceKey key) {
         return storageKey(key.kind().name(), key.localKey());
     }
@@ -107,6 +113,15 @@ public final class HydrologyModel {
         return spec(key.kind().name(), key.localKey());
     }
 
+    /** 単一日長区間[fromTick, toTick]の経過GAME秒を累計時刻の桁落ちなしで算出する。 */
+    public static BigDecimal deltaGameSeconds(long fromTick, long toTick, long ticksPerDay) {
+        if (fromTick < 0 || toTick <= fromTick || ticksPerDay <= 0)
+            throw new IllegalArgumentException("涵養区間または日長が不正です");
+        return BigDecimal.valueOf(toTick - fromTick)
+                .multiply(SECONDS_PER_GAME_DAY, PRECISION)
+                .divide(BigDecimal.valueOf(ticksPerDay), PRECISION);
+    }
+
     /**
      * 1気象フレーム区間の有効涵養量（精密BigDecimal mg）を算出する。
      * Q8同品質規則に従い、受入対象外の雨・降雪は0として扱う。
@@ -114,39 +129,52 @@ public final class HydrologyModel {
     public static BigDecimal intervalRechargeMg(SourceSpec spec, DynamicWaterSources.CellWeights weights,
                                                 WeatherFrame frame, long fromTick, long toTick,
                                                 double deltaGameSeconds, MeltInput meltInput) {
+        if (!Double.isFinite(deltaGameSeconds) || deltaGameSeconds < 0)
+            throw new IllegalArgumentException("涵養計算区間が不正です");
+        return intervalRechargeMg(spec, weights, frame, fromTick, toTick,
+                BigDecimal.valueOf(deltaGameSeconds), meltInput);
+    }
+
+    /** 日長履歴から直接算出したBigDecimal GAME秒で有効涵養量を算出する（長期稼働時の桁落ち防止）。 */
+    public static BigDecimal intervalRechargeMg(SourceSpec spec, DynamicWaterSources.CellWeights weights,
+                                                WeatherFrame frame, long fromTick, long toTick,
+                                                BigDecimal deltaGameSeconds, MeltInput meltInput) {
         Objects.requireNonNull(spec);
         Objects.requireNonNull(frame);
+        Objects.requireNonNull(deltaGameSeconds);
         Objects.requireNonNull(meltInput);
-        if (fromTick < 0 || toTick <= fromTick || !Double.isFinite(deltaGameSeconds) || deltaGameSeconds < 0)
+        if (fromTick < 0 || toTick <= fromTick || deltaGameSeconds.signum() < 0)
             throw new IllegalArgumentException("涵養計算区間が不正です");
         if (spec.acceptance() == RainAcceptance.NONE || spec.rechargeCoefficient().signum() == 0 || spec.catchmentAreaM2() == 0)
             return BigDecimal.ZERO;
         Objects.requireNonNull(weights);
         boolean wantContaminated = spec.acceptance() == RainAcceptance.CONTAMINATED_ONLY;
-        BigDecimal dt = BigDecimal.valueOf(deltaGameSeconds);
-        BigDecimal weightedDepthKgM2 = BigDecimal.ZERO;
+        double weightedRainRate = 0.0;
+        double weightedMeltKgM2 = 0.0;
         int[] cells = weights.cells();
         double[] w = weights.weights();
         for (int i = 0; i < cells.length; i++) {
             int cell = cells[i];
             WeatherState state = frame.cell(cell);
-            boolean contaminated = state.contaminatedRain();
-            BigDecimal liquidDepth = BigDecimal.ZERO;
-            if (contaminated == wantContaminated && state.rainKgM2GameSecond() > 0) {
-                liquidDepth = BigDecimal.valueOf(state.rainKgM2GameSecond()).multiply(dt, PRECISION);
+            double weight = w[i];
+            if (state.contaminatedRain() == wantContaminated && state.rainKgM2GameSecond() > 0) {
+                weightedRainRate += state.rainKgM2GameSecond() * weight;
             }
             double melt = meltInput.meltKgM2(cell, fromTick, toTick, wantContaminated);
             if (!Double.isFinite(melt) || melt < 0)
                 throw new IllegalArgumentException("融雪入力が不正です: " + melt);
             if (melt > 0) {
-                liquidDepth = liquidDepth.add(BigDecimal.valueOf(melt), PRECISION);
-            }
-            if (liquidDepth.signum() > 0) {
-                weightedDepthKgM2 = weightedDepthKgM2.add(
-                        liquidDepth.multiply(BigDecimal.valueOf(w[i]), PRECISION), PRECISION);
+                weightedMeltKgM2 += melt * weight;
             }
         }
-        if (weightedDepthKgM2.signum() == 0) return BigDecimal.ZERO;
+        if (weightedRainRate == 0.0 && weightedMeltKgM2 == 0.0) return BigDecimal.ZERO;
+        BigDecimal weightedDepthKgM2 = BigDecimal.ZERO;
+        if (weightedRainRate > 0.0) {
+            weightedDepthKgM2 = BigDecimal.valueOf(weightedRainRate).multiply(deltaGameSeconds, PRECISION);
+        }
+        if (weightedMeltKgM2 > 0.0) {
+            weightedDepthKgM2 = weightedDepthKgM2.add(BigDecimal.valueOf(weightedMeltKgM2), PRECISION);
+        }
         return weightedDepthKgM2
                 .multiply(BigDecimal.valueOf(spec.catchmentAreaM2()), PRECISION)
                 .multiply(spec.rechargeCoefficient(), PRECISION)
@@ -167,12 +195,6 @@ public final class HydrologyModel {
             throw new ArithmeticException("涵養量がlong上限を超過しました: " + whole);
         long offered = whole.longValueExact();
         BigDecimal nextRemainder = total.subtract(whole, PRECISION);
-        if (nextRemainder.signum() < 0) nextRemainder = BigDecimal.ZERO;
-        if (nextRemainder.compareTo(BigDecimal.ONE) >= 0) {
-            offered = Math.incrementExact(offered);
-            nextRemainder = nextRemainder.subtract(BigDecimal.ONE, PRECISION);
-            if (nextRemainder.signum() < 0) nextRemainder = BigDecimal.ZERO;
-        }
         return new Accumulation(offered, nextRemainder);
     }
 }

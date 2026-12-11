@@ -111,6 +111,18 @@ final class HydrologyModelTest {
         assertEquals(60_000_000_000L, rawMelt.offeredMg());
         // a05: 0.01 * 561_850 * 0.10 * 1_000_000 = 561_850_000 mg
         assertEquals(561_850_000L, contamMelt.offeredMg());
+        assertEquals(Long.MAX_VALUE, HydrologyModel.MeltInput.ZERO.readyThroughTick());
+    }
+
+    @Test
+    void longRunningDeltaGameSecondsAvoidsCancellationDrift() {
+        // 100ゲーム年超の大きなtickでも単一日長区間の差分は桁落ちせず厳密に一致する
+        long base = 100L * 24L * 24_000L;
+        var whole = HydrologyModel.deltaGameSeconds(base, base + 600L, 24_000L);
+        assertEquals(0, new BigDecimal("2160").compareTo(whole));
+        var part1 = HydrologyModel.deltaGameSeconds(base, base + 200L, 24_000L);
+        var part2 = HydrologyModel.deltaGameSeconds(base + 200L, base + 600L, 24_000L);
+        assertEquals(0, whole.compareTo(part1.add(part2)));
     }
 
     private static long offered(String kindName, String localKey, DynamicWaterSources.CellWeights weights,

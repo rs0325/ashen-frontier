@@ -43,11 +43,6 @@ final class HydrologyStore extends SavedData {
         return entry == null ? BigDecimal.ZERO : entry.remainderMg();
     }
 
-    long lastCommittedTick(WaterSourceKey key) {
-        Entry entry = entries.get(HydrologyModel.storageKey(key));
-        return entry == null ? -1L : entry.lastCommittedTick();
-    }
-
     void commit(WaterSourceKey key, BigDecimal nextRemainderMg, long toTick) {
         entries.put(HydrologyModel.storageKey(key), new Entry(nextRemainderMg, toTick));
         setDirty();

@@ -1,6 +1,7 @@
 package io.github.rs0325.ashenfrontier.climate;
 
 import io.github.rs0325.ashenfrontier.core.environment.EnvironmentBudget;
+import io.github.rs0325.ashenfrontier.core.water.WaterSourceAccessProvider;
 import io.github.rs0325.ashenfrontier.core.water.WaterSourceDefinition;
 import io.github.rs0325.ashenfrontier.core.water.WaterSources;
 import io.github.rs0325.ashenfrontier.world.DynamicWaterSources;
@@ -18,7 +19,7 @@ import java.util.Objects;
 
 /**
  * 気象セルの液体降水（および#178融雪入力）をcoreの有限水源台帳（WaterSources.applyRecharge）へ接続するサーバーサービス。
- * 共有EnvironmentBudget内で動作し、通常時は確定済み気象フレームをO(水源数)で反映する。
+ * 共有EnvironmentBudget内で動作し、直近確定フレームキャッシュで通常・複数step遅延を再計算ゼロで反映する。
  */
 public final class HydrologyService {
     private static final class Catchup {
@@ -28,8 +29,11 @@ public final class HydrologyService {
         long settingsTick;
     }
 
+    private record AppliedMark(WaterSourceAccessProvider provider, long targetTick) {}
+
     private static final Map<ServerLevel, HydrologyModel.MeltInput> MELT_INPUTS = new IdentityHashMap<>();
     private static final Map<ServerLevel, Catchup> CATCHUPS = new IdentityHashMap<>();
+    private static final Map<ServerLevel, AppliedMark> APPLIED = new IdentityHashMap<>();
 
     private HydrologyService() {}
 
@@ -41,17 +45,20 @@ public final class HydrologyService {
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> {
             MELT_INPUTS.entrySet().removeIf(e -> e.getKey().getServer() == event.getServer());
             CATCHUPS.entrySet().removeIf(e -> e.getKey().getServer() == event.getServer());
+            APPLIED.entrySet().removeIf(e -> e.getKey().getServer() == event.getServer());
         });
     }
 
     static void detach(ServerLevel level) {
         MELT_INPUTS.remove(level);
         CATCHUPS.remove(level);
+        APPLIED.remove(level);
     }
 
     static void reset() {
         MELT_INPUTS.clear();
         CATCHUPS.clear();
+        APPLIED.clear();
     }
 
     /** #178（季節積雪S1）の融雪入力を接続する。解除はMeltInput.ZEROを渡す。 */
@@ -60,6 +67,7 @@ public final class HydrologyService {
         Objects.requireNonNull(meltInput);
         if (meltInput == HydrologyModel.MeltInput.ZERO) MELT_INPUTS.remove(level);
         else MELT_INPUTS.put(level, meltInput);
+        APPLIED.remove(level);
     }
 
     static HydrologyModel.MeltInput meltInput(ServerLevel level) {
@@ -72,16 +80,23 @@ public final class HydrologyService {
 
     /** 確定済み気象フレームから全有限水源の涵養を進める。共有EnvironmentBudgetへ実時間を計上する。 */
     public static void work(ServerLevel level) {
-        var versionOpt = ClimateQuery.mapVersion(level);
-        if (versionOpt.isEmpty()) return;
-        var definitions = WaterSources.definitions(level);
-        if (definitions.isEmpty()) return;
-        long budgetStart = System.nanoTime(), remaining = EnvironmentBudget.remaining(level);
+        long remaining = EnvironmentBudget.remaining(level);
         if (remaining <= 0) return;
+        long budgetStart = System.nanoTime();
         try {
+            var versionOpt = ClimateQuery.mapVersion(level);
+            if (versionOpt.isEmpty()) return;
+            var providerOpt = WaterSources.accessProvider(level);
+            if (providerOpt.isEmpty()) return;
             var weather = WeatherStore.get(level);
-            long targetTick = Math.min(weather.current.tick(), level.getGameTime());
+            var melt = meltInput(level);
+            long targetTick = Math.min(Math.min(weather.current.tick(), level.getGameTime()), melt.readyThroughTick());
             if (targetTick <= 0) return;
+            var mark = APPLIED.get(level);
+            if (mark != null && mark.provider() == providerOpt.get() && mark.targetTick() >= targetTick) return;
+
+            var definitions = WaterSources.definitions(level);
+            if (definitions.isEmpty()) return;
             long minThrough = Long.MAX_VALUE;
             for (var def : definitions) {
                 if (def.stock().isEmpty()) continue;
@@ -90,42 +105,55 @@ public final class HydrologyService {
             }
             if (minThrough >= targetTick) {
                 CATCHUPS.remove(level);
+                APPLIED.put(level, new AppliedMark(providerOpt.get(), targetTick));
                 return;
             }
             var weights = DynamicWaterSources.weatherCellWeights(versionOpt.get());
-            var melt = meltInput(level);
-            // 通常進行：直前確定フレームが[previous.tick, current.tick]を覆っている場合は再計算ゼロで即反映する。
-            if (minThrough >= weather.previous.tick()
-                    && weather.previous.tick() < targetTick
-                    && weather.timeline.next(weather.previous.tick(), weather.time) == weather.current.tick()) {
+            long deadline = budgetStart + Math.min(remaining, AshenFrontierClimate.WEATHER_MICROS.get() * 1000L);
+
+            // 1) 直近確定フレームキャッシュ(recentFrames)で再計算ゼロのまま連続消費する。
+            while (minThrough < targetTick && System.nanoTime() < deadline) {
+                var cached = weather.recentFrames.floorEntry(minThrough);
+                if (cached == null) break;
+                var frame = cached.getValue();
+                long frameStart = frame.tick();
+                long frameEnd = weather.timeline.next(frameStart, weather.time);
+                if (frameEnd <= minThrough || frameEnd > targetTick) break;
+                applyFrameRange(level, definitions, frame, frameStart, frameEnd, weather.time, weights, melt);
+                minThrough = frameEnd;
+            }
+            if (minThrough >= targetTick) {
                 CATCHUPS.remove(level);
-                applyFrameRange(level, definitions, weather.previous, weather.previous.tick(), targetTick,
-                        weather.time, weights, melt);
+                APPLIED.put(level, new AppliedMark(providerOpt.get(), targetTick));
                 return;
             }
-            // 遅延・追いつき進行：checkpointから共有予算内で1ステップずつ進めて確定する。
-            long deadline = budgetStart + Math.min(remaining, AshenFrontierClimate.WEATHER_MICROS.get() * 1000L);
+            // 2) recentFrames上限を超える大幅遅延のみ、checkpointと既存キャッシュを併用して予算内追いつきする。
             int maxCells = AshenFrontierClimate.WEATHER_CELL_BUDGET.get();
-            advanceCatchup(level, definitions, weather, minThrough, targetTick, weights, melt, maxCells, deadline);
+            if (advanceCatchup(level, definitions, weather, minThrough, targetTick, weights, melt, maxCells, deadline)) {
+                APPLIED.put(level, new AppliedMark(providerOpt.get(), targetTick));
+            }
         } finally {
             EnvironmentBudget.charge(level, System.nanoTime() - budgetStart);
         }
     }
 
-    private static void advanceCatchup(ServerLevel level, List<WaterSourceDefinition> definitions,
-                                       WeatherStore weather, long minThrough, long targetTick,
-                                       Map<String, DynamicWaterSources.CellWeights> weights,
-                                       HydrologyModel.MeltInput melt, int maxCells, long deadline) {
+    private static boolean advanceCatchup(ServerLevel level, List<WaterSourceDefinition> definitions,
+                                          WeatherStore weather, long minThrough, long targetTick,
+                                          Map<String, DynamicWaterSources.CellWeights> weights,
+                                          HydrologyModel.MeltInput melt, int maxCells, long deadline) {
         long settingsTick = weather.timeline.changes().getLast().tick();
         var catchup = CATCHUPS.computeIfAbsent(level, ignored -> new Catchup());
         if (catchup.frame == null || catchup.clockRevision != weather.clockRevision
                 || catchup.settingsTick != settingsTick || catchup.frame.tick() > minThrough) {
             var checkpoint = weather.checkpoints.floorEntry(minThrough);
-            if (checkpoint == null) return;
-            catchup.frame = checkpoint.getValue();
-            if (weather.previous.tick() <= minThrough && weather.previous.tick() > catchup.frame.tick()) {
-                catchup.frame = weather.previous;
+            if (checkpoint == null) return false;
+            var best = checkpoint.getValue();
+            var recent = weather.recentFrames.floorEntry(minThrough);
+            if (recent != null && recent.getKey() > best.tick()) best = recent.getValue();
+            if (weather.previous.tick() <= minThrough && weather.previous.tick() > best.tick()) {
+                best = weather.previous;
             }
+            catchup.frame = best;
             catchup.work = null;
             catchup.clockRevision = weather.clockRevision;
             catchup.settingsTick = settingsTick;
@@ -142,16 +170,23 @@ public final class HydrologyService {
                 }
                 if (frameEnd == targetTick) {
                     CATCHUPS.remove(level);
-                    return;
+                    return true;
                 }
             } else {
-                // 現在フレームがtargetTickを跨ぐ場合（理論上targetTick == weather.current.tick()なので通常は起きない）
                 if (frameStart < targetTick) {
                     applyFrameRange(level, definitions, catchup.frame, frameStart, targetTick,
                             weather.time, weights, melt);
                 }
                 CATCHUPS.remove(level);
-                return;
+                return true;
+            }
+            // 次フレームが既にcheckpointまたはrecentFramesにある場合は再計算をスキップする。
+            var nextCached = weather.recentFrames.get(frameEnd);
+            if (nextCached == null) nextCached = weather.checkpoints.get(frameEnd);
+            if (nextCached != null) {
+                catchup.frame = nextCached;
+                catchup.work = null;
+                continue;
             }
             if (catchup.work == null) {
                 catchup.work = weather.model.step(catchup.frame, frameEnd,
@@ -167,6 +202,7 @@ public final class HydrologyService {
                 catchup.work = null;
             }
         }
+        return false;
     }
 
     private static void applyFrameRange(ServerLevel level, List<WaterSourceDefinition> definitions,
@@ -179,7 +215,7 @@ public final class HydrologyService {
             var key = def.key();
             long through = WaterSources.rechargeThroughTick(level, key);
             if (through >= frameEnd || through < frameStart) continue;
-            double deltaGameSeconds = time.seconds(frameEnd) - time.seconds(through);
+            BigDecimal deltaGameSeconds = HydrologyModel.deltaGameSeconds(through, frameEnd, time.dayLength(through));
             applySingleSource(level, store, def, frame, through, frameEnd, deltaGameSeconds, weights, melt);
         }
     }
@@ -191,15 +227,16 @@ public final class HydrologyService {
         var definitions = WaterSources.definitions(level);
         if (definitions.isEmpty()) return;
         var store = HydrologyStore.get(level);
+        BigDecimal dt = BigDecimal.valueOf(deltaGameSeconds);
         for (var def : definitions) {
             if (def.stock().isEmpty()) continue;
-            applySingleSource(level, store, def, frame, fromTick, toTick, deltaGameSeconds, weights, melt);
+            applySingleSource(level, store, def, frame, fromTick, toTick, dt, weights, melt);
         }
     }
 
     private static void applySingleSource(ServerLevel level, HydrologyStore store, WaterSourceDefinition def,
                                           WeatherFrame frame, long fromTick, long toTick,
-                                          double deltaGameSeconds, Map<String, DynamicWaterSources.CellWeights> weights,
+                                          BigDecimal deltaGameSeconds, Map<String, DynamicWaterSources.CellWeights> weights,
                                           HydrologyModel.MeltInput melt) {
         var key = def.key();
         var specOpt = HydrologyModel.spec(key);

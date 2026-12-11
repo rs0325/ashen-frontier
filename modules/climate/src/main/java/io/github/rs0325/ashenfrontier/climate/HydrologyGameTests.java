@@ -1,17 +1,21 @@
 package io.github.rs0325.ashenfrontier.climate;
 
 import com.mojang.authlib.GameProfile;
+import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Lifecycle;
+import io.github.rs0325.ashenfrontier.climate.room.RoomAir;
 import io.github.rs0325.ashenfrontier.core.AshenFrontierCore;
 import io.github.rs0325.ashenfrontier.core.catalog.NatureContent;
 import io.github.rs0325.ashenfrontier.core.environment.EnvironmentBudget;
 import io.github.rs0325.ashenfrontier.core.environment.EnvironmentQuery;
 import io.github.rs0325.ashenfrontier.core.research.ResearchManager;
+import io.github.rs0325.ashenfrontier.core.testing.ThreadCpuClock;
 import io.github.rs0325.ashenfrontier.core.water.WaterSourceAccessProvider;
 import io.github.rs0325.ashenfrontier.core.water.WaterSourceDefinition;
 import io.github.rs0325.ashenfrontier.core.water.WaterSourceKey;
 import io.github.rs0325.ashenfrontier.core.water.WaterSources;
 import io.github.rs0325.ashenfrontier.core.water.WaterTankOwner;
+import io.github.rs0325.ashenfrontier.core.water.WaterTransfers;
 import io.github.rs0325.ashenfrontier.world.DynamicWaterSources;
 import io.github.rs0325.ashenfrontier.world.FixedMapChunkGenerator;
 import net.minecraft.Util;
@@ -21,6 +25,9 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -30,12 +37,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.PrimaryLevelData;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.IOUtilities;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -44,11 +51,14 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLong;
 
 @GameTestHolder(AshenFrontierClimate.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -111,6 +121,19 @@ public final class HydrologyGameTests {
         method.invoke(entity);
     }
 
+    private static void deleteRecursively(Path root) {
+        if (root == null || Files.notExists(root)) return;
+        try (var walk = Files.walk(root)) {
+            walk.sorted(Comparator.reverseOrder()).forEach(p -> {
+                try {
+                    Files.deleteIfExists(p);
+                } catch (Exception ignored) {
+                }
+            });
+        } catch (Exception ignored) {
+        }
+    }
+
     /** 同一帯水層での複数ポンプ採水による動的headY低下・揚程超過停止・降雨涵養による再開を検証する。 */
     @GameTest(template = "empty", templateNamespace = AshenFrontierClimate.MOD_ID, batch = "hydrology_136", timeoutTicks = 400)
     public static void multiplePumpsDropDynamicHeadStopAtLiftLimitAndRecoverWithRecharge(GameTestHelper h) throws Exception {
@@ -119,7 +142,6 @@ public final class HydrologyGameTests {
             BlockPos pumpB = f.pos.offset(8, 8, 0);
             BlockPos aqA = pumpA.below();
             BlockPos aqB = pumpB.below();
-            // ポンプ周辺を露天にし、地表から直下に帯水層を置く
             for (var p : List.of(pumpA, pumpB)) {
                 for (int y = p.getY(); y < f.level.getMaxBuildHeight(); y++) {
                     f.level.setBlock(new BlockPos(p.getX(), y, p.getZ()), Blocks.AIR.defaultBlockState(), 3);
@@ -135,7 +157,7 @@ public final class HydrologyGameTests {
             beA.onLoad();
             beB.onLoad();
 
-            // 動的帯水層: h_min = pumpY - 10, h_max = pumpY, cap = 10 kg (10_000_000 mg), init = 5 kg (headY = pumpY - 5 -> 揚程5m <= 6.7m OK)
+            // 動的帯水層: h_min = pumpY - 10, h_max = pumpY, cap = 10 kg, init = 5 kg (headY = pumpY - 5 -> 揚程5m <= 6.7m OK)
             // 1台目採水後: 残量4 kg -> headY = pumpY - 6 -> 揚程6m <= 6.7m OK（2台目も揚水完了）
             // 2台目採水後: 残量3 kg -> headY = pumpY - 7 -> 揚程7m > 6.7m で揚程超過停止する
             int hMin = pumpA.getY() - 10;
@@ -155,12 +177,11 @@ public final class HydrologyGameTests {
             };
             WaterSources.initializeNewWorld(f.level, MAP_REF, List.of(def), provider);
 
-            // 環境を準備（20℃付近、標準気圧、屋外）
             f.ready(h, 0, 0);
             for (var p : List.of(pumpA, pumpB)) {
                 for (int n = 0; n < 20000 && EnvironmentQuery.samples(f.level, p, 0, 0).isEmpty(); n++) {
                     EnvironmentProvider.get(f.level).work(Long.MAX_VALUE, 8192);
-                    io.github.rs0325.ashenfrontier.climate.room.RoomAir.get(f.level).work();
+                    RoomAir.get(f.level).work();
                 }
             }
 
@@ -180,7 +201,7 @@ public final class HydrologyGameTests {
             for (var p : List.of(pumpA, pumpB)) {
                 for (int n = 0; n < 20000 && EnvironmentQuery.samples(f.level, p, 0, 200).isEmpty(); n++) {
                     EnvironmentProvider.get(f.level).work(Long.MAX_VALUE, 8192);
-                    io.github.rs0325.ashenfrontier.climate.room.RoomAir.get(f.level).work();
+                    RoomAir.get(f.level).work();
                 }
             }
             workPump(beA);
@@ -199,14 +220,13 @@ public final class HydrologyGameTests {
             f.clock.setGameTime(400);
             for (int n = 0; n < 20000 && EnvironmentQuery.samples(f.level, pumpA, 200, 400).isEmpty(); n++) {
                 EnvironmentProvider.get(f.level).work(Long.MAX_VALUE, 8192);
-                io.github.rs0325.ashenfrontier.climate.room.RoomAir.get(f.level).work();
+                RoomAir.get(f.level).work();
             }
             workPump(beA);
             h.assertTrue(Math.abs(((WaterTankOwner) beA).waterTank().contents().massKg() - 1.0) < 1e-6,
                     "動的headY低下による揚程超過で揚水停止");
 
-            // 3回目: 通常雨涵養で残量+3 kg（計6 kg -> headY = pumpY - 4 -> 揚程4m <= 6.7m）回復
-            // a02_agriculture: A_catch=772,100, c_r=0.15 -> 3 kg (= 3e6 mg) には rainDepth = 3 / (772100 * 0.15) = 2.590338e-5 kg/m^2
+            // 3回目: 通常雨涵養で残量+3 kg回復 -> 再び揚水可能
             var rainFrame = uniformFrame(0, 3.0e-5 / 1440.0, 0.0, 0, 0.0);
             HydrologyService.applyFrame(f.level, rainFrame, 0, 400, 1440.0,
                     singleCellWeights(0), HydrologyModel.MeltInput.ZERO);
@@ -220,7 +240,7 @@ public final class HydrologyGameTests {
             for (int n = 0; n < 20000 && (EnvironmentQuery.samples(f.level, pumpA, 400, 600).isEmpty()
                     || EnvironmentQuery.samples(f.level, pumpA, 600, 600).isEmpty()); n++) {
                 EnvironmentProvider.get(f.level).work(Long.MAX_VALUE, 8192);
-                io.github.rs0325.ashenfrontier.climate.room.RoomAir.get(f.level).work();
+                RoomAir.get(f.level).work();
             }
             workPump(beA);
             double tankA2 = ((WaterTankOwner) beA).waterTank().contents().massKg();
@@ -229,72 +249,105 @@ public final class HydrologyGameTests {
         h.succeed();
     }
 
-    /** 枯渇(DEPLETED)からの降雨涵養再開と、Q8同品質規則・降雪除外を実台帳で検証する。 */
+    /** 枯渇(DEPLETED)の実採水拒否→降雨涵養再開、Q8同品質規則、降雪除外、overflow、重複・欠落拒否を検証する。 */
     @GameTest(template = "empty", templateNamespace = AshenFrontierClimate.MOD_ID, batch = "hydrology_136", timeoutTicks = 400)
     public static void acidRainNormalRainQ8SnowExcludedAndDepletedRecovery(GameTestHelper h) throws Exception {
         try (var f = new EnvironmentConnectionGameTests.Fixture(h)) {
             var defs = new ArrayList<WaterSourceDefinition>();
-            // nw05 は枯渇(0 mg)から開始して涵養再開も同時検証
             for (var d : tenSourceCatalogue()) {
-                if (d.key().localKey().equals("nw05")) {
+                if (d.key().localKey().equals("a02_agriculture")) {
+                    // a02_agriculture は枯渇(0 mg)、容量10 kgで枯渇→回復→overflowを順に検証する
                     defs.add(new WaterSourceDefinition(d.key(), d.quality(),
-                            Optional.of(new WaterSourceDefinition.Stock(d.stock().orElseThrow().capacityMg(), 0L))));
+                            Optional.of(new WaterSourceDefinition.Stock(10_000_000L, 0L))));
                 } else {
                     defs.add(d);
                 }
             }
+            BlockPos intakePos = f.pos.offset(10, 2, 0);
+            f.level.setBlock(intakePos, Blocks.GRAVEL.defaultBlockState(), 3);
+            var a02Key = new WaterSourceKey(MAP_REF, WaterSourceKey.Kind.AQUIFER, "a02_agriculture");
+            WaterSourceAccessProvider provider = (level, pos, kind) ->
+                    kind == WaterSourceKey.Kind.AQUIFER && pos.equals(intakePos)
+                            ? Optional.of(new WaterSourceAccessProvider.Access(a02Key, false, intakePos.getY() + 2))
+                            : Optional.empty();
             var weights = singleCellWeights(0);
-            WaterSources.initializeNewWorld(f.level, MAP_REF, defs, (level, intake, kind) -> Optional.empty());
+            WaterSources.initializeNewWorld(f.level, MAP_REF, defs, provider);
             var nw05Key = new WaterSourceKey(MAP_REF, WaterSourceKey.Kind.SURFACE, "nw05");
             var a01Key = new WaterSourceKey(MAP_REF, WaterSourceKey.Kind.AQUIFER, "a01_central");
-            var a02Key = new WaterSourceKey(MAP_REF, WaterSourceKey.Kind.AQUIFER, "a02_agriculture");
             var a03Key = new WaterSourceKey(MAP_REF, WaterSourceKey.Kind.AQUIFER, "a03_mining");
             var a04Key = new WaterSourceKey(MAP_REF, WaterSourceKey.Kind.AQUIFER, "a04_arid");
             var a05Key = new WaterSourceKey(MAP_REF, WaterSourceKey.Kind.AQUIFER, "a05_industry");
             var a06Key = new WaterSourceKey(MAP_REF, WaterSourceKey.Kind.AQUIFER, "a06_coast");
             var iceKey = new WaterSourceKey(MAP_REF, WaterSourceKey.Kind.SURFACE, "ice_g01");
 
+            // 初期枯渇状態で WaterTransfers.inspect が DEPLETED を返す
+            h.assertTrue(WaterTransfers.inspect(f.level, intakePos, WaterSourceKey.Kind.AQUIFER).status() == WaterTransfers.Status.DEPLETED,
+                    "枯渇状態はinspectでDEPLETED");
+
             // 1) 降雪のみ窓 [0, 600]: 全水源 0 mg（cursorのみ進行）
             f.clock.setGameTime(600);
             HydrologyService.applyFrame(f.level, uniformFrame(0, 0.0, 1.0e-3, 0, 0.0),
                     0, 600, 2160.0, weights, HydrologyModel.MeltInput.ZERO);
-            h.assertTrue(WaterSources.remainingMg(f.level, nw05Key).orElseThrow() == 0L, "降雪のみで枯渇水源が回復しない");
-            h.assertTrue(WaterSources.rechargeThroughTick(f.level, nw05Key) == 600L, "0 mg窓でもcursorは進行");
-            h.assertTrue(WaterSources.remainingMg(f.level, a02Key).orElseThrow() == 50_000_000_000L, "降雪でa02は増えない");
+            h.assertTrue(WaterTransfers.inspect(f.level, intakePos, WaterSourceKey.Kind.AQUIFER).status() == WaterTransfers.Status.DEPLETED,
+                    "降雪のみで枯渇水源が回復しない");
+            h.assertTrue(WaterSources.rechargeThroughTick(f.level, a02Key) == 600L, "0 mg窓でもcursorは進行");
 
             // 2) 酸性雨窓 [600, 1200]: a03_mining と a05_industry のみ増加、raw_water 5水源・a01・塩類は非汚染(0 mg)
             f.clock.setGameTime(1200);
             HydrologyService.applyFrame(f.level, uniformFrame(600, 1.0e-5, 0.0, WeatherEvent.ACID_RAIN.bit(), 0.0),
                     600, 1200, 2160.0, weights, HydrologyModel.MeltInput.ZERO);
-            h.assertTrue(WaterSources.remainingMg(f.level, nw05Key).orElseThrow() == 0L, "酸性雨でraw水源nw05は増えない");
+            h.assertTrue(WaterSources.remainingMg(f.level, nw05Key).orElseThrow() == 50_000_000_000L, "酸性雨でraw水源nw05は増えない");
             h.assertTrue(WaterSources.remainingMg(f.level, a01Key).orElseThrow() == 50_000_000_000L, "酸性雨でa01は増えない");
-            h.assertTrue(WaterSources.remainingMg(f.level, a02Key).orElseThrow() == 50_000_000_000L, "酸性雨でa02は増えない");
+            h.assertTrue(WaterTransfers.inspect(f.level, intakePos, WaterSourceKey.Kind.AQUIFER).status() == WaterTransfers.Status.DEPLETED,
+                    "酸性雨でraw帯水層a02は回復しない");
             h.assertTrue(WaterSources.remainingMg(f.level, a03Key).orElseThrow() > 50_000_000_000L, "酸性雨でa03が補給される");
             h.assertTrue(WaterSources.remainingMg(f.level, a05Key).orElseThrow() > 50_000_000_000L, "酸性雨でa05が補給される");
             h.assertTrue(WaterSources.remainingMg(f.level, a04Key).orElseThrow() == 50_000_000_000L, "a04は常時0 mg");
             h.assertTrue(WaterSources.remainingMg(f.level, a06Key).orElseThrow() == 50_000_000_000L, "a06は常時0 mg");
             h.assertTrue(WaterSources.remainingMg(f.level, iceKey).orElseThrow() == 10_000_000L, "固体氷源は0 mg");
 
-            // 3) 通常雨窓 [1200, 1800]: 枯渇していたnw05が回復し、a03/a05/a01は0 mg
+            // 3) 通常雨窓 [1200, 1800]: 枯渇していたa02が回復してSUCCESSかつ容量上限overflow発生、a03/a05/a01は0 mg
             long a03Before = WaterSources.remainingMg(f.level, a03Key).orElseThrow();
             long a05Before = WaterSources.remainingMg(f.level, a05Key).orElseThrow();
             f.clock.setGameTime(1800);
             HydrologyService.applyFrame(f.level, uniformFrame(1200, 1.0e-5, 0.0, 0, 0.0),
                     1200, 1800, 2160.0, weights, HydrologyModel.MeltInput.ZERO);
-            h.assertTrue(WaterSources.remainingMg(f.level, nw05Key).orElseThrow() > 0L, "通常雨で枯渇nw05が回復する");
-            h.assertTrue(WaterSources.remainingMg(f.level, a02Key).orElseThrow() > 50_000_000_000L, "通常雨でa02が補給される");
+            h.assertTrue(WaterTransfers.inspect(f.level, intakePos, WaterSourceKey.Kind.AQUIFER).status() == WaterTransfers.Status.SUCCESS,
+                    "通常雨で枯渇a02がSUCCESSへ回復");
+            h.assertTrue(WaterSources.remainingMg(f.level, a02Key).orElseThrow() == 10_000_000L,
+                    "容量上限10 kgで飽和しoverflow分は超過加算されない");
+            h.assertTrue(WaterSources.remainingMg(f.level, nw05Key).orElseThrow() > 50_000_000_000L, "通常雨でnw05が補給される");
             h.assertTrue(WaterSources.remainingMg(f.level, a01Key).orElseThrow() == 50_000_000_000L, "通常雨でもa01は0 mg");
             h.assertTrue(WaterSources.remainingMg(f.level, a03Key).orElseThrow() == a03Before, "通常雨でa03は増えない");
             h.assertTrue(WaterSources.remainingMg(f.level, a05Key).orElseThrow() == a05Before, "通常雨でa05は増えない");
-            for (var d : defs) {
-                h.assertTrue(WaterSources.rechargeThroughTick(f.level, d.key()) == 1800L,
-                        d.key().localKey() + " のcursorが1800に一致");
+
+            // 4) 重複（別量）・過去窓・gap の拒否を実台帳で確認
+            boolean gapRejected = false;
+            try {
+                WaterSources.applyRecharge(f.level, a02Key, AshenFrontierCore.id("raw_water"), 1900, 2400, 0L);
+            } catch (IllegalArgumentException e) {
+                gapRejected = true;
             }
+            h.assertTrue(gapRejected, "gapのある涵養窓は拒否される");
+            boolean pastRejected = false;
+            try {
+                WaterSources.applyRecharge(f.level, a02Key, AshenFrontierCore.id("raw_water"), 0, 600, 0L);
+            } catch (IllegalArgumentException e) {
+                pastRejected = true;
+            }
+            h.assertTrue(pastRejected, "直近より古い涵養窓は拒否される");
+            boolean mismatchRejected = false;
+            try {
+                WaterSources.applyRecharge(f.level, a02Key, AshenFrontierCore.id("raw_water"), 1200, 1800, 1L);
+            } catch (IllegalArgumentException e) {
+                mismatchRejected = true;
+            }
+            h.assertTrue(mismatchRejected, "同一区間の別量再送は拒否される");
         }
         h.succeed();
     }
 
-    /** 区間分割・保存再起動後の総量・端数・cursor一致、および実WeatherServiceとの自動連携を検証する。 */
+    /** 区間分割・保存再起動後の総量・端数・cursor一致、#178 readyThroughTick保留、実WeatherService連携を検証する。 */
     @GameTest(template = "empty", templateNamespace = AshenFrontierClimate.MOD_ID, batch = "hydrology_136", timeoutTicks = 400)
     public static void saveReloadAndLiveWeatherIntegrationAreIdempotent(GameTestHelper h) throws Exception {
         var server = h.getLevel().getServer();
@@ -304,79 +357,214 @@ public final class HydrologyGameTests {
         var type = h.getLevel().registryAccess().registryOrThrow(Registries.DIMENSION_TYPE)
                 .getHolderOrThrow(ResourceKey.create(Registries.DIMENSION_TYPE, AshenFrontierCore.id("fixed_map")));
         Path tempDir = Files.createTempDirectory(Path.of("."), "hydrology-136-");
-        var defs = tenSourceCatalogue();
-        var weights = singleCellWeights(0);
-        var a07Key = new WaterSourceKey(MAP_REF, WaterSourceKey.Kind.AQUIFER, "a07_north");
-        long savedRemaining;
-        String savedRemainder;
-
-        // セッション1: 5分割で端数を含む微雨を適用して保存
-        var clock1 = new PrimaryLevelData(server.getWorldData().getLevelSettings(), new WorldOptions(47, false, false),
-                PrimaryLevelData.SpecialWorldProperty.NONE, Lifecycle.stable());
-        clock1.setGameTime(0);
-        var access1 = LevelStorageSource.createDefault(tempDir).createAccess("reload");
-        var level1 = new ServerLevel(server, Util.backgroundExecutor(), access1, clock1, Level.OVERWORLD,
-                new LevelStem(type, generator), LoggerChunkProgressListener.createCompleted(), false, 47, List.of(), false, null);
         try {
-            WaterSources.initializeNewWorld(level1, MAP_REF, defs, (l, p, k) -> Optional.empty());
-            var frame = uniformFrame(0, 1.234567e-13, 0.0, 0, 0.0);
-            for (int i = 0; i < 5; i++) {
-                long from = i * 120L, to = (i + 1) * 120L;
-                clock1.setGameTime(to);
-                HydrologyService.applyFrame(level1, frame, from, to, 432.0, weights, HydrologyModel.MeltInput.ZERO);
-            }
-            savedRemaining = WaterSources.remainingMg(level1, a07Key).orElseThrow();
-            savedRemainder = HydrologyStore.get(level1).remainder(a07Key).toPlainString();
-            level1.getDataStorage().save();
-            IOUtilities.waitUntilIOWorkerComplete();
-        } finally {
-            EnvironmentProvider.detach(level1);
-            HydrologyService.detach(level1);
-            level1.close();
-            access1.close();
-        }
+            var defs = tenSourceCatalogue();
+            var weights = singleCellWeights(0);
+            var a07Key = new WaterSourceKey(MAP_REF, WaterSourceKey.Kind.AQUIFER, "a07_north");
+            long savedRemaining;
+            String savedRemainder;
 
-        // セッション2: 再起動ロード後、残量・cursor・端数が完全一致し、再実行でも変化しない
-        var clock2 = new PrimaryLevelData(server.getWorldData().getLevelSettings(), new WorldOptions(47, false, false),
-                PrimaryLevelData.SpecialWorldProperty.NONE, Lifecycle.stable());
-        clock2.setGameTime(1200);
-        var access2 = LevelStorageSource.createDefault(tempDir).createAccess("reload");
-        var level2 = new ServerLevel(server, Util.backgroundExecutor(), access2, clock2, Level.OVERWORLD,
-                new LevelStem(type, generator), LoggerChunkProgressListener.createCompleted(), false, 47, List.of(), false, null);
-        try {
-            WaterSources.bindDefinitions(level2, MAP_REF, defs, (l, p, k) -> Optional.empty());
-            h.assertTrue(WaterSources.remainingMg(level2, a07Key).orElseThrow() == savedRemaining,
-                    "再起動後も残量が1 mgも変わらない");
-            h.assertTrue(WaterSources.rechargeThroughTick(level2, a07Key) == 600L,
-                    "再起動後もrechargeThroughTickが一致");
-            h.assertTrue(HydrologyStore.get(level2).remainder(a07Key).toPlainString().equals(savedRemainder),
-                    "再起動後も1 mg未満端数が一致");
-
-            // 実WeatherService + HydrologyServiceを駆動し、600 -> 1200 tickへ進める
-            EnvironmentBudget.activate(level2);
-            for (int n = 0; n < 200 && WeatherStore.get(level2).current.tick() < 1200; n++) {
-                EnvironmentBudget.beginTick(server);
-                WeatherService.work(level2);
+            // セッション1: 5分割で端数を含む微雨を適用して保存
+            var clock1 = new PrimaryLevelData(server.getWorldData().getLevelSettings(), new WorldOptions(47, false, false),
+                    PrimaryLevelData.SpecialWorldProperty.NONE, Lifecycle.stable());
+            clock1.setGameTime(0);
+            var access1 = LevelStorageSource.createDefault(tempDir).createAccess("reload");
+            var level1 = new ServerLevel(server, Util.backgroundExecutor(), access1, clock1, Level.OVERWORLD,
+                    new LevelStem(type, generator), LoggerChunkProgressListener.createCompleted(), false, 47, List.of(), false, null);
+            try {
+                WaterSources.initializeNewWorld(level1, MAP_REF, defs, (l, p, k) -> Optional.empty());
+                var frame = uniformFrame(0, 1.234567e-13, 0.0, 0, 0.0);
+                for (int i = 0; i < 5; i++) {
+                    long from = i * 120L, to = (i + 1) * 120L;
+                    clock1.setGameTime(to);
+                    HydrologyService.applyFrame(level1, frame, from, to, 432.0, weights, HydrologyModel.MeltInput.ZERO);
+                }
+                savedRemaining = WaterSources.remainingMg(level1, a07Key).orElseThrow();
+                savedRemainder = HydrologyStore.get(level1).remainder(a07Key).toPlainString();
+                level1.getDataStorage().save();
+                IOUtilities.waitUntilIOWorkerComplete();
+            } finally {
+                EnvironmentProvider.detach(level1);
+                HydrologyService.detach(level1);
+                level1.close();
+                access1.close();
             }
-            h.assertTrue(WeatherStore.get(level2).current.tick() == 1200L, "気象が1200 tickまで確定");
-            for (int n = 0; n < 200 && WaterSources.rechargeThroughTick(level2, a07Key) < 1200; n++) {
+
+            // セッション2: 再起動ロード後、残量・cursor・端数が完全一致し、#178 readyThroughTick保留と実Weather連携を確認
+            var clock2 = new PrimaryLevelData(server.getWorldData().getLevelSettings(), new WorldOptions(47, false, false),
+                    PrimaryLevelData.SpecialWorldProperty.NONE, Lifecycle.stable());
+            clock2.setGameTime(1200);
+            var access2 = LevelStorageSource.createDefault(tempDir).createAccess("reload");
+            var level2 = new ServerLevel(server, Util.backgroundExecutor(), access2, clock2, Level.OVERWORLD,
+                    new LevelStem(type, generator), LoggerChunkProgressListener.createCompleted(), false, 47, List.of(), false, null);
+            try {
+                WaterSources.bindDefinitions(level2, MAP_REF, defs, (l, p, k) -> Optional.empty());
+                h.assertTrue(WaterSources.remainingMg(level2, a07Key).orElseThrow() == savedRemaining,
+                        "再起動後も残量が1 mgも変わらない");
+                h.assertTrue(WaterSources.rechargeThroughTick(level2, a07Key) == 600L,
+                        "再起動後もrechargeThroughTickが一致");
+                h.assertTrue(HydrologyStore.get(level2).remainder(a07Key).toPlainString().equals(savedRemainder),
+                        "再起動後も1 mg未満端数が一致");
+
+                // 実WeatherServiceを1200 tickまで進める
+                EnvironmentBudget.activate(level2);
+                for (int n = 0; n < 200 && WeatherStore.get(level2).current.tick() < 1200; n++) {
+                    EnvironmentBudget.beginTick(server);
+                    WeatherService.work(level2);
+                }
+                h.assertTrue(WeatherStore.get(level2).current.tick() == 1200L, "気象が1200 tickまで確定");
+
+                // #178 MeltInputのreadyThroughTick=600の間は600を超えて確定しない
+                AtomicLong meltReady = new AtomicLong(600L);
+                HydrologyService.setMeltInput(level2, new HydrologyModel.MeltInput() {
+                    @Override public double meltKgM2(int cell, long from, long to, boolean contaminated) { return 0.0; }
+                    @Override public long readyThroughTick() { return meltReady.get(); }
+                });
                 EnvironmentBudget.beginTick(server);
                 HydrologyService.work(level2);
+                h.assertTrue(WaterSources.rechargeThroughTick(level2, a07Key) == 600L,
+                        "MeltInput未確定時は涵養cursorを進めない");
+
+                // readyThroughTick=1200へ進めるとrecentFramesキャッシュから追従する
+                meltReady.set(1200L);
+                for (int n = 0; n < 200 && WaterSources.rechargeThroughTick(level2, a07Key) < 1200; n++) {
+                    EnvironmentBudget.beginTick(server);
+                    HydrologyService.work(level2);
+                }
+                h.assertTrue(WaterSources.rechargeThroughTick(level2, a07Key) == 1200L,
+                        "実WeatherServiceからHydrologyServiceが1200 tickまで追従");
+                long afterLive = WaterSources.remainingMg(level2, a07Key).orElseThrow();
+                // 同じ時刻で再呼び出ししても冪等で変化ゼロ
+                EnvironmentBudget.beginTick(server);
+                HydrologyService.work(level2);
+                h.assertTrue(WaterSources.remainingMg(level2, a07Key).orElseThrow() == afterLive,
+                        "再呼び出しで残量が変化しない");
+            } finally {
+                EnvironmentProvider.detach(level2);
+                HydrologyService.detach(level2);
+                level2.close();
+                access2.close();
             }
-            h.assertTrue(WaterSources.rechargeThroughTick(level2, a07Key) == 1200L,
-                    "実WeatherServiceからHydrologyServiceが1200 tickまで追従");
-            long afterLive = WaterSources.remainingMg(level2, a07Key).orElseThrow();
-            // 同じ時刻で再呼び出ししても冪等で変化ゼロ
-            EnvironmentBudget.beginTick(server);
-            HydrologyService.work(level2);
-            h.assertTrue(WaterSources.remainingMg(level2, a07Key).orElseThrow() == afterLive,
-                    "再呼び出しで残量が変化しない");
         } finally {
-            EnvironmentProvider.detach(level2);
-            HydrologyService.detach(level2);
-            level2.close();
-            access2.close();
+            deleteRecursively(tempDir);
         }
         h.succeed();
+    }
+
+    /** HydrologyStoreの破損NBT（未知format・不正型・重複キー・範囲外端数）を確実に拒否する。 */
+    @GameTest(template = "empty", templateNamespace = AshenFrontierClimate.MOD_ID, batch = "hydrology_136", timeoutTicks = 400)
+    public static void corruptHydrologyStoreNbtIsRejected(GameTestHelper h) {
+        // 1) 未知format
+        var badFormat = new CompoundTag();
+        badFormat.putInt("format", 99);
+        badFormat.put("sources", new ListTag());
+        assertThrowsIllegalState(h, () -> HydrologyStore.verify(badFormat), "未知formatを拒否");
+
+        // 2) sources要素型不正
+        var badList = new CompoundTag();
+        badList.putInt("format", 1);
+        var ints = new ListTag();
+        ints.add(IntTag.valueOf(1));
+        badList.put("sources", ints);
+        assertThrowsIllegalState(h, () -> HydrologyStore.verify(badList), "不正sources型を拒否");
+
+        // 3) 負の端数・1以上の端数・パース不能端数・重複キー
+        for (String badRem : List.of("-0.1", "1.0", "NaN")) {
+            var tag = new CompoundTag();
+            tag.putInt("format", 1);
+            var list = new ListTag();
+            var row = new CompoundTag();
+            row.putString("key", "SURFACE:nw05");
+            row.putString("remainder_mg", badRem);
+            row.putLong("last_committed_tick", 600L);
+            list.add(row);
+            tag.put("sources", list);
+            assertThrowsRuntime(h, () -> HydrologyStore.verify(tag), "不正端数を拒否: " + badRem);
+        }
+        var dup = new CompoundTag();
+        dup.putInt("format", 1);
+        var dupList = new ListTag();
+        for (int i = 0; i < 2; i++) {
+            var row = new CompoundTag();
+            row.putString("key", "SURFACE:nw05");
+            row.putString("remainder_mg", "0.25");
+            row.putLong("last_committed_tick", 600L);
+            dupList.add(row);
+        }
+        dup.put("sources", dupList);
+        assertThrowsIllegalState(h, () -> HydrologyStore.verify(dup), "重複キーを拒否");
+        h.succeed();
+    }
+
+    /** 事前初期化済みセル重み＋recentFramesキャッシュ下で、通常進行と複数step時間飛ばしが予算内(p95<1ms)に収まることを実測する。 */
+    @GameTest(template = "empty", templateNamespace = AshenFrontierClimate.MOD_ID, batch = "hydrology_136", timeoutTicks = 400)
+    public static void hydrologyBudgetAndMultiStepSkipStayWithinPerformanceTarget(GameTestHelper h) throws Exception {
+        try (var f = new EnvironmentConnectionGameTests.Fixture(h)) {
+            var server = f.level.getServer();
+            var version = ClimateQuery.mapVersion(f.level).orElseThrow();
+            // ServerStartedEventと同等の事前初期化
+            DynamicWaterSources.weatherCellWeights(version);
+            var defs = tenSourceCatalogue();
+            WaterSources.initializeNewWorld(f.level, MAP_REF, defs, (l, p, k) -> Optional.empty());
+            EnvironmentBudget.activate(f.level);
+
+            // ウォームアップ: 最初の1ステップ(600 tick)でJITを温める
+            f.clock.setGameTime(600);
+            for (int n = 0; n < 200 && WeatherStore.get(f.level).current.tick() < 600; n++) {
+                EnvironmentBudget.beginTick(server);
+                WeatherService.work(f.level);
+            }
+            EnvironmentBudget.beginTick(server);
+            HydrologyService.work(f.level);
+
+            // 本計測: 複数ステップ(5ステップ = 600 -> 3600 tick)先行させてrecentFramesキャッシュに溜める
+            f.clock.setGameTime(3600);
+            for (int n = 0; n < 400 && WeatherStore.get(f.level).current.tick() < 3600; n++) {
+                EnvironmentBudget.beginTick(server);
+                WeatherService.work(f.level);
+            }
+            h.assertTrue(WeatherStore.get(f.level).current.tick() == 3600L, "気象が3600 tickまで確定");
+
+            var cpu = new ThreadCpuClock();
+            boolean useCpu = cpu.useCpu("hydrology_136_budget", 1_000_000);
+            long[] samplesNs = new long[120];
+            for (int i = 0; i < samplesNs.length; i++) {
+                EnvironmentBudget.beginTick(server);
+                long start = useCpu ? cpu.now() : System.nanoTime();
+                HydrologyService.work(f.level);
+                samplesNs[i] = (useCpu ? cpu.now() : System.nanoTime()) - start;
+            }
+            var a02Key = new WaterSourceKey(MAP_REF, WaterSourceKey.Kind.AQUIFER, "a02_agriculture");
+            h.assertTrue(WaterSources.rechargeThroughTick(f.level, a02Key) == 3600L,
+                    "5ステップ遅延がrecentFramesから即追従する");
+            Arrays.sort(samplesNs);
+            double p95Ms = samplesNs[(int) Math.floor(samplesNs.length * 0.95)] / 1e6;
+            double maxMs = samplesNs[samplesNs.length - 1] / 1e6;
+            LogUtils.getLogger().info("M3-136 hydrology budget clock={} p95_ms={} max_ms={}",
+                    useCpu ? "cpu" : "wall", p95Ms, maxMs);
+            h.assertTrue(p95Ms < 1.0 && maxMs < 3.0,
+                    "水文涵養は共有予算内(p95<1ms, max<3ms): p95=" + p95Ms + " max=" + maxMs);
+        }
+        h.succeed();
+    }
+
+    private static void assertThrowsIllegalState(GameTestHelper h, Runnable action, String message) {
+        boolean threw = false;
+        try {
+            action.run();
+        } catch (IllegalStateException e) {
+            threw = true;
+        }
+        h.assertTrue(threw, message);
+    }
+
+    private static void assertThrowsRuntime(GameTestHelper h, Runnable action, String message) {
+        boolean threw = false;
+        try {
+            action.run();
+        } catch (RuntimeException e) {
+            threw = true;
+        }
+        h.assertTrue(threw, message);
     }
 }
