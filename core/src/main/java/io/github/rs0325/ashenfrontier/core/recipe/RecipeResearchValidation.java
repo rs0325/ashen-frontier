@@ -29,9 +29,12 @@ public final class RecipeResearchValidation {
 
     static void validate(RecipeManager manager, ResearchTree.Resolution research) {
         manager.replaceRecipes(manager.getRecipes().stream().filter(holder -> {
-            if (!(holder.value() instanceof CommonRecipe recipe)) return true;
-            var missing = recipe.conditions().research()
-                    .filter(id -> !research.definitions().containsKey(id.toString()));
+            var required = holder.value() instanceof CommonRecipe recipe
+                    ? recipe.conditions().research()
+                    : holder.value() instanceof ResearchGatedRecipe gated
+                    ? gated.requiredResearch()
+                    : java.util.Optional.<net.minecraft.resources.ResourceLocation>empty();
+            var missing = required.filter(id -> !research.definitions().containsKey(id.toString()));
             missing.ifPresent(id -> AshenFrontierCore.LOGGER.error(
                     "レシピ {} の研究参照 {} が不正なため無効化しました", holder.id(), id));
             return missing.isEmpty();

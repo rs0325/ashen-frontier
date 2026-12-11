@@ -1,0 +1,63 @@
+{
+  "type": "ashen_frontier:fiberworking",
+  "inputs": [
+    {
+      "item": "ashen_frontier:fiber_trousers"
+    },
+    {
+      "item": "ashen_frontier:fiber_cloth"
+    },
+    {
+      "item": "ashen_frontier:tinder"
+    },
+    {
+      "item": "ashen_frontier:cordage"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "ashen_frontier:padded_trousers",
+      "count": 1
+    }
+  ],
+  "conditions": {
+    "facility": "ashen_frontier:knapping_surface",
+    "duration_seconds": 40,
+    "catalyst": {
+      "id": "ashen_frontier:biface",
+      "components": {
+        "!ashen_frontier_core:wear": {}
+      }
+    },
+    "research": "ashen_frontier:t0/protective_clothing"
+  },
+  "processing": {
+    "inputs": [
+      {
+        "ingredient": 0,
+        "count": 1
+      },
+      {
+        "ingredient": 1,
+        "count": 1
+      },
+      {
+        "ingredient": 2,
+        "count": 2
+      },
+      {
+        "ingredient": 3,
+        "count": 2
+      }
+    ],
+    "loss_kg": 0.2,
+    "tool_wear": 1,
+    "require_dry_inputs": true,
+    "inheritance": [
+      {
+        "ingredient": 0,
+        "output": 0
+      }
+    ]
+  }
+}

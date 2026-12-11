@@ -1,0 +1,15 @@
+{
+  "item.ashen_frontier.cloth_dust_mask": "Cloth Dust Mask",
+  "item.ashen_frontier.cartridge_respirator": "Cartridge Respirator",
+  "item.ashen_frontier.fiber_hat": "Woven Fiber Hat",
+  "item.ashen_frontier.padded_hood": "Padded Hood",
+  "item.ashen_frontier.fiber_tunic": "Fiber Tunic",
+  "item.ashen_frontier.fiber_rain_cape": "Woven Rain Cape",
+  "item.ashen_frontier.padded_work_coat": "Padded Work Coat",
+  "item.ashen_frontier.fiber_trousers": "Fiber Trousers",
+  "item.ashen_frontier.padded_trousers": "Padded Trousers",
+  "item.ashen_frontier.fiber_boots": "Woven Fiber Boots",
+  "item.ashen_frontier.fiber_gloves": "Woven Fiber Gloves",
+  "research.ashen_frontier.t0.protective_clothing": "Protective Clothing",
+  "research.ashen_frontier.t0.protective_clothing.description": "Tailoring padded cold-weather and protective garments from dried plant fiber."
+}

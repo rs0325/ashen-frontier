@@ -479,6 +479,11 @@ public final class ProcessingStation {
     private boolean available(CommonRecipe recipe) {
         var slots = recipe.ingredientSlots(recipeInput());
         if (slots.isEmpty()) return false;
+        if (recipe.processing().requireDryInputs()) {
+            for (int slot : slots.get()) {
+                if (inputs.get(slot).getOrDefault(NatureProperties.MOISTURE.get(), 0.0) > 0.0) return false;
+            }
+        }
         if (recipe.typeId().equals(AshenFrontierCore.id("food_soaking"))) {
             var prepType = BuiltInRegistries.DATA_COMPONENT_TYPE.get(AshenFrontierCore.id("food_prep"));
             if (prepType != null) {
@@ -629,13 +634,21 @@ public final class ProcessingStation {
      * 次回確定時に現在のレシピ/研究を再検査する。不正な保存値は例外にする。
      */
     public static ProcessingStation load(CompoundTag tag, HolderLookup.Provider registries) {
+        return load(tag, registries, 0, 1);
+    }
+
+    /** スロット数の下限を指定して復元する。旧保存で出力枠が少ない設備でも例外を出さず空き枠で補う。 */
+    public static ProcessingStation load(CompoundTag tag, HolderLookup.Provider registries,
+                                         int minInputSlots, int minOutputSlots) {
         var ops = RegistryOps.create(NbtOps.INSTANCE, registries);
         var in = ItemStack.OPTIONAL_CODEC.listOf().parse(ops, tag.get("inputs")).getOrThrow();
         var out = ItemStack.OPTIONAL_CODEC.listOf().parse(ops, tag.get("outputs")).getOrThrow();
         var water = WaterTank.Contents.CODEC.parse(ops, tag.get("water")).getOrThrow();
-        var station = new ProcessingStation(in.size(), out.size(), water.capacityKg());
-        station.inputs.clear(); station.inputs.addAll(in);
-        station.outputs.clear(); station.outputs.addAll(out);
+        int inputCount = Math.max(in.size(), minInputSlots);
+        int outputCount = Math.max(out.size(), minOutputSlots);
+        var station = new ProcessingStation(inputCount, outputCount, water.capacityKg());
+        for (int i = 0; i < in.size(); i++) station.inputs.set(i, in.get(i));
+        for (int i = 0; i < out.size(); i++) station.outputs.set(i, out.get(i));
         station.tool = ItemStack.OPTIONAL_CODEC.parse(ops, tag.get("tool")).getOrThrow();
         station.water = new WaterTank(water);
         station.clockPending = true;

@@ -31,16 +31,19 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BiConsumer;
 
 /**
  * 台石の操作アダプタ。入力・工具・全出力・進捗の正本はProcessingStation。
- * 原料4スロット、工具1個、出力2スロット。成形水は共通の槽へ容器から実移送する。
+ * 原料4スロット、工具1個、出力5スロット。成形水は共通の槽へ容器から実移送する。
  * 所持品から実際に移した物だけを、サーバーの操作内で共通基盤へ渡す。
  */
 public final class KnappingSurfaceEntity extends BlockEntity implements WaterTankOwner {
     private static final ResourceLocation FACILITY = AshenFrontierCore.id("knapping_surface");
-    private ProcessingStation station = new ProcessingStation(4, 2, 4);
-    private final StationFoodAging foodAging = new StationFoodAging(4, 2);
+    private static final List<BiConsumer<ServerPlayer, ItemStack>> FINISH_LISTENERS = new CopyOnWriteArrayList<>();
+    private ProcessingStation station = new ProcessingStation(4, 5, 4);
+    private final StationFoodAging foodAging = new StationFoodAging(4, 5);
     private ResourceLocation selected = AshenFrontierCore.id("primitive/chopper");
     private UUID worker;
     private UUID foodOwner = UUID.randomUUID();
@@ -49,6 +52,11 @@ public final class KnappingSurfaceEntity extends BlockEntity implements WaterTan
     private BlockPos foodLeasePos;
 
     public KnappingSurfaceEntity(BlockPos pos, BlockState state) { super(PrimitiveContent.SURFACE_ENTITY.get(), pos, state); }
+
+    /** 台石加工完了時の通知リスナーを登録する。他モジュールが逆依存なしに研究報告等を行える。 */
+    public static void addFinishListener(BiConsumer<ServerPlayer, ItemStack> listener) {
+        FINISH_LISTENERS.add(listener);
+    }
 
     ProcessingStation station() { return station; }
     @Override
@@ -116,9 +124,13 @@ public final class KnappingSurfaceEntity extends BlockEntity implements WaterTan
             }
             describe(player);
         } else if (held.isEmpty()) {
-            if (!station.output(0).isEmpty() || !station.output(1).isEmpty()) {
+            boolean hasOutput = false;
+            for (int i = 0; i < station.outputSlots(); i++) {
+                if (!station.output(i).isEmpty()) { hasOutput = true; break; }
+            }
+            if (hasOutput) {
                 long now = level.getGameTime();
-                for (int i = 0; i < 2; i++) {
+                for (int i = 0; i < station.outputSlots(); i++) {
                     if (station.output(i).isEmpty()) continue;
                     var pending = foodAging.finalizeOutput((ServerLevel) level, station, worldPosition, i, now);
                     if (pending.isPresent()) {
@@ -167,7 +179,7 @@ public final class KnappingSurfaceEntity extends BlockEntity implements WaterTan
         var player = level.getPlayerByUUID(worker);
         if (!(player instanceof ServerPlayer serverPlayer) || !player.isAlive()
                 || player.distanceToSqr(worldPosition.getCenter()) > 16) {
-            station = ProcessingStation.load(station.save(level.registryAccess()), level.registryAccess());
+            station = ProcessingStation.load(station.save(level.registryAccess()), level.registryAccess(), 4, 5);
             worker = null;
         } else {
             station.advance(serverPlayer, FACILITY, Optional.empty(), 0);
@@ -180,9 +192,16 @@ public final class KnappingSurfaceEntity extends BlockEntity implements WaterTan
                 } else {
                     releaseFoodEnvironment(serverLevel, now);
                 }
-                String output = BuiltInRegistries.ITEM.getKey(station.output(0).getItem()).getPath();
+                ItemStack primaryOutput = level.getRecipeManager().byKey(selected)
+                        .filter(h -> h.value() instanceof CommonRecipe)
+                        .map(h -> (CommonRecipe) h.value())
+                        .filter(r -> !r.outputs().isEmpty())
+                        .map(r -> r.outputs().getFirst().copy())
+                        .orElseGet(() -> station.output(0));
+                String output = BuiltInRegistries.ITEM.getKey(primaryOutput.getItem()).getPath();
                 ResearchManager.report(serverPlayer, AshenFrontierCore.id("primitive_crafting"), output);
                 ResearchManager.report(serverPlayer, AshenFrontierCore.id("kinetics_crafting"), output);
+                for (var listener : FINISH_LISTENERS) listener.accept(serverPlayer, primaryOutput.copy());
                 worker = null;
                 serverPlayer.sendSystemMessage(Component.translatable("primitive.ashen_frontier.finished"));
             } else if (station.active()) {
@@ -239,7 +258,7 @@ public final class KnappingSurfaceEntity extends BlockEntity implements WaterTan
         }
         give(player, station.tool());
         station.setTool(player, ItemStack.EMPTY);
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < station.outputSlots(); i++) {
             ItemStack out = station.takeOutput(player, i, 64);
             if (station.output(i).isEmpty()) foodAging.clearOutput(i);
             StationFoodAging.giveToPlayer(player, out);
@@ -288,7 +307,8 @@ public final class KnappingSurfaceEntity extends BlockEntity implements WaterTan
         }
         var contents = new ArrayList<ItemStack>();
         for (int i = 0; i < station.inputSlots(); i++) contents.add(station.input(i));
-        contents.addAll(List.of(station.tool(), station.output(0), station.output(1)));
+        contents.add(station.tool());
+        for (int i = 0; i < station.outputSlots(); i++) contents.add(station.output(i));
         for (ItemStack stack : contents) {
             Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, stack);
         }
@@ -349,7 +369,7 @@ public final class KnappingSurfaceEntity extends BlockEntity implements WaterTan
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        if (tag.contains("processing")) station = ProcessingStation.load(tag.getCompound("processing"), registries);
+        if (tag.contains("processing")) station = ProcessingStation.load(tag.getCompound("processing"), registries, 4, 5);
         if (tag.contains("food_aging")) foodAging.load(tag.getCompound("food_aging"));
         if (tag.contains("selected")) selected = ResourceLocation.parse(tag.getString("selected"));
         if (tag.hasUUID("food_owner")) foodOwner = tag.getUUID("food_owner");

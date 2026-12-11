@@ -394,7 +394,7 @@
       "mass_kg": 1.0
     },
     "ashen_frontier:filter_cartridge": {
-      "mass_kg": 1.0
+      "mass_kg": 0.2
     },
     "ashen_frontier:firebrick_floor": {
       "mass_kg": 1.0
@@ -653,7 +653,7 @@
       "mass_kg": 1.0
     },
     "ashen_frontier:protective_gloves": {
-      "mass_kg": 1.0
+      "mass_kg": 0.25
     },
     "ashen_frontier:quartzite": {
       "mass_kg": 1.0
@@ -838,7 +838,7 @@
       "mass_kg": 1.0
     },
     "ashen_frontier:seal_ring": {
-      "mass_kg": 1.0
+      "mass_kg": 0.05
     },
     "ashen_frontier:sealed_oil_container": {
       "mass_kg": 1.0
