@@ -17,14 +17,19 @@
 | [11-assets.md](11-assets.md) | テクスチャなど素材の作り方 | 確定 |
 | [12-m2-fixed-map.md](12-m2-fixed-map.md) | M2（固定マップ）の提案パッケージ・登録範囲・生成と検証 | 確定 |
 | [13-m4-tier0.md](13-m4-tier0.md) | M4（Tier 0）の確定設計・共有契約・生活循環と検証 | 確定（保全区の具体配置は別承認） |
-| [14-m3-climate-survival.md](14-m3-climate-survival.md) | M3の気候・生理・感染・序盤動物、M4接続と検証 | 確定（貯留損失/水位の共有契約は調整中） |
+| [14-m3-climate-survival.md](14-m3-climate-survival.md) | M3の気候・生理・感染・序盤動物・水文涵養/動的水位・季節積雪、M4接続と検証 | 確定 |
 | [15-phase1-followups.md](15-phase1-followups.md) | M3から後続へ移管する観測・医療・描画・災害等の範囲 | 移管範囲は確定・詳細設計は未確定 |
+| [16-m2-ruins.md](16-m2-ruins.md) | M2の劣化建材と一般半壊建物（earth_003モジュラー合成含む） | 確定 |
+| [17-armory-initial-equipment.md](17-armory-initial-equipment.md) | 作業衣類・初期防護装備（5部位・手スロット・生理/曝露/感染接続・摩耗修理） | 確定 |
+| [18-m5-tier1-kinetics-logistics.md](18-m5-tier1-kinetics-logistics.md) | M5（Tier 1）の回転動力（`kinetics`）と初期搬送（`logistics`） | 確定 |
+| [m2-water-layout.md](m2-water-layout.md) | #123の有限水源・帯水層7系・土壌配置と実列算定 | 確定 |
 | [m2-water-sources.md](m2-water-sources.md) | #55分割・#122の有限水源台帳/移送/涵養契約、#123の配置境界 | 確定 |
 
 ## 決定記録
 
 | 日付 | 決定 |
 |---|---|
+| 2026-12-11 | M3残存仕様（#127・#129・#130・#136・#178）、作業衣類・初期防護装備（[設計17](17-armory-initial-equipment.md)）、M5 Tier 1 回転動力と初期搬送（[設計18](18-m5-tier1-kinetics-logistics.md)）の3提案パッケージ（各Q1〜Q5）をすべて推奨案で承認・確定（Issue #246） |
 | 2026-11-25 | M3 Q1〜Q8を全推奨案で承認。追跡#121、A#132〜#137、B#124〜#129、C#130、統合#131。#55分割は#122/#123 |
 | 2026-11-25 | #55分割Q1〜Q6を推奨どおり承認。#122が残量・原子的移送・涵養受け口、#123が水源/土壌配置、#55は追跡 |
 | 2026-11-24 | M4 Tier 0のQ1〜Q8をすべて推奨内容で承認。追跡#105・実装#106〜#113。生きた繁殖保全区の具体配置/保護範囲はM2で別承認 |

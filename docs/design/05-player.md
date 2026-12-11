@@ -6,7 +6,7 @@ M3 Q1〜Q8は全て推奨案で承認済み。[14](14-m3-climate-survival.md)を
 
 高度な星空/惑星描画・建築被害・精密観測器・重症医療/ワクチン・家畜治療/細胞採取等の移管先は[15](15-phase1-followups.md)。従来の確定目標は維持し、M3の実装時期についてはこの決定を優先する。
 
-既存貯留の蒸発・減水・水位の共有契約は未決定。[#136](https://github.com/rs0325/ashen-frontier/issues/136)と水量正本の[#122](https://github.com/rs0325/ashen-frontier/issues/122)/実配置の[#123](https://github.com/rs0325/ashen-frontier/issues/123)で調整する。非負補給APIへの負量入力や残量の二重保存は行わない。
+既存貯留の蒸発散・無効流出控除（有効涵養率 $1 - c_r$）および帯水層の動的水頭モデル（`Access.headY()`）は2026-12-11承認で確定した（詳細は[14](14-m3-climate-survival.md)末尾の `#136・#178` 確定節）。作業衣類・初期防護装備（5部位・手スロット・生理/曝露/感染接続・端末 `equipment` タブ）の詳細正本は[17](17-armory-initial-equipment.md)。
 
 
 ## 生理パラメータ
