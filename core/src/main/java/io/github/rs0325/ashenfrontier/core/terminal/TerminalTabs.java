@@ -38,6 +38,7 @@ public final class TerminalTabs {
     /** 個人端末内の1タブ分の表示・入力ハンドラ。 */
     public interface TabView {
         void init(int x, int y, int width, int height, Consumer<AbstractWidget> addWidget);
+        default void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {}
         void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick);
         default void onTick() {}
         default boolean mouseClicked(double mouseX, double mouseY, int button) { return false; }

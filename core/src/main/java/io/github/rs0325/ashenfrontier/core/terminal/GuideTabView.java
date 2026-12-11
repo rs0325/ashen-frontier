@@ -228,6 +228,9 @@ final class GuideTabView implements TerminalTabs.TabView {
             if (Component.translatable(step.actionKey()).getString().toLowerCase(Locale.ROOT).contains(lowerQuery)) return true;
             if (Component.translatable(step.resultKey()).getString().toLowerCase(Locale.ROOT).contains(lowerQuery)) return true;
         }
+        for (String troubleKey : entry.troubleshootingKeys()) {
+            if (Component.translatable(troubleKey).getString().toLowerCase(Locale.ROOT).contains(lowerQuery)) return true;
+        }
         return false;
     }
 
@@ -255,6 +258,15 @@ final class GuideTabView implements TerminalTabs.TabView {
     }
 
     @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        // ウィジェット（検索欄 EditBox 等）の背面に左右ペインの背景と枠を描画する
+        graphics.fill(leftX, leftY, leftX + leftW, leftY + leftH, COLOR_LEFT_BG);
+        drawBorder(graphics, leftX, leftY, leftW, leftH, COLOR_BORDER);
+        graphics.fill(rightX, rightY, rightX + rightW, rightY + rightH, COLOR_PANEL_BG);
+        drawBorder(graphics, rightX, rightY, rightW, rightH, COLOR_BORDER);
+    }
+
+    @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         Font font = Minecraft.getInstance().font;
         renderLeftPane(graphics, font, mouseX, mouseY);
@@ -262,9 +274,6 @@ final class GuideTabView implements TerminalTabs.TabView {
     }
 
     private void renderLeftPane(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
-        graphics.fill(leftX, leftY, leftX + leftW, leftY + leftH, COLOR_LEFT_BG);
-        drawBorder(graphics, leftX, leftY, leftW, leftH, COLOR_BORDER);
-
         aimedBannerHit = null;
         categoryHits.clear();
         entryHits.clear();
@@ -372,8 +381,6 @@ final class GuideTabView implements TerminalTabs.TabView {
     }
 
     private void renderRightPane(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
-        graphics.fill(rightX, rightY, rightX + rightW, rightY + rightH, COLOR_PANEL_BG);
-        drawBorder(graphics, rightX, rightY, rightW, rightH, COLOR_BORDER);
         researchJumpHit = null;
 
         GuideEntry entry = selectedEntryId != null ? GuideRegistry.findById(selectedEntryId) : null;
@@ -552,6 +559,9 @@ final class GuideTabView implements TerminalTabs.TabView {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (searchBox != null && !searchBox.isMouseOver(mouseX, mouseY)) {
+            searchBox.setFocused(false);
+        }
         if (button != 0) return false;
         if (aimedBannerHit != null && aimedBannerHit.contains(mouseX, mouseY) && aimedEntryId != null) {
             selectedEntryId = aimedEntryId;
@@ -575,7 +585,9 @@ final class GuideTabView implements TerminalTabs.TabView {
                 }
             }
         }
-        if (researchJumpHit != null && researchJumpHit.contains(mouseX, mouseY)) {
+        if (researchJumpHit != null
+                && mouseY >= rightY + 1 && mouseY < rightY + rightH - 1
+                && researchJumpHit.contains(mouseX, mouseY)) {
             GuideEntry current = selectedEntryId != null ? GuideRegistry.findById(selectedEntryId) : null;
             if (current != null && current.research() != null) {
                 return screen.openResearch(current.research());
@@ -616,26 +628,15 @@ final class GuideTabView implements TerminalTabs.TabView {
 
     private static int drawWrapped(GuiGraphics graphics, Font font, Component text,
                                    int x, int y, int maxWidth, int color) {
-        int cy = y;
-        for (FormattedCharSequence line : font.split(text, Math.max(24, maxWidth))) {
-            graphics.drawString(font, line, x, cy, color, false);
-            cy += 10;
-        }
-        return cy;
+        return TerminalUiHelper.drawWrapped(graphics, font, text, x, y, maxWidth, color);
     }
 
     private static String ellipsize(Font font, String text, int maxWidth) {
-        if (font.width(text) <= maxWidth) return text;
-        int ellipsisW = font.width("…");
-        String trimmed = font.plainSubstrByWidth(text, Math.max(0, maxWidth - ellipsisW));
-        return trimmed.isEmpty() ? "…" : trimmed + "…";
+        return TerminalUiHelper.ellipsize(font, text, maxWidth);
     }
 
     private static void drawBorder(GuiGraphics graphics, int x, int y, int w, int h, int color) {
-        graphics.hLine(x, x + w - 1, y, color);
-        graphics.hLine(x, x + w - 1, y + h - 1, color);
-        graphics.vLine(x, y, y + h - 1, color);
-        graphics.vLine(x + w - 1, y, y + h - 1, color);
+        TerminalUiHelper.drawBorder(graphics, x, y, w, h, color);
     }
 
     private static void drawScrollbar(GuiGraphics graphics, int barX, int trackY, int trackH,

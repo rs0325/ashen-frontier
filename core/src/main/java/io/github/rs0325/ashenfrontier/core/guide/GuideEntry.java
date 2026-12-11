@@ -19,11 +19,15 @@ public record GuideEntry(
         String summaryKey,
         String icon,
         List<String> items,
+        List<StackMatch> stackMatches,
         String research,
         String placementKey,
         List<Step> steps,
         List<String> troubleshootingKeys
 ) {
+    /** 特定データコンポーネント値を持つアイテムスタックを優先的に紐付ける条件。 */
+    public record StackMatch(String item, String component, String value) {}
+
     /** 操作手順の1ステップ（何を持って・どこを・どうすると・何が起きるか）。 */
     public record Step(String holdKey, String targetKey, String actionKey, String resultKey) {}
 
@@ -55,6 +59,7 @@ public record GuideEntry(
         String summaryKey = optionalNonBlankString(json, "summary");
         String icon = requireNonBlankString(json, "icon", id);
         List<String> items = readStringList(json, "items");
+        List<StackMatch> stackMatches = readStackMatches(json, id);
         String research = optionalNonBlankString(json, "research");
         String placementKey = optionalNonBlankString(json, "placement");
 
@@ -88,11 +93,35 @@ public record GuideEntry(
                 summaryKey,
                 icon,
                 List.copyOf(items),
+                List.copyOf(stackMatches),
                 research,
                 placementKey,
                 List.copyOf(steps),
                 List.copyOf(troubleshooting)
         );
+    }
+
+    private static List<StackMatch> readStackMatches(JsonObject json, String id) {
+        if (!json.has("stack_matches") || json.get("stack_matches").isJsonNull()) return List.of();
+        if (!json.get("stack_matches").isJsonArray()) {
+            throw new IllegalArgumentException("guide " + id + ": 'stack_matches' must be an array");
+        }
+        List<StackMatch> result = new ArrayList<>();
+        JsonArray arr = json.getAsJsonArray("stack_matches");
+        for (int i = 0; i < arr.size(); i++) {
+            JsonElement el = arr.get(i);
+            if (!el.isJsonObject()) {
+                throw new IllegalArgumentException("guide " + id + ": stack_matches[" + i + "] must be an object");
+            }
+            JsonObject obj = el.getAsJsonObject();
+            String ctx = id + ".stack_matches[" + i + "]";
+            result.add(new StackMatch(
+                    requireNonBlankString(obj, "item", ctx),
+                    requireNonBlankString(obj, "component", ctx),
+                    requireNonBlankString(obj, "value", ctx)
+            ));
+        }
+        return result;
     }
 
     private static String defaultKeyPrefix(String id) {

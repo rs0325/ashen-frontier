@@ -205,6 +205,8 @@
   "tooltip.ashen_frontier.guide.header": "-- Usage: %s --",
   "tooltip.ashen_frontier.guide.placement": "Conditions: %s",
   "tooltip.ashen_frontier.guide.step": "- %s -> %s (%s): %s",
+  "tooltip.ashen_frontier.guide.step_action": "- %s -> %s (%s)",
+  "tooltip.ashen_frontier.guide.step_result": "  => %s",
   "tooltip.ashen_frontier.guide.trouble": "* %s",
   "guide_category.ashen_frontier.basics_fire": "Stone & Fire",
   "guide_category.ashen_frontier.water": "Water",

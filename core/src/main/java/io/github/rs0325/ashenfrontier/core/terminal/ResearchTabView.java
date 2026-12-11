@@ -581,10 +581,7 @@ final class ResearchTabView implements TerminalTabs.TabView {
     }
 
     private static String ellipsize(Font font, String text, int maxWidth) {
-        if (font.width(text) <= maxWidth) return text;
-        int ellipsisW = font.width("…");
-        String trimmed = font.plainSubstrByWidth(text, Math.max(0, maxWidth - ellipsisW));
-        return trimmed.isEmpty() ? "…" : trimmed + "…";
+        return TerminalUiHelper.ellipsize(font, text, maxWidth);
     }
 
     private void drawNodeBadge(GuiGraphics graphics, Font font, ResearchDefinitionsUpdate.Definition def, NodeState state) {
@@ -676,12 +673,7 @@ final class ResearchTabView implements TerminalTabs.TabView {
 
     private static int drawWrapped(GuiGraphics graphics, Font font, Component text,
                                    int x, int y, int maxWidth, int color) {
-        int cy = y;
-        for (FormattedCharSequence line : font.split(text, Math.max(24, maxWidth))) {
-            graphics.drawString(font, line, x, cy, color, false);
-            cy += 10;
-        }
-        return cy;
+        return TerminalUiHelper.drawWrapped(graphics, font, text, x, y, maxWidth, color);
     }
 
     private List<Component> renderDetailPanel(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
@@ -831,7 +823,7 @@ final class ResearchTabView implements TerminalTabs.TabView {
                 if (hovered) {
                     List<Component> tips = new ArrayList<>();
                     tips.add(itemName);
-                    if (GuideRegistry.findByItem(stack.getItem()) != null) {
+                    if (GuideRegistry.findByStack(stack) != null) {
                         tips.add(Component.translatable("terminal.ashen_frontier.research.guide_hint")
                                 .withStyle(style -> style.withColor(0x7CB7FF)));
                     }
@@ -881,10 +873,7 @@ final class ResearchTabView implements TerminalTabs.TabView {
     }
 
     private static void drawBorder(GuiGraphics graphics, int x, int y, int w, int h, int color) {
-        graphics.hLine(x, x + w - 1, y, color);
-        graphics.hLine(x, x + w - 1, y + h - 1, color);
-        graphics.vLine(x, y, y + h - 1, color);
-        graphics.vLine(x + w - 1, y, y + h - 1, color);
+        TerminalUiHelper.drawBorder(graphics, x, y, w, h, color);
     }
 
     @Override

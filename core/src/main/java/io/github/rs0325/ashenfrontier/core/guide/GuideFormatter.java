@@ -45,7 +45,8 @@ public final class GuideFormatter {
         return switch (line.kind()) {
             case HOLD_SHIFT, HEADER -> comp.withStyle(ChatFormatting.AQUA);
             case PLACEMENT -> comp.withStyle(ChatFormatting.GREEN);
-            case STEP, SUMMARY -> comp.withStyle(ChatFormatting.GRAY);
+            case STEP_ACTION -> comp.withStyle(ChatFormatting.WHITE);
+            case STEP, STEP_RESULT, SUMMARY -> comp.withStyle(ChatFormatting.GRAY);
             case TROUBLE -> comp.withStyle(ChatFormatting.YELLOW);
         };
     }

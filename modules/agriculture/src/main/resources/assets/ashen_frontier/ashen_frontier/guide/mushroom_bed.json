@@ -6,6 +6,13 @@
     "ashen_frontier:mushroom_bed",
     "ashen_frontier:preserved_fungus"
   ],
+  "stack_matches": [
+    {
+      "item": "ashen_frontier:crop_residue",
+      "component": "ashen_frontier:substrate_state",
+      "value": "heated"
+    }
+  ],
   "research": "ashen_frontier:t0/cultivation",
   "title": "guide.ashen_frontier.mushroom_bed.title",
   "summary": "guide.ashen_frontier.mushroom_bed.summary",

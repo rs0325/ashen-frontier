@@ -18,7 +18,7 @@ public final class GuideTooltips {
 
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onItemTooltip(ItemTooltipEvent event) {
-        GuideEntry entry = GuideRegistry.findByItem(event.getItemStack().getItem());
+        GuideEntry entry = GuideRegistry.findByStack(event.getItemStack());
         if (entry == null) return;
         GuideFormatter.appendTooltip(entry, Screen.hasShiftDown(), event.getToolTip());
     }

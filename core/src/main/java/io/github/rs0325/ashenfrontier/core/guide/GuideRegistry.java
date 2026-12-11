@@ -5,12 +5,14 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.mojang.logging.LogUtils;
 import io.github.rs0325.ashenfrontier.core.AshenFrontierCore;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -63,6 +65,21 @@ public final class GuideRegistry {
         if (item == null) return null;
         ResourceLocation key = BuiltInRegistries.ITEM.getKey(item);
         return key != null ? index.findByItemId(key.toString()) : null;
+    }
+
+    /** アイテムスタックからデータコンポーネント条件も考慮して手引きエントリを逆引きする。 */
+    public static GuideEntry findByStack(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return null;
+        ResourceLocation key = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        if (key == null) return null;
+        return index.findByItemAndComponents(key.toString(), componentId -> {
+            ResourceLocation compLoc = ResourceLocation.tryParse(componentId);
+            if (compLoc == null) return null;
+            DataComponentType<?> type = BuiltInRegistries.DATA_COMPONENT_TYPE.get(compLoc);
+            if (type == null) return null;
+            Object val = stack.get(type);
+            return val != null ? val.toString() : null;
+        });
     }
 
     /** 設置ブロックから O(1) で対応する手引きエントリを逆引きする。 */

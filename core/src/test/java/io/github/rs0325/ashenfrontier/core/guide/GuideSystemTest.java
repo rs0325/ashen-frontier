@@ -63,10 +63,14 @@ class GuideSystemTest {
         assertEquals(1, normal.size());
         assertEquals("tooltip.ashen_frontier.guide.hold_shift", normal.getFirst().key());
 
-        // Shift押下時: 重複する既存手順1行は除去対象、識別表示は残る
+        // Shift押下時: 重複する既存手順1行は除去対象、状態識別・種別・質量表示は残る
         assertTrue(GuideTooltipPlan.shouldDropOnShift("agriculture.ashen_frontier.tooltip.compost_bin"));
         assertTrue(GuideTooltipPlan.shouldDropOnShift("agriculture.ashen_frontier.tooltip.mushroom_bed"));
+        assertTrue(GuideTooltipPlan.shouldDropOnShift("agriculture.ashen_frontier.tooltip.compost"));
+        assertTrue(GuideTooltipPlan.shouldDropOnShift("agriculture.ashen_frontier.tooltip.wet_fuelwood"));
         assertTrue(GuideTooltipPlan.shouldDropOnShift("tooltip.ashen_frontier.pottery_steps"));
+        assertFalse(GuideTooltipPlan.shouldDropOnShift("agriculture.ashen_frontier.tooltip.heated_substrate"));
+        assertFalse(GuideTooltipPlan.shouldDropOnShift("agriculture.ashen_frontier.tooltip.soaked_soybean"));
         assertFalse(GuideTooltipPlan.shouldDropOnShift("tooltip.ashen_frontier.crop_species"));
         assertFalse(GuideTooltipPlan.shouldDropOnShift("tooltip.ashen_frontier.primitive_mass"));
 
@@ -75,7 +79,8 @@ class GuideSystemTest {
         assertEquals(List.of(
                 "tooltip.ashen_frontier.guide.header",
                 "tooltip.ashen_frontier.guide.placement",
-                "tooltip.ashen_frontier.guide.step",
+                "tooltip.ashen_frontier.guide.step_action",
+                "tooltip.ashen_frontier.guide.step_result",
                 "tooltip.ashen_frontier.guide.trouble"
         ), keys);
 
@@ -221,6 +226,15 @@ class GuideSystemTest {
         for (String req : requiredItems) {
             assertNotNull(snap.findByItemId(req), "Tier 0 必須対象が手引きに網羅されていること: " + req);
         }
+
+        // コンポーネント優先一致: 加熱済み作物残渣は菌床へ、通常残渣は堆肥槽へ解決されること
+        GuideEntry heatedMatch = snap.findByItemAndComponents("ashen_frontier:crop_residue",
+                comp -> "ashen_frontier:substrate_state".equals(comp) ? "heated" : null);
+        assertNotNull(heatedMatch);
+        assertEquals("ashen_frontier:mushroom_bed", heatedMatch.id());
+        GuideEntry normalResidue = snap.findByItemAndComponents("ashen_frontier:crop_residue", comp -> null);
+        assertNotNull(normalResidue);
+        assertEquals("ashen_frontier:compost_bin", normalResidue.id());
     }
 
     private static void assertGuideTranslations(GuideEntry entry, Map<String, String> en, Map<String, String> ja) {

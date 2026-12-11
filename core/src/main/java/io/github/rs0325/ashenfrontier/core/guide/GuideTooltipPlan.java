@@ -12,6 +12,7 @@ public final class GuideTooltipPlan {
     /**
      * 非Shift時の簡潔な1行手順ヒントとして既存モジュールが出している翻訳キー群。
      * Shift押下時に構造化された手引き手順へ展開する際、重複表示を避けるために取り除く。
+     * 状態識別を兼ねる行（heated_substrate / soaked_soybean 等）は対象外として保持する。
      */
     public static final Set<String> SHIFT_DEDUP_TOOLTIP_KEYS = Set.of(
             "tooltip.ashen_frontier.pottery_steps",
@@ -23,12 +24,12 @@ public final class GuideTooltipPlan {
             "agriculture.ashen_frontier.tooltip.compost_bin",
             "agriculture.ashen_frontier.tooltip.mushroom_bed",
             "agriculture.ashen_frontier.tooltip.crop_residue",
-            "agriculture.ashen_frontier.tooltip.heated_substrate",
-            "agriculture.ashen_frontier.tooltip.soaked_soybean"
+            "agriculture.ashen_frontier.tooltip.compost",
+            "agriculture.ashen_frontier.tooltip.wet_fuelwood"
     );
 
     public enum LineKind {
-        HOLD_SHIFT, HEADER, SUMMARY, PLACEMENT, STEP, TROUBLE
+        HOLD_SHIFT, HEADER, SUMMARY, PLACEMENT, STEP, STEP_ACTION, STEP_RESULT, TROUBLE
     }
 
     public record FormattedLine(LineKind kind, String key, List<String> argKeys) {}
@@ -40,7 +41,7 @@ public final class GuideTooltipPlan {
         return translationKey != null && SHIFT_DEDUP_TOOLTIP_KEYS.contains(translationKey);
     }
 
-    /** ツールチップ追加行を計算する。 */
+    /** ツールチップ追加行を計算する（1行が長くなりすぎないよう各ステップを操作行と結果行の2行に分割）。 */
     public static List<FormattedLine> planTooltip(GuideEntry entry, boolean shiftDown) {
         if (entry == null) return List.of();
         if (!shiftDown) {
@@ -53,8 +54,10 @@ public final class GuideTooltipPlan {
                     List.of(entry.placementKey())));
         }
         for (GuideEntry.Step step : entry.steps()) {
-            lines.add(new FormattedLine(LineKind.STEP, "tooltip.ashen_frontier.guide.step",
-                    List.of(step.holdKey(), step.targetKey(), step.actionKey(), step.resultKey())));
+            lines.add(new FormattedLine(LineKind.STEP_ACTION, "tooltip.ashen_frontier.guide.step_action",
+                    List.of(step.holdKey(), step.targetKey(), step.actionKey())));
+            lines.add(new FormattedLine(LineKind.STEP_RESULT, "tooltip.ashen_frontier.guide.step_result",
+                    List.of(step.resultKey())));
         }
         for (String troubleKey : entry.troubleshootingKeys()) {
             lines.add(new FormattedLine(LineKind.TROUBLE, "tooltip.ashen_frontier.guide.trouble",

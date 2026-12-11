@@ -63,7 +63,7 @@ public final class TerminalScreen extends Screen {
                 () -> Component.translatable("terminal.ashen_frontier.tab.modules"),
                 ModulesTabView::new));
         TerminalTabs.setGuideOpener((screen, stack) -> {
-            GuideEntry entry = GuideRegistry.findByItem(stack.getItem());
+            GuideEntry entry = GuideRegistry.findByStack(stack);
             if (entry == null) return false;
             return screen.openGuideEntry(entry.id());
         });
@@ -181,6 +181,9 @@ public final class TerminalScreen extends Screen {
                 panel.innerX() + panel.innerWidth() - hintW, headerY, COLOR_TEXT_HINT, false);
         graphics.hLine(panel.innerX(), panel.innerX() + panel.innerWidth(),
                 panelTop + ResearchUiMetrics.OUTER_PADDING + ResearchUiMetrics.HEADER_HEIGHT - 3, COLOR_HEADER_LINE);
+        if (activeView != null) {
+            activeView.renderBackground(graphics, mouseX, mouseY, partialTick);
+        }
     }
 
     @Override
@@ -194,6 +197,7 @@ public final class TerminalScreen extends Screen {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (super.mouseClicked(mouseX, mouseY, button)) return true;
+        setFocused(null);
         return activeView != null && activeView.mouseClicked(mouseX, mouseY, button);
     }
 

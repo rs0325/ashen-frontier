@@ -205,6 +205,8 @@
   "tooltip.ashen_frontier.guide.header": "— 使い方: %s —",
   "tooltip.ashen_frontier.guide.placement": "条件: %s",
   "tooltip.ashen_frontier.guide.step": "・%s → %s（%s）: %s",
+  "tooltip.ashen_frontier.guide.step_action": "・%s → %s（%s）",
+  "tooltip.ashen_frontier.guide.step_result": "  ⇒ %s",
   "tooltip.ashen_frontier.guide.trouble": "※ %s",
   "guide_category.ashen_frontier.basics_fire": "石器・火",
   "guide_category.ashen_frontier.water": "水・浄水",

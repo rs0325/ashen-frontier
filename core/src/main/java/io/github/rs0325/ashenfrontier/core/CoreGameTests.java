@@ -651,9 +651,12 @@ public class CoreGameTests {
         boolean hasDup = shifted.stream().anyMatch(c -> c.getContents() instanceof TranslatableContents tc
                 && tc.getKey().equals("agriculture.ashen_frontier.tooltip.compost_bin"));
         boolean hasStep = shifted.stream().anyMatch(c -> c.getContents() instanceof TranslatableContents tc
-                && tc.getKey().equals("tooltip.ashen_frontier.guide.step"));
-        if (!hasSpecies || hasDup || !hasStep) {
-            helper.fail("Shiftツールチップ展開または重複排除が不正: species=" + hasSpecies + ", dup=" + hasDup + ", step=" + hasStep);
+                && tc.getKey().equals("tooltip.ashen_frontier.guide.step_action"));
+        boolean hasResult = shifted.stream().anyMatch(c -> c.getContents() instanceof TranslatableContents tc
+                && tc.getKey().equals("tooltip.ashen_frontier.guide.step_result"));
+        if (!hasSpecies || hasDup || !hasStep || !hasResult) {
+            helper.fail("Shiftツールチップ展開または重複排除が不正: species=" + hasSpecies + ", dup=" + hasDup
+                    + ", step=" + hasStep + ", result=" + hasResult);
             return;
         }
 
