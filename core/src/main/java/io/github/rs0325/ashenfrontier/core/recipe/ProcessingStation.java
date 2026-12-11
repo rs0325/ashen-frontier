@@ -28,6 +28,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.crafting.DataComponentIngredient;
 
 import java.util.ArrayList;
@@ -35,6 +36,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
@@ -73,13 +75,53 @@ public final class ProcessingStation {
 
     public void setInput(ServerPlayer player, int slot, ItemStack stack) {
         WaterTank.requireServer(player);
-        cancel(player);
+        setInput(player.serverLevel(), slot, stack);
+    }
+
+    /** 無人搬入用にサーバースレッド上で入力スロットを置き換える。進行中の加工は取り消す。 */
+    public void setInput(ServerLevel level, int slot, ItemStack stack) {
+        requireServer(level);
+        cancel(level);
         inputs.set(slot, stack.copy());
+    }
+
+    /**
+     * 無人連続搬入向けに入力スロットへ補充し、入り切らなかった残余を返す。
+     * 加工中のスロットへ同種同コンポーネント品を追記する場合は進行中バッチを取り消さず照合用個数も同期する。
+     * 加工中に空スロットへ新規種別を投入することは拒否し、全量を残余として返す。
+     */
+    public ItemStack addInput(ServerLevel level, int slot, ItemStack incoming, boolean simulate) {
+        requireServer(level);
+        if (incoming.isEmpty() || slot < 0 || slot >= inputs.size()) return incoming.copy();
+        ItemStack current = inputs.get(slot);
+        if (current.isEmpty()) {
+            if (active()) return incoming.copy();
+            int accept = Math.min(incoming.getCount(), incoming.getMaxStackSize());
+            if (!simulate) inputs.set(slot, incoming.copyWithCount(accept));
+            return incoming.getCount() > accept ? incoming.copyWithCount(incoming.getCount() - accept) : ItemStack.EMPTY;
+        }
+        if (!ItemStack.isSameItemSameComponents(current, incoming)) return incoming.copy();
+        int space = current.getMaxStackSize() - current.getCount();
+        if (space <= 0) return incoming.copy();
+        int accept = Math.min(incoming.getCount(), space);
+        if (!simulate) {
+            current.grow(accept);
+            if (active() && slot < expectedInputs.size() && !expectedInputs.get(slot).isEmpty()) {
+                expectedInputs.get(slot).grow(accept);
+            }
+        }
+        return incoming.getCount() > accept ? incoming.copyWithCount(incoming.getCount() - accept) : ItemStack.EMPTY;
     }
 
     public void setTool(ServerPlayer player, ItemStack stack) {
         WaterTank.requireServer(player);
-        cancel(player);
+        setTool(player.serverLevel(), stack);
+    }
+
+    /** 無人設備用にサーバースレッド上で触媒工具スロットを設定する。進行中の加工は取り消す。 */
+    public void setTool(ServerLevel level, ItemStack stack) {
+        requireServer(level);
+        cancel(level);
         tool = stack.copy();
     }
 
@@ -117,6 +159,12 @@ public final class ProcessingStation {
     /** 所有設備の出力を取り出す。呼出し元は返った物だけを受取先へ移す。 */
     public ItemStack takeOutput(ServerPlayer player, int slot, int count) {
         WaterTank.requireServer(player);
+        return takeOutput(player.serverLevel(), slot, count);
+    }
+
+    /** 無人搬出用にサーバースレッド上で完成出力スロットのみから取り出す。 */
+    public ItemStack takeOutput(ServerLevel level, int slot, int count) {
+        requireServer(level);
         if (count <= 0) throw new IllegalArgumentException("取出数は正値が必要です");
         return outputs.get(slot).split(count);
     }
@@ -131,18 +179,38 @@ public final class ProcessingStation {
     public boolean start(ServerPlayer player, ResourceLocation id, ResourceLocation facility,
                          Optional<EnvironmentSample> environment, OptionalDouble processTemperatureK) {
         WaterTank.requireServer(player);
+        return startInternal(player.serverLevel(), player, Optional.empty(), id, facility, environment, processTemperatureK);
+    }
+
+    /** 無人連続運転用にoperatorTeamIdとServerLevelで研究解放を照合して開始する。 */
+    public boolean start(ServerLevel level, Optional<UUID> operatorTeamId, ResourceLocation id, ResourceLocation facility,
+                         Optional<EnvironmentSample> environment) {
+        return start(level, operatorTeamId, id, facility, environment, OptionalDouble.empty());
+    }
+
+    /** 無人連続運転用に加工温度を指定して開始する。 */
+    public boolean start(ServerLevel level, Optional<UUID> operatorTeamId, ResourceLocation id, ResourceLocation facility,
+                         Optional<EnvironmentSample> environment, OptionalDouble processTemperatureK) {
+        requireServer(level);
+        return startInternal(level, null, operatorTeamId, id, facility, environment, processTemperatureK);
+    }
+
+    private boolean startInternal(ServerLevel level, ServerPlayer player, Optional<UUID> operatorTeamId,
+                                  ResourceLocation id, ResourceLocation facility,
+                                  Optional<EnvironmentSample> environment, OptionalDouble processTemperatureK) {
         if (active()) return false;
-        var holder = current(player, id);
+        var holder = current(level, id);
         if (holder.isEmpty()) return false;
         CommonRecipe recipe = holder.get().value();
-        if (!available(recipe) || !conditions(player, recipe, facility, environment, Double.MAX_VALUE, Double.MAX_VALUE, processTemperatureK)) return false;
+        if (!available(recipe) || !conditions(level, player, operatorTeamId, recipe, facility, environment,
+                Double.MAX_VALUE, Double.MAX_VALUE, processTemperatureK)) return false;
         recipeId = Optional.of(id);
-        definition = Optional.of(signature(recipe, player.registryAccess()));
+        definition = Optional.of(signature(recipe, level.registryAccess()));
         expectedInputs = inputs.stream().map(ItemStack::copy).toList();
         expectedTool = tool.copy();
         seconds = 0;
         energy = 0;
-        lastTick = player.serverLevel().getGameTime();
+        lastTick = level.getGameTime();
         clockPending = false;
         return true;
     }
@@ -164,8 +232,24 @@ public final class ProcessingStation {
     public boolean advance(ServerPlayer player, ResourceLocation facility,
                            Optional<EnvironmentSample> environment, double energyJoules,
                            OptionalDouble processTemperatureK, double availableSeconds) {
-        return advanceUntil(player, facility, environment, energyJoules, processTemperatureK,
-                availableSeconds, player.serverLevel().getGameTime());
+        WaterTank.requireServer(player);
+        return advanceUntil(player.serverLevel(), player, Optional.empty(), facility, environment, energyJoules,
+                processTemperatureK, availableSeconds, player.serverLevel().getGameTime());
+    }
+
+    /** 無人連続運転用に経過時間と供給エネルギーを進める。 */
+    public boolean advance(ServerLevel level, Optional<UUID> operatorTeamId, ResourceLocation facility,
+                           Optional<EnvironmentSample> environment, double energyJoules) {
+        return advance(level, operatorTeamId, facility, environment, energyJoules, OptionalDouble.empty(), Double.MAX_VALUE);
+    }
+
+    /** 無人連続運転用に適合区間秒数と加工温度を指定して進める。 */
+    public boolean advance(ServerLevel level, Optional<UUID> operatorTeamId, ResourceLocation facility,
+                           Optional<EnvironmentSample> environment, double energyJoules,
+                           OptionalDouble processTemperatureK, double availableSeconds) {
+        requireServer(level);
+        return advanceUntil(level, null, operatorTeamId, facility, environment, energyJoules,
+                processTemperatureK, availableSeconds, level.getGameTime());
     }
 
     /**
@@ -176,24 +260,40 @@ public final class ProcessingStation {
     public boolean advanceInterval(ServerPlayer player, ResourceLocation facility, EnvironmentSample environment,
                                    double energyJoules, OptionalDouble processTemperatureK, double availableSeconds) {
         WaterTank.requireServer(player);
+        return advanceIntervalInternal(player.serverLevel(), player, Optional.empty(), facility, environment,
+                energyJoules, processTemperatureK, availableSeconds);
+    }
+
+    /** 無人連続運転用に環境区間列の1区間を評価する。 */
+    public boolean advanceInterval(ServerLevel level, Optional<UUID> operatorTeamId, ResourceLocation facility,
+                                   EnvironmentSample environment, double energyJoules,
+                                   OptionalDouble processTemperatureK, double availableSeconds) {
+        requireServer(level);
+        return advanceIntervalInternal(level, null, operatorTeamId, facility, environment,
+                energyJoules, processTemperatureK, availableSeconds);
+    }
+
+    private boolean advanceIntervalInternal(ServerLevel level, ServerPlayer player, Optional<UUID> operatorTeamId,
+                                            ResourceLocation facility, EnvironmentSample environment,
+                                            double energyJoules, OptionalDouble processTemperatureK, double availableSeconds) {
         if (clockPending) {
-            lastTick = player.serverLevel().getGameTime();
+            lastTick = level.getGameTime();
             clockPending = false;
         }
         if (environment.startTick() == environment.endTick() && energyJoules != 0) {
             throw new IllegalArgumentException("ゼロ長区間へ熱量は供給できません");
         }
-        if (environment.startTick() != lastTick || environment.endTick() > player.serverLevel().getGameTime()) return false;
-        return advanceUntil(player, facility, Optional.of(environment), energyJoules, processTemperatureK,
-                availableSeconds, environment.endTick());
+        if (environment.startTick() != lastTick || environment.endTick() > level.getGameTime()) return false;
+        return advanceUntil(level, player, operatorTeamId, facility, Optional.of(environment), energyJoules,
+                processTemperatureK, availableSeconds, environment.endTick());
     }
 
-    private boolean advanceUntil(ServerPlayer player, ResourceLocation facility, Optional<EnvironmentSample> environment,
+    private boolean advanceUntil(ServerLevel level, ServerPlayer player, Optional<UUID> operatorTeamId,
+                                 ResourceLocation facility, Optional<EnvironmentSample> environment,
                                  double energyJoules, OptionalDouble processTemperatureK, double availableSeconds, long now) {
-        WaterTank.requireServer(player);
         if (!Double.isFinite(availableSeconds) || availableSeconds < 0) throw new IllegalArgumentException("適合区間秒数が不正です");
         if (!Double.isFinite(energyJoules) || energyJoules < 0) throw new IllegalArgumentException("供給熱量が不正です");
-        var recipe = unchanged(player);
+        var recipe = unchanged(level);
         if (recipe.isEmpty()) return false;
         if (clockPending) {
             lastTick = now;
@@ -202,7 +302,8 @@ public final class ProcessingStation {
         long from = lastTick;
         if (now < from) return false;
         lastTick = now;
-        if (!conditions(player, recipe.get(), facility, environment, Double.MAX_VALUE, Double.MAX_VALUE, processTemperatureK)
+        if (!conditions(level, player, operatorTeamId, recipe.get(), facility, environment,
+                Double.MAX_VALUE, Double.MAX_VALUE, processTemperatureK)
                 || environment.filter(e -> e.startTick() > from || e.endTick() < now).isPresent()) return false;
         TimeBasis basis = RecipeTypeRegistry.timeBasis(recipe.get().typeId());
         seconds += Math.min(availableSeconds, basis.seconds(now - from, environment.map(EnvironmentSample::ticksPerDay).orElse(GameTime.TICKS_PER_DAY)));
@@ -228,11 +329,39 @@ public final class ProcessingStation {
     public boolean finish(ServerPlayer player, ResourceLocation facility, Optional<EnvironmentSample> environment,
                           OptionalDouble processTemperatureK, Optional<FoodOrigin> tankWaterOrigin) {
         WaterTank.requireServer(player);
-        var current = unchanged(player);
+        return finishInternal(player.serverLevel(), player, Optional.empty(), facility, environment,
+                processTemperatureK, tankWaterOrigin);
+    }
+
+    /** 無人連続運転用にoperatorTeamIdとServerLevelで完了確定する。 */
+    public boolean finish(ServerLevel level, Optional<UUID> operatorTeamId, ResourceLocation facility,
+                          Optional<EnvironmentSample> environment) {
+        return finish(level, operatorTeamId, facility, environment, OptionalDouble.empty(), Optional.empty());
+    }
+
+    /** 無人連続運転用に加工温度を指定して完了確定する。 */
+    public boolean finish(ServerLevel level, Optional<UUID> operatorTeamId, ResourceLocation facility,
+                          Optional<EnvironmentSample> environment, OptionalDouble processTemperatureK) {
+        return finish(level, operatorTeamId, facility, environment, processTemperatureK, Optional.empty());
+    }
+
+    /** 無人連続運転用に槽水由来を含めて完了確定する。 */
+    public boolean finish(ServerLevel level, Optional<UUID> operatorTeamId, ResourceLocation facility,
+                          Optional<EnvironmentSample> environment, OptionalDouble processTemperatureK,
+                          Optional<FoodOrigin> tankWaterOrigin) {
+        requireServer(level);
+        return finishInternal(level, null, operatorTeamId, facility, environment, processTemperatureK, tankWaterOrigin);
+    }
+
+    private boolean finishInternal(ServerLevel level, ServerPlayer player, Optional<UUID> operatorTeamId,
+                                   ResourceLocation facility, Optional<EnvironmentSample> environment,
+                                   OptionalDouble processTemperatureK, Optional<FoodOrigin> tankWaterOrigin) {
+        var current = unchanged(level);
         if (current.isEmpty()) return false;
         CommonRecipe recipe = current.get();
         if (!sameInputs(inputs, expectedInputs) || !same(tool, expectedTool) || !available(recipe)
-                || !conditions(player, recipe, facility, environment, seconds, energy, processTemperatureK)) return false;
+                || !conditions(level, player, operatorTeamId, recipe, facility, environment,
+                seconds, energy, processTemperatureK)) return false;
         var slots = recipe.ingredientSlots(recipeInput()).orElseThrow();
         var products = recipe.outputs().stream().map(ItemStack::copy).toList();
         for (var inheritance : recipe.processing().inheritance()) {
@@ -276,7 +405,7 @@ public final class ProcessingStation {
             }
         }
         if (processTemperatureK.isPresent()) {
-            long completedAt = environment.map(EnvironmentSample::endTick).orElse(player.serverLevel().getGameTime());
+            long completedAt = environment.map(EnvironmentSample::endTick).orElse(level.getGameTime());
             double kelvin = ItemPropertyMath.roundDown(processTemperatureK.getAsDouble(), ItemProperties.TEMPERATURE_STEP_K);
             for (var product : products) product.set(ItemProperties.TEMPERATURE, new ItemProperties.Temperature(kelvin, completedAt));
         }
@@ -285,14 +414,17 @@ public final class ProcessingStation {
         ItemStack wornTool = tool.copy();
         if (recipe.processing().toolWear() > 0) {
             var wear = wornTool.get(ItemProperties.WEAR);
-            wornTool.set(ItemProperties.WEAR, ItemProperties.Wear.of(wear.value() + io.github.rs0325.ashenfrontier.core.ToolWearEvent.committed(player,recipe.processing().toolWear()), wear.maximum()));
+            double wearAmount = player != null
+                    ? io.github.rs0325.ashenfrontier.core.ToolWearEvent.committed(player, recipe.processing().toolWear())
+                    : recipe.processing().toolWear();
+            wornTool.set(ItemProperties.WEAR, ItemProperties.Wear.of(wear.value() + wearAmount, wear.maximum()));
         }
         for (int ingredient = 0; ingredient < slots.length; ingredient++) {
             var rule = recipe.processing().input(ingredient);
             if (!rule.retained()) {
                 var source = inputs.get(slots[ingredient]);
                 if (source.has(FoodProperties.STORAGE)) {
-                    FoodStorage.consume(player.serverLevel(), source, rule.count());
+                    FoodStorage.consume(level, source, rule.count());
                 }
                 source.shrink(rule.count());
             }
@@ -300,9 +432,10 @@ public final class ProcessingStation {
         recipe.processing().water().ifPresent(v -> water.consume(v.quality(), v.massKg()));
         for (int slot = 0; slot < outputs.size(); slot++) outputs.set(slot, plannedOutputs.get(slot));
         tool = wornTool;
-        cancel(player);
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
-                new ProcessingCompletedEvent(player, facility, typeId, recipe.processing().toolWear()));
+        cancel(level);
+        if (player != null) {
+            NeoForge.EVENT_BUS.post(new ProcessingCompletedEvent(player, facility, typeId, recipe.processing().toolWear()));
+        }
         return true;
     }
 
@@ -311,7 +444,7 @@ public final class ProcessingStation {
      * 所有設備のServerLevelを渡す。サーバースレッド外の呼出しはIllegalStateException。
      */
     public void resetProgress(ServerLevel level) {
-        if (!level.getServer().isSameThread()) throw new IllegalStateException("加工進捗の変更はサーバースレッド専用です");
+        requireServer(level);
         seconds = 0;
         energy = 0;
     }
@@ -319,6 +452,12 @@ public final class ProcessingStation {
     /** 加工だけ停止する。未消費の水とアイテムは槽/入力へ残り、世界へは戻さない。 */
     public void cancel(ServerPlayer player) {
         WaterTank.requireServer(player);
+        cancel(player.serverLevel());
+    }
+
+    /** 無人設備用に加工だけ停止する。未消費の水とアイテムは槽/入力へ残す。 */
+    public void cancel(ServerLevel level) {
+        requireServer(level);
         recipeId = Optional.empty();
         definition = Optional.empty();
         expectedInputs = List.of();
@@ -327,15 +466,15 @@ public final class ProcessingStation {
         energy = 0;
     }
 
-    private Optional<CommonRecipe> unchanged(ServerPlayer player) {
-        var holder = recipeId.flatMap(id -> current(player, id));
+    private Optional<CommonRecipe> unchanged(ServerLevel level) {
+        var holder = recipeId.flatMap(id -> current(level, id));
         if (holder.isEmpty()) {
-            cancel(player);
+            cancel(level);
             return Optional.empty();
         }
         CommonRecipe recipe = holder.get().value();
-        if (definition.isEmpty() || !signature(recipe, player.registryAccess()).equals(definition.get())) {
-            cancel(player);
+        if (definition.isEmpty() || !signature(recipe, level.registryAccess()).equals(definition.get())) {
+            cancel(level);
             return Optional.empty();
         }
         return Optional.of(recipe);
@@ -381,7 +520,8 @@ public final class ProcessingStation {
         };
     }
 
-    private boolean conditions(ServerPlayer player, CommonRecipe recipe, ResourceLocation facility,
+    private boolean conditions(ServerLevel level, ServerPlayer player, Optional<UUID> operatorTeamId,
+                               CommonRecipe recipe, ResourceLocation facility,
                                Optional<EnvironmentSample> environment, double elapsed, double joules,
                                OptionalDouble processTemperatureK) {
         if (processTemperatureK.isPresent() && (!Double.isFinite(processTemperatureK.getAsDouble()) || processTemperatureK.getAsDouble() <= 0)) {
@@ -390,15 +530,23 @@ public final class ProcessingStation {
         var conditions = recipe.conditions();
         if (environment.isEmpty() && (recipe.processing().requiresEnvironment() || conditions.temperatureK().isPresent()
                 || conditions.pressurePa().isPresent() || RecipeTypeRegistry.timeBasis(recipe.typeId()) == TimeBasis.GAME)) return false;
+        boolean researchUnlocked = conditions.research().map(id -> {
+            if (player != null) return ResearchManager.isUnlocked(player, id);
+            return operatorTeamId.map(teamId -> ResearchManager.isUnlocked(level.getServer(), teamId, id)).orElse(false);
+        }).orElse(true);
         return conditions.matches(processTemperatureK.orElse(environment.map(EnvironmentSample::temperatureK).orElse(Double.NaN)),
                 environment.map(EnvironmentSample::pressurePa).orElse(Double.NaN), elapsed, joules,
                 conditions.catalyst().isEmpty() || !tool.isEmpty(),
                 conditions.facility().filter(facility::equals).isPresent(),
-                conditions.research().map(id -> ResearchManager.isUnlocked(player, id)).orElse(true));
+                researchUnlocked);
     }
 
-    private static Optional<RecipeHolder<CommonRecipe>> current(ServerPlayer player, ResourceLocation id) {
-        return player.serverLevel().getRecipeManager().byKey(id).filter(h -> h.value() instanceof CommonRecipe)
+    private static void requireServer(ServerLevel level) {
+        if (!level.getServer().isSameThread()) throw new IllegalStateException("加工操作はサーバースレッド専用です");
+    }
+
+    private static Optional<RecipeHolder<CommonRecipe>> current(ServerLevel level, ResourceLocation id) {
+        return level.getRecipeManager().byKey(id).filter(h -> h.value() instanceof CommonRecipe)
                 .map(h -> new RecipeHolder<>(h.id(), (CommonRecipe) h.value()));
     }
 

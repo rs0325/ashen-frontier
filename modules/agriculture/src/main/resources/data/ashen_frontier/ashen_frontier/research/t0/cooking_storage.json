@@ -1,6 +1,8 @@
 {
   "name": "research.ashen_frontier.t0.cooking_storage",
   "description": "research.ashen_frontier.t0.cooking_storage.description",
+  "icon": "ashen_frontier:cooked_staple",
+  "frame": "goal",
   "prerequisites": [
     "ashen_frontier:t0/fire",
     "ashen_frontier:t0/cultivation"

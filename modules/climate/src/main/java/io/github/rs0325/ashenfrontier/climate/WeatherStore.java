@@ -21,6 +21,8 @@ final class WeatherStore extends SavedData {
     final WeatherModel model;
     final WeatherTimeline timeline;
     final TreeMap<Long,WeatherFrame> checkpoints=new TreeMap<>();
+    final TreeMap<Long,WeatherFrame> recentFrames=new TreeMap<>();
+    static final int MAX_RECENT_FRAMES=16;
     WeatherTime time;
     WeatherFrame current,previous;
     WeatherModel.Step work;
@@ -53,7 +55,10 @@ final class WeatherStore extends SavedData {
         time=new WeatherTime(history);clockRevision=revision;invalidate(boundary);setDirty();
     }
     private void invalidate(long boundary) {
-        if(boundary>0)checkpoints.tailMap(boundary,true).clear();
+        if(boundary>0) {
+            checkpoints.tailMap(boundary,true).clear();
+            recentFrames.tailMap(boundary,true).clear();
+        }
         if(current.tick()>=boundary&&boundary>0) {
             var checkpoint=checkpoints.floorEntry(boundary-1).getValue();
             if(previous.tick()<boundary&&previous.tick()>checkpoint.tick())checkpoint=previous;
@@ -78,6 +83,8 @@ final class WeatherStore extends SavedData {
             if(work.cursor==4096) {
                 if(work.end>now)break;
                 previous=current;current=work.result();work=null;
+                recentFrames.put(previous.tick(),previous);
+                while(recentFrames.size()>MAX_RECENT_FRAMES)recentFrames.pollFirstEntry();
                 if((current.step()&(current.step()-1))==0)checkpoints.put(current.tick(),current);
                 setDirty();
                 if(timeline.next(current.tick(),time)>now) {

@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BA",
+    "BC"
+  ],
+  "key": {
+    "B": {
+      "item": "ashen_frontier:timber_board"
+    },
+    "A": {
+      "item": "ashen_frontier:bearing"
+    },
+    "C": {
+      "item": "ashen_frontier:cordage"
+    }
+  },
+  "result": {
+    "id": "ashen_frontier:salvaged_bearing_block",
+    "count": 1
+  }
+}

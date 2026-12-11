@@ -1,6 +1,8 @@
 {
   "name": "research.ashen_frontier.t0.cultivation",
   "description": "research.ashen_frontier.t0.cultivation.description",
+  "icon": "ashen_frontier:preserved_seed",
+  "frame": "task",
   "prerequisites": [],
   "conditions": [
     {

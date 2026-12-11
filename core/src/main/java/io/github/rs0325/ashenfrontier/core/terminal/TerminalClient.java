@@ -2,13 +2,15 @@ package io.github.rs0325.ashenfrontier.core.terminal;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.rs0325.ashenfrontier.core.AshenFrontierCore;
+import io.github.rs0325.ashenfrontier.core.research.ResearchDefinitionsUpdate;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RecipesUpdatedEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import org.lwjgl.glfw.GLFW;
 
@@ -35,6 +37,11 @@ public final class TerminalClient {
             if (OPEN.consumeClick() && Minecraft.getInstance().screen == null) {
                 Minecraft.getInstance().setScreen(new TerminalScreen());
             }
+        }
+
+        @SubscribeEvent
+        public static void onRecipesUpdated(RecipesUpdatedEvent event) {
+            ResearchDefinitionsUpdate.notifyRecipesUpdated();
         }
     }
 }
