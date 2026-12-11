@@ -1,5 +1,6 @@
 package io.github.rs0325.ashenfrontier.core.food;
 
+import io.github.rs0325.ashenfrontier.core.catalog.RelicProperties;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -15,10 +16,29 @@ public final class IntakeItem extends Item {
     private final boolean water;
     public IntakeItem(Properties properties, boolean water) { super(properties); this.water = water; }
     @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        if (player instanceof ServerPlayer server && !FoodUse.request(server, hand, FoodUse.Action.START))
-            return InteractionResultHolder.fail(player.getItemInHand(hand));
+        var stack = player.getItemInHand(hand);
+        if (player.isUsingItem()) return InteractionResultHolder.pass(stack);
+        if (player instanceof ServerPlayer server) {
+            if (!FoodUse.request(server, hand, FoodUse.Action.START)) {
+                FoodUseCancel.send(server);
+                return InteractionResultHolder.fail(stack);
+            }
+            server.startUsingItem(hand);
+            return InteractionResultHolder.consume(stack);
+        }
+        if (!canClientStart(player, stack)) return InteractionResultHolder.fail(stack);
         player.startUsingItem(hand);
-        return InteractionResultHolder.consume(player.getItemInHand(hand));
+        return InteractionResultHolder.consume(stack);
+    }
+    boolean canClientStart(Player player, ItemStack stack) {
+        if (water) {
+            if (stack.getOrDefault(RelicProperties.CONTENT_MASS, 0.0) <= 0) return false;
+        } else if (!player.getFoodData().needsFood()) {
+            return false;
+        }
+        var evidence = stack.get(FoodProperties.EVIDENCE);
+        if (evidence == null || evidence.origin().state() != FoodOrigin.State.CONFIRMED) return false;
+        return water || !IntakeRules.isRawFoodProfile(evidence.profile());
     }
     @Override public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
         if (entity instanceof ServerPlayer player) {
