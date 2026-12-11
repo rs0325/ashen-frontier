@@ -140,8 +140,8 @@ public record EquipmentProtection(
             bite += k * piece.biteReduction();
             switch (piece.slot()) {
                 case HEAD -> {
-                    solar = 1.0 - (1.0 - piece.solarTransmittance()) * k;
-                    dust = Math.min(MAX_DUST_REDUCTION, k * piece.dustReduction());
+                    solar = EquipmentWear.effectiveSolarTransmittance(piece.solarTransmittance(), k);
+                    dust = k * piece.dustReduction();
                 }
                 case FEET -> {
                     fall = k * piece.fallReduction();

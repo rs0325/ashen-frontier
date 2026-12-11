@@ -62,7 +62,8 @@ final class SurvivalRuntime {
     private long nextRadiationTick;
     private BlockPos currentPosition;
     private EquipmentProtection protection=EquipmentProtection.NONE;
-    private boolean hasBoots,hasOuterwear;
+    private boolean hasActiveBoots,hasActiveChest,hasActiveLegs;
+    private boolean capturing;
     boolean pending=true;
     SurvivalRuntime(ServerPlayer player) {
         this.player=player;movementPosition=player.position();movementDimension=player.level().dimension().location().toString();
@@ -83,59 +84,97 @@ final class SurvivalRuntime {
         }
         // 切断で失った継続就寝を、新しい100 tick成立として再利用しない。
         data.online=true;data.sleeping=false;data.effects=AshenFrontierSurvival.EFFECTS.get();
-        refreshEquipmentFlags();data.protection=protection;
+        refreshEquipmentFlags();syncEquipmentToData();
         openLease(now);data.activity=activity();data.submerged=player.isInWater();
         schedule(1);
     }
     EquipmentProtection protection() { return protection; }
     private void refreshEquipmentFlags() {
         protection=EquipmentProtection.fromPlayer(player);
-        hasBoots=hasValidSlotEquipment(EquipmentProfile.Slot.FEET);
-        hasOuterwear=hasValidSlotEquipment(EquipmentProfile.Slot.CHEST)||hasValidSlotEquipment(EquipmentProfile.Slot.LEGS);
+        hasActiveBoots=hasActiveSlotEquipment(EquipmentProfile.Slot.FEET);
+        hasActiveChest=hasActiveSlotEquipment(EquipmentProfile.Slot.CHEST);
+        hasActiveLegs=hasActiveSlotEquipment(EquipmentProfile.Slot.LEGS);
     }
-    private boolean hasValidSlotEquipment(EquipmentProfile.Slot slot) {
+    private void syncEquipmentToData() {
+        data.protection=protection;
+        data.chestActive=hasActiveChest;
+        data.legsActive=hasActiveLegs;
+    }
+    private boolean hasActiveSlotEquipment(EquipmentProfile.Slot slot) {
         ItemStack stack=slot==EquipmentProfile.Slot.HANDS
                 ?player.getData(HandEquipment.ATTACHMENT.get())
                 :player.getItemBySlot(slot.vanillaSlot().orElseThrow());
-        return EquipmentProfile.get(stack).filter(p->p.slot()==slot).isPresent();
+        return EquipmentProfile.get(stack).filter(p->p.slot()==slot).isPresent()
+                &&EquipmentWear.factor(stack.get(ItemProperties.WEAR))>0;
+    }
+    /** 同一アイテムかつ同一摩耗段階のWEAR更新は無視し、着脱または段階境界通過時のみ再計算する。 */
+    void onEquipmentSlotChanged(EquipmentProfile.Slot slot,ItemStack previous,ItemStack current) {
+        if(!data.online)return;
+        boolean itemChanged=previous.isEmpty()!=current.isEmpty()||previous.getItem()!=current.getItem();
+        if(!itemChanged&&EquipmentWear.stage(previous.get(ItemProperties.WEAR))==EquipmentWear.stage(current.get(ItemProperties.WEAR))) {
+            return;
+        }
+        if(itemChanged) {
+            if(!capturing)capture();
+            switch(slot) {
+                case HEAD -> { data.headGen++;data.dustWearSeconds=0; }
+                case CHEST -> { data.chestGen++;data.chestStormWearSeconds=0; }
+                case LEGS -> { data.legsGen++;data.legsStormWearSeconds=0; }
+                case FEET -> data.bootDistanceMeters=0;
+                case HANDS -> {}
+            }
+            refreshEquipmentFlags();
+            syncEquipmentToData();
+            schedule(1);
+            return;
+        }
+        onEquipmentChanged();
     }
     /** 装備変更・HANDS着脱・摩耗段階境界通過時のみ再計算し、実効防護変化時にSPAN区間を分割する。 */
     void onEquipmentChanged() {
         if(!data.online)return;
         EquipmentProtection next=EquipmentProtection.fromPlayer(player);
-        hasBoots=hasValidSlotEquipment(EquipmentProfile.Slot.FEET);
-        hasOuterwear=hasValidSlotEquipment(EquipmentProfile.Slot.CHEST)||hasValidSlotEquipment(EquipmentProfile.Slot.LEGS);
-        if(next.equals(protection))return;
-        capture();
+        boolean nextBoots=hasActiveSlotEquipment(EquipmentProfile.Slot.FEET);
+        boolean nextChest=hasActiveSlotEquipment(EquipmentProfile.Slot.CHEST);
+        boolean nextLegs=hasActiveSlotEquipment(EquipmentProfile.Slot.LEGS);
+        if(next.equals(protection)&&nextBoots==hasActiveBoots&&nextChest==hasActiveChest&&nextLegs==hasActiveLegs)return;
+        if(!capturing)capture();
         protection=next;
-        data.protection=next;
+        hasActiveBoots=nextBoots;
+        hasActiveChest=nextChest;
+        hasActiveLegs=nextLegs;
+        syncEquipmentToData();
         schedule(1);
     }
-    void wearSlot(EquipmentProfile.Slot slot,double delta) {
-        if(delta<=0||!Double.isFinite(delta))return;
+    /** 指定部位の摩耗を進め、摩耗段階（75%/100%）が変化した場合にtrueを返す。 */
+    boolean wearSlot(EquipmentProfile.Slot slot,double delta) {
+        if(delta<=0||!Double.isFinite(delta))return false;
         if(slot==EquipmentProfile.Slot.HANDS) {
             ItemStack stack=HandEquipment.get(player);
             var profile=EquipmentProfile.get(stack).filter(p->p.slot()==EquipmentProfile.Slot.HANDS);
-            if(profile.isEmpty())return;
+            if(profile.isEmpty())return false;
             var currentWear=stack.get(ItemProperties.WEAR);
             if(currentWear==null)currentWear=ItemProperties.Wear.of(0.0,profile.get().initialWearMax());
+            var beforeStage=EquipmentWear.stage(currentWear);
             var updated=EquipmentWear.wearBy(currentWear,delta);
-            if(updated.equals(currentWear))return;
+            if(updated.equals(currentWear))return false;
             stack.set(ItemProperties.WEAR,updated);
             HandEquipment.set(player,stack);
-            return;
+            return beforeStage!=EquipmentWear.stage(updated);
         }
         EquipmentSlot vanilla=slot.vanillaSlot().orElseThrow();
         ItemStack stack=player.getItemBySlot(vanilla);
         var profile=EquipmentProfile.get(stack).filter(p->p.slot()==slot);
-        if(profile.isEmpty())return;
+        if(profile.isEmpty())return false;
         var currentWear=stack.get(ItemProperties.WEAR);
         if(currentWear==null)currentWear=ItemProperties.Wear.of(0.0,profile.get().initialWearMax());
         var beforeStage=EquipmentWear.stage(currentWear);
         var updated=EquipmentWear.wearBy(currentWear,delta);
-        if(updated.equals(currentWear))return;
+        if(updated.equals(currentWear))return false;
         stack.set(ItemProperties.WEAR,updated);
-        if(beforeStage!=EquipmentWear.stage(updated))onEquipmentChanged();
+        boolean stageChanged=beforeStage!=EquipmentWear.stage(updated);
+        if(stageChanged)onEquipmentChanged();
+        return stageChanged;
     }
     void wearOnCutHit(double rawHp) {
         double delta=rawHp>=4.0?2.0:1.0;
@@ -159,13 +198,15 @@ final class SurvivalRuntime {
         }
     }
     void wearGloves() { wearSlot(EquipmentProfile.Slot.HANDS,1.0); }
-    void wearDustMask() {
+    void wearDustMask() { wearDustMask(1.0); }
+    boolean wearDustMask(double delta) {
         ItemStack stack=player.getItemBySlot(EquipmentSlot.HEAD);
         var profile=EquipmentProfile.get(stack).filter(p->p.slot()==EquipmentProfile.Slot.HEAD);
         if(profile.isPresent()&&profile.get().dustReduction()>0
                 &&EquipmentWear.factor(stack.get(ItemProperties.WEAR))>0) {
-            wearSlot(EquipmentProfile.Slot.HEAD,1.0);
+            return wearSlot(EquipmentProfile.Slot.HEAD,delta);
         }
+        return false;
     }
     void logout() {
         if(data.radiation!=null)data.radiation.end(player.level().getGameTime());
@@ -191,25 +232,20 @@ final class SurvivalRuntime {
     }
     private Activity activity() {
         var position=player.position();String dimension=player.level().dimension().location().toString();
-        if(!dimension.equals(movementDimension))movementTick=-1;
+        var prevPos=movementPosition;String prevDim=movementDimension;
+        movementPosition=position;movementDimension=dimension;
+        if(!dimension.equals(prevDim))movementTick=-1;
         else {
-            double horizontalSqr=position.subtract(movementPosition).horizontalDistanceSqr();
+            double horizontalSqr=position.subtract(prevPos).horizontalDistanceSqr();
             if(horizontalSqr>.0001&&player.getKnownMovement().horizontalDistanceSqr()>.0001) {
                 movementTick=player.level().getGameTime();
             }
-            if(hasBoots&&horizontalSqr>.0001&&!player.isPassenger()&&!player.isInWater()&&!player.getAbilities().flying) {
+            if(hasActiveBoots&&horizontalSqr>.0001&&!player.isCreative()&&!player.isSpectator()
+                    &&!player.isPassenger()&&!player.isInWater()&&!player.getAbilities().flying) {
                 double dist=Math.sqrt(horizontalSqr);
-                if(dist<=16.0) {
-                    data.bootDistanceMeters+=dist;
-                    if(data.bootDistanceMeters>=250.0) {
-                        int steps=(int)Math.floor(data.bootDistanceMeters/250.0);
-                        data.bootDistanceMeters-=steps*250.0;
-                        wearSlot(EquipmentProfile.Slot.FEET,steps);
-                    }
-                }
+                if(dist<=16.0)data.bootDistanceMeters+=dist;
             }
         }
-        movementPosition=position;movementDimension=dimension;
         if(player.isSleeping())return Activity.SLEEP;
         if(player.isSprinting())return Activity.RUN;
         if(player.level().getGameTime()<heavyUntil)return Activity.HEAVY;
@@ -218,22 +254,32 @@ final class SurvivalRuntime {
     }
     /** 観測tickまでの旧係数を閉じ、新しい位置/活動はその後へ適用する。 */
     void capture() {
-        if(!data.online)return;
-        long now=player.serverLevel().getGameTime();
-        data.span(now);
-        var lease=data.leases.get(data.currentLease);
-        if(lease==null||!lease.pos.equals(player.blockPosition())
-                ||!lease.dimension.equals(player.level().dimension().location().toString())) {
-            closeLease(now);openLease(now);
+        if(!data.online||capturing)return;
+        capturing=true;
+        try {
+            long now=player.serverLevel().getGameTime();
+            data.span(now);
+            var lease=data.leases.get(data.currentLease);
+            if(lease==null||!lease.pos.equals(player.blockPosition())
+                    ||!lease.dimension.equals(player.level().dimension().location().toString())) {
+                closeLease(now);openLease(now);
+            }
+            Activity next=activity();
+            if(next==Activity.SLEEP&&!data.sleeping) {
+                data.sleepGeneration++;data.sleeping=true;
+            } else if(next!=Activity.SLEEP&&data.sleeping) {
+                data.sleeping=false;
+                if(data.pendingSleep==0)data.consumedSleep=data.sleepGeneration;
+            }
+            data.effects=AshenFrontierSurvival.EFFECTS.get();data.activity=next;data.submerged=player.isInWater();
+            if(data.bootDistanceMeters>=250.0) {
+                int steps=(int)Math.floor(data.bootDistanceMeters/250.0);
+                data.bootDistanceMeters-=steps*250.0;
+                wearSlot(EquipmentProfile.Slot.FEET,steps);
+            }
+        } finally {
+            capturing=false;
         }
-        Activity next=activity();
-        if(next==Activity.SLEEP&&!data.sleeping) {
-            data.sleepGeneration++;data.sleeping=true;
-        } else if(next!=Activity.SLEEP&&data.sleeping) {
-            data.sleeping=false;
-            if(data.pendingSleep==0)data.consumedSleep=data.sleepGeneration;
-        }
-        data.effects=AshenFrontierSurvival.EFFECTS.get();data.activity=next;data.submerged=player.isInWater();
     }
     void postTick() {
         capture();
@@ -343,8 +389,9 @@ final class SurvivalRuntime {
                 var nuclide=Nuclides.get("ashen_frontier:cs137");
                 double radioactiveDecay=nuclide.isEmpty()||real==0?0:Math.log(2)/nuclide.get().halfLifeGameSeconds()*game/real;
                 Exposure.advance(data.exposure,observation.exposure,frame.activity,real,game,radioactiveDecay,frame.protection.dustTransmittance());
-                if(frame.effects&&real>0) {
-                    if(frame.protection.dustReduction()>0) {
+                boolean degradedInSpan=false;
+                if(frame.effects&&real>0&&!player.isCreative()&&!player.isSpectator()) {
+                    if(frame.protection.dustReduction()>0&&frame.headGen==data.headGen) {
                         double preMaskPm10=(observation.exposure.weatherDust()*(observation.exposure.indoor()?.2:1)
                                 +Exposure.decayingIntegral(pulseBefore,1.0/30,real)/real)*.25;
                         if(preMaskPm10>45e-9) {
@@ -352,17 +399,26 @@ final class SurvivalRuntime {
                             if(data.dustWearSeconds>=60.0) {
                                 int wearSteps=(int)Math.floor(data.dustWearSeconds/60.0);
                                 data.dustWearSeconds-=wearSteps*60.0;
-                                wearSlot(EquipmentProfile.Slot.HEAD,wearSteps);
+                                degradedInSpan|=wearDustMask(wearSteps);
                             }
                         }
                     }
-                    if(hasOuterwear&&!observation.air.covered()&&observation.air.wind()>=10.0) {
-                        data.stormWearSeconds+=real;
-                        if(data.stormWearSeconds>=180.0) {
-                            int wearSteps=(int)Math.floor(data.stormWearSeconds/180.0);
-                            data.stormWearSeconds-=wearSteps*180.0;
-                            wearSlot(EquipmentProfile.Slot.CHEST,wearSteps);
-                            wearSlot(EquipmentProfile.Slot.LEGS,wearSteps);
+                    if(!observation.air.covered()&&observation.air.wind()>=10.0) {
+                        if(frame.chestActive&&frame.chestGen==data.chestGen) {
+                            data.chestStormWearSeconds+=real;
+                            if(data.chestStormWearSeconds>=180.0) {
+                                int wearSteps=(int)Math.floor(data.chestStormWearSeconds/180.0);
+                                data.chestStormWearSeconds-=wearSteps*180.0;
+                                degradedInSpan|=wearSlot(EquipmentProfile.Slot.CHEST,wearSteps);
+                            }
+                        }
+                        if(frame.legsActive&&frame.legsGen==data.legsGen) {
+                            data.legsStormWearSeconds+=real;
+                            if(data.legsStormWearSeconds>=180.0) {
+                                int wearSteps=(int)Math.floor(data.legsStormWearSeconds/180.0);
+                                data.legsStormWearSeconds-=wearSteps*180.0;
+                                degradedInSpan|=wearSlot(EquipmentProfile.Slot.LEGS,wearSteps);
+                            }
                         }
                     }
                 }
@@ -381,6 +437,11 @@ final class SurvivalRuntime {
                 if(!validSleep)data.invalidSleep=Math.max(data.invalidSleep,frame.generation);
                 var breathing=Physiology.evaluate(data.body,observation.air,validSleep?frame.activity:Activity.REST,
                         real,game,Infection.effects(data.infection),frame.protection);
+                if(degradedInSpan&&observation.to<frame.to) {
+                    frame.protection=protection;
+                    frame.chestActive=hasActiveChest;
+                    frame.legsActive=hasActiveLegs;
+                }
                 Infection.advance(data.infection,data.body,data.exposure,game);
                 if(input==REAL) {
                     String dimension=level.dimension().location().toString();

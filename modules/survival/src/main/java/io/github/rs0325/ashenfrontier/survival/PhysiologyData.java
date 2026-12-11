@@ -40,7 +40,9 @@ public final class PhysiologyData {
     Activity activity=Activity.REST;
     boolean submerged;
     EquipmentProtection protection=EquipmentProtection.NONE;
-    double dustWearSeconds,bootDistanceMeters,stormWearSeconds;
+    boolean chestActive,legsActive;
+    long headGen,chestGen,legsGen;
+    double dustWearSeconds,bootDistanceMeters,chestStormWearSeconds,legsStormWearSeconds;
     long sleepGeneration,consumedSleep,lastCredit=-1,pendingSleep;
     boolean sleeping;
     long invalidSleep;
@@ -64,6 +66,8 @@ public final class PhysiologyData {
         boolean intakeCommitted;
         RadiationField.Point radiation;
         EquipmentProtection protection=EquipmentProtection.NONE;
+        boolean chestActive,legsActive;
+        long headGen,chestGen,legsGen;
         final double a,b,c,d;final boolean vitaminC,vitaminFat;final long generation;
         Frame(Kind kind,long lease,long from,long to,Activity activity,boolean submerged,
               double a,double b,double c,double d,boolean vc,boolean vf,long generation) {
@@ -101,11 +105,16 @@ public final class PhysiologyData {
         var last=frames.peekLast();
         if(last!=null&&last.kind==Kind.SPAN&&last.lease==currentLease&&last.to==observed
                 &&last.activity==activity&&last.submerged==submerged&&last.effects==effects&&last.generation==generation
-                &&last.radiation==radiation&&last.protection.equals(protection)) {
+                &&last.radiation==radiation&&last.protection.equals(protection)
+                &&last.chestActive==chestActive&&last.legsActive==legsActive
+                &&last.headGen==headGen&&last.chestGen==chestGen&&last.legsGen==legsGen) {
             last.to=to;
         } else {
             var frame=Frame.span(currentLease,observed,to,activity,submerged,generation);
-            frame.effects=effects;frame.radiation=radiation;frame.protection=protection;addFrame(frame);
+            frame.effects=effects;frame.radiation=radiation;frame.protection=protection;
+            frame.chestActive=chestActive;frame.legsActive=legsActive;
+            frame.headGen=headGen;frame.chestGen=chestGen;frame.legsGen=legsGen;
+            addFrame(frame);
         }
         observed=to;
     }
@@ -121,6 +130,7 @@ public final class PhysiologyData {
         online=false;
         sleeping=false;
         radiation=null;
+        dustWearSeconds=0;bootDistanceMeters=0;chestStormWearSeconds=0;legsStormWearSeconds=0;
         if(frames.isEmpty()) {
             Fainting.applyRescue(body,exposure);
         } else {
@@ -157,9 +167,10 @@ public final class PhysiologyData {
             var row=new CompoundTag();row.putString("dimension",dimension);row.putLong("serial",serial);serials.add(row);
         });
         tag.put("dimension_serials",serials);tag.putBoolean("effects",effects);
-        if(dustWearSeconds>0||bootDistanceMeters>0||stormWearSeconds>0) {
+        if(dustWearSeconds>0||bootDistanceMeters>0||chestStormWearSeconds>0||legsStormWearSeconds>0) {
             var wear=new CompoundTag();
-            wear.putDouble("dust_s",dustWearSeconds);wear.putDouble("boot_m",bootDistanceMeters);wear.putDouble("storm_s",stormWearSeconds);
+            wear.putDouble("dust_s",dustWearSeconds);wear.putDouble("boot_m",bootDistanceMeters);
+            wear.putDouble("chest_storm_s",chestStormWearSeconds);wear.putDouble("legs_storm_s",legsStormWearSeconds);
             tag.put("equipment_wear",wear);
         }
         var periods=new ListTag();
@@ -170,6 +181,9 @@ public final class PhysiologyData {
             row.putDouble("c",f.c);row.putDouble("d",f.d);row.putBoolean("vc",f.vitaminC);row.putBoolean("vf",f.vitaminFat);
             if(f.radiation!=null)row.put("radiation",f.radiation.save(observed));
             if(f.kind==Kind.SPAN&&!f.protection.equals(EquipmentProtection.NONE))row.put("equipment",f.protection.save());
+            if(f.kind==Kind.SPAN&&(f.chestActive||f.legsActive)) {
+                row.putBoolean("chest_active",f.chestActive);row.putBoolean("legs_active",f.legsActive);
+            }
             if(f.kind==Kind.INTAKE)row.putBoolean("intake_committed",f.intakeCommitted);
             if(f.intakeExposure!=null)row.put("intake_exposure",ExposureCodec.write(f.intakeExposure));
             row.putLong("generation",f.generation);row.putBoolean("effects",f.effects);periods.add(row);
@@ -219,10 +233,17 @@ public final class PhysiologyData {
         require(tag,"effects",Tag.TAG_BYTE);data.effects=tag.getBoolean("effects");
         if(tag.contains("equipment_wear")) {
             require(tag,"equipment_wear",Tag.TAG_COMPOUND);var wear=tag.getCompound("equipment_wear");
-            for(String key:new String[]{"dust_s","boot_m","storm_s"})require(wear,key,Tag.TAG_DOUBLE);
-            data.dustWearSeconds=wear.getDouble("dust_s");data.bootDistanceMeters=wear.getDouble("boot_m");data.stormWearSeconds=wear.getDouble("storm_s");
-            if(!Double.isFinite(data.dustWearSeconds+data.bootDistanceMeters+data.stormWearSeconds)
-                    ||data.dustWearSeconds<0||data.bootDistanceMeters<0||data.stormWearSeconds<0)
+            for(String key:new String[]{"dust_s","boot_m"})require(wear,key,Tag.TAG_DOUBLE);
+            data.dustWearSeconds=wear.getDouble("dust_s");data.bootDistanceMeters=wear.getDouble("boot_m");
+            if(wear.contains("chest_storm_s")||wear.contains("legs_storm_s")) {
+                require(wear,"chest_storm_s",Tag.TAG_DOUBLE);require(wear,"legs_storm_s",Tag.TAG_DOUBLE);
+                data.chestStormWearSeconds=wear.getDouble("chest_storm_s");data.legsStormWearSeconds=wear.getDouble("legs_storm_s");
+            } else if(wear.contains("storm_s")) {
+                require(wear,"storm_s",Tag.TAG_DOUBLE);
+                double legacy=wear.getDouble("storm_s");data.chestStormWearSeconds=legacy;data.legsStormWearSeconds=legacy;
+            }
+            if(!Double.isFinite(data.dustWearSeconds+data.bootDistanceMeters+data.chestStormWearSeconds+data.legsStormWearSeconds)
+                    ||data.dustWearSeconds<0||data.bootDistanceMeters<0||data.chestStormWearSeconds<0||data.legsStormWearSeconds<0)
                 throw new IllegalArgumentException("装備摩耗累積が不正です");
         }
         require(tag,"dimension_serials",Tag.TAG_LIST);
@@ -266,6 +287,11 @@ public final class PhysiologyData {
             if(row.contains("equipment")) {
                 require(row,"equipment",Tag.TAG_COMPOUND);f.protection=EquipmentProtection.load(row.getCompound("equipment"));
                 if(f.kind!=Kind.SPAN)throw new IllegalArgumentException("装備防護スナップショットはSPAN専用です");
+            }
+            if(row.contains("chest_active")||row.contains("legs_active")) {
+                if(f.kind!=Kind.SPAN)throw new IllegalArgumentException("外衣装着フラグはSPAN専用です");
+                require(row,"chest_active",Tag.TAG_BYTE);require(row,"legs_active",Tag.TAG_BYTE);
+                f.chestActive=row.getBoolean("chest_active");f.legsActive=row.getBoolean("legs_active");
             }
             if(row.contains("intake_exposure")) {
                 require(row,"intake_exposure",Tag.TAG_COMPOUND);f.intakeExposure=ExposureCodec.intake(row.getCompound("intake_exposure"));

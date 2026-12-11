@@ -1,5 +1,6 @@
 package io.github.rs0325.ashenfrontier.survival;
 
+import io.github.rs0325.ashenfrontier.climate.EnvironmentConnectionGameTests;
 import io.github.rs0325.ashenfrontier.core.AshenFrontierCore;
 import io.github.rs0325.ashenfrontier.core.ItemProperties;
 import io.github.rs0325.ashenfrontier.core.SoilContamination;
@@ -27,6 +28,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -370,7 +372,7 @@ public final class EquipmentSurvivalGameTests {
             }
         } finally {
             if (respawned != null) {
-                NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(respawned));
+                NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedOutEvent(respawned));
                 list.remove(respawned);
             }
             level.getGameRules().getRule(GameRules.RULE_KEEPINVENTORY).set(prevKeep, level.getServer());
@@ -382,7 +384,7 @@ public final class EquipmentSurvivalGameTests {
 
     @GameTest(template = "empty", templateNamespace = AshenFrontierSurvival.MOD_ID, batch = "equipment_250", timeoutTicks = 400)
     public static void handsRadioactiveGlovesDetectedByRadiationFieldAndClearedOnUnequip(GameTestHelper h) throws Exception {
-        try (var fixture = new io.github.rs0325.ashenfrontier.climate.EnvironmentConnectionGameTests.Fixture(h)) {
+        try (var fixture = new EnvironmentConnectionGameTests.Fixture(h)) {
             var level = fixture.level;
             var pos = fixture.pos;
             ExposureGameTests.flatFloor(level, pos);
@@ -403,6 +405,11 @@ public final class EquipmentSurvivalGameTests {
                                     + point.done + " known=" + point.known + " rates=" + point.rates.size()
                                     + " actual=" + actual + " expected=" + expected);
 
+                    // 同一段階のWEAR+1では近傍線源観測を失効させない（問題4回帰）
+                    person.runtime.wearGloves();
+                    h.assertTrue(point.validUntil() == Long.MAX_VALUE,
+                            "放射性手袋のWEAR+1のみではRadiationField.Pointを失効させない validUntil=" + point.validUntil());
+
                     // HANDSを外すとExposureSourcesが即座に既存PointのvalidUntilを閉じる
                     long unequipTick = now + 20;
                     SurvivalGameTests.time(level, unequipTick);
@@ -417,6 +424,137 @@ public final class EquipmentSurvivalGameTests {
                             "HANDS取り外し後は携帯線源が0になる");
                 }
             }
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", templateNamespace = AshenFrontierSurvival.MOD_ID, batch = "equipment_250", timeoutTicks = 400)
+    public static void pastSpanDoesNotWearSwappedGearMidSpanDegradesAndBootNoDoubleCount(GameTestHelper h) {
+        var level = h.getLevel();
+        long start = level.getGameTime();
+        var pos = h.absolutePos(new BlockPos(2, 2, 2));
+        var inputs = new CustomInputs(start);
+        inputs.covered = false;
+        inputs.indoor = false;
+        inputs.wind = 12.0;
+        inputs.dust = 300e-9;
+        SurvivalRuntime.INPUTS.put(level, inputs);
+        try (var person = new SurvivalGameTests.Person(level, pos, "equip250_reg12")) {
+            // 1. 高粉じんマスク着用中に60実秒経過→評価前に編み笠(防じん0)へ付け替え→過去SPAN評価で編み笠が摩耗しない
+            equipVanilla(person.player, EquipmentSlot.HEAD, fresh("cloth_dust_mask"));
+            long t = start + 1200;
+            SurvivalGameTests.time(level, t);
+            person.runtime.capture();
+            equipVanilla(person.player, EquipmentSlot.HEAD, fresh("fiber_hat"));
+            SurvivalGameTests.drain(h, person.runtime);
+            h.assertTrue(wearValue(person.player.getItemBySlot(EquipmentSlot.HEAD)) == 0.0,
+                    "過去の高粉じんSPAN評価で付け替え後の編み笠が摩耗しない");
+
+            // 2. 外衣なしで暴風180実秒経過→評価前に防寒衣を装着→新品防寒衣が暴風摩耗しない
+            t += 3600;
+            SurvivalGameTests.time(level, t);
+            person.runtime.capture();
+            equipVanilla(person.player, EquipmentSlot.CHEST, fresh("padded_work_coat"));
+            SurvivalGameTests.drain(h, person.runtime);
+            h.assertTrue(wearValue(person.player.getItemBySlot(EquipmentSlot.CHEST)) == 0.0,
+                    "過去の無外衣暴風SPAN評価で後着の防寒衣が摩耗しない");
+
+            // 3. 同一SPAN内の75%段階劣化が残り区間へ即時反映される
+            ItemStack nearWornMask = fresh("cloth_dust_mask");
+            nearWornMask.set(ItemProperties.WEAR, ItemProperties.Wear.of(47.0, 64.0));
+            equipVanilla(person.player, EquipmentSlot.HEAD, nearWornMask);
+            double integralBefore = person.runtime.data.exposure.integral[3];
+            t += 2400; // 120実秒を1本のSPANで記録（60秒で48/64=75%到達→後半60秒はP_dust=0.80で評価）
+            SurvivalGameTests.time(level, t);
+            person.runtime.capture();
+            SurvivalGameTests.drain(h, person.runtime);
+            double integralDegraded = person.runtime.data.exposure.integral[3] - integralBefore;
+            double expectedIntactOnly = 120.0 * 300e-9 * 0.25 * 0.60;
+            double expectedHalfDegraded = 60.0 * 300e-9 * 0.25 * 0.60 + 60.0 * 300e-9 * 0.25 * 0.80;
+            h.assertTrue(wearValue(person.player.getItemBySlot(EquipmentSlot.HEAD)) == 49.0,
+                    "120実秒高粉じんでマスクが47->49へ摩耗 actual=" + wearValue(person.player.getItemBySlot(EquipmentSlot.HEAD)));
+            h.assertTrue(integralDegraded > expectedIntactOnly * 1.1
+                            && Math.abs(integralDegraded - expectedHalfDegraded) < expectedHalfDegraded * 0.05,
+                    "同一SPAN内の75%遷移が後半60秒へ即時反映される actual=" + integralDegraded + " expected=" + expectedHalfDegraded);
+
+            // 4. 靴の250m移動で75%段階境界(269->270/360)を跨いでも移動距離が二重加算されない（問題2回帰）
+            ItemStack nearWornBoots = fresh("work_boots");
+            nearWornBoots.set(ItemProperties.WEAR, ItemProperties.Wear.of(269.0, 360.0));
+            equipVanilla(person.player, EquipmentSlot.FEET, nearWornBoots);
+            double x = person.player.getX();
+            for (int step = 0; step < 50; step++) {
+                t += 1;
+                SurvivalGameTests.time(level, t);
+                x += 5.0;
+                person.player.setPos(x, person.player.getY(), person.player.getZ());
+                person.runtime.capture();
+            }
+            h.assertTrue(wearValue(person.player.getItemBySlot(EquipmentSlot.FEET)) == 270.0,
+                    "250m移動で靴が269->270へ摩耗");
+            h.assertTrue(person.runtime.data.bootDistanceMeters < 1e-6,
+                    "段階遷移時に移動距離が二重加算されない remaining=" + person.runtime.data.bootDistanceMeters);
+        } finally {
+            SurvivalRuntime.INPUTS.remove(level);
+            SurvivalGameTests.time(level, start);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", templateNamespace = AshenFrontierSurvival.MOD_ID, batch = "equipment_250", timeoutTicks = 400)
+    public static void cutBelowTwoThresholdAndRealInfectionBarrierEvents(GameTestHelper h) {
+        var level = h.getLevel();
+        long start = level.getGameTime();
+        var pos = h.absolutePos(new BlockPos(2, 2, 2));
+        SurvivalRuntime.INPUTS.put(level, new CustomInputs(start));
+        try (var person = new SurvivalGameTests.Person(level, pos, "equip250_barrier")) {
+            person.player.setGameMode(GameType.SURVIVAL);
+            person.player.getAbilities().invulnerable = false;
+            person.player.setInvulnerable(false);
+            for (int t = 0; t < 65; t++) person.player.tick();
+
+            // 1. rawHp=2.5だがη_cut=0.32で軽減後1.7<2.0 -> 創傷感染トリガー不発かつ既存包帯が維持される
+            equipVanilla(person.player, EquipmentSlot.CHEST, fresh("work_jacket"));
+            equipVanilla(person.player, EquipmentSlot.FEET, fresh("work_boots"));
+            HandEquipment.set(person.player, fresh("protective_gloves"));
+            Infection.applyWash(person.runtime.data.infection);
+            Infection.applyBandage(person.runtime.data.infection);
+            person.player.invulnerableTime = 0;
+            h.assertTrue(person.player.hurt(level.damageSources().cactus(), 2.5f), "2.5HP被弾が成立");
+            var lightHit = person.runtime.data.frames.stream()
+                    .filter(f -> f.kind == PhysiologyData.Kind.HIT).reduce((a, b) -> b).orElseThrow();
+            h.assertTrue(lightHit.a < 2.0 && lightHit.b == 0.0,
+                    "軽減後<2.0HPでは創傷感染トリガー不発 hp=" + lightHit.a + " woundProb=" + lightHit.b);
+            SurvivalGameTests.drain(h, person.runtime);
+            h.assertTrue(person.runtime.data.infection.washedAndBandaged(),
+                    "軽減後<2.0HPでは既存洗浄・包帯処置が無効化されない");
+
+            // 2. 75%境界(149->150/200)を跨ぐ強打でもHITフレームには劣化前woundBarrier=0.35が記録される
+            ItemStack boundaryJacket = fresh("work_jacket");
+            boundaryJacket.set(ItemProperties.WEAR, ItemProperties.Wear.of(149.0, 200.0));
+            equipVanilla(person.player, EquipmentSlot.CHEST, boundaryJacket);
+            person.player.setHealth(20.0f);
+            person.player.invulnerableTime = 0;
+            h.assertTrue(person.player.hurt(level.damageSources().cactus(), 3.5f), "3.5HP被弾が成立");
+            var hitFrame = person.runtime.data.frames.stream()
+                    .filter(f -> f.kind == PhysiologyData.Kind.HIT).reduce((a, b) -> b).orElseThrow();
+            h.assertTrue(Math.abs(hitFrame.d - 0.35) < 1e-9,
+                    "同一撃のHITフレームに劣化前woundBarrier=0.35が記録される actual=" + hitFrame.d);
+            h.assertTrue(wearValue(person.player.getItemBySlot(EquipmentSlot.CHEST)) == 150.0,
+                    "被弾後にwork_jacketが149->150(75%)へ摩耗");
+            SurvivalGameTests.drain(h, person.runtime);
+
+            // 3. InfectionContactEvent.animalBite は劣化後のbiteReduction=0.30（work_jacket 0.10 + boots 0.10 + gloves 0.10）を受理
+            h.assertTrue(InfectionContactEvent.animalBite(person.player, 2.0, 0.0), "animalBiteが受理される");
+            var biteFrame = person.runtime.data.frames.stream()
+                    .filter(f -> f.kind == PhysiologyData.Kind.INFECTION_CONTACT
+                            && f.generation == Infection.Type.ZOONOTIC.ordinal())
+                    .reduce((a, b) -> b).orElseThrow();
+            h.assertTrue(Math.abs(biteFrame.b - 0.30) < 1e-9,
+                    "animalBite経由で劣化後biteReduction=0.30が適用される actual=" + biteFrame.b);
+            SurvivalGameTests.drain(h, person.runtime);
+        } finally {
+            SurvivalRuntime.INPUTS.remove(level);
+            SurvivalGameTests.time(level, start);
         }
         h.succeed();
     }
