@@ -1,0 +1,7 @@
+{
+  "item.ashen_frontier.contaminated_meat": "Contaminated Meat",
+  "tooltip.ashen_frontier.contaminated_meat.inedible": "Inedible: rejected by normal food intake",
+  "tooltip.ashen_frontier.contaminated_meat.contact": "Bare-hand pickup carries zoonotic infection risk",
+  "entity.ashen_frontier.infected_stray_dog": "Infected Stray Dog",
+  "entity.ashen_frontier.feral_boar": "Feral Boar"
+}

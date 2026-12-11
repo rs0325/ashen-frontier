@@ -1,0 +1,7 @@
+{
+  "item.ashen_frontier.contaminated_meat": "汚染肉",
+  "tooltip.ashen_frontier.contaminated_meat.inedible": "食用不可：通常摂取は拒否される",
+  "tooltip.ashen_frontier.contaminated_meat.contact": "素手での回収・接触で動物由来感染のリスク",
+  "entity.ashen_frontier.infected_stray_dog": "感染野犬",
+  "entity.ashen_frontier.feral_boar": "凶暴化した野生化ブタ"
+}
