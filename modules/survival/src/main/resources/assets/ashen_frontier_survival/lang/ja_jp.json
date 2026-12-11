@@ -50,5 +50,20 @@
   "survival.ashen_frontier.belongings.full": "所持品がいっぱいのため遺留品を回収できません。",
   "survival.ashen_frontier.belongings.denied": "この遺留品は本人または同じチームのメンバーのみ回収できます。",
   "command.ashen_frontier.rescue.physiology": "%s の生理状態を初期化しました。",
-  "command.ashen_frontier.rescue.physiology_dead": "%s は気絶中のため、復帰後に生理状態を初期化してください。"
+  "command.ashen_frontier.rescue.physiology_dead": "%s は気絶中のため、復帰後に生理状態を初期化してください。",
+  "survival.ashen_frontier.symptom.17": "腹痛・下痢（%s）",
+  "survival.ashen_frontier.remedy.17": "清浄水で補水し、食事と安静を保ってください。",
+  "survival.ashen_frontier.symptom.18": "創傷の発熱（%s）",
+  "survival.ashen_frontier.remedy.18": "清浄水で傷を洗浄し、包帯を巻いて安静にしてください。",
+  "survival.ashen_frontier.symptom.19": "咬傷の発熱・強い倦怠感（%s）",
+  "survival.ashen_frontier.remedy.19": "清浄水で洗浄して包帯を巻き、補水・栄養・安静を保ってください。",
+  "medical.ashen_frontier.unavailable": "現在は処置を行えません。",
+  "medical.ashen_frontier.no_wound": "洗浄・包帯が必要な傷はありません。",
+  "medical.ashen_frontier.no_indication": "医薬品が必要な発症中の感染や傷はありません。",
+  "medical.ashen_frontier.insufficient_water": "創傷洗浄には0.25 kg以上の清浄水が必要です。",
+  "medical.ashen_frontier.water_not_clean": "創傷洗浄には清浄水・純水・超純水のみ使用できます。",
+  "medical.ashen_frontier.return_full": "所持品がいっぱいのため残容器を返却できません。",
+  "medical.ashen_frontier.washed": "清浄水で傷を洗浄しました。",
+  "medical.ashen_frontier.bandaged": "傷に包帯を巻きました。",
+  "medical.ashen_frontier.medical_supplies_used": "医薬品を使用し、発症期間の短縮と包帯処置を行いました。"
 }

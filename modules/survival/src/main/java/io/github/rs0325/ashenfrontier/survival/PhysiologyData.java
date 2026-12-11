@@ -25,6 +25,7 @@ public final class PhysiologyData {
     },value->new Dynamic<>(NbtOps.INSTANCE,value.save()));
     public Body body;
     public Exposure.State exposure=new Exposure.State();
+    public Infection.State infection;
     RadiationField.Point radiation;
     final LinkedHashMap<String,Long> breathSerials=new LinkedHashMap<>();
     Tag failure;
@@ -53,7 +54,7 @@ public final class PhysiologyData {
             this.id=id;registration=id;this.from=from;through=from;this.pos=pos.immutable();this.dimension=dimension;
         }
     }
-    enum Kind { SPAN, HIT, JUMP, INTAKE, SLEEP, OFFLINE, MINING, FAINT }
+    enum Kind { SPAN, HIT, JUMP, INTAKE, SLEEP, OFFLINE, MINING, FAINT, INFECTION_CONTACT, TREAT_WASH, TREAT_BANDAGE, TREAT_MEDICAL_SUPPLIES }
     static final class Frame {
         final Kind kind;final long lease;long from,to;
         final Activity activity;final boolean submerged;boolean effects=true;
@@ -75,7 +76,10 @@ public final class PhysiologyData {
     }
     public PhysiologyData() { this(UUID.randomUUID()); }
     private PhysiologyData(UUID owner) { this(owner,new Body()); }
-    private PhysiologyData(UUID owner,Body body) { this.owner=owner;this.body=body; }
+    private PhysiologyData(UUID owner,Body body) {
+        this.owner=owner;this.body=body;
+        this.infection=owner!=null?new Infection.State(owner.getMostSignificantBits()^owner.getLeastSignificantBits()):new Infection.State();
+    }
 
     /** 実際の睡眠分を確定した後だけ呼ぶ。intervalはC01の日長履歴で計算する。 */
     boolean credit(long generation,long tick,double sinceLastCredit,boolean valid) {
@@ -125,7 +129,8 @@ public final class PhysiologyData {
     }
     public CompoundTag save() {
         if(blocked())throw new IllegalStateException("破損状態はAttachment serializerで原文保存してください");
-        var tag=new CompoundTag();tag.putInt("format",3);tag.put("exposure",ExposureCodec.write(exposure));
+        var tag=new CompoundTag();tag.putInt("format",4);tag.put("exposure",ExposureCodec.write(exposure));
+        tag.put("infection",InfectionCodec.write(infection));
         var breathing=new ListTag();
         breathSerials.forEach((dimension,serial)->{var row=new CompoundTag();row.putString("dimension",dimension);row.putLong("serial",serial);breathing.add(row);});
         tag.put("breathing",breathing);tag.putUUID("owner",owner);
@@ -166,9 +171,10 @@ public final class PhysiologyData {
     }
     public static PhysiologyData load(CompoundTag tag) {
         require(tag,"format",Tag.TAG_INT);require(tag,"owner",Tag.TAG_INT_ARRAY);
-        if(tag.getInt("format")!=3)throw new IllegalArgumentException("未知の生理保存形式です");
+        if(tag.getInt("format")!=4)throw new IllegalArgumentException("未知の生理保存形式です");
         var data=new PhysiologyData(tag.getUUID("owner"));
         require(tag,"exposure",Tag.TAG_COMPOUND);data.exposure=ExposureCodec.read(tag.getCompound("exposure"));
+        require(tag,"infection",Tag.TAG_COMPOUND);data.infection=InfectionCodec.read(tag.getCompound("infection"));
         require(tag,"breathing",Tag.TAG_LIST);
         for(var element:NbtLists.read(tag,"breathing",Tag.TAG_COMPOUND)) {
             var row=(CompoundTag)element;require(row,"dimension",Tag.TAG_STRING);require(row,"serial",Tag.TAG_LONG);
