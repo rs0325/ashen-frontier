@@ -1,0 +1,39 @@
+{
+  "type": "ashen_frontier:fiberworking",
+  "inputs": [
+    {
+      "item": "ashen_frontier:fiber_cloth"
+    },
+    {
+      "item": "ashen_frontier:cordage"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "ashen_frontier:woven_belt",
+      "count": 1
+    },
+    {
+      "id": "ashen_frontier:tinder",
+      "count": 1
+    }
+  ],
+  "conditions": {
+    "facility": "ashen_frontier:knapping_surface",
+    "duration_seconds": 25,
+    "research": "ashen_frontier:t1/power_transmission"
+  },
+  "processing": {
+    "inputs": [
+      {
+        "ingredient": 0,
+        "count": 1
+      },
+      {
+        "ingredient": 1,
+        "count": 1
+      }
+    ],
+    "loss_kg": 0.1
+  }
+}

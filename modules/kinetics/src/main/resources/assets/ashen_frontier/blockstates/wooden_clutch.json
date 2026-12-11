@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "axis=y,engaged=false,pin_intact=false": {
+      "model": "ashen_frontier:block/wooden_clutch"
+    },
+    "axis=z,engaged=false,pin_intact=false": {
+      "model": "ashen_frontier:block/wooden_clutch",
+      "x": 90
+    },
+    "axis=x,engaged=false,pin_intact=false": {
+      "model": "ashen_frontier:block/wooden_clutch",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y,engaged=false,pin_intact=true": {
+      "model": "ashen_frontier:block/wooden_clutch"
+    },
+    "axis=z,engaged=false,pin_intact=true": {
+      "model": "ashen_frontier:block/wooden_clutch",
+      "x": 90
+    },
+    "axis=x,engaged=false,pin_intact=true": {
+      "model": "ashen_frontier:block/wooden_clutch",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y,engaged=true,pin_intact=false": {
+      "model": "ashen_frontier:block/wooden_clutch"
+    },
+    "axis=z,engaged=true,pin_intact=false": {
+      "model": "ashen_frontier:block/wooden_clutch",
+      "x": 90
+    },
+    "axis=x,engaged=true,pin_intact=false": {
+      "model": "ashen_frontier:block/wooden_clutch",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y,engaged=true,pin_intact=true": {
+      "model": "ashen_frontier:block/wooden_clutch"
+    },
+    "axis=z,engaged=true,pin_intact=true": {
+      "model": "ashen_frontier:block/wooden_clutch",
+      "x": 90
+    },
+    "axis=x,engaged=true,pin_intact=true": {
+      "model": "ashen_frontier:block/wooden_clutch",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

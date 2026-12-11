@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " B ",
+    " S ",
+    "BC "
+  ],
+  "key": {
+    "S": {
+      "item": "ashen_frontier:wooden_shaft"
+    },
+    "B": {
+      "item": "ashen_frontier:timber_board"
+    },
+    "C": {
+      "item": "ashen_frontier:cordage"
+    }
+  },
+  "result": {
+    "id": "ashen_frontier:wooden_pulley",
+    "count": 1
+  }
+}

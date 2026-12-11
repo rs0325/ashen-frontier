@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BGB",
+    " S ",
+    "BGB"
+  ],
+  "key": {
+    "B": {
+      "item": "ashen_frontier:timber_board"
+    },
+    "S": {
+      "item": "ashen_frontier:wooden_shaft"
+    },
+    "G": {
+      "item": "ashen_frontier:small_wooden_gear"
+    }
+  },
+  "result": {
+    "id": "ashen_frontier:wooden_gearbox",
+    "count": 1
+  }
+}

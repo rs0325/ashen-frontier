@@ -1,0 +1,26 @@
+{
+  "name": "research.ashen_frontier.t1.rotary_fundamentals",
+  "description": "research.ashen_frontier.t1.rotary_fundamentals.description",
+  "prerequisites": [
+    "ashen_frontier:t0/stoneworking",
+    "ashen_frontier:t0/fiberworking"
+  ],
+  "conditions": [
+    {
+      "type": "ashen_frontier:kinetics_crafting",
+      "id": "timber_board"
+    },
+    {
+      "type": "ashen_frontier:kinetics_crafting",
+      "id": "wooden_shaft"
+    }
+  ],
+  "unlocks": [
+    "ashen_frontier:kinetics/hand_crank",
+    "ashen_frontier:kinetics/wooden_bearing_block",
+    "ashen_frontier:kinetics/salvaged_bearing_block",
+    "ashen_frontier:kinetics/small_wooden_gear",
+    "ashen_frontier:kinetics/large_wooden_gear",
+    "ashen_frontier:kinetics/wooden_clutch"
+  ]
+}
