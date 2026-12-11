@@ -34,6 +34,7 @@ public final class FoodProperties {
     public static void register(IEventBus bus) {
         io.github.rs0325.ashenfrontier.core.ItemProperties.registerHalfLife("ashen_frontier:cs137", IntakeRules.CS137_HALF_LIFE);
         COMPONENTS.register(bus);
+        bus.addListener(FoodUseCancel::register);
         bus.addListener((RegisterDataMapTypesEvent event) -> event.register(NutritionData.TYPE));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.ItemTooltipEvent event)->{
             var stack=event.getItemStack();

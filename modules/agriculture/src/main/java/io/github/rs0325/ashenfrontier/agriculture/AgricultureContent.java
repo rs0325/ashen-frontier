@@ -96,6 +96,10 @@ public final class AgricultureContent {
                     event.accept(stack);
                 }
             }
+        } else if (event.getTabKey().equals(CoreCreativeTab.FOOD.getKey())) {
+            for (String id : FOOD_IDS) {
+                event.accept(item(id));
+            }
         } else if (event.getTabKey().equals(CoreCreativeTab.MATERIALS.getKey())) {
             replaceWithSpeciesVariants(event, NatureContent.item("preserved_seed"),
                     List.of(CropSpecies.BARLEY, CropSpecies.SOYBEAN, CropSpecies.LEAFY_GREENS,
@@ -103,9 +107,6 @@ public final class AgricultureContent {
             replaceWithSpeciesVariants(event, NatureContent.item("preserved_fungus"),
                     List.of(CropSpecies.OYSTER_MUSHROOM));
             for (String id : List.of("crop_residue", "fuelwood", "compost")) {
-                event.accept(item(id));
-            }
-            for (String id : FOOD_IDS) {
                 event.accept(item(id));
             }
         }
