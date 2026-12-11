@@ -3,7 +3,7 @@ package io.github.rs0325.ashenfrontier.core.catalog;
 import java.util.Comparator;
 import java.util.List;
 
-/** Minecraftクラスに依存しない、5タブのカタログ並び順定義。 */
+/** Minecraftクラスに依存しない、6タブのカタログ並び順定義。 */
 public final class CoreCreativeTabOrder {
     private CoreCreativeTabOrder() {}
 
