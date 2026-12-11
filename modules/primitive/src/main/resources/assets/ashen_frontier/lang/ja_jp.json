@@ -73,6 +73,7 @@
   "primitive.ashen_frontier.boiled_storage": "煮沸後は冷まし、陶製の蓋を使って保管する。化学汚染は煮沸で除けない。",
   "primitive.ashen_frontier.filter_recipe": "半ゲーム日静置してから30実秒ろ過する。1バッチにつき濁水0.4 kgを布に保持し、10バッチで布を交換する。化学汚染は除けない。",
   "primitive.ashen_frontier.boil_recipe": "生水4 kgを局所気圧の沸点まで予熱し、連続60実秒（仮想標高2000 m超は180実秒）保持する。沸点未満で保持をやり直す。出力3.8 kg、蒸発0.2 kg。冷まして蓋付き保管。化学汚染は除けない。",
+  "primitive.ashen_frontier.boil_bandage_recipe": "清浄水0.5 kgと共に布材を60実秒煮沸消毒（仮想標高2000 m超は180実秒）し、包帯4個（計0.4 kg、水分蒸発・端材損失明示）を作る。",
   "primitive.ashen_frontier.evaporated_water": "累計蒸発量：%s kg",
   "tooltip.ashen_frontier.filter_assembly_dry": "ろ過槽の組立は乾いた土鍋・砂・砂利のみ。湿った材料は自由水を失わず拒否します。",
   "block.ashen_frontier.hand_pump": "木製手動ポンプ",

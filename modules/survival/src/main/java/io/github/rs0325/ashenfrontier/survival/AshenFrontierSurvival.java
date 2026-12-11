@@ -8,22 +8,29 @@ import io.github.rs0325.ashenfrontier.core.food.FoodOrigin;
 import io.github.rs0325.ashenfrontier.core.food.FoodProperties;
 import io.github.rs0325.ashenfrontier.core.food.FoodStorage;
 import io.github.rs0325.ashenfrontier.core.food.IntakeRules;
+import io.github.rs0325.ashenfrontier.core.medical.InfectionContactEvent;
 import io.github.rs0325.ashenfrontier.core.team.TeamData;
 import io.github.rs0325.ashenfrontier.core.terminal.TerminalAttachments;
 import io.github.rs0325.ashenfrontier.core.terminal.TerminalModulesUpdate;
+import io.github.rs0325.ashenfrontier.world.BlockContamination;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.MudBlock;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
@@ -82,6 +89,8 @@ public final class AshenFrontierSurvival {
         ATTACHMENTS.register(bus);ENTITIES.register(bus);container.registerConfig(ModConfig.Type.SERVER,SPEC);
         bus.addListener(PhysiologyUpdate::register);
         NeoForge.EVENT_BUS.addListener(IntakeService::use);
+        NeoForge.EVENT_BUS.addListener(MedicalService::use);
+        NeoForge.EVENT_BUS.addListener(AshenFrontierSurvival::infectionContact);
         NeoForge.EVENT_BUS.addListener(FoodStorageService::observe);
         NeoForge.EVENT_BUS.addListener(FoodStorageService::history);
         NeoForge.EVENT_BUS.addListener(FoodStorageService::player);
@@ -120,6 +129,7 @@ public final class AshenFrontierSurvival {
             if(event.getOriginal() instanceof ServerPlayer original) {
                 CREATED_BELONGINGS.remove(original);
                 IntakeService.clear(original);
+                MedicalService.clear(original);
                 var previous=ACTIVE.remove(original);if(previous!=null)previous.logout();
                 var sourceData=original.getData(DATA);
                 PhysiologyData copied;
@@ -147,7 +157,7 @@ public final class AshenFrontierSurvival {
         NeoForge.EVENT_BUS.addListener(AshenFrontierSurvival::sleep);
         NeoForge.EVENT_BUS.addListener(AshenFrontierSurvival::continueSleep);
         NeoForge.EVENT_BUS.addListener(AshenFrontierSurvival::breakSpeed);
-        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event)->{ACTIVE.clear();CREATED_BELONGINGS.clear();DUE.clear();SurvivalRuntime.INPUTS.clear();IntakeService.clear();FoodStorageService.clear();ExposureSources.clear();});
+        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event)->{ACTIVE.clear();CREATED_BELONGINGS.clear();DUE.clear();SurvivalRuntime.INPUTS.clear();IntakeService.clear();MedicalService.clear();FoodStorageService.clear();ExposureSources.clear();});
     }
     public static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(MOD_ID,path); }
 
@@ -155,7 +165,7 @@ public final class AshenFrontierSurvival {
         if(event.getEntity() instanceof ServerPlayer player) {
             var previous=ACTIVE.remove(player);if(previous!=null)unschedule(previous);
             if(player.getData(DATA).blocked()) {
-                PhysiologyUpdate.send(player,new PhysiologyUpdate(0,true,EFFECTS.get(),false,true,0,1));return;
+                PhysiologyUpdate.send(player,new PhysiologyUpdate(0,true,EFFECTS.get(),false,true,0,1,0,0));return;
             }
             var runtime=new SurvivalRuntime(player);ACTIVE.put(player,runtime);runtime.login();
         }
@@ -164,6 +174,7 @@ public final class AshenFrontierSurvival {
         if(event.getEntity() instanceof ServerPlayer player) {
             CREATED_BELONGINGS.remove(player);
             IntakeService.clear(player);
+            MedicalService.clear(player);
             FoodStorageService.detach(player);
             var runtime=ACTIVE.remove(player);if(runtime!=null)runtime.logout();
         }
@@ -171,6 +182,7 @@ public final class AshenFrontierSurvival {
     private static void playerDeath(LivingDeathEvent event) {
         if(!event.isCanceled()&&event.getEntity() instanceof ServerPlayer player) {
             IntakeService.clear(player);
+            MedicalService.clear(player);
             var runtime=ACTIVE.remove(player);if(runtime!=null)runtime.logout();
         }
     }
@@ -265,8 +277,80 @@ public final class AshenFrontierSurvival {
     }
     private static void damage(LivingDamageEvent.Post event) {
         if(!APPLYING_DAMAGE&&event.getEntity() instanceof ServerPlayer player) {
-            var runtime=ACTIVE.get(player);if(runtime!=null&&event.getNewDamage()>0)runtime.hit(event.getNewDamage());
+            var runtime=ACTIVE.get(player);
+            double hp=event.getNewDamage();
+            if(runtime==null||hp<=0)return;
+            var source=event.getSource();
+            boolean drown=source.is(DamageTypes.DROWN);
+            boolean nonWound=isNonWoundDamage(source);
+            double entericProb=(drown||isInAnyWater(player))&&isInPollutedWater(player)?Infection.P0_ENTERIC_DROWNING:0;
+            double woundProb=0;
+            if(!nonWound&&hp>=2.0) {
+                woundProb=isContaminatedWoundEnvironment(player)?Infection.P0_WOUND_CONTAMINATED:Infection.P0_WOUND_TRAUMA;
+            }
+            runtime.hit(hp,woundProb,entericProb);
         }
+    }
+    private static boolean isNonWoundDamage(DamageSource source) {
+        return source.is(DamageTypes.DROWN)||source.is(DamageTypes.IN_WALL)||source.is(DamageTypes.STARVE)
+                ||source.is(DamageTypes.ON_FIRE)||source.is(DamageTypes.IN_FIRE)||source.is(DamageTypes.FREEZE)
+                ||source.is(DamageTypes.GENERIC_KILL)||source.is(DamageTypes.MAGIC)||source.is(DamageTypes.INDIRECT_MAGIC)
+                ||source.is(DamageTypes.WITHER)||source.is(DamageTypes.FELL_OUT_OF_WORLD)||source.is(DamageTypes.OUTSIDE_BORDER)
+                ||source.is(DamageTypes.BAD_RESPAWN_POINT)||source.is(DamageTypes.DRY_OUT)||source.is(DamageTypes.CRAMMING)
+                ||source.is(DamageTypes.DRAGON_BREATH)||source.is(DamageTypes.SONIC_BOOM);
+    }
+    private static void infectionContact(InfectionContactEvent event) {
+        var runtime=ACTIVE.get(event.player());
+        if(runtime==null||runtime.data.blocked())return;
+        switch(event.cause()) {
+            case ENTERIC_DROWNING -> runtime.infectionContact(Infection.Type.ENTERIC,Infection.P0_ENTERIC_DROWNING,event.barrierReduction());
+            case ENTERIC_CONTAMINATED_INTAKE -> runtime.infectionContact(Infection.Type.ENTERIC,Infection.P0_ENTERIC_CONTAMINATED_INTAKE,event.barrierReduction());
+            case WOUND_TRAUMA -> runtime.infectionContact(Infection.Type.WOUND,Infection.P0_WOUND_TRAUMA,event.barrierReduction());
+            case WOUND_CONTAMINATED -> runtime.infectionContact(Infection.Type.WOUND,Infection.P0_WOUND_CONTAMINATED,event.barrierReduction());
+            case ZOONOTIC_BITE -> runtime.infectionContact(Infection.Type.ZOONOTIC,Infection.P0_ZOONOTIC_BITE,event.barrierReduction());
+            case ZOONOTIC_MEAT_BARE_HAND -> runtime.infectionContact(Infection.Type.ZOONOTIC,Infection.P0_ZOONOTIC_MEAT_BARE_HAND,event.barrierReduction());
+            case ZOONOTIC_MEAT_TOOL -> runtime.infectionContact(Infection.Type.ZOONOTIC,Infection.P0_ZOONOTIC_MEAT_TOOL,event.barrierReduction());
+        }
+        event.markHandled();
+    }
+    private static boolean isInAnyWater(ServerPlayer player) {
+        if(player.isInWater())return true;
+        var level=player.serverLevel();
+        return isWaterFluid(level.getFluidState(player.blockPosition()))
+                ||isWaterFluid(level.getFluidState(BlockPos.containing(player.getEyePosition())));
+    }
+    private static boolean isWaterFluid(FluidState fluid) {
+        if(fluid.isEmpty())return false;
+        if(fluid.is(FluidTags.WATER))return true;
+        var key=BuiltInRegistries.FLUID.getKey(fluid.getType());
+        if(!key.getNamespace().equals("ashen_frontier"))return false;
+        String path=key.getPath();
+        return path.contains("clean_water")||path.contains("pure_water")||path.contains("ultrapure_water")
+                ||path.contains("raw_water")||path.contains("turbid_water")||path.contains("contaminated_water")
+                ||path.contains("toxic_water")||path.contains("polluted_seawater");
+    }
+    private static boolean isInPollutedWater(ServerPlayer player) {
+        var level=player.serverLevel();
+        return isPollutedFluid(level.getFluidState(player.blockPosition()))
+                ||isPollutedFluid(level.getFluidState(BlockPos.containing(player.getEyePosition())));
+    }
+    private static boolean isPollutedFluid(FluidState fluid) {
+        if(fluid.isEmpty())return false;
+        var key=BuiltInRegistries.FLUID.getKey(fluid.getType());
+        String path=key.getPath();
+        if(key.getNamespace().equals("ashen_frontier")&&(path.endsWith("clean_water")||path.endsWith("pure_water")||path.endsWith("ultrapure_water")))return false;
+        return fluid.is(FluidTags.WATER)||(key.getNamespace().equals("ashen_frontier")
+                &&(path.contains("raw_water")||path.contains("turbid_water")||path.contains("contaminated_water")||path.contains("toxic_water")||path.contains("polluted_seawater")));
+    }
+    private static boolean isContaminatedWoundEnvironment(ServerPlayer player) {
+        if(isInAnyWater(player))return true;
+        var level=player.serverLevel();
+        if(!level.canSeeSky(player.blockPosition()))return false;
+        var ground=player.getOnPos();
+        var state=level.getBlockState(ground);
+        if(state.getBlock() instanceof MudBlock||state.is(Blocks.MUDDY_MANGROVE_ROOTS))return true;
+        var soil=BlockContamination.get(level,ground);
+        return soil.isPresent()&&soil.get().stage(SoilContamination.Kind.BIOLOGICAL)>=1;
     }
     private static void starvation(LivingDamageEvent.Pre event) {
         if(event.getEntity() instanceof ServerPlayer player&&ACTIVE.containsKey(player)&&event.getSource().is(DamageTypes.STARVE))
