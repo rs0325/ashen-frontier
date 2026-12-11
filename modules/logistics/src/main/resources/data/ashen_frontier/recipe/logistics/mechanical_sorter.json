@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BKB",
+    "H P",
+    " C "
+  ],
+  "key": {
+    "B": {
+      "item": "ashen_frontier:timber_board"
+    },
+    "K": {
+      "item": "ashen_frontier:wooden_chute"
+    },
+    "H": {
+      "item": "ashen_frontier:tool_handle"
+    },
+    "P": {
+      "item": "ashen_frontier:pebble"
+    },
+    "C": {
+      "item": "ashen_frontier:cordage"
+    }
+  },
+  "result": {
+    "id": "ashen_frontier:mechanical_sorter",
+    "count": 1
+  }
+}

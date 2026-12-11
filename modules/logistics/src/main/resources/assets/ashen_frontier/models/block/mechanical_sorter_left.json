@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "ashen_frontier:block/mechanical_sorter_side",
+    "up": "ashen_frontier:block/mechanical_sorter_top",
+    "down": "ashen_frontier:block/mechanical_sorter_side",
+    "north": "ashen_frontier:block/mechanical_sorter_front",
+    "south": "ashen_frontier:block/mechanical_sorter_side",
+    "east": "ashen_frontier:block/mechanical_sorter_side",
+    "west": "ashen_frontier:block/mechanical_sorter_branch"
+  }
+}

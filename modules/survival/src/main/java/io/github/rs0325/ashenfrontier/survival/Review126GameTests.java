@@ -3,6 +3,7 @@ package io.github.rs0325.ashenfrontier.survival;
 import io.github.rs0325.ashenfrontier.climate.EnvironmentConnectionGameTests;
 import io.github.rs0325.ashenfrontier.core.ItemProperties;
 import io.github.rs0325.ashenfrontier.core.SoilContamination;
+import io.github.rs0325.ashenfrontier.core.logistics.PortableItemContents;
 import io.github.rs0325.ashenfrontier.world.BlockContamination;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -185,6 +186,23 @@ public final class Review126GameTests {
                 h.assertTrue(p.runtime.data.frames.isEmpty()&&java.util.Arrays.equals(before,p.runtime.data.body.values()),"通常の量0予約は復元しても栄養・ビタミンへ無作用");
             }
         } finally { SurvivalRuntime.INPUTS.remove(level); }
+        h.succeed();
+    }
+    @GameTest(template="empty",templateNamespace=AshenFrontierSurvival.MOD_ID,batch="review126",timeoutTicks=400)
+    public static void portableContainerExposesRadioactiveContentsToRadiationField(GameTestHelper h) throws Exception {
+        try(var f=new EnvironmentConnectionGameTests.Fixture(h);
+            var person=new SurvivalGameTests.Person(f.level,f.pos,"crate_rad")) {
+            ItemStack hot=source(f.level.getGameTime());
+            try(var reg=PortableItemContents.register(s->s.is(Items.BARREL), s->java.util.List.of(hot))) {
+                ItemStack dummyCrate=new ItemStack(Items.BARREL,1);
+                h.assertTrue(ExposureSources.relevant(dummyCrate),"携帯容器内の放射性アイテムをExposureSourcesが検出すること");
+                person.player.getInventory().setItem(0,dummyCrate);
+                try(var point=finish(new RadiationField.Point(person.player))) {
+                    h.assertTrue(!point.rates.isEmpty()&&point.rates.stream().anyMatch(r->r.lower()>0),
+                            "RadiationFieldが携帯容器内の放射性アイテムを透過評価すること");
+                }
+            }
+        }
         h.succeed();
     }
 }
