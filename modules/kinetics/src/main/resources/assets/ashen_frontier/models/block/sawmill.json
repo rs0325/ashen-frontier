@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "top": "ashen_frontier:block/sawmill_top",
+    "front": "ashen_frontier:block/sawmill_front",
+    "side": "ashen_frontier:block/sawmill_side"
+  }
+}

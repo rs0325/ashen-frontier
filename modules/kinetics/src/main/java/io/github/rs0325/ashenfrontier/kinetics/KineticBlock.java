@@ -218,10 +218,36 @@ public class KineticBlock extends Block implements EntityBlock {
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
+        if (partType == KineticPartType.WOODEN_BEARING_BLOCK && stack.is(KineticsContent.item("plant_oil"))) {
+            if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
+                if (serverLevel.getBlockEntity(pos) instanceof KineticBlockEntity kinetic) {
+                    var wear = stack.get(ItemProperties.WEAR);
+                    double used = wear != null ? wear.value() : 0.0;
+                    double max = wear != null ? wear.maximum() : RotaryMachinePhysics.PLANT_OIL_MAX_USES;
+                    if (used >= max) {
+                        if (!serverPlayer.isCreative()) stack.shrink(1);
+                        return ItemInteractionResult.CONSUME;
+                    }
+                    kinetic.applyLubrication(serverLevel, RotaryMachinePhysics.PLANT_OIL_DURATION_SECONDS);
+                    KineticNetworkManager.get(serverLevel).flushNow();
+                    if (!serverPlayer.isCreative()) {
+                        double nextUsed = used + 1.0;
+                        if (nextUsed >= max) {
+                            stack.shrink(1);
+                        } else {
+                            stack.set(ItemProperties.WEAR, ItemProperties.Wear.of(nextUsed, max));
+                        }
+                    }
+                    serverPlayer.displayClientMessage(Component.translatable("kinetics.ashen_frontier.lubricated"), true);
+                }
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (partType == KineticPartType.WOODEN_BEARING_BLOCK && stack.is(RelicContent.item("lubricant_can"))) {
             if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
                 if (serverLevel.getBlockEntity(pos) instanceof KineticBlockEntity kinetic) {
                     kinetic.applyLubrication(serverLevel, 1800.0);
+                    KineticNetworkManager.get(serverLevel).flushNow();
                     if (!serverPlayer.isCreative()) stack.shrink(1);
                     serverPlayer.displayClientMessage(Component.translatable("kinetics.ashen_frontier.lubricated"), true);
                 }

@@ -47,6 +47,14 @@ public final class KineticsContent {
             () -> new KineticBlock.PulleyBlock(woodProps(1.2f, false)));
     public static final DeferredHolder<Block, KineticBlock.ClutchBlock> WOODEN_CLUTCH = BLOCKS.register("wooden_clutch",
             () -> new KineticBlock.ClutchBlock(woodProps(1.5f, true)));
+    public static final DeferredHolder<Block, RotaryProcessorBlock> MILLSTONE = BLOCKS.register("millstone",
+            () -> new RotaryProcessorBlock(RotaryProcessorBlock.Kind.MILLSTONE, stoneProps(2.5f)));
+    public static final DeferredHolder<Block, RotaryProcessorBlock> SAWMILL = BLOCKS.register("sawmill",
+            () -> new RotaryProcessorBlock(RotaryProcessorBlock.Kind.SAWMILL, woodProps(1.8f, true)));
+    public static final DeferredHolder<Block, MechanicalBellowsBlock> MECHANICAL_BELLOWS = BLOCKS.register("mechanical_bellows",
+            () -> new MechanicalBellowsBlock(woodProps(1.4f, true)));
+    public static final DeferredHolder<Block, MechanicalPumpBlock> MECHANICAL_PUMP = BLOCKS.register("mechanical_pump",
+            () -> new MechanicalPumpBlock(woodProps(1.8f, true)));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<KineticBlockEntity>> KINETIC_ENTITY =
             ENTITIES.register("kinetic_part", () -> BlockEntityType.Builder.of(
@@ -61,6 +69,22 @@ public final class KineticsContent {
                     SALVAGED_GEARBOX.get(),
                     WOODEN_PULLEY.get(),
                     WOODEN_CLUTCH.get()
+            ).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RotaryProcessorBlockEntity>> ROTARY_PROCESSOR_ENTITY =
+            ENTITIES.register("rotary_processor", () -> BlockEntityType.Builder.of(
+                    RotaryProcessorBlockEntity::new,
+                    MILLSTONE.get(),
+                    SAWMILL.get()
+            ).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MechanicalBellowsBlockEntity>> MECHANICAL_BELLOWS_ENTITY =
+            ENTITIES.register("mechanical_bellows", () -> BlockEntityType.Builder.of(
+                    MechanicalBellowsBlockEntity::new,
+                    MECHANICAL_BELLOWS.get()
+            ).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MechanicalPumpBlockEntity>> MECHANICAL_PUMP_ENTITY =
+            ENTITIES.register("mechanical_pump", () -> BlockEntityType.Builder.of(
+                    MechanicalPumpBlockEntity::new,
+                    MECHANICAL_PUMP.get()
             ).build(null));
 
     private KineticsContent() {}
@@ -80,9 +104,23 @@ public final class KineticsContent {
                 .pushReaction(PushReaction.BLOCK);
     }
 
+    private static BlockBehaviour.Properties stoneProps(float strength) {
+        return BlockBehaviour.Properties.of()
+                .strength(strength)
+                .sound(SoundType.STONE)
+                .pushReaction(PushReaction.BLOCK);
+    }
+
     public static void register(IEventBus bus) {
         ENTRIES.put("timber_board", ITEMS.register("timber_board", () -> new Item(new Item.Properties())));
         ENTRIES.put("woven_belt", ITEMS.register("woven_belt", () -> new Item(new Item.Properties().stacksTo(16))));
+        ENTRIES.put("millstone_disc", ITEMS.register("millstone_disc", () -> new Item(new Item.Properties().stacksTo(16))));
+        ENTRIES.put("plant_oil", ITEMS.register("plant_oil", () -> new Item(new Item.Properties()
+                .stacksTo(1)
+                .component(ItemProperties.WEAR.get(), ItemProperties.Wear.of(0, RotaryMachinePhysics.PLANT_OIL_MAX_USES)))));
+        ENTRIES.put("flint_saw_blade", ITEMS.register("flint_saw_blade", () -> new Item(new Item.Properties()
+                .stacksTo(1)
+                .component(ItemProperties.WEAR.get(), ItemProperties.Wear.of(0, RotaryMachinePhysics.FLINT_SAW_BLADE_MAX_WEAR)))));
         ENTRIES.put("wooden_mallet", ITEMS.register("wooden_mallet", () -> new Item(new Item.Properties()
                 .stacksTo(1)
                 .component(ItemProperties.WEAR.get(), ItemProperties.Wear.of(0, 96)))));
@@ -97,6 +135,10 @@ public final class KineticsContent {
         registerBlockItem("salvaged_gearbox", SALVAGED_GEARBOX, 64);
         registerBlockItem("wooden_pulley", WOODEN_PULLEY, 64);
         registerBlockItem("wooden_clutch", WOODEN_CLUTCH, 64);
+        registerBlockItem("millstone", MILLSTONE, 16);
+        registerBlockItem("sawmill", SAWMILL, 16);
+        registerBlockItem("mechanical_bellows", MECHANICAL_BELLOWS, 16);
+        registerBlockItem("mechanical_pump", MECHANICAL_PUMP, 16);
 
         BLOCKS.register(bus);
         ITEMS.register(bus);
@@ -119,13 +161,17 @@ public final class KineticsContent {
         if (event.getTabKey().equals(CoreCreativeTab.MATERIALS.getKey())) {
             event.accept(item("timber_board"));
             event.accept(item("woven_belt"));
+            event.accept(item("millstone_disc"));
+            event.accept(item("plant_oil"));
         } else if (event.getTabKey().equals(CoreCreativeTab.TOOLS.getKey())) {
             event.accept(item("wooden_mallet"));
+            event.accept(item("flint_saw_blade"));
         } else if (event.getTabKey().equals(CoreCreativeTab.FUNCTIONAL_BLOCKS.getKey())) {
             for (String id : List.of(
                     "hand_crank", "wooden_shaft", "wooden_bearing_block", "salvaged_bearing_block",
                     "small_wooden_gear", "large_wooden_gear", "wooden_gearbox", "salvaged_gearbox",
-                    "wooden_pulley", "wooden_clutch")) {
+                    "wooden_pulley", "wooden_clutch",
+                    "millstone", "sawmill", "mechanical_bellows", "mechanical_pump")) {
                 event.accept(item(id));
             }
         }

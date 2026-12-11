@@ -1,0 +1,36 @@
+{
+  "name": "research.ashen_frontier.t1.rotary_processing",
+  "description": "research.ashen_frontier.t1.rotary_processing.description",
+  "prerequisites": [
+    "ashen_frontier:t1/rotary_fundamentals",
+    "ashen_frontier:t0/pottery"
+  ],
+  "conditions": [
+    {
+      "type": "ashen_frontier:kinetics_event",
+      "id": "rotary_processing_ready"
+    }
+  ],
+  "unlocks": [
+    "ashen_frontier:kinetics/millstone_disc",
+    "ashen_frontier:kinetics/flint_saw_blade",
+    "ashen_frontier:kinetics/millstone",
+    "ashen_frontier:kinetics/sawmill",
+    "ashen_frontier:kinetics/mechanical_bellows",
+    "ashen_frontier:kinetics/mechanical_pump",
+    "ashen_frontier:kinetics/millstone_grain_meal",
+    "ashen_frontier:kinetics/millstone_plant_oil",
+    "ashen_frontier:kinetics/millstone_pebble_to_gravel",
+    "ashen_frontier:kinetics/millstone_gravel_to_sand",
+    "ashen_frontier:kinetics/sawmill_timber_board_log",
+    "ashen_frontier:kinetics/sawmill_timber_board_scrap",
+    "ashen_frontier:kinetics/sawmill_timber_board_fuelwood",
+    "ashen_frontier:kinetics/sawmill_wooden_shaft_log",
+    "ashen_frontier:kinetics/sawmill_wooden_shaft_fuelwood",
+    "ashen_frontier:kinetics/damaged_sawmill_timber_board_log",
+    "ashen_frontier:kinetics/damaged_sawmill_timber_board_scrap",
+    "ashen_frontier:kinetics/damaged_sawmill_timber_board_fuelwood",
+    "ashen_frontier:kinetics/damaged_sawmill_wooden_shaft_log",
+    "ashen_frontier:kinetics/damaged_sawmill_wooden_shaft_fuelwood"
+  ]
+}
