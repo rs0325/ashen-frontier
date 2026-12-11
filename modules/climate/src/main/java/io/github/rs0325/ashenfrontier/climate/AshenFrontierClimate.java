@@ -29,7 +29,7 @@ public final class AshenFrontierClimate {
     public static final String MOD_ID = "ashen_frontier_climate";
     static final ModConfigSpec SPEC;
     static final ModConfigSpec.LongValue TICKS_PER_DAY;
-    static final ModConfigSpec.IntValue WEATHER_INTERVAL,WEATHER_CELL_BUDGET,WEATHER_MICROS;
+    static final ModConfigSpec.IntValue WEATHER_INTERVAL,WEATHER_CELL_BUDGET,WEATHER_MICROS,SEASONAL_SNOW_COLUMNS_PER_TICK;
     static final ModConfigSpec.BooleanValue DYNAMIC_WEATHER;
     static final java.util.Map<WeatherEvent,ModConfigSpec.BooleanValue> EVENT_ENABLED=new java.util.EnumMap<>(WeatherEvent.class);
     private static final AtomicLong PENDING_DAY_LENGTH = new AtomicLong();
@@ -40,6 +40,7 @@ public final class AshenFrontierClimate {
         WEATHER_INTERVAL=builder.comment("気象の論理更新間隔（server tick、10～30実秒）。").defineInRange("weatherIntervalTicks",600,200,600);
         WEATHER_CELL_BUDGET=builder.comment("1tickの気象計算セル上限。").defineInRange("weatherCellBudget",2048,16,8192);
         WEATHER_MICROS=builder.comment("1tickの気象処理の目標時間予算（マイクロ秒）。").defineInRange("weatherBudgetMicros",600,100,900);
+        SEASONAL_SNOW_COLUMNS_PER_TICK=builder.comment("季節積雪の地表反映上限（列/tick、0で地表反映のみ停止）。").defineInRange("seasonalSnowColumnsPerTick",128,0,128);
         DYNAMIC_WEATHER=builder.comment("falseは明示的な固定気候モード。履歴へ記録する。").define("dynamicWeather",true);
         builder.push("weatherEvents");
         for(var type:WeatherEvent.values())EVENT_ENABLED.put(type,builder.define(type.name().toLowerCase(java.util.Locale.ROOT),true));
@@ -60,6 +61,7 @@ public final class AshenFrontierClimate {
         NeoForge.EVENT_BUS.addListener(AshenFrontierClimate::tick);
         NeoForge.EVENT_BUS.addListener(WeatherService::started);
         NeoForge.EVENT_BUS.addListener(WeatherService::tick);
+        SeasonalSnowService.install(bus);
         HydrologyService.install();
     }
 
@@ -70,6 +72,7 @@ public final class AshenFrontierClimate {
     private static void beforeStart(ServerAboutToStartEvent event) {
         PENDING_DAY_LENGTH.set(0);
         WeatherService.reset();
+        SeasonalSnowService.reset();
         HydrologyService.reset();
         var root=event.getServer().getWorldPath(LevelResource.ROOT);
         var roomPaths=new java.util.ArrayList<java.nio.file.Path>();
@@ -102,6 +105,12 @@ public final class AshenFrontierClimate {
             try {
                 HydrologyStore.verify(NbtIo.readCompressed(hydrologyPath,NbtAccounter.unlimitedHeap()).getCompound("data"));
             } catch(IOException|RuntimeException e) { throw new IllegalStateException("保存済み水文端数を読めません",e); }
+        }
+        var snowPath=event.getServer().getWorldPath(LevelResource.ROOT).resolve("data/"+SeasonalSnowStore.ID+".dat");
+        if(Files.exists(snowPath)) {
+            try {
+                SeasonalSnowStore.verify(NbtIo.readCompressed(snowPath,NbtAccounter.unlimitedHeap()).getCompound("data"));
+            } catch(IOException|RuntimeException e) { throw new IllegalStateException("保存済み季節積雪を読めません",e); }
         }
         if (!Files.exists(path)) return;
         // SavedDataが破損履歴を新規時計に置換する前に検査する。

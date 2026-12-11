@@ -31,6 +31,9 @@ public final class WeatherModel {
         return mean[cell]-Math.cos(2*Math.PI*(days/24-0.04))*season[cell]
                 -Math.cos(2*Math.PI*(days+0.125))*daily[cell];
     }
+    double temperatureWithPhase(int cell,double seasonal,double dailyPhase) {
+        return mean[cell]+seasonal*season[cell]+dailyPhase*daily[cell];
+    }
     static double capacity(double temperature) { return Math.clamp(10+(temperature-273.15),3,70); }
     public WeatherFrame initial(WeatherSettings settings,io.github.rs0325.ashenfrontier.core.time.DayLengthHistory history,double graceEnd) {
         var time=new WeatherTime(history);

@@ -441,6 +441,17 @@ public final class RoomAir extends SavedData {
     }
 
     /** 部屋探索を要求し、現在または過去の状態を返す。airPositionは設備直上/生理の目位置の空間。 */
+    /** 既に確定済みの現在室（INDOOR）に属するかを追加探索なしで照会する。 */
+    public boolean isConfirmedIndoor(BlockPos airPosition) {
+        if (!ENABLED.get()) return false;
+        long posLong = airPosition.asLong();
+        long now = level.getGameTime();
+        for (var r : byChunk.getOrDefault(chunk(posLong), List.of())) {
+            if (r.ready && r.from <= now && now < r.to && r.contains(posLong)) return true;
+        }
+        return false;
+    }
+
     public Sample sample(BlockPos airPosition, long tick) {
         flushPending();
         if (tick < 0 || tick > level.getGameTime()) throw new IllegalArgumentException("室内照会時刻が不正です");
