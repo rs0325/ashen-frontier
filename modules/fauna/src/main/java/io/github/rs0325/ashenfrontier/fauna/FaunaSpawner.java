@@ -4,6 +4,7 @@ import io.github.rs0325.ashenfrontier.core.world.WorldRegionQuery;
 import io.github.rs0325.ashenfrontier.fauna.FaunaSpawnRules.Species;
 import io.github.rs0325.ashenfrontier.survival.AshenFrontierSurvival;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
@@ -17,7 +18,10 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * プレイヤー周囲32〜72mの屋外地表のみを低頻度（7実秒周期）で判定する感染動物スポーナー。
@@ -92,28 +96,47 @@ public final class FaunaSpawner {
 
     private static int trySpawnAt(ServerLevel level, BlockPos candidate, Species species,
                                   List<ServerPlayer> players, List<BlockPos> playerBeds, double elapsedGameSeconds) {
+        // 安価な判定から先に弾き、POI検索やエンティティ集計の不要な実行を避ける。
+        if (!AshenFrontierFauna.isSpawnEnabled() || !WorldRegionQuery.isConnected()) return 0;
+        if (FaunaSpawnRules.isGracePeriodActive(elapsedGameSeconds)) return 0;
         if (!level.isLoaded(candidate)) return 0;
+
         int regionId = WorldRegionQuery.regionId(level, candidate);
-        int currentCount = countInRegion(level, species, regionId);
+        if (!species.allowedInRegion(regionId)) return 0;
+
         double nearestPlayer = nearestPlayerDistance(candidate, players);
+        if (!FaunaSpawnRules.isWithinSpawnRing(nearestPlayer)) return 0;
+
         boolean protectedSafe = WorldRegionQuery.isProtectedSafeZone(level, candidate);
+        if (protectedSafe) return 0;
+
         double walkwayDist = WorldRegionQuery.walkwayDistance(level, candidate);
-        boolean nearBed = isNearAnyValidBed(level, candidate, playerBeds);
+        if (FaunaSpawnRules.isWithinWalkwaySafeZone(walkwayDist)) return 0;
+
         boolean indoor = AshenFrontierSurvival.isIndoor(level, candidate);
+        if (indoor) return 0;
+
         boolean validSurface = isValidOutdoorSurface(level, candidate);
+        if (!validSurface) return 0;
+
+        int currentCount = countInRegion(level, species, regionId);
+        if (currentCount >= species.regionCap()) return 0;
+
+        boolean nearBed = isNearAnyValidBed(level, candidate, playerBeds);
+        if (nearBed) return 0;
 
         var ctx = new FaunaSpawnRules.SpawnContext(
-                AshenFrontierFauna.isSpawnEnabled(),
-                WorldRegionQuery.isConnected(),
+                true,
+                true,
                 elapsedGameSeconds,
                 regionId,
                 species,
                 currentCount,
-                protectedSafe,
+                false,
                 walkwayDist,
-                nearBed,
-                indoor,
-                validSurface,
+                false,
+                false,
+                true,
                 nearestPlayer
         );
         if (!FaunaSpawnRules.canSpawn(ctx)) return 0;
@@ -122,7 +145,7 @@ public final class FaunaSpawner {
         int groupCount = FaunaSpawnRules.allowedGroupCount(species, currentCount, desired);
         int spawned = 0;
         for (int i = 0; i < groupCount; i++) {
-            BlockPos pos = i == 0 ? candidate : findCompanionPos(level, candidate, players, playerBeds);
+            BlockPos pos = i == 0 ? candidate : findCompanionPos(level, candidate, regionId, players, playerBeds);
             if (pos == null) break;
             if (spawnSingle(level, pos, species, regionId) != null) {
                 spawned++;
@@ -131,7 +154,7 @@ public final class FaunaSpawner {
         return spawned;
     }
 
-    private static BlockPos findCompanionPos(ServerLevel level, BlockPos origin,
+    private static BlockPos findCompanionPos(ServerLevel level, BlockPos origin, int expectedRegionId,
                                              List<ServerPlayer> players, List<BlockPos> playerBeds) {
         RandomSource random = level.getRandom();
         for (int i = 0; i < 6; i++) {
@@ -145,12 +168,13 @@ public final class FaunaSpawner {
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             BlockPos pos = new BlockPos(x, y, z);
             if (Math.abs(y - origin.getY()) > 3) continue;
-            if (!isValidOutdoorSurface(level, pos)) continue;
+            if (WorldRegionQuery.regionId(level, pos) != expectedRegionId) continue;
+            if (!FaunaSpawnRules.isWithinSpawnRing(nearestPlayerDistance(pos, players))) continue;
             if (WorldRegionQuery.isProtectedSafeZone(level, pos)) continue;
             if (WorldRegionQuery.isWithinWalkway(level, pos, FaunaSpawnRules.WALKWAY_SAFE_DISTANCE)) continue;
-            if (isNearAnyValidBed(level, pos, playerBeds)) continue;
             if (AshenFrontierSurvival.isIndoor(level, pos)) continue;
-            if (!FaunaSpawnRules.isWithinSpawnRing(nearestPlayerDistance(pos, players))) continue;
+            if (!isValidOutdoorSurface(level, pos)) continue;
+            if (isNearAnyValidBed(level, pos, playerBeds)) continue;
             return pos;
         }
         return null;
@@ -165,26 +189,28 @@ public final class FaunaSpawner {
         entity.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, level.getRandom().nextFloat() * 360.0F, 0.0F);
         entity.setHomePos(pos);
         entity.setSpawnRegionId(regionId);
-        return level.addFreshEntity(entity) ? entity : null;
+        if (!level.addFreshEntity(entity)) return null;
+        FaunaPopulationData.get(level).register(entity.getUUID(), species, regionId);
+        return entity;
     }
 
-    /** 対象種・地域のロード中生存個体数を数える（4人マルチでも地域単位で上限固定）。 */
+    /** 対象種・地域のロード中およびアンロード済み生存個体数を数える（4人マルチでも地域単位で上限固定）。 */
     public static int countInRegion(ServerLevel level, Species species, int regionId) {
         if (regionId <= 0) return 0;
         var type = species == Species.INFECTED_STRAY_DOG
                 ? FaunaContent.INFECTED_STRAY_DOG.get()
                 : FaunaContent.FERAL_BOAR.get();
-        int count = 0;
+        Set<UUID> loadedIds = new HashSet<>();
         for (InfectedFaunaEntity entity : level.getEntities(type, e -> e.isAlive() && !e.isRemoved())) {
             int entityRegion = entity.spawnRegionId();
             if (entityRegion <= 0) {
                 entityRegion = WorldRegionQuery.regionId(level, entity.blockPosition());
             }
             if (entityRegion == regionId) {
-                count++;
+                loadedIds.add(entity.getUUID());
             }
         }
-        return count;
+        return loadedIds.size() + FaunaPopulationData.get(level).count(species, regionId, loadedIds);
     }
 
     private static List<BlockPos> collectPlayerBeds(ServerLevel level, List<ServerPlayer> players) {
@@ -229,7 +255,7 @@ public final class FaunaSpawner {
         if (level.getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ()) > pos.getY()) return false;
         BlockPos below = pos.below();
         BlockState ground = level.getBlockState(below);
-        if (!ground.isFaceSturdy(level, below, net.minecraft.core.Direction.UP)) return false;
+        if (!ground.isFaceSturdy(level, below, Direction.UP)) return false;
         if (!ground.getFluidState().isEmpty() || ground.is(BlockTags.LEAVES)) return false;
         BlockState feet = level.getBlockState(pos);
         BlockState head = level.getBlockState(pos.above());

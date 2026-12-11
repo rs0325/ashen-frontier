@@ -3,6 +3,7 @@ package io.github.rs0325.ashenfrontier.fauna;
 import com.mojang.authlib.GameProfile;
 import io.github.rs0325.ashenfrontier.core.ItemProperties;
 import io.github.rs0325.ashenfrontier.core.MaterialData;
+import io.github.rs0325.ashenfrontier.core.catalog.RelicContent;
 import io.github.rs0325.ashenfrontier.core.food.FoodUse;
 import io.github.rs0325.ashenfrontier.core.food.FoodUseCancel;
 import io.github.rs0325.ashenfrontier.core.medical.InfectionContactEvent;
@@ -28,8 +29,15 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.storage.PrimaryLevelData;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -77,6 +85,7 @@ public final class FaunaGameTests {
     private static void clearFauna(ServerLevel level) {
         for (var e : List.copyOf(level.getEntities(FaunaContent.INFECTED_STRAY_DOG.get(), x -> true))) e.discard();
         for (var e : List.copyOf(level.getEntities(FaunaContent.FERAL_BOAR.get(), x -> true))) e.discard();
+        FaunaPopulationData.get(level).clear();
     }
 
     private static void prepareOutdoorPad(ServerLevel level, BlockPos surfacePos) {
@@ -145,7 +154,7 @@ public final class FaunaGameTests {
             }
             level.setBlockAndUpdate(roofPos, Blocks.AIR.defaultBlockState());
 
-            // 有効寝床24m以内で禁止
+            // 有効寝床24m以内で禁止（リスポーン設定済み経路）
             BlockPos bedPos = spawnPos.offset(10, 0, 0);
             level.setBlockAndUpdate(bedPos.below(), Blocks.GRASS_BLOCK.defaultBlockState());
             level.setBlockAndUpdate(bedPos, Blocks.RED_BED.defaultBlockState());
@@ -157,12 +166,34 @@ public final class FaunaGameTests {
             level.setBlockAndUpdate(bedPos, Blocks.AIR.defaultBlockState());
             player.setRespawnPosition(level.dimension(), null, 0.0F, false, false);
 
-            // 4. 条件を満たせば地域1で野犬、地域3でブタが出現する
+            // 有効寝床24m以内で禁止（リスポーン未設定・BedPart.HEAD の PoiTypes.HOME 経路）
+            level.setBlockAndUpdate(bedPos, Blocks.RED_BED.defaultBlockState().setValue(BedBlock.PART, BedPart.HEAD));
             try (var ignored = WorldRegionQuery.overrideForTest(fixedRegion(1, false, 20.0))) {
+                h.assertTrue(FaunaSpawner.trySpawnAt(level, spawnPos, Species.INFECTED_STRAY_DOG, players) == 0,
+                        "未設定でもBedPart.HEADの寝床POIから24m以内はスポーンしない");
+            }
+            level.setBlockAndUpdate(bedPos, Blocks.AIR.defaultBlockState());
+
+            // 地域境界での2頭目スポーンが対象外地域4へはみ出さない
+            var boundaryRegion = new WorldRegionQuery.Provider() {
+                @Override public int regionId(ServerLevel lvl, BlockPos p) {
+                    return p.getX() == spawnPos.getX() && p.getZ() == spawnPos.getZ() ? 1 : 4;
+                }
+                @Override public boolean isProtectedSafeZone(ServerLevel lvl, BlockPos p) { return false; }
+                @Override public double walkwayDistance(ServerLevel lvl, BlockPos p) { return Double.POSITIVE_INFINITY; }
+            };
+            try (var ignored = WorldRegionQuery.overrideForTest(boundaryRegion)) {
+                int spawned = FaunaSpawner.trySpawnAt(level, spawnPos, Species.INFECTED_STRAY_DOG, players);
+                h.assertTrue(spawned == 1, "周囲が対象外地域のときは2頭目がはみ出さず1頭のみ出現: actual=" + spawned);
+            }
+            clearFauna(level);
+
+            // 4. 条件を満たせば地域1で野犬、地域3でブタが出現する
+            try (var ignored = WorldRegionQuery.overrideForTest(fixedRegion(1, false, Double.POSITIVE_INFINITY))) {
                 h.assertTrue(FaunaSpawner.trySpawnAt(level, spawnPos, Species.INFECTED_STRAY_DOG, players) >= 1,
                         "条件を満たせば地域1に感染野犬が出現する");
             }
-            try (var ignored = WorldRegionQuery.overrideForTest(fixedRegion(3, false, 20.0))) {
+            try (var ignored = WorldRegionQuery.overrideForTest(fixedRegion(3, false, Double.POSITIVE_INFINITY))) {
                 h.assertTrue(FaunaSpawner.trySpawnAt(level, spawnPos, Species.FERAL_BOAR, players) == 1,
                         "条件を満たせば地域3に野生化ブタが出現する");
             }
@@ -204,6 +235,20 @@ public final class FaunaGameTests {
                         "4人時でも感染野犬の地域上限は4頭固定: actual=" + dogs);
                 h.assertTrue(boars == FaunaSpawnRules.BOAR_REGION_CAP,
                         "4人時でも野生化ブタの地域上限は3頭固定: actual=" + boars);
+
+                // アンロード済み個体が台帳に残っている場合も地域上限に計上され超過しない
+                clearFauna(level);
+                UUID unloaded1 = UUID.randomUUID();
+                UUID unloaded2 = UUID.randomUUID();
+                UUID unloaded3 = UUID.randomUUID();
+                FaunaPopulationData.get(level).register(unloaded1, Species.FERAL_BOAR, 2);
+                FaunaPopulationData.get(level).register(unloaded2, Species.FERAL_BOAR, 2);
+                FaunaPopulationData.get(level).register(unloaded3, Species.FERAL_BOAR, 2);
+                h.assertTrue(FaunaSpawner.trySpawnAt(level, spawnPos, Species.FERAL_BOAR, players) == 0,
+                        "アンロード個体3頭が台帳にある地域2ではブタが追加スポーンしない");
+                FaunaPopulationData.get(level).unregister(unloaded3);
+                h.assertTrue(FaunaSpawner.trySpawnAt(level, spawnPos, Species.FERAL_BOAR, players) == 1,
+                        "台帳解除で1枠空けば1頭だけスポーンする");
             }
             h.succeed();
         } finally {
@@ -295,12 +340,16 @@ public final class FaunaGameTests {
         }
 
         List<InfectionContactEvent.Cause> observedCauses = new ArrayList<>();
+        boolean[] lastHandled = {false};
         Consumer<InfectionContactEvent> listener = event -> {
             if (event.player() == player) {
                 observedCauses.add(event.cause());
+                if (event.handled()) {
+                    lastHandled[0] = true;
+                }
             }
         };
-        NeoForge.EVENT_BUS.addListener(listener);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, listener);
 
         try {
             // 1. 汚染肉の質量0.4kgと通常摂取拒否（右クリック実操作＋FoodUse経路）
@@ -322,26 +371,38 @@ public final class FaunaGameTests {
             h.assertFalse(FoodUse.request(player, InteractionHand.MAIN_HAND, FoodUse.Action.START),
                     "FoodUse.STARTでもFoodEvidence不在で確実に拒否される");
 
-            // 2. 素手でのスタック拾得は1イベント1回だけZOONOTIC_MEAT_BARE_HANDを通知
+            // 2. 素手でのスタック拾得（実ItemEntity.playerTouch経路）は1イベント1回だけZOONOTIC_MEAT_BARE_HANDを通知し#127が受理
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             ItemStack droppedStack = new ItemStack(FaunaContent.CONTAMINATED_MEAT.get(), 3);
+            ItemEntity realPickup = new ItemEntity(level, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5, droppedStack.copy());
+            realPickup.setNoPickUpDelay();
+            lastHandled[0] = false;
+            realPickup.playerTouch(player);
+            h.assertTrue(observedCauses.equals(List.of(InfectionContactEvent.Cause.ZOONOTIC_MEAT_BARE_HAND)),
+                    "3個スタック素手実拾得でも通知は1回のみ: " + observedCauses);
+            h.assertTrue(lastHandled[0], "survival側がZOONOTIC_MEAT_BARE_HANDを受理している");
+
+            // 3. WEAR付き非工具（革など）は素手扱い、実工具（stone_hammer）はZOONOTIC_MEAT_TOOL
+            observedCauses.clear();
+            ItemStack wearNonTool = new ItemStack(Items.LEATHER);
+            wearNonTool.set(ItemProperties.WEAR.get(), ItemProperties.Wear.of(0, 16));
+            player.setItemInHand(InteractionHand.MAIN_HAND, wearNonTool);
             ItemEntity itemEntity = new ItemEntity(level, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5, droppedStack.copy());
             itemEntity.setItem(ItemStack.EMPTY);
             NeoForge.EVENT_BUS.post(new ItemEntityPickupEvent.Post(player, itemEntity, droppedStack.copy()));
             h.assertTrue(observedCauses.equals(List.of(InfectionContactEvent.Cause.ZOONOTIC_MEAT_BARE_HAND)),
-                    "3個スタック素手拾得でも通知は1回のみ: " + observedCauses);
+                    "WEAR付き非工具は工具誤分類されずZOONOTIC_MEAT_BARE_HAND: " + observedCauses);
 
-            // 3. 工具保持での拾得はZOONOTIC_MEAT_TOOLを1回通知
             observedCauses.clear();
-            ItemStack tool = new ItemStack(Items.STONE_AXE);
-            tool.set(ItemProperties.WEAR.get(), ItemProperties.Wear.of(0, 64));
+            ItemStack tool = new ItemStack(RelicContent.item("stone_hammer"));
             player.setItemInHand(InteractionHand.MAIN_HAND, tool);
             NeoForge.EVENT_BUS.post(new ItemEntityPickupEvent.Post(player, itemEntity, droppedStack.copy()));
             h.assertTrue(observedCauses.equals(List.of(InfectionContactEvent.Cause.ZOONOTIC_MEAT_TOOL)),
                     "工具保持拾得はZOONOTIC_MEAT_TOOLが1回: " + observedCauses);
 
-            // 4. 感染動物の近接攻撃命中（実ダメージ > 0）でZOONOTIC_BITEが1回発火
+            // 4. 感染動物の近接攻撃命中（実ダメージ > 0）でZOONOTIC_BITEが1回発火し#127が受理
             observedCauses.clear();
+            lastHandled[0] = false;
             InfectedStrayDogEntity dog = FaunaContent.INFECTED_STRAY_DOG.get().create(level);
             h.assertTrue(dog != null, "感染野犬を生成できる");
             dog.moveTo(origin.getX() + 1.5, origin.getY(), origin.getZ() + 0.5, 0.0F, 0.0F);
@@ -351,12 +412,37 @@ public final class FaunaGameTests {
             h.assertTrue(hurt, "感染野犬の攻撃が命中する");
             h.assertTrue(observedCauses.equals(List.of(InfectionContactEvent.Cause.ZOONOTIC_BITE)),
                     "近接命中でZOONOTIC_BITEが1回だけ発火: " + observedCauses);
+            h.assertTrue(lastHandled[0], "survival側がZOONOTIC_BITEを受理している");
 
             // 5. ダメージ0では追加発火しない
             observedCauses.clear();
             player.invulnerableTime = 0;
             player.hurt(level.damageSources().mobAttack(dog), 0.0F);
             h.assertTrue(observedCauses.isEmpty(), "ダメージ0では感染抽選しない: " + observedCauses);
+
+            // 6. ルートテーブルで野犬は汚染肉1個、ブタは1〜2個ドロップする
+            var dogLootTable = level.getServer().reloadableRegistries().getLootTable(dog.getLootTable());
+            LootParams dogParams = new LootParams.Builder(level)
+                    .withParameter(LootContextParams.THIS_ENTITY, dog)
+                    .withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(origin))
+                    .withParameter(LootContextParams.DAMAGE_SOURCE, level.damageSources().generic())
+                    .create(LootContextParamSets.ENTITY);
+            List<ItemStack> dogDrops = dogLootTable.getRandomItems(dogParams);
+            int dogMeatCount = dogDrops.stream().filter(s -> s.is(FaunaContent.CONTAMINATED_MEAT.get())).mapToInt(ItemStack::getCount).sum();
+            h.assertTrue(dogMeatCount == 1, "感染野犬のloot tableドロップは汚染肉1個: actual=" + dogMeatCount);
+
+            FeralBoarEntity boar = FaunaContent.FERAL_BOAR.get().create(level);
+            h.assertTrue(boar != null, "野生化ブタを生成できる");
+            boar.moveTo(origin.getX() + 2.5, origin.getY(), origin.getZ() + 0.5, 0.0F, 0.0F);
+            var boarLootTable = level.getServer().reloadableRegistries().getLootTable(boar.getLootTable());
+            LootParams boarParams = new LootParams.Builder(level)
+                    .withParameter(LootContextParams.THIS_ENTITY, boar)
+                    .withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(origin))
+                    .withParameter(LootContextParams.DAMAGE_SOURCE, level.damageSources().generic())
+                    .create(LootContextParamSets.ENTITY);
+            List<ItemStack> boarDrops = boarLootTable.getRandomItems(boarParams);
+            int boarMeatCount = boarDrops.stream().filter(s -> s.is(FaunaContent.CONTAMINATED_MEAT.get())).mapToInt(ItemStack::getCount).sum();
+            h.assertTrue(boarMeatCount >= 1 && boarMeatCount <= 2, "野生化ブタのloot tableドロップは汚染肉1〜2個: actual=" + boarMeatCount);
 
             h.succeed();
         } finally {

@@ -1,7 +1,6 @@
 package io.github.rs0325.ashenfrontier.fauna;
 
 import io.github.rs0325.ashenfrontier.core.food.FoodUse;
-import io.github.rs0325.ashenfrontier.core.food.FoodUseCancel;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -29,7 +28,6 @@ public final class ContaminatedMeatItem extends Item {
         if (player instanceof ServerPlayer server) {
             // #125の摂取拒否経路へ通し、FoodEvidence不在による拒否通知と非消費を保証する。
             FoodUse.request(server, hand, FoodUse.Action.START);
-            FoodUseCancel.send(server);
         }
         return InteractionResultHolder.fail(stack);
     }

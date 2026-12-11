@@ -78,7 +78,7 @@ public final class FaunaSpawnRules {
     }
 
     public static boolean isWithinWalkwaySafeZone(double walkwayDistance) {
-        return !Double.isFinite(walkwayDistance) || walkwayDistance <= WALKWAY_SAFE_DISTANCE;
+        return Double.isNaN(walkwayDistance) || walkwayDistance <= WALKWAY_SAFE_DISTANCE;
     }
 
     public static List<Species> allowedSpecies(int regionId) {

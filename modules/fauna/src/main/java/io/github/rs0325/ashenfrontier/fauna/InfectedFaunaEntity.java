@@ -2,6 +2,7 @@ package io.github.rs0325.ashenfrontier.fauna;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
@@ -16,6 +17,7 @@ import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.EnumSet;
@@ -27,11 +29,13 @@ import java.util.List;
  */
 public abstract class InfectedFaunaEntity extends PathfinderMob {
     private static final double RETURN_ARRIVE_DISTANCE_SQ = 16.0; // 4m以内で帰還完了
+    private static final int RETURN_TIMEOUT_TICKS = 600; // 30 REAL秒で封鎖時の無期限リパスを打ち切る
     private static final double DESPAWN_DISTANCE = 96.0;
 
     private BlockPos homePos;
     private int spawnRegionId;
     private boolean returningHome;
+    private int returningTicks;
     private int ticksWithoutLos;
     private int targetScanCooldown;
 
@@ -47,6 +51,7 @@ public abstract class InfectedFaunaEntity extends PathfinderMob {
     protected abstract double homeLeashDistance();
     protected abstract double targetScanRange();
     protected abstract boolean canDetectPlayer(ServerPlayer player, double distance, boolean hasLos);
+    protected abstract boolean canAggroOnHurt(ServerPlayer attacker, double distance);
     protected abstract boolean shouldDisengageTarget(LivingEntity target, double distanceToTarget, double distanceFromHome, int ticksWithoutLos);
 
     @Override
@@ -96,6 +101,7 @@ public abstract class InfectedFaunaEntity extends PathfinderMob {
         setTarget(null);
         ticksWithoutLos = 0;
         returningHome = true;
+        returningTicks = 0;
         getNavigation().stop();
     }
 
@@ -110,9 +116,13 @@ public abstract class InfectedFaunaEntity extends PathfinderMob {
             if (getTarget() != null) {
                 setTarget(null);
             }
+            returningTicks++;
             BlockPos home = homePos();
-            if (distanceToSqr(home.getX() + 0.5, home.getY(), home.getZ() + 0.5) <= RETURN_ARRIVE_DISTANCE_SQ) {
+            if (distanceToSqr(home.getX() + 0.5, home.getY(), home.getZ() + 0.5) <= RETURN_ARRIVE_DISTANCE_SQ
+                    || returningTicks >= RETURN_TIMEOUT_TICKS) {
                 returningHome = false;
+                returningTicks = 0;
+                getNavigation().stop();
             }
             return;
         }
@@ -175,13 +185,22 @@ public abstract class InfectedFaunaEntity extends PathfinderMob {
     public boolean hurt(DamageSource source, float amount) {
         boolean damaged = super.hurt(source, amount);
         if (damaged && !level().isClientSide() && source.getEntity() instanceof ServerPlayer attacker && isValidTarget(attacker)) {
-            if (distanceFromHome() <= homeLeashDistance() && distanceTo(attacker) < FaunaBehaviorRules.DOG_DISENGAGE_DISTANCE) {
+            if (distanceFromHome() <= homeLeashDistance() && canAggroOnHurt(attacker, distanceTo(attacker))) {
                 returningHome = false;
+                returningTicks = 0;
                 setTarget(attacker);
                 ticksWithoutLos = 0;
             }
         }
         return damaged;
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (reason.shouldDestroy() && level() instanceof ServerLevel serverLevel) {
+            FaunaPopulationData.get(serverLevel).unregister(getUUID());
+        }
+        super.remove(reason);
     }
 
     @Override
@@ -252,11 +271,13 @@ public abstract class InfectedFaunaEntity extends PathfinderMob {
                 double len = dir.horizontalDistance();
                 if (len > 1.0) {
                     double step = Math.min(12.0, len);
-                    mob.getNavigation().moveTo(
-                            mob.getX() + dir.x / len * step,
-                            home.getY(),
-                            mob.getZ() + dir.z / len * step,
-                            1.0);
+                    double midX = mob.getX() + dir.x / len * step;
+                    double midZ = mob.getZ() + dir.z / len * step;
+                    BlockPos midProbe = BlockPos.containing(midX, mob.getY(), midZ);
+                    double midY = mob.level().isLoaded(midProbe)
+                            ? mob.level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, midProbe.getX(), midProbe.getZ())
+                            : mob.getY();
+                    mob.getNavigation().moveTo(midX, midY, midZ, 1.0);
                 }
             }
         }

@@ -49,7 +49,8 @@ public final class WorldRegionQuery {
     }
 
     public static boolean isWithinWalkway(ServerLevel level, BlockPos pos, double maxDistance) {
-        return walkwayDistance(level, pos) <= maxDistance;
+        double distance = walkwayDistance(level, pos);
+        return Double.isNaN(distance) || distance <= maxDistance;
     }
 
     /** テスト用に一時的にプロバイダを差し替え、closeで元へ戻す。 */

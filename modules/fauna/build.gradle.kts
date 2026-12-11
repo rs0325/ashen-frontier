@@ -12,7 +12,3 @@ for (runtimeModule in listOf("world", "climate")) {
     dependencies { runtimeOnly(project(runtimeProject)) }
     neoForge.mods.register("ashen_frontier_$runtimeModule") { sourceSet(project(runtimeProject).sourceSets.main.get()) }
 }
-
-neoForge.runs.named("gameTestServer") {
-    systemProperty("neoforge.enabledGameTestNamespaces", "ashen_frontier_fauna")
-}

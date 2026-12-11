@@ -1,6 +1,8 @@
 package io.github.rs0325.ashenfrontier.survival;
 
+import io.github.rs0325.ashenfrontier.climate.ClimateQuery;
 import io.github.rs0325.ashenfrontier.core.environment.EnvironmentBudget;
+import io.github.rs0325.ashenfrontier.core.time.GameTime;
 import io.github.rs0325.ashenfrontier.core.SoilContamination;
 import io.github.rs0325.ashenfrontier.core.food.CultivationQuery;
 import io.github.rs0325.ashenfrontier.core.food.CultivationRules;
@@ -30,6 +32,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.MudBlock;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
@@ -408,19 +411,27 @@ public final class AshenFrontierSurvival {
     /** ワールド開始からの経過GAME秒を日長履歴から算出する。climate未接続時は既定日長で換算する。 */
     public static double elapsedGameSeconds(ServerLevel level) {
         long now = level.getGameTime();
-        var history = SurvivalRuntime.INPUTS.getOrDefault(level, SurvivalRuntime.REAL).clock(level);
-        return history.map(h -> io.github.rs0325.ashenfrontier.core.time.GameTime.gameSeconds(0, now, h))
-                .orElseGet(() -> io.github.rs0325.ashenfrontier.core.time.GameTime.gameSeconds(now));
+        var override = SurvivalRuntime.INPUTS.get(level);
+        if (override == null) {
+            var climateSeconds = ClimateQuery.elapsedGameSeconds(level, now);
+            if (climateSeconds.isPresent()) return climateSeconds.getAsDouble();
+            return GameTime.gameSeconds(now);
+        }
+        var history = override.clock(level);
+        if (history.isEmpty()) return GameTime.gameSeconds(now);
+        var h = history.get();
+        var first = h.changes().getFirst();
+        if (now <= first.tick()) {
+            return GameTime.gameSeconds(now, first.ticksPerDay());
+        }
+        double beforeFirst = first.tick() > 0 ? GameTime.gameSeconds(first.tick(), first.ticksPerDay()) : 0.0;
+        return beforeFirst + GameTime.gameSeconds(first.tick(), now, h);
     }
 
-    /** 露天でない屋根下、またはRoomAirでINDOORと判定される位置ならtrue。 */
+    /** 露天でない屋根下・屋内ならtrue（読み取り専用でRoomAirへ副作用を起こさない）。 */
     public static boolean isIndoor(ServerLevel level, BlockPos pos) {
         if (!level.canSeeSky(pos)) return true;
-        if (level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ()) > pos.getY()) {
-            return true;
-        }
-        var sample = io.github.rs0325.ashenfrontier.climate.room.RoomAir.get(level).sample(pos, level.getGameTime());
-        return sample.status() == io.github.rs0325.ashenfrontier.climate.room.RoomAir.Status.INDOOR;
+        return level.getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ()) > pos.getY();
     }
 
 }

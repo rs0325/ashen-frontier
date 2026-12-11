@@ -70,6 +70,12 @@ class FaunaSpawnRulesTest {
         assertTrue(FaunaSpawnRules.canSpawn(new SpawnContext(
                 true, true, 90_000.0, 1, Species.INFECTED_STRAY_DOG, 0,
                 false, 4.1, false, false, true, 48.0)), "主要歩道4m超は許可");
+        assertTrue(FaunaSpawnRules.canSpawn(new SpawnContext(
+                true, true, 90_000.0, 1, Species.INFECTED_STRAY_DOG, 0,
+                false, Double.POSITIVE_INFINITY, false, false, true, 48.0)), "歩道未定義(POSITIVE_INFINITY)は許可");
+        assertFalse(FaunaSpawnRules.canSpawn(new SpawnContext(
+                true, true, 90_000.0, 1, Species.INFECTED_STRAY_DOG, 0,
+                false, Double.NaN, false, false, true, 48.0)), "NaN距離は安全側で禁止");
         assertFalse(FaunaSpawnRules.canSpawn(new SpawnContext(
                 true, true, 90_000.0, 1, Species.INFECTED_STRAY_DOG, 0,
                 false, 12.0, true, false, true, 48.0)), "有効寝床24m以内で禁止");

@@ -53,6 +53,11 @@ public final class InfectedStrayDogEntity extends InfectedFaunaEntity {
     }
 
     @Override
+    protected boolean canAggroOnHurt(ServerPlayer attacker, double distance) {
+        return distance < FaunaBehaviorRules.DOG_DISENGAGE_DISTANCE;
+    }
+
+    @Override
     protected boolean shouldDisengageTarget(LivingEntity target, double distanceToTarget, double distanceFromHome, int ticksWithoutLos) {
         return FaunaBehaviorRules.shouldDogDisengage(distanceToTarget, distanceFromHome, ticksWithoutLos);
     }

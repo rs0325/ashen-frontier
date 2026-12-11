@@ -48,6 +48,11 @@ public final class FeralBoarEntity extends InfectedFaunaEntity {
     }
 
     @Override
+    protected boolean canAggroOnHurt(ServerPlayer attacker, double distance) {
+        return FaunaBehaviorRules.canBoarAggro(distance, true, true);
+    }
+
+    @Override
     protected boolean shouldDisengageTarget(LivingEntity target, double distanceToTarget, double distanceFromHome, int ticksWithoutLos) {
         return FaunaBehaviorRules.shouldBoarDisengage(distanceToTarget, distanceFromHome);
     }
