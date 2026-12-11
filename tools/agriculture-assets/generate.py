@@ -91,10 +91,160 @@ _COMPOST_PAL = make_palette(
     **{"1": "362b20", "2": "47392b", "3": "5c4b39", "4": "735f4a"},
 )
 
+# 穀粉 (grain_meal): 素朴な麻布/紙包みに盛られた粗挽き麦粉の山
+_GRAIN_MEAL_GRID = [
+    "................",
+    "................",
+    "................",
+    "......kkkk......",
+    "....kk5443kk....",
+    "...k55443322k...",
+    "..k5443a32211k..",
+    "..k4332221111o..",
+    ".kb3221111111bo.",
+    ".kbb21111111bbo.",
+    ".obbbb1111bbbbo.",
+    "..obbbbbbbbbbo..",
+    "...oobbbbbboo...",
+    ".....oooooo.....",
+    "................",
+    "................",
+]
+_GRAIN_MEAL_PAL = make_palette(
+    o="382b1d", k="594530", a="b39264", b="7d6649",
+    **{"1": "a68e68", "2": "bfa87e", "3": "d6c298", "4": "e8d8b5", "5": "f5ebd2"},
+)
+
+# 穀物粥 (cooked_staple): 低温土器の椀に盛られた麦粥
+_COOKED_STAPLE_GRID = [
+    "................",
+    "................",
+    "................",
+    "....kkkkkkkk....",
+    "..kk55443322kk..",
+    ".k5544a3322111k.",
+    ".k4433322a1111o.",
+    ".kbb43221111bbo.",
+    ".kbbb111111bbbo.",
+    ".kbbbbbbbbbbbbo.",
+    "..obbbccccbbbo..",
+    "..oobccccccboo..",
+    "...ooccccccoo...",
+    "....oooooooo....",
+    "................",
+    "................",
+]
+_COOKED_STAPLE_PAL = make_palette(
+    o="361b12", k="592f20", a="b89a6e", b="8c4c32", c="6e3924",
+    **{"1": "ab9472", "2": "c4ae89", "3": "dbc8a4", "4": "ede0c0", "5": "f7f0dc"},
+)
+
+# 煮大豆 (cooked_soy): 低温土器の浅鉢に盛られた艶のある煮大豆
+_COOKED_SOY_GRID = [
+    "................",
+    "................",
+    "................",
+    ".....kkkkkk.....",
+    "...kk43k432kk...",
+    "..k4321k32143k..",
+    ".k432k4321k321o.",
+    ".kbb1k3211k1bbo.",
+    ".kbbb211121bbbo.",
+    ".kbbbbbbbbbbbbo.",
+    "..obbbccccbbbo..",
+    "..oobccccccboo..",
+    "...ooccccccoo...",
+    "....oooooooo....",
+    "................",
+    "................",
+]
+_COOKED_SOY_PAL = make_palette(
+    o="331910", k="542d1d", b="8a4a30", c="6b3722",
+    **{"1": "7a5220", "2": "9e6e2b", "3": "bf8d3b", "4": "deb259"},
+)
+
+# 野菜汁 (vegetable_soup): 低温土器の椀に入った葉菜のスープ
+_VEGETABLE_SOUP_GRID = [
+    "................",
+    "................",
+    "................",
+    "....kkkkkkkk....",
+    "..kk3322g221kk..",
+    ".k33g432gg2111k.",
+    ".k22gg22g43111o.",
+    ".kbb22111gg1bbo.",
+    ".kbbb111111bbbo.",
+    ".kbbbbbbbbbbbbo.",
+    "..obbbccccbbbo..",
+    "..oobccccccboo..",
+    "...ooccccccoo...",
+    "....oooooooo....",
+    "................",
+    "................",
+]
+_VEGETABLE_SOUP_PAL = make_palette(
+    o="361b12", k="572e1f", b="8c4c32", c="6e3924", g="3b6e2c",
+    **{"1": "597036", "2": "768f45", "3": "96ad58", "4": "78b559"},
+)
+
+# 乾燥野菜 (dried_vegetables): 乾燥して縮んだ濃緑〜オリーブ色の葉菜束
+_DRIED_VEGETABLES_GRID = [
+    "................",
+    "................",
+    ".....kkkk.......",
+    "...kk4321kk.....",
+    "..k43211k32k....",
+    "..k3211k3211k...",
+    "...o21k21111o...",
+    "...k3a211121o...",
+    "..k32aa11211o...",
+    "..k21aa2111oo...",
+    "...o11a111oo....",
+    "...o11111oo.....",
+    "....oo11oo......",
+    "......ooo.......",
+    "................",
+    "................",
+]
+_DRIED_VEGETABLES_PAL = make_palette(
+    o="1b2414", k="2c3b20", a="8c734b",
+    **{"1": "3d4f2b", "2": "516638", "3": "688047", "4": "849c5d"},
+)
+
+# 乾燥きのこ (dried_mushrooms): 乾いて締まった薄茶〜灰茶の乾燥ヒラタケ
+_DRIED_MUSHROOMS_GRID = [
+    "................",
+    "................",
+    "....kkkkk.......",
+    "..kk44332kk.....",
+    ".k443322111k....",
+    ".k3322111kk2k...",
+    "..o21111k4321k..",
+    "...oo11k43211o..",
+    "....k21k32111o..",
+    "...k321o2111oo..",
+    "...k211oo11oo...",
+    "....o11o.ooo....",
+    ".....oo.........",
+    "................",
+    "................",
+    "................",
+]
+_DRIED_MUSHROOMS_PAL = make_palette(
+    o="2b2119", k="47372a",
+    **{"1": "66513f", "2": "856c56", "3": "a68b72", "4": "c7ad93"},
+)
+
 AGRI_ITEMS = {
     "crop_residue": (_CROP_RESIDUE_GRID, _CROP_RESIDUE_PAL, "作物残渣"),
     "fuelwood": (_FUELWOOD_GRID, _FUELWOOD_PAL, "薪"),
     "compost": (_COMPOST_GRID, _COMPOST_PAL, "堆肥"),
+    "grain_meal": (_GRAIN_MEAL_GRID, _GRAIN_MEAL_PAL, "穀粉"),
+    "cooked_staple": (_COOKED_STAPLE_GRID, _COOKED_STAPLE_PAL, "穀物粥"),
+    "cooked_soy": (_COOKED_SOY_GRID, _COOKED_SOY_PAL, "煮大豆"),
+    "vegetable_soup": (_VEGETABLE_SOUP_GRID, _VEGETABLE_SOUP_PAL, "野菜汁"),
+    "dried_vegetables": (_DRIED_VEGETABLES_GRID, _DRIED_VEGETABLES_PAL, "乾燥野菜"),
+    "dried_mushrooms": (_DRIED_MUSHROOMS_GRID, _DRIED_MUSHROOMS_PAL, "乾燥きのこ"),
 }
 
 # =============================================================================
@@ -450,7 +600,7 @@ def main() -> None:
         rendered,
         stats,
         args.sheet,
-        title="Issue #111: Items & Crop Stages 0-3 (16x16)",
+        title="Issue #111/#112: Items & Crop Stages 0-3 (16x16)",
         cols=4,
         ja_names=ja_names,
     )

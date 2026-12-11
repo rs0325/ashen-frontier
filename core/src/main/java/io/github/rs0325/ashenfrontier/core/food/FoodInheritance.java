@@ -12,6 +12,7 @@ public final class FoodInheritance {
     public static void apply(ItemStack source, int consumed, ItemStack target, String recipe) {
         var evidence=source.get(FoodProperties.EVIDENCE);
         var nutrition=NutritionData.get(source);
+        target.remove(FoodProperties.STORAGE);
         if(evidence==null&&nutrition.isEmpty()) {
             if(consumed>0&&!target.isEmpty()&&source.has(FoodProperties.ORIGIN)) {
                 target.set(FoodProperties.ORIGIN,source.get(FoodProperties.ORIGIN));
@@ -20,8 +21,14 @@ public final class FoodInheritance {
         }
         if(consumed<=0||target.isEmpty()) throw new IllegalArgumentException("食品継承の個数が不正です");
         double ratio=consumed/(double)target.getCount();
-        nutrition.ifPresent(n->target.set(FoodProperties.NUTRITION,new NutritionData(n.energyJoules()*ratio,n.proteinKg()*ratio,
-                n.fatKg()*ratio,n.waterKg()*ratio,n.vitaminGroups())));
+        String sourceProfile=evidence!=null?evidence.profile():BuiltInRegistries.ITEM.getKey(source.getItem()).getPath();
+        boolean copyNutrition=source.has(FoodProperties.NUTRITION)
+                || IntakeRules.lifetime(sourceProfile)>0
+                || NutritionData.get(target).isEmpty();
+        if(copyNutrition) {
+            nutrition.ifPresent(n->target.set(FoodProperties.NUTRITION,new NutritionData(n.energyJoules()*ratio,n.proteinKg()*ratio,
+                    n.fatKg()*ratio,n.waterKg()*ratio,n.vitaminGroups())));
+        }
         if(evidence==null)return;
         if(source.has(FoodProperties.ORIGIN))target.set(FoodProperties.ORIGIN,source.get(FoodProperties.ORIGIN));
         var chemicals=source.get(ItemProperties.CONTAMINATION);
@@ -44,7 +51,7 @@ public final class FoodInheritance {
         String profile=target.getOrDefault(FoodProperties.PROFILE,BuiltInRegistries.ITEM.getKey(target.getItem()).getPath());
         var rot=source.get(ItemProperties.ROT);
         target.remove(FoodProperties.EVIDENCE);
-        if(evidence==null||rot==null||IntakeRules.lifetime(evidence.profile())<=0||IntakeRules.lifetime(profile)<=0)return;
+        if(rot==null||IntakeRules.processingLifetime(evidence.profile())<=0||IntakeRules.processingLifetime(profile)<=0)return;
         double reference=IntakeRules.inheritedRot(rot.referenceSeconds(),evidence.profile(),profile);
         target.set(ItemProperties.ROT,new ItemProperties.Rot(rot.createdAt(),rot.lastCalculatedAt(),Math.ceil(reference/600)*600));
         target.set(FoodProperties.EVIDENCE,new FoodEvidence(evidence.origin(),BuiltInRegistries.ITEM.getKey(target.getItem()).toString(),

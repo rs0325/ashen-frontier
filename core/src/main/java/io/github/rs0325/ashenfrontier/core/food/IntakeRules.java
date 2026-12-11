@@ -12,8 +12,10 @@ public final class IntakeRules {
     public static final double CS137_HALF_LIFE = 30.05 * 365.25 * 86400;
     private static final Set<String> WATER = Set.of("clean_water", "pure_water", "ultrapure_water");
     private static final Set<String> UNSAFE_WATER = Set.of("raw_water", "turbid_water", "contaminated_water", "toxic_water", "polluted_seawater");
+    private static final Set<String> RAW_FOOD = Set.of("barley_grain", "soybean", "leafy_greens", "oyster_mushroom", "grain_meal");
     private IntakeRules() {}
 
+    /** 直接摂取が許可される食品プロファイルの基準寿命（GAME秒）。未調理・穀粉・未知は0。 */
     public static double lifetime(String profile) {
         return switch (profile) {
             case "canned_food" -> 180 * 86400.0;
@@ -22,6 +24,17 @@ public final class IntakeRules {
             case "dried_vegetables", "dried_mushrooms" -> 200 * 86400.0;
             default -> 0;
         };
+    }
+
+    /** 調理・乾燥・手挽きの相対腐敗継承で使う基準寿命（GAME秒）。直接摂取許可とは独立。 */
+    public static double processingLifetime(String profile) {
+        double direct = lifetime(profile);
+        if (direct > 0) return direct;
+        return RAW_FOOD.contains(profile) ? 20 * 86400.0 : 0;
+    }
+
+    public static boolean isRawFoodProfile(String profile) {
+        return RAW_FOOD.contains(profile);
     }
 
     public static Result unknown(String reason) { return new Result(Status.UNKNOWN, reason, false); }
@@ -45,7 +58,8 @@ public final class IntakeRules {
         if (water) {
             if (UNSAFE_WATER.contains(waterQuality) || waterQuality.equals("concentrated_residue")) return denied("water_quality");
             if (!WATER.contains(waterQuality)) return unknown("water_quality");
-        } else if (lifetime(profile) == 0) return unknown("food_profile");
+        } else if (isRawFoodProfile(profile)) return denied("raw_food");
+        else if (lifetime(profile) == 0) return unknown("food_profile");
         else if (relativeRot >= 1) return denied("rotten");
         String unconfirmed = Set.of("c", "fat_soluble").containsAll(vitamins) ? "" : "vitamin";
         boolean unsafe = false;
@@ -71,7 +85,7 @@ public final class IntakeRules {
 
     /** 1原料系統の加工。出力の保存性が変わっても劣化率を若返らせない。 */
     public static double inheritedRot(double referenceSeconds, String source, String target) {
-        double before = lifetime(source), after = lifetime(target);
+        double before = processingLifetime(source), after = processingLifetime(target);
         if (before <= 0 || after <= 0 || !Double.isFinite(referenceSeconds) || referenceSeconds < 0)
             throw new IllegalArgumentException("腐敗の継承元・継承先が未定義です");
         return referenceSeconds * after / before;

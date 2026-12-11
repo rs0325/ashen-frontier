@@ -10,9 +10,12 @@ for (module in listOf("world", "climate")) {
 val primitiveFixtureProject = ":primitive:${project.name}"
 evaluationDependsOn(primitiveFixtureProject)
 neoForge.mods.register("ashen_frontier_primitive") { sourceSet(project(primitiveFixtureProject).sourceSets.main.get()) }
+val agricultureFixtureProject = ":agriculture:${project.name}"
+evaluationDependsOn(agricultureFixtureProject)
+neoForge.mods.register("ashen_frontier_agriculture") { sourceSet(project(agricultureFixtureProject).sourceSets.main.get()) }
 neoForge.runs.configureEach {
     if (name == "gameTestServer" || name == "majorMaterialCheck") loadedMods.set(neoForge.mods)
-    else loadedMods.set(neoForge.mods.filter { it.name != "ashen_frontier_primitive" })
+    else loadedMods.set(neoForge.mods.filter { it.name != "ashen_frontier_primitive" && it.name != "ashen_frontier_agriculture" })
 }
 
 neoForge.runs.named("gameTestServer") {

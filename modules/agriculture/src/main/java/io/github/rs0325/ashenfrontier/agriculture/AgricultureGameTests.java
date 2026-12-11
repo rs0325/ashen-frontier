@@ -19,16 +19,19 @@ import io.github.rs0325.ashenfrontier.core.food.CultivationRules;
 import io.github.rs0325.ashenfrontier.core.food.FoodOrigin;
 import io.github.rs0325.ashenfrontier.core.food.FoodProperties;
 import io.github.rs0325.ashenfrontier.core.food.IntakeRules;
+import io.github.rs0325.ashenfrontier.core.food.NutritionData;
 import io.github.rs0325.ashenfrontier.core.food.SoilBedQuery;
 import io.github.rs0325.ashenfrontier.core.recipe.CommonRecipe;
 import io.github.rs0325.ashenfrontier.core.recipe.ProcessingStation;
 import io.github.rs0325.ashenfrontier.core.recipe.RecipeTypeRegistry;
 import io.github.rs0325.ashenfrontier.core.recipe.TimeBasis;
 import io.github.rs0325.ashenfrontier.core.research.ResearchManager;
+import io.github.rs0325.ashenfrontier.primitive.KnappingSurfaceEntity;
 import io.github.rs0325.ashenfrontier.primitive.PrimitiveContent;
 import io.github.rs0325.ashenfrontier.primitive.ThermalStationEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -59,6 +62,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalDouble;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -243,8 +247,8 @@ public class AgricultureGameTests {
         helper.assertTrue(natural.getDisplayItems().size() == 78, "natural=" + natural.getDisplayItems().size());
         helper.assertTrue(functional.getDisplayItems().size() == 42, "functional=" + functional.getDisplayItems().size());
         helper.assertTrue(tools.getDisplayItems().size() == 22, "tools=" + tools.getDisplayItems().size());
-        helper.assertTrue(materials.getDisplayItems().size() == 86, "materials=" + materials.getDisplayItems().size());
-        helper.assertTrue(all.size() == 379, "5タブ合計379件: " + all.size());
+        helper.assertTrue(materials.getDisplayItems().size() == 92, "materials=" + materials.getDisplayItems().size());
+        helper.assertTrue(all.size() == 385, "5タブ合計385件: " + all.size());
         helper.succeed();
     }
 
@@ -758,6 +762,358 @@ public class AgricultureGameTests {
             CropController.workCrop(entity);
             helper.assertTrue(Math.abs(entity.domainData().getDouble("progress") - progressBeforeSave) < 1e-6,
                     "アンロード中の経過時間が生育へ加算された");
+        }
+        helper.succeed();
+    }
+
+    private static ItemStack confirmedRaw(CropSpecies species, int count, long now, double initialRotSeconds) {
+        ItemStack stack = new ItemStack(NatureContent.item(species.harvestItemId), count);
+        AgricultureOriginHelper.attachHarvestEvidence(stack, CONFIRMED_BED, species,
+                new ItemProperties.Rot(now, now, initialRotSeconds));
+        return stack;
+    }
+
+    @GameTest(template = "empty", templateNamespace = AshenFrontierAgriculture.MOD_ID, batch = "cooking_clock")
+    public static void cookingPipelineResearchDryingAndVanillaBypassClosure(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var levelData = (net.minecraft.world.level.storage.ServerLevelData) level.getLevelData();
+        long savedTime = level.getGameTime();
+        try (var fx = new Fixture(level)) {
+            var player = makePlayer(level, "agri-cook-pipeline");
+            long now = savedTime;
+            // t0/cultivation と t0/fire を解放（t0/cooking_storage は未解放）
+            ResearchManager.reportKnowledge(player, AshenFrontierCore.id("field_manual"));
+            ResearchManager.report(player, AshenFrontierCore.id("agriculture_event"), "sowed_crop");
+            ResearchManager.report(player, AshenFrontierCore.id("primitive_event"), "friction_ignition");
+            helper.assertTrue(ResearchManager.isUnlocked(player, AshenFrontierCore.id("t0/cultivation")), "t0/cultivation");
+            helper.assertTrue(ResearchManager.isUnlocked(player, AshenFrontierCore.id("t0/fire")), "t0/fire");
+            helper.assertTrue(!ResearchManager.isUnlocked(player, AshenFrontierCore.id("t0/cooking_storage")), "t0/cooking_storage未解放");
+
+            // 1. 手挽き (barley_grain x10 -> grain_meal x1, 20実秒)
+            var surface = new ProcessingStation(4, 2, 4);
+            var hammer = new ItemStack(RelicContent.item("stone_hammer"));
+            hammer.set(ItemProperties.WEAR, ItemProperties.Wear.of(0, 64));
+            surface.setTool(player, hammer);
+            surface.setInput(player, 0, confirmedRaw(CropSpecies.BARLEY, 10, now, 86_400.0));
+            helper.assertTrue(surface.start(player, AshenFrontierCore.id("agriculture/grain_meal"),
+                    AshenFrontierCore.id("knapping_surface"), Optional.empty()), "手挽き開始");
+            levelData.setGameTime(now + 400);
+            var sample20 = new EnvironmentSample(now, now + 400, 24000, 293.15, 101325.0, 0.5, 0, 0, Optional.empty(), true, true);
+            surface.advance(player, AshenFrontierCore.id("knapping_surface"), Optional.of(sample20), 0, OptionalDouble.empty(), 20.0);
+            helper.assertTrue(surface.finish(player, AshenFrontierCore.id("knapping_surface"), Optional.of(sample20)), "手挽き完了");
+            ItemStack meal = surface.takeOutput(player, 0, 1);
+            helper.assertTrue(meal.is(AgricultureContent.item("grain_meal")), "穀粉が生成されない");
+            helper.assertTrue(meal.has(FoodProperties.EVIDENCE) && meal.has(ItemProperties.ROT), "穀粉に由来/腐敗が継承されない");
+
+            // grain_meal 直接摂取拒否
+            player.setItemInHand(InteractionHand.MAIN_HAND, meal.copy());
+            var rawUse = new PlayerInteractEvent.RightClickItem(player, InteractionHand.MAIN_HAND);
+            NeoForge.EVENT_BUS.post(rawUse);
+            helper.assertTrue(rawUse.isCanceled(), "穀粉の直接摂取が拒否されない");
+
+            // 2. 穀物粥 (grain_meal + clean_water 0.5kg, 120実秒) -> t0/cooking_storage解放
+            now = level.getGameTime();
+            var hearthStation = new ProcessingStation(1, 2, 4);
+            hearthStation.water().fill(player, AshenFrontierCore.id("clean_water"), 2.0);
+            hearthStation.setInput(player, 0, meal);
+            var hotEnv = new EnvironmentSample(now, now + 2400, 24000, 293.15, 101325.0, 0.5, 0, 0, Optional.empty(), true, true);
+            helper.assertTrue(hearthStation.start(player, AshenFrontierCore.id("agriculture/cooked_staple"),
+                    AshenFrontierCore.id("hearth"), Optional.of(hotEnv), OptionalDouble.of(600.0)), "穀物粥開始");
+            levelData.setGameTime(now + 2400);
+            hearthStation.advance(player, AshenFrontierCore.id("hearth"), Optional.of(hotEnv), 0, OptionalDouble.of(600.0), 120.0);
+            helper.assertTrue(hearthStation.finish(player, AshenFrontierCore.id("hearth"), Optional.of(hotEnv),
+                    OptionalDouble.of(600.0), Optional.of(CONFIRMED_WATER)), "穀物粥完了");
+            ItemStack staple = hearthStation.takeOutput(player, 0, 1);
+            helper.assertTrue(staple.is(AgricultureContent.item("cooked_staple")), "穀物粥出力");
+            helper.assertTrue(staple.has(FoodProperties.EVIDENCE), "穀物粥に確認済み証明");
+            var stapleNutrition = NutritionData.get(staple).orElseThrow();
+            helper.assertTrue(Math.abs(stapleNutrition.energyJoules() - 3_500_000.0) < 1.0
+                    && Math.abs(stapleNutrition.waterKg() - 0.400) < 1e-6, "穀物粥の確定栄養値と水分");
+
+            // 未解放では乾燥野菜を開始できない
+            now = level.getGameTime();
+            var dryStation = new ProcessingStation(1, 2, 0.000001);
+            dryStation.setInput(player, 0, confirmedRaw(CropSpecies.LEAFY_GREENS, 1, now, 0.0));
+            var dryEnv = new EnvironmentSample(now, now + 24000, 24000, 328.15, 101325.0, 0.6, 0, 0, Optional.empty(), true, true);
+            helper.assertTrue(!dryStation.start(player, AshenFrontierCore.id("agriculture/dried_vegetables"),
+                    AshenFrontierCore.id("drying_rack"), Optional.of(dryEnv), OptionalDouble.of(328.15)), "未解放で乾燥野菜を開始できてしまった");
+
+            // 穀物粥完了実績を報告して t0/cooking_storage 解放
+            ResearchManager.report(player, AshenFrontierCore.id("agriculture_event"), "cooked_staple");
+            helper.assertTrue(ResearchManager.isUnlocked(player, AshenFrontierCore.id("t0/cooking_storage")), "t0/cooking_storage解放");
+
+            // 3. 大豆浸漬(43200 GAME秒) -> 煮大豆(300実秒)
+            var soyStation = new ProcessingStation(1, 2, 4);
+            soyStation.water().fill(player, AshenFrontierCore.id("clean_water"), 1.0);
+            soyStation.setInput(player, 0, confirmedRaw(CropSpecies.SOYBEAN, 4, now, 0.0));
+            var soakEnv = new EnvironmentSample(now, now + 12000, 24000, 293.15, 101325.0, 0.5, 0, 0, Optional.empty(), true, true);
+            helper.assertTrue(soyStation.start(player, AshenFrontierCore.id("agriculture/soak_soybean"),
+                    AshenFrontierCore.id("hearth"), Optional.of(soakEnv)), "大豆浸漬開始");
+            levelData.setGameTime(now + 12000);
+            soyStation.advance(player, AshenFrontierCore.id("hearth"), Optional.of(soakEnv), 0, OptionalDouble.empty(), 43200.0);
+            helper.assertTrue(soyStation.finish(player, AshenFrontierCore.id("hearth"), Optional.of(soakEnv),
+                    OptionalDouble.empty(), Optional.of(CONFIRMED_WATER)), "大豆浸漬完了");
+            ItemStack soakedSoy = soyStation.takeOutput(player, 0, 4);
+            helper.assertTrue("soaked".equals(soakedSoy.get(AgricultureContent.FOOD_PREP.get())), "浸漬状態が付与されない");
+
+            now = level.getGameTime();
+            // 浸漬済み大豆の再浸漬は拒否される
+            soyStation.setInput(player, 0, soakedSoy.copy());
+            helper.assertTrue(!soyStation.start(player, AshenFrontierCore.id("agriculture/soak_soybean"),
+                    AshenFrontierCore.id("hearth"), Optional.of(soakEnv)), "浸漬済み大豆を再浸漬できてしまった");
+
+            soyStation.setInput(player, 0, soakedSoy);
+            var cookSoyEnv = new EnvironmentSample(now, now + 6000, 24000, 293.15, 101325.0, 0.5, 0, 0, Optional.empty(), true, true);
+            helper.assertTrue(soyStation.start(player, AshenFrontierCore.id("agriculture/cooked_soy"),
+                    AshenFrontierCore.id("hearth"), Optional.of(cookSoyEnv), OptionalDouble.of(600.0)), "煮大豆開始");
+            levelData.setGameTime(now + 6000);
+            soyStation.advance(player, AshenFrontierCore.id("hearth"), Optional.of(cookSoyEnv), 0, OptionalDouble.of(600.0), 300.0);
+            helper.assertTrue(soyStation.finish(player, AshenFrontierCore.id("hearth"), Optional.of(cookSoyEnv),
+                    OptionalDouble.of(600.0), Optional.of(CONFIRMED_WATER)), "煮大豆完了");
+            helper.assertTrue(soyStation.takeOutput(player, 0, 1).is(AgricultureContent.item("cooked_soy")), "煮大豆出力");
+
+            // 4. 乾燥野菜(328.15Kで成功・常温293.15Kでは不可) と乾燥きのこ
+            now = level.getGameTime();
+            var coldEnv = new EnvironmentSample(now, now + 24000, 24000, 293.15, 101325.0, 0.6, 0, 0, Optional.empty(), true, true);
+            helper.assertTrue(!dryStation.start(player, AshenFrontierCore.id("agriculture/dried_vegetables"),
+                    AshenFrontierCore.id("drying_rack"), Optional.of(coldEnv), OptionalDouble.of(293.15)), "常温で食品乾燥が開始できてしまった");
+            var dryEnv2 = new EnvironmentSample(now, now + 24000, 24000, 328.15, 101325.0, 0.6, 0, 0, Optional.empty(), true, true);
+            helper.assertTrue(dryStation.start(player, AshenFrontierCore.id("agriculture/dried_vegetables"),
+                    AshenFrontierCore.id("drying_rack"), Optional.of(dryEnv2), OptionalDouble.of(328.15)), "炉脇温度で乾燥野菜開始");
+            levelData.setGameTime(now + 24000);
+            dryStation.advance(player, AshenFrontierCore.id("drying_rack"), Optional.of(dryEnv2), 0, OptionalDouble.of(328.15), 86400.0);
+            helper.assertTrue(dryStation.finish(player, AshenFrontierCore.id("drying_rack"), Optional.of(dryEnv2), OptionalDouble.of(328.15)), "乾燥野菜完了");
+            helper.assertTrue(dryStation.takeOutput(player, 0, 1).is(AgricultureContent.item("dried_vegetables")), "乾燥野菜出力");
+
+            now = level.getGameTime();
+            var dryEnv3 = new EnvironmentSample(now, now + 24000, 24000, 328.15, 101325.0, 0.6, 0, 0, Optional.empty(), true, true);
+            dryStation.setInput(player, 0, confirmedRaw(CropSpecies.OYSTER_MUSHROOM, 1, now, 0.0));
+            helper.assertTrue(dryStation.start(player, AshenFrontierCore.id("agriculture/dried_mushrooms"),
+                    AshenFrontierCore.id("drying_rack"), Optional.of(dryEnv3), OptionalDouble.of(328.15)), "乾燥きのこ開始");
+            levelData.setGameTime(now + 24000);
+            dryStation.advance(player, AshenFrontierCore.id("drying_rack"), Optional.of(dryEnv3), 0, OptionalDouble.of(328.15), 86400.0);
+            helper.assertTrue(dryStation.finish(player, AshenFrontierCore.id("drying_rack"), Optional.of(dryEnv3), OptionalDouble.of(328.15)), "乾燥きのこ完了");
+            helper.assertTrue(dryStation.takeOutput(player, 0, 1).is(AgricultureContent.item("dried_mushrooms")), "乾燥きのこ出力");
+
+            // 5. バニラ食品・加熱迂回レシピが閉じており、建築レシピは残っていること
+            var recipes = level.getRecipeManager().getRecipes();
+            var disabledIds = Set.of("minecraft:bread", "minecraft:mushroom_stew", "minecraft:cooked_beef",
+                    "minecraft:furnace", "minecraft:campfire");
+            for (var holder : recipes) {
+                helper.assertTrue(!(holder.value() instanceof net.minecraft.world.item.crafting.SuspiciousStewRecipe),
+                        "バニラSuspiciousStewRecipeが残存");
+                var outId = BuiltInRegistries.ITEM.getKey(holder.value().getResultItem(level.registryAccess()).getItem()).toString();
+                helper.assertTrue(!disabledIds.contains(outId), "バニラ迂回レシピが残存: " + outId);
+            }
+            boolean hasOakPlanks = recipes.stream().anyMatch(h ->
+                    BuiltInRegistries.ITEM.getKey(h.value().getResultItem(level.registryAccess()).getItem()).toString().equals("minecraft:oak_planks"));
+            helper.assertTrue(hasOakPlanks, "無関係な建築レシピ(oak_planks)まで削除された");
+        } finally {
+            levelData.setGameTime(savedTime);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", templateNamespace = AshenFrontierAgriculture.MOD_ID, batch = "cooking_clock")
+    public static void stationFoodAgingRetentionInheritanceAndSaveReload(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var levelData = (net.minecraft.world.level.storage.ServerLevelData) level.getLevelData();
+        long savedTime = level.getGameTime();
+        try (var fx = new Fixture(level)) {
+            var player = makePlayer(level, "agri-aging");
+            long now = savedTime;
+            ResearchManager.reportKnowledge(player, AshenFrontierCore.id("field_manual"));
+            ResearchManager.report(player, AshenFrontierCore.id("agriculture_event"), "sowed_crop");
+            ResearchManager.report(player, AshenFrontierCore.id("primitive_event"), "friction_ignition");
+            ResearchManager.report(player, AshenFrontierCore.id("agriculture_event"), "cooked_staple");
+
+            // 台石へ食品投入 -> C06 RETAIN 発行、時間経過・保存復元後に取出で FoodAging 進行 & C06 RELEASE 発行
+            var surfacePos = helper.absolutePos(new BlockPos(2, 2, 2));
+            level.setBlock(surfacePos, PrimitiveContent.SURFACE.get().defaultBlockState(), 3);
+            var surfaceEntity = (KnappingSurfaceEntity) level.getBlockEntity(surfacePos);
+            int retainsBefore = fx.retentionRetains.get();
+            int releasesBefore = fx.retentionReleases.get();
+            player.setItemInHand(InteractionHand.MAIN_HAND, confirmedRaw(CropSpecies.BARLEY, 10, now, 1200.0));
+            player.setShiftKeyDown(true);
+            surfaceEntity.interact(player, InteractionHand.MAIN_HAND, Direction.UP);
+            helper.assertTrue(fx.retentionRetains.get() > retainsBefore, "台石食品保管でC06 RETAINされない");
+            helper.assertTrue(!fx.retentionViolation.get(), "C06 RETAIN契約違反");
+
+            // 保存復元で FoodAging 状態を保全
+            CompoundTag saved = surfaceEntity.saveWithoutMetadata(level.registryAccess());
+            surfaceEntity.loadWithComponents(saved, level.registryAccess());
+            surfaceEntity.onLoad();
+
+            // 1000 tick(3600 GAME秒)経過後に Shift側面回収 -> FoodAging が ROT を進めて C06 RELEASE
+            levelData.setGameTime(now + 1000);
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            player.setShiftKeyDown(true);
+            surfaceEntity.interact(player, InteractionHand.MAIN_HAND, Direction.NORTH);
+            helper.assertTrue(fx.retentionReleases.get() > releasesBefore, "台石空でC06 RELEASEされない");
+            ItemStack returnedBarley = ItemStack.EMPTY;
+            for (var s : player.getInventory().items) {
+                if (s.is(NatureContent.item("barley_grain"))) { returnedBarley = s; break; }
+            }
+            helper.assertTrue(!returnedBarley.isEmpty() && returnedBarley.get(ItemProperties.ROT).referenceSeconds() >= 4800.0,
+                    "台石保管中のFoodAgingがROTへ反映されない");
+
+            // 汚染・放射能・相対腐敗進行率の継承と由来不明水拒否
+            now = level.getGameTime();
+            ItemStack taintedLeafy = confirmedRaw(CropSpecies.LEAFY_GREENS, 1, now, 432_000.0); // 25% rot (5日/20日)
+            taintedLeafy.set(ItemProperties.CONTAMINATION, new ItemProperties.Contamination(Map.of("lead", 1.0e-7)));
+            taintedLeafy.set(ItemProperties.RADIOACTIVITY, new ItemProperties.Radioactivity("ashen_frontier:cs137", 1.2, now));
+
+            var dryStation = new ProcessingStation(1, 2, 0.000001);
+            dryStation.setInput(player, 0, taintedLeafy);
+            var dryEnv = new EnvironmentSample(now, now + 24000, 24000, 328.15, 101325.0, 0.6, 0, 0, Optional.empty(), true, true);
+            helper.assertTrue(dryStation.start(player, AshenFrontierCore.id("agriculture/dried_vegetables"),
+                    AshenFrontierCore.id("drying_rack"), Optional.of(dryEnv), OptionalDouble.of(328.15)), "汚染葉菜の乾燥開始");
+            levelData.setGameTime(now + 24000);
+            dryStation.advance(player, AshenFrontierCore.id("drying_rack"), Optional.of(dryEnv), 0, OptionalDouble.of(328.15), 86400.0);
+            helper.assertTrue(dryStation.finish(player, AshenFrontierCore.id("drying_rack"), Optional.of(dryEnv), OptionalDouble.of(328.15)), "乾燥完了");
+            ItemStack dried = dryStation.takeOutput(player, 0, 1);
+            helper.assertTrue(dried.get(ItemProperties.ROT).createdAt() == now, "createdAt若返り禁止");
+            double rhoBefore = 432_000.0 / (20 * 86400.0);
+            double rhoAfter = dried.get(ItemProperties.ROT).referenceSeconds() / (200 * 86400.0);
+            helper.assertTrue(rhoAfter >= rhoBefore && rhoAfter - rhoBefore <= 600.0 / (200 * 86400.0), "相対腐敗率継承");
+            helper.assertTrue(Math.abs(dried.get(ItemProperties.CONTAMINATION).amounts().get("lead") - 5.0e-7) < 1e-12, "乾燥濃縮の鉛濃度保存");
+            double driedBq = dried.get(ItemProperties.RADIOACTIVITY).becquerels();
+            double driedUnc = dried.getOrDefault(FoodProperties.ACTIVITY_UNCERTAINTY, 0.0);
+            helper.assertTrue(driedBq >= 1.1 - 1e-9 && driedUnc >= 0.1 - 1e-9 && driedBq + driedUnc >= 1.3 - 1e-9,
+                    "放射能と上端幅継承: bq=" + driedBq + ", unc=" + driedUnc);
+
+            // 由来不明の水で調理した場合は FoodEvidence が付かない
+            now = level.getGameTime();
+            var unconfirmedWaterHearth = new ProcessingStation(1, 2, 4);
+            unconfirmedWaterHearth.water().fill(player, AshenFrontierCore.id("clean_water"), 1.0);
+            unconfirmedWaterHearth.setInput(player, 0, confirmedRaw(CropSpecies.LEAFY_GREENS, 1, now, 0.0));
+            var hotEnv = new EnvironmentSample(now, now + 2400, 24000, 293.15, 101325.0, 0.5, 0, 0, Optional.empty(), true, true);
+            helper.assertTrue(unconfirmedWaterHearth.start(player, AshenFrontierCore.id("agriculture/vegetable_soup"),
+                    AshenFrontierCore.id("hearth"), Optional.of(hotEnv), OptionalDouble.of(600.0)), "野菜汁開始");
+            levelData.setGameTime(now + 2400);
+            unconfirmedWaterHearth.advance(player, AshenFrontierCore.id("hearth"), Optional.of(hotEnv), 0, OptionalDouble.of(600.0), 120.0);
+            helper.assertTrue(unconfirmedWaterHearth.finish(player, AshenFrontierCore.id("hearth"), Optional.of(hotEnv),
+                    OptionalDouble.of(600.0), Optional.empty()), "由来不明水でも加工自体は完了");
+            ItemStack unconfirmedSoup = unconfirmedWaterHearth.takeOutput(player, 0, 1);
+            helper.assertTrue(!unconfirmedSoup.has(FoodProperties.EVIDENCE), "由来不明水で可食証明が付与された");
+        } finally {
+            levelData.setGameTime(savedTime);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", templateNamespace = AshenFrontierAgriculture.MOD_ID, batch = "cooking_clock")
+    public static void realStationCookingHearthSideDryingAndPollutedWaterRejection(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var levelData = (net.minecraft.world.level.storage.ServerLevelData) level.getLevelData();
+        long savedTime = level.getGameTime();
+        var player = makePlayer(level, "agri-real-station");
+        level.addNewPlayer(player);
+        try (var fx = new Fixture(level)) {
+            long now = savedTime;
+            ResearchManager.reportKnowledge(player, AshenFrontierCore.id("field_manual"));
+            ResearchManager.report(player, AshenFrontierCore.id("agriculture_event"), "sowed_crop");
+            ResearchManager.report(player, AshenFrontierCore.id("primitive_event"), "friction_ignition");
+
+            // 1. 実 KnappingSurfaceEntity で手挽き完了 (barley_grain x10 -> grain_meal x1)
+            var surfacePos = helper.absolutePos(new BlockPos(2, 2, 2));
+            level.setBlock(surfacePos, PrimitiveContent.SURFACE.get().defaultBlockState(), 3);
+            var surface = (KnappingSurfaceEntity) level.getBlockEntity(surfacePos);
+            player.moveTo(surfacePos.getX() + 0.5, surfacePos.getY(), surfacePos.getZ() + 0.5);
+            // Shift上面で agriculture/grain_meal を選択
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            player.setShiftKeyDown(true);
+            for (int i = 0; i < 32; i++) {
+                var tag = surface.saveWithoutMetadata(level.registryAccess());
+                if ("ashen_frontier:agriculture/grain_meal".equals(tag.getString("selected"))) break;
+                surface.interact(player, InteractionHand.MAIN_HAND, Direction.UP);
+            }
+            helper.assertTrue("ashen_frontier:agriculture/grain_meal".equals(
+                    surface.saveWithoutMetadata(level.registryAccess()).getString("selected")), "台石でgrain_mealを選択できない");
+            var hammer = new ItemStack(RelicContent.item("stone_hammer"));
+            hammer.set(ItemProperties.WEAR, ItemProperties.Wear.of(0, 64));
+            player.setShiftKeyDown(false);
+            player.setItemInHand(InteractionHand.MAIN_HAND, hammer);
+            surface.interact(player, InteractionHand.MAIN_HAND, Direction.UP);
+            player.setShiftKeyDown(true);
+            player.setItemInHand(InteractionHand.MAIN_HAND, confirmedRaw(CropSpecies.BARLEY, 10, now, 0.0));
+            surface.interact(player, InteractionHand.MAIN_HAND, Direction.UP);
+            player.setShiftKeyDown(false);
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            surface.interact(player, InteractionHand.MAIN_HAND, Direction.UP);
+            levelData.setGameTime(now + 400);
+            surface.work();
+            surface.interact(player, InteractionHand.MAIN_HAND, Direction.UP);
+            ItemStack milled = ItemStack.EMPTY;
+            for (var s : player.getInventory().items) {
+                if (s.is(AgricultureContent.item("grain_meal"))) { milled = s; break; }
+            }
+            helper.assertTrue(!milled.isEmpty() && milled.has(FoodProperties.EVIDENCE), "実台石で穀粉が完成・回収できない");
+
+            // 2. 水入り台石＋食品の破壊で食品がドロップされ C06 RELEASE が発行されること
+            now = level.getGameTime();
+            int relBeforeDrop = fx.retentionReleases.get();
+            player.setShiftKeyDown(false);
+            player.setItemInHand(InteractionHand.MAIN_HAND, waterContainer("clean_water", 1.0, CONFIRMED_WATER));
+            surface.interact(player, InteractionHand.MAIN_HAND, Direction.UP);
+            player.setItemInHand(InteractionHand.MAIN_HAND, confirmedRaw(CropSpecies.LEAFY_GREENS, 1, now, 0.0));
+            surface.interact(player, InteractionHand.MAIN_HAND, Direction.UP);
+            surface.dropContents();
+            helper.assertTrue(fx.retentionReleases.get() > relBeforeDrop, "水入り台石破壊時にC06 RELEASEされない");
+
+            // 3. 実炉へ汚染付き清浄水容器を注水すると tankWaterOrigin が無効化され、調理出力に FoodEvidence が付かない
+            now = level.getGameTime();
+            var hearthPos = helper.absolutePos(new BlockPos(4, 2, 2));
+            level.setBlock(hearthPos, PrimitiveContent.HEARTH.get().defaultBlockState(), 3);
+            var hearth = (ThermalStationEntity) level.getBlockEntity(hearthPos);
+            ItemStack pollutedWater = waterContainer("clean_water", 1.0, CONFIRMED_WATER);
+            pollutedWater.set(ItemProperties.CONTAMINATION, new ItemProperties.Contamination(Map.of("lead", 5.0e-8)));
+            player.setShiftKeyDown(false);
+            player.setItemInHand(InteractionHand.MAIN_HAND, pollutedWater);
+            hearth.interact(player, InteractionHand.MAIN_HAND, Direction.UP);
+            var hearthTag = hearth.saveWithoutMetadata(level.registryAccess());
+            helper.assertTrue(!hearthTag.contains("tank_water_origin"), "汚染水容器注水でtank_water_originが保持された");
+
+            // 4. 実炉＋隣接乾燥棚：稼働中炉の横で乾燥開始でき、炉が冷却後は乾燥開始できない（無燃料永久乾燥防止）
+            ResearchManager.report(player, AshenFrontierCore.id("agriculture_event"), "cooked_staple");
+            var rackPos = hearthPos.east();
+            level.setBlock(rackPos, PrimitiveContent.DRYING_RACK.get().defaultBlockState(), 3);
+            var rack = (ThermalStationEntity) level.getBlockEntity(rackPos);
+            // 炉を高温状態(1000K)へ設定（燃焼直後相当）
+            CompoundTag hotHearthTag = hearth.saveWithoutMetadata(level.registryAccess());
+            hotHearthTag.putDouble("temperature_k", 1000.0);
+            hotHearthTag.putLong("last_tick", now);
+            hearth.loadWithComponents(hotHearthTag, level.registryAccess());
+            hearth.onLoad();
+
+            // 乾燥棚で agriculture/dried_vegetables を選択し、葉菜を投入して開始
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            player.setShiftKeyDown(true);
+            for (int i = 0; i < 32; i++) {
+                if ("ashen_frontier:agriculture/dried_vegetables".equals(
+                        rack.saveWithoutMetadata(level.registryAccess()).getString("selected"))) break;
+                rack.interact(player, InteractionHand.MAIN_HAND, Direction.UP);
+            }
+            player.setShiftKeyDown(false);
+            player.setItemInHand(InteractionHand.MAIN_HAND, confirmedRaw(CropSpecies.LEAFY_GREENS, 1, now, 0.0));
+            rack.interact(player, InteractionHand.MAIN_HAND, Direction.UP);
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            rack.interact(player, InteractionHand.MAIN_HAND, Direction.UP);
+            helper.assertTrue(rack.saveWithoutMetadata(level.registryAccess()).getCompound("processing").contains("recipe"),
+                    "稼働炉横の乾燥棚で食品乾燥を開始できない");
+
+            // 乾燥を取消し、10 GAME時間(=10000 tick)冷却させて炉温を 673 K 未満へ下げると乾燥開始できない
+            player.setShiftKeyDown(true);
+            rack.interact(player, InteractionHand.MAIN_HAND, Direction.NORTH);
+            levelData.setGameTime(now + 10_000);
+            player.setShiftKeyDown(false);
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            rack.interact(player, InteractionHand.MAIN_HAND, Direction.UP);
+            helper.assertTrue(!rack.saveWithoutMetadata(level.registryAccess()).getCompound("processing").contains("recipe"),
+                    "冷却後の炉横で食品乾燥が開始できてしまった（無燃料永久乾燥）");
+        } finally {
+            level.removePlayerImmediately(player, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+            levelData.setGameTime(savedTime);
         }
         helper.succeed();
     }

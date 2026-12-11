@@ -111,6 +111,7 @@
   "intake.ashen_frontier.rotten": "This food is spoiled",
   "intake.ashen_frontier.rot_warning": "This food is approaching its storage limit",
   "intake.ashen_frontier.food_profile": "Food profile is unconfirmed; check processing and origin",
+  "intake.ashen_frontier.raw_food": "Raw ingredients and grain meal cannot be eaten directly; cook or dry them first",
   "intake.ashen_frontier.nutrition": "Nutrition is undefined",
   "intake.ashen_frontier.contamination_unconfirmed": "Contamination evidence is incomplete",
   "intake.ashen_frontier.water_quality": "Water quality is unsuitable or unconfirmed",

@@ -111,6 +111,7 @@
   "intake.ashen_frontier.rotten": "腐敗しているため摂取できません",
   "intake.ashen_frontier.rot_warning": "保存期限に近づいています",
   "intake.ashen_frontier.food_profile": "未確認の食品です。必要な工程と由来を確認してください",
+  "intake.ashen_frontier.raw_food": "未調理の収穫物や穀粉は直接食べられません。加熱調理または乾燥を行ってください",
   "intake.ashen_frontier.nutrition": "栄養が未定義です",
   "intake.ashen_frontier.contamination_unconfirmed": "汚染の確認が不足しています",
   "intake.ashen_frontier.water_quality": "飲用できない、または未確認の水質です",

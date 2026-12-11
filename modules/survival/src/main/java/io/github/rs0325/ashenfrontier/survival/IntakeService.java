@@ -188,6 +188,8 @@ public final class IntakeService {
         String quality=qualityId.getNamespace().equals("ashen_frontier")?qualityId.getPath():"unknown";
         String scope=water ? "ashen_frontier:"+quality : BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
         if (!evidence.scope().equals(scope)) return IntakeRules.unknown("origin_scope");
+        if (!water && IntakeRules.isRawFoodProfile(evidence.profile())) return IntakeRules.denied("raw_food");
+        if (!water && IntakeRules.lifetime(evidence.profile()) <= 0) return IntakeRules.unknown("food_profile");
         var nutrition=water ? Optional.of(new NutritionData(0,0,0,0,Set.of())) : NutritionData.get(stack);
         if (nutrition.isEmpty()) return IntakeRules.unknown("nutrition");
         double mass=water ? stack.getOrDefault(RelicProperties.CONTENT_MASS,0.0) : MaterialData.get(stack.getItem()).map(MaterialData::massKg).orElse(0.0);

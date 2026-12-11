@@ -16,6 +16,7 @@
     "ashen_frontier:agriculture/compost_bin",
     "ashen_frontier:agriculture/mushroom_bed",
     "ashen_frontier:agriculture/heat_oyster_substrate",
-    "ashen_frontier:agriculture/dry_fuelwood"
+    "ashen_frontier:agriculture/dry_fuelwood",
+    "ashen_frontier:agriculture/grain_meal"
   ]
 }

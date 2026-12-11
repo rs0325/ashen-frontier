@@ -11,6 +11,7 @@ import io.github.rs0325.ashenfrontier.core.food.CultivationQuery;
 import io.github.rs0325.ashenfrontier.core.food.FoodAging;
 import io.github.rs0325.ashenfrontier.core.food.FoodOrigin;
 import io.github.rs0325.ashenfrontier.core.food.FoodProperties;
+import io.github.rs0325.ashenfrontier.core.food.FoodStorage;
 import io.github.rs0325.ashenfrontier.core.research.ResearchManager;
 import io.github.rs0325.ashenfrontier.core.time.GameTime;
 import net.minecraft.core.BlockPos;
@@ -378,6 +379,9 @@ public final class MushroomBedEntity extends BlockEntity {
 
             var harvest = new ItemStack(NatureContent.item("oyster_mushroom"), CropSpecies.OYSTER_MUSHROOM.yieldCount);
             AgricultureOriginHelper.attachHarvestEvidence(harvest, substrateOrigin, CropSpecies.OYSTER_MUSHROOM, finalRot);
+            if (harvest.has(ItemProperties.ROT) && harvest.has(FoodProperties.EVIDENCE)) {
+                FoodStorage.observe(server, player.getUUID(), player.blockPosition(), harvest);
+            }
             giveOrDrop(player, harvest);
 
             // 継代用菌種（接種1消費に対し2個回収し、増殖・継代を成立させる）
