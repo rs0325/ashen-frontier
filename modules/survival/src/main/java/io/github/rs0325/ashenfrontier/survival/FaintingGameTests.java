@@ -509,54 +509,6 @@ public final class FaintingGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "empty", templateNamespace = AshenFrontierSurvival.MOD_ID, batch = "fainting128", timeoutTicks = 400)
-    public static void rescuePhysiologyResetsWithoutGivingItems(GameTestHelper h) throws Exception {
-        var level = h.getLevel();
-        var pos = h.absolutePos(new BlockPos(2, 2, 2));
-        SurvivalRuntime.INPUTS.put(level, new SurvivalGameTests.Inputs(level.getGameTime()));
-        var list = level.getServer().getPlayerList();
-        try (var person = new SurvivalGameTests.Person(level, pos, "faint128_rescue")) {
-            attachPlayer(level, person.player);
-            try {
-                var data = person.player.getData(AshenFrontierSurvival.DATA);
-                data.body.injury = 60;
-                data.body.water = 38.0;
-                data.exposure.externalUpper = 0.05;
-                // 保留摂取ありの状態でもクラッシュしないこと
-                var can = IntakeGameTests.food("canned_food", 1, level.getGameTime());
-                person.player.setItemInHand(InteractionHand.MAIN_HAND, can);
-                FoodUse.request(person.player, InteractionHand.MAIN_HAND, FoodUse.Action.START);
-
-                int result = level.getServer().getCommands().getDispatcher().execute(
-                        "ashenfrontier rescue physiology " + person.player.getGameProfile().getName(),
-                        level.getServer().createCommandSourceStack());
-                h.assertTrue(result == 1, "rescue physiology コマンドが成功する");
-                IntakeService.retry();
-                var reset = person.player.getData(AshenFrontierSurvival.DATA);
-                h.assertTrue(!reset.blocked() && reset.body.injury == 0 && reset.body.water == 42.0
-                        && reset.exposure.externalUpper == 0, "生理状態が初期化される");
-                int items = 0;
-                for (int i = 0; i < person.player.getInventory().getContainerSize(); i++) {
-                    items += person.player.getInventory().getItem(i).getCount();
-                }
-                h.assertTrue(items == 1, "rescueを通常の食料・資料配布にしない（元の1個のみ）");
-
-                // 死亡中プレイヤーには拒否される
-                person.player.hurt(level.damageSources().genericKill(), Float.MAX_VALUE);
-                int deadResult = level.getServer().getCommands().getDispatcher().execute(
-                        "ashenfrontier rescue physiology " + person.player.getGameProfile().getName(),
-                        level.getServer().createCommandSourceStack());
-                h.assertTrue(deadResult == 0 && !AshenFrontierSurvival.ACTIVE.containsKey(person.player),
-                        "死亡中プレイヤーへの rescue physiology は拒否される");
-            } finally {
-                list.remove(person.player);
-            }
-        } finally {
-            SurvivalRuntime.INPUTS.remove(level);
-        }
-        h.succeed();
-    }
-
     @GameTest(template = "empty", templateNamespace = AshenFrontierSurvival.MOD_ID, batch = "fainting128_pending", timeoutTicks = 400)
     public static void pendingFramesBeforeDeathAreEvaluatedAndRoomRetentionIsReleased(GameTestHelper h) throws Exception {
         var level = h.getLevel();

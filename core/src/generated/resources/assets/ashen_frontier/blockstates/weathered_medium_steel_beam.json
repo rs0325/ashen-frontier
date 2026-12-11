@@ -46,9 +46,8 @@
     },
     {
       "apply": {
-        "model": "ashen_frontier:block/weathered_medium_steel_beam_arm",
-        "uvlock": true,
-        "y": 270
+        "model": "ashen_frontier:block/weathered_medium_steel_beam_arm_x",
+        "uvlock": true
       },
       "when": {
         "west": "true"
@@ -56,9 +55,9 @@
     },
     {
       "apply": {
-        "model": "ashen_frontier:block/weathered_medium_steel_beam_arm",
+        "model": "ashen_frontier:block/weathered_medium_steel_beam_arm_x",
         "uvlock": true,
-        "y": 90
+        "y": 180
       },
       "when": {
         "east": "true"
