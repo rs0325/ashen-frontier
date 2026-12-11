@@ -14,7 +14,7 @@ plugins {
 rootProject.name = "ashen-frontier"
 
 val minecraftVersions = listOf("1.21.1")
-val featureModules = listOf("world", "primitive", "agriculture", "climate", "survival", "armory", "kinetics", "logistics")
+val featureModules = listOf("world", "primitive", "agriculture", "climate", "survival", "armory", "kinetics", "logistics", "fauna")
 
 stonecutter {
     create(rootProject) {
