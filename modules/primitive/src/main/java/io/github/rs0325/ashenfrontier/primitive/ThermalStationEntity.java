@@ -131,7 +131,8 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
     HearthHeat heat() { return heat; }
     @Override
     public WaterTank waterTank() { return station.water(); }
-    private boolean boiling() { return selected.getPath().startsWith("primitive/boil_water"); }
+    private boolean boiling() { return selected.getPath().startsWith("primitive/boil_"); }
+    private boolean boilingWater() { return selected.getPath().startsWith("primitive/boil_water"); }
     private boolean highAltitude() { return (worldPosition.getY() - 63) * 25 > 2000; }
     boolean lit() { return lit; }
     private boolean hearth() { return getBlockState().is(PrimitiveContent.HEARTH.get()); }
@@ -207,7 +208,10 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
             held.set(RelicProperties.CONTENT_MASS, WaterMass.toKg(WaterMass.fromKg(storedKg)));
         if (boiling() && selected.getPath().endsWith("_high") != highAltitude()) {
             cancelProcessing(player);
-            selected = AshenFrontierCore.id(highAltitude() ? "primitive/boil_water_high" : "primitive/boil_water");
+            String base = selected.getPath().endsWith("_high")
+                    ? selected.getPath().substring(0, selected.getPath().length() - 5)
+                    : selected.getPath();
+            selected = AshenFrontierCore.id(highAltitude() ? base + "_high" : base);
         }
         if (hearth() && held.has(RelicProperties.CONTENT_MASS.get())
                 && (!held.is(PrimitiveContent.item("ceramic_pot"))
@@ -662,9 +666,11 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
                     foodAging.onFinished(station);
                     if (waterTank().contents().massKg() == 0) tankWaterOrigin = null;
                     if (boiling()) {
-                        evaporatedMg += 200_000;
-                        ResearchManager.report(serverPlayer, AshenFrontierCore.id("water_event"), "boiled_water");
-                        serverPlayer.sendSystemMessage(Component.translatable("primitive.ashen_frontier.boiled_storage"));
+                        evaporatedMg += boilingWater() ? 200_000 : 500_000;
+                        if (boilingWater()) {
+                            ResearchManager.report(serverPlayer, AshenFrontierCore.id("water_event"), "boiled_water");
+                            serverPlayer.sendSystemMessage(Component.translatable("primitive.ashen_frontier.boiled_storage"));
+                        }
                         boilingHeat.complete();
                     }
                     if (station.output(0).is(PrimitiveContent.item("ceramic_pot"))) {
@@ -782,7 +788,7 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
     private List<RecipeHolder<CommonRecipe>> recipes() {
         return level.getRecipeManager().getRecipes().stream()
                 .filter(h -> h.value() instanceof CommonRecipe r && r.conditions().facility().filter(facility()::equals).isPresent())
-                .filter(h -> !h.id().getPath().startsWith("primitive/boil_water")
+                .filter(h -> !h.id().getPath().startsWith("primitive/boil_")
                         || h.id().getPath().endsWith("_high") == highAltitude())
                 .map(h -> new RecipeHolder<>(h.id(), (CommonRecipe) h.value()))
                 .sorted(Comparator.comparing(h -> h.id().toString())).toList();

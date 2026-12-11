@@ -1,6 +1,7 @@
 package io.github.rs0325.ashenfrontier.core.food;
 
 import io.github.rs0325.ashenfrontier.core.AshenFrontierCore;
+import io.github.rs0325.ashenfrontier.core.medical.MedicalItem;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -34,7 +35,8 @@ public record FoodUseCancel() implements CustomPacketPayload {
     private static void handle(FoodUseCancel packet, IPayloadContext context) {
         context.enqueueWork(() -> {
             var player = context.player();
-            if (player != null && player.isUsingItem() && player.getUseItem().getItem() instanceof IntakeItem) {
+            if (player != null && player.isUsingItem()
+                    && (player.getUseItem().getItem() instanceof IntakeItem || player.getUseItem().getItem() instanceof MedicalItem)) {
                 player.stopUsingItem();
             }
         });

@@ -143,7 +143,16 @@ final class SurvivalRuntime {
     void mining(io.github.rs0325.ashenfrontier.core.SoilContamination soil) {
         capture();enqueue(Kind.MINING,soil==null?0:soil.lead(),soil==null?0:soil.pcb(),soil==null?0:soil.caesium137(),soil==null?0:1,false,false,0);
     }
-    void hit(double hp) { capture();enqueue(Kind.HIT,hp,0,0,0,false,false,0); }
+    void hit(double hp) { hit(hp,0,0); }
+    void hit(double hp,double woundProb,double entericProb) {
+        capture();enqueue(Kind.HIT,hp,woundProb,entericProb,0,false,false,0);
+    }
+    void infectionContact(Infection.Type type,double baseProb,double barrierReduction) {
+        capture();enqueue(Kind.INFECTION_CONTACT,baseProb,barrierReduction,0,0,false,false,type.ordinal());
+    }
+    void treatWash() { capture();enqueue(Kind.TREAT_WASH,0,0,0,0,false,false,0); }
+    void treatBandage() { capture();enqueue(Kind.TREAT_BANDAGE,0,0,0,0,false,false,0); }
+    void treatMedicalSupplies() { capture();enqueue(Kind.TREAT_MEDICAL_SUPPLIES,0,0,0,0,false,false,0); }
     void jump() { capture();enqueue(Kind.JUMP,0,0,0,0,false,false,0); }
     void intake(double water,double energy,double protein,double fat,boolean vc,boolean vf,io.github.rs0325.ashenfrontier.core.food.IntakeExposure exposure) {
         capture();
@@ -242,8 +251,8 @@ final class SurvivalRuntime {
                         &&data.exposure.stages[0]<2&&data.exposure.stages[1]<2;
                 if(!validSleep)data.invalidSleep=Math.max(data.invalidSleep,frame.generation);
                 var breathing=Physiology.evaluate(data.body,observation.air,validSleep?frame.activity:Activity.REST,
-                        GameTime.realSeconds(observation.to-observation.from),
-                        GameTime.gameSeconds(observation.to-observation.from,observation.day));
+                        real,game,Infection.effects(data.infection));
+                Infection.advance(data.infection,data.body,data.exposure,game);
                 if(input==REAL) {
                     String dimension=level.dimension().location().toString();
                     long sequence=data.breathSerials.getOrDefault(dimension,0L)+1;
@@ -259,7 +268,16 @@ final class SurvivalRuntime {
             } else {
                 switch(frame.kind) {
                     case MINING -> Exposure.mining(data.exposure,frame.a,frame.b,frame.c,frame.d==1);
-                    case HIT -> Physiology.wound(data.body,frame.a);
+                    case HIT -> {
+                        Physiology.wound(data.body,frame.a);
+                        Infection.onWoundHit(data.infection,frame.a);
+                        if(frame.b>0)Infection.expose(data.infection,Infection.Type.WOUND,frame.b,0);
+                        if(frame.c>0)Infection.expose(data.infection,Infection.Type.ENTERIC,frame.c,0);
+                    }
+                    case INFECTION_CONTACT -> Infection.expose(data.infection,Infection.Type.values()[(int)frame.generation],frame.a,frame.b);
+                    case TREAT_WASH -> Infection.applyWash(data.infection);
+                    case TREAT_BANDAGE -> Infection.applyBandage(data.infection);
+                    case TREAT_MEDICAL_SUPPLIES -> Infection.applyMedicalSupplies(data.infection);
                     case JUMP -> Physiology.jump(data.body);
                     case INTAKE -> {
                         if(frame.intakeCommitted) {
@@ -317,7 +335,7 @@ final class SurvivalRuntime {
         if(end<observation.to)Exposure.radiation(data.exposure,java.util.List.of(),real-seconds,game-seconds*gameRate,false);
     }
     void radiationMoved() { nextRadiationTick=Math.max(nextRadiationTick,(player.level().getGameTime()+19)/20*20); }
-    double workFactor() { return Math.min(data.body.workFactor(),data.exposure.workFactor()); }
+    double workFactor() { return Math.min(Math.min(data.body.workFactor(),data.exposure.workFactor()),data.infection.workFactor()); }
     private void oral(io.github.rs0325.ashenfrontier.core.food.IntakeExposure value) {
         double lower=0,upper=0;
         data.exposure.oralMassKg+=value.massKg();
@@ -368,7 +386,7 @@ final class SurvivalRuntime {
         }
     }
     private void send() {
-        var value=PhysiologyUpdate.snapshot(data.body,data.exposure,pending,AshenFrontierSurvival.EFFECTS.get());
+        var value=PhysiologyUpdate.snapshot(data.body,data.exposure,data.infection,pending,AshenFrontierSurvival.EFFECTS.get());
         long now=player.level().getGameTime();
         if(!value.equals(sent)||now-lastSent>=20) {
             PhysiologyUpdate.send(player,value);sent=value;lastSent=now;

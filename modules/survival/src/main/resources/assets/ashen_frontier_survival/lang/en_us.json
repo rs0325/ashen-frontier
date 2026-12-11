@@ -48,5 +48,20 @@
   "survival.ashen_frontier.belongings.claimed": "Recovered all belongings.",
   "survival.ashen_frontier.belongings.partial": "Recovered part of the belongings (%s items remaining). Free inventory space to collect the rest.",
   "survival.ashen_frontier.belongings.full": "Inventory is full; could not recover belongings.",
-  "survival.ashen_frontier.belongings.denied": "Only the owner or a member of the same team can recover these belongings."
+  "survival.ashen_frontier.belongings.denied": "Only the owner or a member of the same team can recover these belongings.",
+  "survival.ashen_frontier.symptom.17": "Gastrointestinal distress (%s)",
+  "survival.ashen_frontier.remedy.17": "Keep hydrated with clean water, eat well, and rest.",
+  "survival.ashen_frontier.symptom.18": "Wound fever (%s)",
+  "survival.ashen_frontier.remedy.18": "Wash the wound with clean water, apply a bandage, and rest.",
+  "survival.ashen_frontier.symptom.19": "Bite fever and weakness (%s)",
+  "survival.ashen_frontier.remedy.19": "Wash with clean water, bandage, and maintain rest and hydration.",
+  "medical.ashen_frontier.unavailable": "Medical care is unavailable right now.",
+  "medical.ashen_frontier.no_wound": "No wound requires washing or bandaging.",
+  "medical.ashen_frontier.no_indication": "No active infection or wound requires medical supplies.",
+  "medical.ashen_frontier.insufficient_water": "At least 0.25 kg of clean water is required to wash a wound.",
+  "medical.ashen_frontier.water_not_clean": "Only clean, pure, or ultrapure water can be used to wash wounds.",
+  "medical.ashen_frontier.return_full": "Inventory is full; could not return the remaining container.",
+  "medical.ashen_frontier.washed": "Washed the wound with clean water.",
+  "medical.ashen_frontier.bandaged": "Applied a bandage to the wound.",
+  "medical.ashen_frontier.medical_supplies_used": "Used medical supplies to accelerate recovery and dress the wound."
 }

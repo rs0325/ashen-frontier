@@ -7,6 +7,7 @@ import io.github.rs0325.ashenfrontier.core.equipment.CoreArmorMaterials;
 import io.github.rs0325.ashenfrontier.core.equipment.HandEquipmentItem;
 import net.minecraft.core.registries.Registries;
 import io.github.rs0325.ashenfrontier.core.food.IntakeItem;
+import io.github.rs0325.ashenfrontier.core.medical.MedicalItem;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -89,6 +90,8 @@ public final class RelicContent {
                     }
                     if (entry.behavior().equals("food") || entry.id().equals("sealed_water_container"))
                         return new IntakeItem(properties, entry.id().equals("sealed_water_container"));
+                    if (entry.id().equals("bandage") || entry.id().equals("medical_supplies"))
+                        return new MedicalItem(properties);
                     return entry.behavior().equals("document") ? new ArchiveDocumentItem(properties) : new Item(properties);
                 }));
             }
