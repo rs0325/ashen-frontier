@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "B B",
+    " C ",
+    " B "
+  ],
+  "key": {
+    "B": {
+      "item": "ashen_frontier:timber_board"
+    },
+    "C": {
+      "item": "ashen_frontier:cordage"
+    }
+  },
+  "result": {
+    "id": "ashen_frontier:wooden_chute",
+    "count": 1
+  }
+}

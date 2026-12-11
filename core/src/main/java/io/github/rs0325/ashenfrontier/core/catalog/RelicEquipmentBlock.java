@@ -20,18 +20,25 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /** 固定表示だけの旧設備。機能Modが同IDで修復・稼働を接続する最小フックだけを持つ。 */
 public final class RelicEquipmentBlock extends HorizontalDirectionalBlock implements EntityBlock {
     public static final MapCodec<RelicEquipmentBlock> CODEC = simpleCodec(RelicEquipmentBlock::new);
     private static final Map<Block, Consumer<RelicEquipmentEntity>> TICK_HANDLERS = new IdentityHashMap<>();
+    private static final Map<Block, BiConsumer<ServerLevel, RelicEquipmentEntity>> REMOVE_HANDLERS = new IdentityHashMap<>();
 
     RelicEquipmentBlock(Properties properties) { super(properties); }
 
     /** 機能Modが同IDの遺物設備へscheduled tick処理を接続する。 */
     public static void registerTickHandler(Block block, Consumer<RelicEquipmentEntity> handler) {
         TICK_HANDLERS.put(block, handler);
+    }
+
+    /** 機能Modが同IDの遺物設備の破壊・爆発・撤去前処理（据置内容物のドロップ等）を接続する。 */
+    public static void registerRemoveHandler(Block block, BiConsumer<ServerLevel, RelicEquipmentEntity> handler) {
+        REMOVE_HANDLERS.put(block, handler);
     }
 
     @Override protected MapCodec<RelicEquipmentBlock> codec() { return CODEC; }
@@ -50,13 +57,28 @@ public final class RelicEquipmentBlock extends HorizontalDirectionalBlock implem
     }
 
     @Override
+    protected void onRemove(BlockState state, net.minecraft.world.level.Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        if (!state.is(newState.getBlock()) && level instanceof ServerLevel serverLevel
+                && level.getBlockEntity(pos) instanceof RelicEquipmentEntity entity) {
+            var handler = REMOVE_HANDLERS.get(state.getBlock());
+            if (handler != null) handler.accept(serverLevel, entity);
+        }
+        super.onRemove(state, level, pos, newState, movedByPiston);
+    }
+
+    @Override
     protected List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
-        if (builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof RelicEquipmentEntity entity
-                && entity.preserveOnBreak()
-                && builder.getOptionalParameter(LootContextParams.EXPLOSION_RADIUS) == null) {
-            var stack = new ItemStack(this);
-            entity.saveToItem(stack, builder.getLevel().registryAccess());
-            return List.of(stack);
+        if (builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof RelicEquipmentEntity entity) {
+            var handler = REMOVE_HANDLERS.get(state.getBlock());
+            if (handler != null) {
+                handler.accept(builder.getLevel(), entity);
+            }
+            if (entity.preserveOnBreak()
+                    && builder.getOptionalParameter(LootContextParams.EXPLOSION_RADIUS) == null) {
+                var stack = new ItemStack(this);
+                entity.saveToItem(stack, builder.getLevel().registryAccess());
+                return List.of(stack);
+            }
         }
         return super.getDrops(state, builder);
     }
