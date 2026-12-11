@@ -26,7 +26,7 @@ import java.util.Locale;
 
 /**
  * 木製水車のBlockEntity。
- * 100 tick（5 REAL秒）周期で有限表流水・段差・完全水没・凍結・同軸3B以内干渉を評価し、
+ * 100 tick（5 REAL秒）周期で有限表流水・非対称落差・完全水没・凍結・同軸/同一平面3B干渉を評価し、
  * 水源台帳の残量を一切消費せずに動力網へ出力を供給する。
  */
 public final class WaterwheelBlockEntity extends BlockEntity implements KineticNode {
@@ -37,6 +37,7 @@ public final class WaterwheelBlockEntity extends BlockEntity implements KineticN
     private NaturalPrimeMoverModel.WaterwheelEvaluation evaluation = NaturalPrimeMoverModel.WaterwheelEvaluation.IDLE;
     private double syncedOmega = Double.NaN;
     private KineticStatus syncedStatus = null;
+    private long lastScheduledEvalTick = Long.MIN_VALUE;
 
     public WaterwheelBlockEntity(BlockPos pos, BlockState blockState) {
         super(KineticsContent.WATERWHEEL_ENTITY.get(), pos, blockState);
@@ -64,9 +65,22 @@ public final class WaterwheelBlockEntity extends BlockEntity implements KineticN
         return state.status();
     }
 
+    /** 未スケジュール時のみ評価tickを予約し、チャンク再読込や向き回転による多重チェーン増殖を防ぐ。 */
+    public void scheduleIfAbsent(ServerLevel level, int delayTicks) {
+        Block block = getBlockState().getBlock();
+        if (!level.getBlockTicks().hasScheduledTick(worldPosition, block)) {
+            level.scheduleTick(worldPosition, block, Math.max(1, delayTicks));
+        }
+    }
+
     public void onScheduledTick(ServerLevel level) {
+        long now = level.getGameTime();
+        if (lastScheduledEvalTick != Long.MIN_VALUE && now - lastScheduledEvalTick < EVAL_INTERVAL_TICKS - 1) {
+            return;
+        }
+        lastScheduledEvalTick = now;
         evaluateNow(level);
-        level.scheduleTick(worldPosition, getBlockState().getBlock(), EVAL_INTERVAL_TICKS);
+        scheduleIfAbsent(level, EVAL_INTERVAL_TICKS);
     }
 
     /** 環境・表流水・同軸干渉を即時評価する（100 tick周期およびGameTest・操作直後）。 */
@@ -87,50 +101,53 @@ public final class WaterwheelBlockEntity extends BlockEntity implements KineticN
             }
         }
 
-        // 上半分水没判定：上中央が流体、または上段3ブロックすべてが流体
-        int upperFluidCount = 0;
-        boolean upperCenterFluid = false;
-        for (int du = -1; du <= 1; du++) {
-            BlockPos p = worldPosition.offset(du * perpX, 1, du * perpZ);
-            if (level.hasChunkAt(p) && !level.getFluidState(p).isEmpty()) {
-                upperFluidCount++;
-                if (du == 0) upperCenterFluid = true;
-            }
-        }
-        boolean upperSubmerged = upperCenterFluid || upperFluidCount >= 3;
+        // 上半分水没判定：上中央が流体、または上段両側が共に流体
+        boolean upperCenterFluid = hasFluid(level, worldPosition.above());
+        boolean upperNegFluid = hasFluid(level, worldPosition.offset(-perpX, 1, -perpZ));
+        boolean upperPosFluid = hasFluid(level, worldPosition.offset(perpX, 1, perpZ));
+        boolean upperSubmerged = upperCenterFluid || (upperNegFluid && upperPosFluid);
 
-        // 横（dy=0, du=±1）または斜め上（dy=1, du=±1）に非枯渇表流水があれば落差ΔH >= 1mの段差モード
+        // 非対称落差（ΔH >= 1 m）判定：片側の横(dy=0)または斜め上(dy=1)に非枯渇表流水があり、
+        // 反対側の同高度(dy=0, dy=1)が非水没（空気側へ抜ける落差がある）場合のみ段差モード
         boolean hasHeadDrop = false;
         if (lowerActive && !upperSubmerged) {
-            for (int du : new int[]{-1, 1}) {
-                for (int dy : new int[]{0, 1}) {
-                    BlockPos p = worldPosition.offset(du * perpX, dy, du * perpZ);
-                    if (WaterTransfers.inspect(level, p, WaterSourceKey.Kind.SURFACE).status() == WaterTransfers.Status.SUCCESS) {
-                        hasHeadDrop = true;
-                        break;
-                    }
-                }
-                if (hasHeadDrop) break;
-            }
+            boolean negMidFluid = hasFluid(level, worldPosition.offset(-perpX, 0, -perpZ));
+            boolean posMidFluid = hasFluid(level, worldPosition.offset(perpX, 0, perpZ));
+            boolean negHighWater = isActiveSurface(level, worldPosition.offset(-perpX, 0, -perpZ))
+                    || isActiveSurface(level, worldPosition.offset(-perpX, 1, -perpZ));
+            boolean posHighWater = isActiveSurface(level, worldPosition.offset(perpX, 0, perpZ))
+                    || isActiveSurface(level, worldPosition.offset(perpX, 1, perpZ));
+            boolean negSideClear = !negMidFluid && !upperNegFluid;
+            boolean posSideClear = !posMidFluid && !upperPosFluid;
+            hasHeadDrop = (negHighWater && posSideClear) || (posHighWater && negSideClear);
         }
 
-        // 同軸3ブロック以内の重複水車（座標が小さい側を1台目とし、2台目以降を乱流干渉停止）
+        // 同軸3B以内および同一平面3x3重複の干渉（座標が小さい側を1台目とし、2台目以降を停止）
         boolean interfered = hasCoaxialInterference(level, myAxis);
 
-        // 局所気温（climate接続時は実サンプル、再生待ちは待機、未接続は常温）
-        long now = level.getGameTime();
-        var query = EnvironmentQuery.queryFirst(level, worldPosition, now, now);
+        // 物理的障害（完全水没・重複干渉）および水源不在/枯渇は気候照会(BLOCKED/再生待ち)より先に確定する
         NaturalPrimeMoverModel.WaterwheelEvaluation next;
-        if (query.values().isPresent() && !query.values().get().isEmpty()) {
-            double tempK = query.values().get().getFirst().temperatureK();
-            next = NaturalPrimeMoverModel.evaluateWaterwheel(
-                    lowerActive, lowerDepleted, hasHeadDrop, upperSubmerged, tempK, interfered);
-        } else if (query.reason().isPresent()) {
-            // 環境履歴再生待ちの間は安全側で待機
-            next = NaturalPrimeMoverModel.WaterwheelEvaluation.IDLE;
+        if (interfered || upperSubmerged) {
+            next = new NaturalPrimeMoverModel.WaterwheelEvaluation(
+                    KineticStatus.OBSTRUCTED, KineticSolver.SourceSpec.NONE, NaturalPrimeMoverModel.WaterwheelMode.NONE);
+        } else if (!lowerActive) {
+            next = lowerDepleted
+                    ? new NaturalPrimeMoverModel.WaterwheelEvaluation(
+                    KineticStatus.DEPLETED, KineticSolver.SourceSpec.NONE, NaturalPrimeMoverModel.WaterwheelMode.NONE)
+                    : NaturalPrimeMoverModel.WaterwheelEvaluation.IDLE;
         } else {
-            next = NaturalPrimeMoverModel.evaluateWaterwheel(
-                    lowerActive, lowerDepleted, hasHeadDrop, upperSubmerged, DEFAULT_UNCONNECTED_TEMP_K, interfered);
+            long now = level.getGameTime();
+            var query = EnvironmentQuery.queryFirst(level, worldPosition, now, now);
+            if (query.values().isPresent() && !query.values().get().isEmpty()) {
+                double tempK = query.values().get().getFirst().temperatureK();
+                next = NaturalPrimeMoverModel.evaluateWaterwheel(
+                        true, false, hasHeadDrop, false, tempK, false);
+            } else if (query.reason().isPresent()) {
+                next = NaturalPrimeMoverModel.WaterwheelEvaluation.IDLE;
+            } else {
+                next = NaturalPrimeMoverModel.evaluateWaterwheel(
+                        true, false, hasHeadDrop, false, DEFAULT_UNCONNECTED_TEMP_K, false);
+            }
         }
 
         if (!next.equals(this.evaluation)) {
@@ -141,22 +158,35 @@ public final class WaterwheelBlockEntity extends BlockEntity implements KineticN
         }
     }
 
+    private static boolean hasFluid(ServerLevel level, BlockPos pos) {
+        return level.hasChunkAt(pos) && !level.getFluidState(pos).isEmpty();
+    }
+
+    private static boolean isActiveSurface(ServerLevel level, BlockPos pos) {
+        return WaterTransfers.inspect(level, pos, WaterSourceKey.Kind.SURFACE).status() == WaterTransfers.Status.SUCCESS;
+    }
+
+    /** チャンクのBlockEntity一覧を直接走査し、同軸3B以内または同一平面3x3重複の水車干渉を低コストで検出する。 */
     private boolean hasCoaxialInterference(ServerLevel level, Direction.Axis myAxis) {
         int range = NaturalPrimeMoverModel.WATERWHEEL_COAXIAL_INTERFERENCE_RANGE;
-        int axX = myAxis == Direction.Axis.X ? 1 : 0;
-        int axZ = myAxis == Direction.Axis.Z ? 1 : 0;
-        int perpX = 1 - axX;
-        int perpZ = 1 - axZ;
+        int minChunkX = (worldPosition.getX() - range) >> 4;
+        int maxChunkX = (worldPosition.getX() + range) >> 4;
+        int minChunkZ = (worldPosition.getZ() - range) >> 4;
+        int maxChunkZ = (worldPosition.getZ() + range) >> 4;
 
-        for (int da = -range; da <= range; da++) {
-            if (da == 0) continue;
-            for (int du = -2; du <= 2; du++) {
-                for (int dy = -2; dy <= 2; dy++) {
-                    BlockPos otherPos = worldPosition.offset(da * axX + du * perpX, dy, da * axZ + du * perpZ);
-                    if (!level.hasChunkAt(otherPos)) continue;
-                    if (level.getBlockEntity(otherPos) instanceof WaterwheelBlockEntity other
-                            && other.axis() == myAxis
-                            && otherPos.compareTo(worldPosition) < 0) {
+        for (int cx = minChunkX; cx <= maxChunkX; cx++) {
+            for (int cz = minChunkZ; cz <= maxChunkZ; cz++) {
+                if (!level.hasChunk(cx, cz)) continue;
+                for (BlockEntity be : level.getChunk(cx, cz).getBlockEntities().values()) {
+                    if (!(be instanceof WaterwheelBlockEntity other)) continue;
+                    BlockPos otherPos = other.getBlockPos();
+                    if (otherPos.equals(worldPosition) || other.axis() != myAxis) continue;
+                    int dx = Math.abs(otherPos.getX() - worldPosition.getX());
+                    int dy = Math.abs(otherPos.getY() - worldPosition.getY());
+                    int dz = Math.abs(otherPos.getZ() - worldPosition.getZ());
+                    int axisDist = myAxis == Direction.Axis.X ? dx : dz;
+                    int perpDist = myAxis == Direction.Axis.X ? dz : dx;
+                    if (axisDist <= range && perpDist <= 2 && dy <= 2 && otherPos.compareTo(worldPosition) < 0) {
                         return true;
                     }
                 }
@@ -222,7 +252,8 @@ public final class WaterwheelBlockEntity extends BlockEntity implements KineticN
     public void onLoad() {
         super.onLoad();
         if (level instanceof ServerLevel serverLevel) {
-            serverLevel.scheduleTick(worldPosition, getBlockState().getBlock(), 1);
+            int phaseDelay = 1 + Math.floorMod(worldPosition.hashCode(), EVAL_INTERVAL_TICKS);
+            scheduleIfAbsent(serverLevel, phaseDelay);
             KineticNetworkManager.get(serverLevel).markTopologyDirty(worldPosition);
         }
     }
@@ -240,11 +271,15 @@ public final class WaterwheelBlockEntity extends BlockEntity implements KineticN
         super.saveAdditional(tag, registries);
         tag.putString("eval_status", evaluation.status().name());
         tag.putString("mode", evaluation.mode().name());
+        if (lastScheduledEvalTick != Long.MIN_VALUE) {
+            tag.putLong("last_eval_tick", lastScheduledEvalTick);
+        }
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        lastScheduledEvalTick = tag.contains("last_eval_tick") ? tag.getLong("last_eval_tick") : Long.MIN_VALUE;
         if (tag.contains("mode")) {
             NaturalPrimeMoverModel.WaterwheelMode savedMode = NaturalPrimeMoverModel.WaterwheelMode.NONE;
             try { savedMode = NaturalPrimeMoverModel.WaterwheelMode.valueOf(tag.getString("mode")); }

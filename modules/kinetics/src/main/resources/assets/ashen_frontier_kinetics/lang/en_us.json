@@ -36,6 +36,7 @@
   "kinetics.ashen_frontier.waterwheel.mode.none": "Stopped",
   "kinetics.ashen_frontier.waterwheel.inspect": "[%s] %s | ω=%s rad/s | τ=%s N·m | P=%s W",
   "kinetics.ashen_frontier.windmill.inspect": "[%s] Wind=%s m/s | ω=%s rad/s | τ=%s N·m | P=%s W | Sail wear %s%%",
+  "kinetics.ashen_frontier.windmill.status.worn_out": "Sails Damaged (repair with fiber cloth)",
   "kinetics.ashen_frontier.windmill.spring_installed": "Installed spring auto-feathering governor.",
   "kinetics.ashen_frontier.windmill.spring_already": "Auto-feathering governor is already installed.",
   "kinetics.ashen_frontier.windmill.sail_repaired": "Repaired canvas sails with fiber cloth.",
@@ -65,7 +66,7 @@
   "kinetics.ashen_frontier.tooltip.rating": "Rated: %s N·m / %s rad/s",
   "kinetics.ashen_frontier.tooltip.belt_anchor": "Belt start: (%s, %s, %s)",
   "kinetics.ashen_frontier.tooltip.waterwheel": "3x3 surface water prime mover: 240 W undershot / 480 W breastshot (non-consuming, freezes <= 0 C)",
-  "kinetics.ashen_frontier.tooltip.windmill": "5x5 outdoor windmill: up to 1,200 W (brake or install spring for > 14 m/s storms)",
+  "kinetics.ashen_frontier.tooltip.windmill": "5x5 outdoor windmill: up to 1,200 W (sneak right-click brake; install spring for > 14 m/s storms)",
   "config.ashen_frontier_kinetics.visual.animationRenderDistance": "Kinetic animation render distance",
   "config.ashen_frontier_kinetics.visual.simplifiedAnimation": "Simplified kinetic animation"
 }

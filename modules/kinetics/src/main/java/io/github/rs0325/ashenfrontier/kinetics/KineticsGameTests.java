@@ -293,7 +293,8 @@ public final class KineticsGameTests {
         helper.assertTrue(materials.contains(KineticsContent.item("timber_board")), "timber_boardが素材タブにあること");
         helper.assertTrue(materials.contains(KineticsContent.item("woven_belt")), "woven_beltが素材タブにあること");
         helper.assertTrue(tools.contains(KineticsContent.item("wooden_mallet")), "wooden_malletがツールタブにあること");
-        for (String id : List.of("hand_crank", "wooden_shaft", "wooden_bearing_block", "salvaged_bearing_block",
+        for (String id : List.of("hand_crank", "waterwheel", "windmill",
+                "wooden_shaft", "wooden_bearing_block", "salvaged_bearing_block",
                 "small_wooden_gear", "large_wooden_gear", "wooden_gearbox", "salvaged_gearbox",
                 "wooden_pulley", "wooden_clutch")) {
             helper.assertTrue(functional.contains(KineticsContent.item(id)), id + "が機能ブロックタブにあること");

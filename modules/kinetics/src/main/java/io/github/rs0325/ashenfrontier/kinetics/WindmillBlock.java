@@ -77,7 +77,9 @@ public final class WindmillBlock extends Block implements EntityBlock {
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
         super.onPlace(state, level, pos, oldState, movedByPiston);
         if (level instanceof ServerLevel serverLevel) {
-            serverLevel.scheduleTick(pos, this, 1);
+            if (!oldState.is(state.getBlock()) && serverLevel.getBlockEntity(pos) instanceof WindmillBlockEntity mill) {
+                mill.scheduleIfAbsent(serverLevel, 1);
+            }
             KineticNetworkManager.get(serverLevel).markTopologyDirty(pos);
         }
     }
@@ -170,9 +172,14 @@ public final class WindmillBlock extends Block implements EntityBlock {
         if (level.isClientSide) return InteractionResult.SUCCESS;
         if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer
                 && serverLevel.getBlockEntity(pos) instanceof WindmillBlockEntity mill) {
-            if (!checkResearch(serverPlayer)) return InteractionResult.CONSUME;
-            mill.toggleBrake(serverLevel);
-            KineticNetworkManager.get(serverLevel).flushNow();
+            if (serverPlayer.isShiftKeyDown()) {
+                if (!checkResearch(serverPlayer)) return InteractionResult.CONSUME;
+                mill.toggleBrake(serverLevel);
+                KineticNetworkManager.get(serverLevel).flushNow();
+            } else {
+                mill.evaluateNow(serverLevel);
+                KineticNetworkManager.get(serverLevel).flushNow();
+            }
             mill.describe(serverPlayer);
             return InteractionResult.CONSUME;
         }

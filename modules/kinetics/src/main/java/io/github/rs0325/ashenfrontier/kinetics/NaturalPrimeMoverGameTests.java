@@ -6,6 +6,7 @@ import io.github.rs0325.ashenfrontier.core.catalog.NatureContent;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicContent;
 import io.github.rs0325.ashenfrontier.core.environment.EnvironmentQuery;
 import io.github.rs0325.ashenfrontier.core.environment.EnvironmentSample;
+import io.github.rs0325.ashenfrontier.core.research.ResearchManager;
 import io.github.rs0325.ashenfrontier.core.research.ResearchProgress;
 import io.github.rs0325.ashenfrontier.core.team.TeamData;
 import io.github.rs0325.ashenfrontier.core.water.WaterSourceAccessProvider;
@@ -28,6 +29,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -35,6 +37,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -153,12 +156,23 @@ public final class NaturalPrimeMoverGameTests {
             long afterMg = WaterTransfers.inspect(level, lowerWater, WaterSourceKey.Kind.SURFACE).remainingMg().orElseThrow();
             helper.assertTrue(afterMg == beforeMg, "通過水のため水源台帳残量を一切減らさないこと");
 
-            // 3. 横/斜め上に落差表流水を置くと段差モード（480 W）へ昇格すること
+            // 3. 平坦河川（両側 dy=0 に水があり落差0）では段差モードにならず下掛け維持、
+            //    片側のみ高水位（反対側非水没）の非対称落差で段差モード（480 W）へ昇格すること
+            BlockPos oppositeSide = wheelPos.west();
             level.setBlock(sideDropWater, rawFluidBlock, Block.UPDATE_ALL);
+            level.setBlock(oppositeSide, rawFluidBlock, Block.UPDATE_ALL);
             SURFACE_ACCESS.put(sideDropWater.immutable(), ACTIVE_RIVER);
+            SURFACE_ACCESS.put(oppositeSide.immutable(), ACTIVE_RIVER);
             wheelBe.evaluateNow(level);
             KineticNetworkManager.get(level).flushNow();
-            helper.assertTrue(wheelBe.mode() == NaturalPrimeMoverModel.WaterwheelMode.BREASTSHOT, "落差ありで段差モードへ移行");
+            helper.assertTrue(wheelBe.mode() == NaturalPrimeMoverModel.WaterwheelMode.UNDERSHOT,
+                    "両側同水位の平坦河川(落差0)では段差モードにならないこと");
+
+            level.setBlock(oppositeSide, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            SURFACE_ACCESS.remove(oppositeSide);
+            wheelBe.evaluateNow(level);
+            KineticNetworkManager.get(level).flushNow();
+            helper.assertTrue(wheelBe.mode() == NaturalPrimeMoverModel.WaterwheelMode.BREASTSHOT, "片側高水位・反対側非水没の落差で段差モードへ移行");
             helper.assertTrue(Math.abs(shaftBe.omegaRadS()) > undershotOmega, "段差モードは下掛けより高速・高出力");
 
             // 4. 上半分水没時は OBSTRUCTED（τ=0）で停止すること
@@ -182,7 +196,7 @@ public final class NaturalPrimeMoverGameTests {
             KineticNetworkManager.get(level).flushNow();
             helper.assertTrue(shaftBe.status() == KineticStatus.RUNNING, "融解後に稼働復帰");
 
-            // 6. 同軸3ブロック以内の重複水車は2台目が OBSTRUCTED（出力0）になること
+            // 6. 同軸3ブロック以内および同一平面3x3重複の2台目水車は OBSTRUCTED（出力0）になること
             BlockPos secondWheelPos = wheelPos.south(2);
             BlockPos secondLower = secondWheelPos.below();
             level.setBlock(secondLower, rawFluidBlock, Block.UPDATE_ALL);
@@ -196,6 +210,21 @@ public final class NaturalPrimeMoverGameTests {
             helper.assertTrue(secondBe.status() == KineticStatus.OBSTRUCTED && !secondBe.kineticSpec(level).source().isActive(),
                     "同軸3B以内の2台目水車は乱流干渉で出力0");
             level.setBlock(secondWheelPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+
+            BlockPos coplanarWheelPos = wheelPos.east(2);
+            BlockPos coplanarLower = coplanarWheelPos.below();
+            level.setBlock(coplanarLower, rawFluidBlock, Block.UPDATE_ALL);
+            SURFACE_ACCESS.put(coplanarLower.immutable(), ACTIVE_RIVER);
+            level.setBlock(coplanarWheelPos, KineticsContent.WATERWHEEL.get().defaultBlockState().setValue(WaterwheelBlock.FACING, Direction.NORTH), Block.UPDATE_ALL);
+            var coplanarBe = (WaterwheelBlockEntity) level.getBlockEntity(coplanarWheelPos);
+            wheelBe.evaluateNow(level);
+            coplanarBe.evaluateNow(level);
+            KineticNetworkManager.get(level).flushNow();
+            helper.assertTrue(coplanarBe.status() == KineticStatus.OBSTRUCTED && !coplanarBe.kineticSpec(level).source().isActive(),
+                    "同一平面(da=0)で3x3が重なる2台目水車も干渉で出力0");
+            level.setBlock(coplanarWheelPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            level.setBlock(coplanarLower, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            SURFACE_ACCESS.remove(coplanarLower);
 
             // 7. 水源枯渇で DEPLETED 停止
             SURFACE_ACCESS.put(lowerWater.immutable(), DEPLETED_RIVER);
@@ -292,22 +321,38 @@ public final class NaturalPrimeMoverGameTests {
             KineticNetworkManager.get(level).flushNow();
             helper.assertTrue(shaftBe.status() == KineticStatus.RUNNING, "他風車撤去で稼働復帰");
 
-            // 5. 実クリック操作：研究未解放拒否・手動ブレーキ・無保護暴風摩耗＆fiber_cloth修理・spring自動保護
+            // 5. 実クリック操作：通常空手クリックは点検のみ（ブレーキ不変）、スニーク空手クリックでブレーキ切替・研究未解放拒否
             ServerPlayer lockedPlayer = playerNear(level, millPos, false);
+            lockedPlayer.setShiftKeyDown(true);
             rightClickBlock(level, lockedPlayer, millPos, Direction.NORTH, ItemStack.EMPTY);
-            helper.assertTrue(!millBe.isBraked(), "研究未解放ではブレーキ操作を拒否");
+            lockedPlayer.setShiftKeyDown(false);
+            helper.assertTrue(!millBe.isBraked(), "研究未解放ではスニークブレーキ操作を拒否");
 
             ServerPlayer player = playerNear(level, millPos, true);
-            // 手動ブレーキONで暴風中も停止＆摩耗ゼロ
-            envRef.set(new MockEnv(0.0, -16.0, false, 101_325.0, 288.15));
+            // 通常空手クリックは点検のみでブレーキをかけない
             rightClickBlock(level, player, millPos, Direction.NORTH, ItemStack.EMPTY);
-            helper.assertTrue(millBe.isBraked() && shaftBe.omegaRadS() == 0.0, "空手右クリックで手動ブレーキ停止");
+            helper.assertTrue(!millBe.isBraked() && shaftBe.status() == KineticStatus.RUNNING,
+                    "通常空手クリックはブレーキを切り替えずに稼働点検できること");
+
+            // スニーク空手右クリックで手動ブレーキON → 暴風中も停止＆摩耗ゼロ
+            envRef.set(new MockEnv(0.0, -16.0, false, 101_325.0, 288.15));
+            player.setShiftKeyDown(true);
+            rightClickBlock(level, player, millPos, Direction.NORTH, ItemStack.EMPTY);
+            player.setShiftKeyDown(false);
+            helper.assertTrue(millBe.isBraked() && shaftBe.omegaRadS() == 0.0, "スニーク空手右クリックで手動ブレーキ停止");
             millBe.evaluateAndAdvance(level, 120.0);
             helper.assertTrue(millBe.sailWear() == 0.0 && !millBe.isSailDamaged(), "手動ブレーキ中は暴風摩耗ゼロ");
 
-            // ブレーキ解除して無保護暴風運転を240実秒継続 → 帆損傷停止（ブロック非消滅）
+            // スニーク再クリックでブレーキ解除し、onScheduledTickの初回(dt=0)と多重発火抑止で即摩耗しないことを確認
+            player.setShiftKeyDown(true);
             rightClickBlock(level, player, millPos, Direction.NORTH, ItemStack.EMPTY);
-            helper.assertTrue(!millBe.isBraked(), "再クリックでブレーキ解除");
+            player.setShiftKeyDown(false);
+            helper.assertTrue(!millBe.isBraked(), "スニーク再クリックでブレーキ解除");
+            millBe.onScheduledTick(level);
+            millBe.onScheduledTick(level);
+            helper.assertTrue(millBe.sailWear() == 0.0, "初回onScheduledTickおよび直後の多重発火で暴風摩耗が進まないこと");
+
+            // 無保護暴風運転を240実秒継続 → 帆損傷停止（ブロック非消滅）
             millBe.evaluateAndAdvance(level, 240.0);
             KineticNetworkManager.get(level).flushNow();
             helper.assertTrue(millBe.isSailDamaged() && millBe.status() == KineticStatus.WORN_OUT && shaftBe.omegaRadS() == 0.0,
@@ -342,6 +387,69 @@ public final class NaturalPrimeMoverGameTests {
             helper.assertTrue(springDropped, "風車撤去時に組み込んだcore:springが回収ドロップすること");
         } finally {
             NeoForge.EVENT_BUS.unregister(envListener);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", templateNamespace = AshenFrontierKinetics.MOD_ID, batch = "kinetics_252")
+    public static void naturalPrimeMoverResearchUnlockAndMultiSourceChunkReconnect(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        bindSurfaceWater(level);
+        SURFACE_ACCESS.clear();
+
+        BlockPos wheelPos = helper.absolutePos(new BlockPos(3, 5, 6));
+        BlockPos shaftPos = wheelPos.south();
+        BlockPos millPos = shaftPos.south();
+        BlockPos lowerWater = wheelPos.below();
+
+        Consumer<EnvironmentQuery> envListener = q -> {
+            if (q.level() == level && (q.position().equals(millPos) || q.position().equals(wheelPos))) {
+                q.provide(new EnvironmentSample(q.startTick(), q.endTick(), 24000L, 288.15,
+                        101_325.0, 0.5, 0.0, 0.0, Optional.empty(), false, true, 0.0, 6.0));
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(envListener);
+
+        try {
+            // 1. 水車 + 軸 + 風車の複数原動機同時接続とチャンクアンロード→再構築
+            var rawFluidBlock = NatureContent.fluids().get("raw_water").block().get().defaultBlockState();
+            level.setBlock(lowerWater, rawFluidBlock, Block.UPDATE_ALL);
+            SURFACE_ACCESS.put(lowerWater.immutable(), ACTIVE_RIVER);
+
+            level.setBlock(wheelPos, KineticsContent.WATERWHEEL.get().defaultBlockState().setValue(WaterwheelBlock.FACING, Direction.NORTH), Block.UPDATE_ALL);
+            level.setBlock(shaftPos, KineticsContent.WOODEN_SHAFT.get().defaultBlockState().setValue(KineticBlock.AXIS, Direction.Axis.Z), Block.UPDATE_ALL);
+            level.setBlock(millPos, KineticsContent.WINDMILL.get().defaultBlockState().setValue(WindmillBlock.FACING, Direction.SOUTH), Block.UPDATE_ALL);
+
+            var wheelBe = (WaterwheelBlockEntity) level.getBlockEntity(wheelPos);
+            var shaftBe = (KineticBlockEntity) level.getBlockEntity(shaftPos);
+            var millBe = (WindmillBlockEntity) level.getBlockEntity(millPos);
+            wheelBe.evaluateNow(level);
+            millBe.evaluateNow(level);
+            KineticNetworkManager.get(level).flushNow();
+            helper.assertTrue(shaftBe.status() == KineticStatus.RUNNING && Math.abs(shaftBe.omegaRadS()) > 1.5,
+                    "水車と風車の同時接続で動力網が稼働");
+
+            KineticNetworkManager.get(level).onChunkUnload(new ChunkPos(shaftPos));
+            KineticNetworkManager.get(level).markTopologyDirty(shaftPos);
+            KineticNetworkManager.get(level).flushNow();
+            helper.assertTrue(shaftBe.status() == KineticStatus.RUNNING, "チャンクアンロード後の再構築で複数原動機網が復帰");
+
+            // 2. 表流水域観測 + timber_board 製作実績による t1/natural_prime_movers 研究解放
+            ServerPlayer player = FakePlayerFactory.get(level, new GameProfile(UUID.randomUUID(), "ResearchObserver"));
+            player.setPos(lowerWater.getX() + 0.5, lowerWater.getY() + 1.0, lowerWater.getZ() + 0.5);
+            var team = TeamData.get(level.getServer()).ensurePersonalTeam(player);
+            var progress = ResearchProgress.get(level.getServer());
+            progress.unlock(team.id(), AshenFrontierCore.id("t1/rotary_fundamentals").toString());
+            progress.unlock(team.id(), AshenFrontierCore.id("t1/power_transmission").toString());
+            ResearchManager.report(player, AshenFrontierCore.id("kinetics_crafting"), "timber_board");
+            player.tickCount = 100;
+            NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(player));
+            helper.assertTrue(
+                    ResearchManager.isUnlocked(player, AshenFrontierCore.id("t1/natural_prime_movers")),
+                    "表流水観測とtimber_board製作実績でt1/natural_prime_moversが解放されること");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(envListener);
+            SURFACE_ACCESS.clear();
         }
         helper.succeed();
     }

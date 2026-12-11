@@ -34,6 +34,7 @@ public final class WindmillBlockEntity extends BlockEntity implements KineticNod
     private NaturalPrimeMoverModel.WindmillEvaluation evaluation = NaturalPrimeMoverModel.WindmillEvaluation.IDLE;
     private double syncedOmega = Double.NaN;
     private KineticStatus syncedStatus = null;
+    private long lastScheduledEvalTick = Long.MIN_VALUE;
 
     private boolean braked;
     private boolean hasSpringGovernor;
@@ -92,9 +93,25 @@ public final class WindmillBlockEntity extends BlockEntity implements KineticNod
         evaluateNow(level);
     }
 
+    /** 未スケジュール時のみ評価tickを予約し、チャンク再読込や向き回転による多重チェーン増殖を防ぐ。 */
+    public void scheduleIfAbsent(ServerLevel level, int delayTicks) {
+        Block block = getBlockState().getBlock();
+        if (!level.getBlockTicks().hasScheduledTick(worldPosition, block)) {
+            level.scheduleTick(worldPosition, block, Math.max(1, delayTicks));
+        }
+    }
+
     public void onScheduledTick(ServerLevel level) {
-        evaluateAndAdvance(level, EVAL_INTERVAL_TICKS / 20.0);
-        level.scheduleTick(worldPosition, getBlockState().getBlock(), EVAL_INTERVAL_TICKS);
+        long now = level.getGameTime();
+        if (lastScheduledEvalTick != Long.MIN_VALUE && now - lastScheduledEvalTick < EVAL_INTERVAL_TICKS - 1) {
+            return;
+        }
+        double dtSeconds = lastScheduledEvalTick == Long.MIN_VALUE
+                ? 0.0
+                : Math.min(300.0, Math.max(0.0, (now - lastScheduledEvalTick) / 20.0));
+        lastScheduledEvalTick = now;
+        evaluateAndAdvance(level, dtSeconds);
+        scheduleIfAbsent(level, EVAL_INTERVAL_TICKS);
     }
 
     /** 時間経過なしで環境・障害物・出力を即時評価する。 */
@@ -173,15 +190,20 @@ public final class WindmillBlockEntity extends BlockEntity implements KineticNod
         Direction side = face.getClockWise();
         int sx = side.getStepX();
         int sz = side.getStepZ();
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
 
         for (int df = 0; df <= NaturalPrimeMoverModel.WINDMILL_FORWARD_CLEARANCE; df++) {
             for (int ds = -2; ds <= 2; ds++) {
                 for (int dy = -2; dy <= 2; dy++) {
                     if (df == 0 && ds == 0 && dy == 0) continue;
-                    BlockPos p = worldPosition.offset(df * fx + ds * sx, dy, df * fz + ds * sz);
-                    if (!level.hasChunkAt(p)) continue;
-                    BlockState bs = level.getBlockState(p);
-                    if (!bs.isAir() && !bs.getCollisionShape(level, p).isEmpty()) {
+                    cursor.set(
+                            worldPosition.getX() + df * fx + ds * sx,
+                            worldPosition.getY() + dy,
+                            worldPosition.getZ() + df * fz + ds * sz
+                    );
+                    if (!level.hasChunkAt(cursor)) continue;
+                    BlockState bs = level.getBlockState(cursor);
+                    if (!bs.isAir() && !bs.getCollisionShape(level, cursor).isEmpty()) {
                         return true;
                     }
                 }
@@ -190,22 +212,33 @@ public final class WindmillBlockEntity extends BlockEntity implements KineticNod
         return false;
     }
 
-    /** 他風車ローターとの前後離隔が6ブロック未満（5ブロック以下）でないか検査する。 */
+    /** チャンクのBlockEntity一覧を直接走査し、他風車ローターとの前後6B未満の離隔不足を低コストで検出する。 */
     private boolean hasRotorInterference(ServerLevel level, Direction face) {
+        int maxDist = NaturalPrimeMoverModel.WINDMILL_MIN_ROTOR_SEPARATION - 1; // 5B以下は離隔不足
         int fx = face.getStepX();
         int fz = face.getStepZ();
         Direction side = face.getClockWise();
         int sx = side.getStepX();
         int sz = side.getStepZ();
-        int maxDist = NaturalPrimeMoverModel.WINDMILL_MIN_ROTOR_SEPARATION - 1; // 5B以下は離隔不足
 
-        for (int df = -maxDist; df <= maxDist; df++) {
-            for (int ds = -4; ds <= 4; ds++) {
-                for (int dy = -4; dy <= 4; dy++) {
-                    if (df == 0 && ds == 0 && dy == 0) continue;
-                    BlockPos p = worldPosition.offset(df * fx + ds * sx, dy, df * fz + ds * sz);
-                    if (!level.hasChunkAt(p)) continue;
-                    if (level.getBlockEntity(p) instanceof WindmillBlockEntity) {
+        int minChunkX = (worldPosition.getX() - maxDist) >> 4;
+        int maxChunkX = (worldPosition.getX() + maxDist) >> 4;
+        int minChunkZ = (worldPosition.getZ() - maxDist) >> 4;
+        int maxChunkZ = (worldPosition.getZ() + maxDist) >> 4;
+
+        for (int cx = minChunkX; cx <= maxChunkX; cx++) {
+            for (int cz = minChunkZ; cz <= maxChunkZ; cz++) {
+                if (!level.hasChunk(cx, cz)) continue;
+                for (BlockEntity be : level.getChunk(cx, cz).getBlockEntities().values()) {
+                    if (!(be instanceof WindmillBlockEntity other)) continue;
+                    BlockPos otherPos = other.getBlockPos();
+                    if (otherPos.equals(worldPosition)) continue;
+                    int dx = otherPos.getX() - worldPosition.getX();
+                    int dy = otherPos.getY() - worldPosition.getY();
+                    int dz = otherPos.getZ() - worldPosition.getZ();
+                    int df = Math.abs(dx * fx + dz * fz);
+                    int ds = Math.abs(dx * sx + dz * sz);
+                    if (df <= maxDist && ds <= 4 && Math.abs(dy) <= 4) {
                         return true;
                     }
                 }
@@ -216,7 +249,9 @@ public final class WindmillBlockEntity extends BlockEntity implements KineticNod
 
     public void describe(ServerPlayer player) {
         Component statusComp;
-        if (braked) {
+        if (sailDamaged) {
+            statusComp = Component.translatable("kinetics.ashen_frontier.windmill.status.worn_out");
+        } else if (braked) {
             statusComp = Component.translatable("kinetics.ashen_frontier.status.braked");
         } else if (evaluation.autoFeathered()) {
             statusComp = Component.translatable("kinetics.ashen_frontier.status.feathered");
@@ -275,7 +310,8 @@ public final class WindmillBlockEntity extends BlockEntity implements KineticNod
     public void onLoad() {
         super.onLoad();
         if (level instanceof ServerLevel serverLevel) {
-            serverLevel.scheduleTick(worldPosition, getBlockState().getBlock(), 1);
+            int phaseDelay = 1 + Math.floorMod(worldPosition.hashCode(), EVAL_INTERVAL_TICKS);
+            scheduleIfAbsent(serverLevel, phaseDelay);
             KineticNetworkManager.get(serverLevel).markTopologyDirty(worldPosition);
         }
     }
@@ -296,6 +332,9 @@ public final class WindmillBlockEntity extends BlockEntity implements KineticNod
         if (sailWear > 0.0) tag.putDouble("sail_wear", sailWear);
         if (stormExposureSeconds > 0.0) tag.putDouble("storm_seconds", stormExposureSeconds);
         if (sailDamaged) tag.putBoolean("sail_damaged", true);
+        if (lastScheduledEvalTick != Long.MIN_VALUE) {
+            tag.putLong("last_eval_tick", lastScheduledEvalTick);
+        }
     }
 
     @Override
@@ -306,6 +345,7 @@ public final class WindmillBlockEntity extends BlockEntity implements KineticNod
         sailWear = tag.getDouble("sail_wear");
         stormExposureSeconds = tag.getDouble("storm_seconds");
         sailDamaged = tag.getBoolean("sail_damaged");
+        lastScheduledEvalTick = tag.contains("last_eval_tick") ? tag.getLong("last_eval_tick") : Long.MIN_VALUE;
         if (tag.contains("sync_omega")) {
             double omega = tag.getDouble("sync_omega");
             KineticStatus parsed = KineticStatus.IDLE;

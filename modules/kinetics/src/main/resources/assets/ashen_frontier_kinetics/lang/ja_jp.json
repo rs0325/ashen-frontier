@@ -36,6 +36,7 @@
   "kinetics.ashen_frontier.waterwheel.mode.none": "停止",
   "kinetics.ashen_frontier.waterwheel.inspect": "[%s] %s | ω=%s rad/s | τ=%s N·m | P=%s W",
   "kinetics.ashen_frontier.windmill.inspect": "[%s] 風速=%s m/s | ω=%s rad/s | τ=%s N·m | P=%s W | 帆摩耗 %s%%",
+  "kinetics.ashen_frontier.windmill.status.worn_out": "帆布損傷停止（繊維布で修理）",
   "kinetics.ashen_frontier.windmill.spring_installed": "ばね式自動フェザリング調速機構を組み込みました。",
   "kinetics.ashen_frontier.windmill.spring_already": "自動フェザリング調速機構はすでに組込済みです。",
   "kinetics.ashen_frontier.windmill.sail_repaired": "繊維布で帆布を修理しました。",
@@ -65,7 +66,7 @@
   "kinetics.ashen_frontier.tooltip.rating": "定格: %s N·m / %s rad/s",
   "kinetics.ashen_frontier.tooltip.belt_anchor": "ベルト起点: (%s, %s, %s)",
   "kinetics.ashen_frontier.tooltip.waterwheel": "3×3表流水原動機: 下掛け240 W / 段差480 W（非消費・凍結停止）",
-  "kinetics.ashen_frontier.tooltip.windmill": "5×5露天風車: 最大1,200 W（暴風14 m/s超はブレーキまたはばねで保護）",
+  "kinetics.ashen_frontier.tooltip.windmill": "5×5露天風車: 最大1,200 W（スニーク右クリックでブレーキ、ばねで暴風自動保護）",
   "config.ashen_frontier_kinetics.visual.animationRenderDistance": "回転アニメーション描画距離",
   "config.ashen_frontier_kinetics.visual.simplifiedAnimation": "回転アニメーション簡略化"
 }

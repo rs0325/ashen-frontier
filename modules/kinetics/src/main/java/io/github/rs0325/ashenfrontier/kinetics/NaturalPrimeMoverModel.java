@@ -101,14 +101,14 @@ public final class NaturalPrimeMoverModel {
         if (interfered || upperSubmerged) {
             return new WaterwheelEvaluation(KineticStatus.OBSTRUCTED, KineticSolver.SourceSpec.NONE, WaterwheelMode.NONE);
         }
-        if (temperatureK <= FREEZING_TEMP_K) {
-            return new WaterwheelEvaluation(KineticStatus.FROZEN, KineticSolver.SourceSpec.NONE, WaterwheelMode.NONE);
-        }
         if (!lowerHasActiveSurfaceWater) {
             if (lowerHasDepletedSurfaceWater) {
                 return new WaterwheelEvaluation(KineticStatus.DEPLETED, KineticSolver.SourceSpec.NONE, WaterwheelMode.NONE);
             }
             return WaterwheelEvaluation.IDLE;
+        }
+        if (temperatureK <= FREEZING_TEMP_K) {
+            return new WaterwheelEvaluation(KineticStatus.FROZEN, KineticSolver.SourceSpec.NONE, WaterwheelMode.NONE);
         }
         if (hasHeadDropWater) {
             return new WaterwheelEvaluation(

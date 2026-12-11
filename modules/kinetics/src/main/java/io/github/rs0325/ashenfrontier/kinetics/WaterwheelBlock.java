@@ -73,7 +73,9 @@ public final class WaterwheelBlock extends Block implements EntityBlock {
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
         super.onPlace(state, level, pos, oldState, movedByPiston);
         if (level instanceof ServerLevel serverLevel) {
-            serverLevel.scheduleTick(pos, this, 1);
+            if (!oldState.is(state.getBlock()) && serverLevel.getBlockEntity(pos) instanceof WaterwheelBlockEntity wheel) {
+                wheel.scheduleIfAbsent(serverLevel, 1);
+            }
             KineticNetworkManager.get(serverLevel).markTopologyDirty(pos);
         }
     }
