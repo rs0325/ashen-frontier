@@ -37,12 +37,14 @@ public final class RuinSteelFrameBlock extends Block implements SimpleWaterlogge
 
     final RuinGeometry core;
     final RuinGeometry arm;
+    final RuinGeometry armX;
     private final VoxelShape[] shapes = new VoxelShape[64];
 
-    RuinSteelFrameBlock(RuinGeometry core, RuinGeometry arm, Properties properties) {
+    RuinSteelFrameBlock(RuinGeometry core, RuinGeometry arm, RuinGeometry armX, Properties properties) {
         super(properties);
         this.core = core;
         this.arm = arm;
+        this.armX = armX;
         registerDefaultState(stateDefinition.any()
                 .setValue(NORTH, false).setValue(EAST, false).setValue(SOUTH, false)
                 .setValue(WEST, false).setValue(UP, false).setValue(DOWN, false)
@@ -52,15 +54,23 @@ public final class RuinSteelFrameBlock extends Block implements SimpleWaterlogge
             var shape = coreShape;
             for (var direction : Direction.values()) {
                 if ((mask & (1 << direction.get3DDataValue())) != 0) {
-                    shape = Shapes.or(shape, arm.shape(arm.oriented(direction)));
+                    shape = Shapes.or(shape, arm.shape(armBoxesFor(direction)));
                 }
             }
             shapes[mask] = shape;
         }
     }
 
+    int[][] armBoxesFor(Direction direction) {
+        return switch (direction) {
+            case WEST -> armX.boxes;
+            case EAST -> armX.oriented(Direction.SOUTH);
+            default -> arm.oriented(direction);
+        };
+    }
+
     @Override protected MapCodec<? extends Block> codec() {
-        return simpleCodec(properties -> new RuinSteelFrameBlock(core, arm, properties));
+        return simpleCodec(properties -> new RuinSteelFrameBlock(core, arm, armX, properties));
     }
 
     private static boolean connectsTo(BlockState neighbor, BlockGetter level, BlockPos neighborPos, Direction direction) {

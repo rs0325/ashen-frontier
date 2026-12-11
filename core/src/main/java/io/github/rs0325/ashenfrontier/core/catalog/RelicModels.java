@@ -148,6 +148,24 @@ public final class RelicModels extends BlockStateProvider {
         return model;
     }
 
+    private ModelFile steelFrameArmX(String name, String id, RuinGeometry core, RuinGeometry armX) {
+        var texture = modLoc("block/" + RelicCatalog.textureId(id));
+        var model = models().getBuilder(name).texture("all", texture).texture("particle", texture);
+        int coreMinX = Stream.of(core.boxes).mapToInt(b -> b[0]).min().orElseThrow();
+        int webMinX = core.boxes[1][0];
+        for (int[] b : armX.boxes) {
+            var element = model.element().from(b[0], b[1], b[2]).to(b[3], b[4], b[5]);
+            for (var direction : Direction.values()) {
+                if (direction == Direction.EAST && (b[3] == coreMinX || b[3] == webMinX)) continue;
+                var face = element.face(direction).texture("#all");
+                if (direction == Direction.WEST && b[0] == 0) face.cullface(Direction.WEST);
+                face.end();
+            }
+            element.end();
+        }
+        return model;
+    }
+
     private ModelFile steelFrameInventory(String name, String id, RuinGeometry core, RuinGeometry arm) {
         var texture = modLoc("block/" + RelicCatalog.textureId(id));
         var model = models().getBuilder(name).texture("all", texture).texture("particle", texture);
@@ -186,7 +204,7 @@ public final class RelicModels extends BlockStateProvider {
         if (cullCaps) up.cullface(Direction.UP);
         up.end();
         for (var dir : Direction.Plane.HORIZONTAL) {
-            post.face(dir).texture("#texture").uvs(0, 0, 4, 16).end();
+            post.face(dir).texture("#texture").uvs(6, 0, 10, 16).end();
         }
         post.end();
     }
@@ -199,8 +217,8 @@ public final class RelicModels extends BlockStateProvider {
             if (cullNorth) north.cullface(Direction.NORTH);
             north.end();
         }
-        rail.face(Direction.WEST).texture("#texture").uvs(8, 8, 14, 11).end();
-        rail.face(Direction.EAST).texture("#texture").uvs(8, 8, 14, 11).end();
+        rail.face(Direction.WEST).texture("#texture").uvs(0, 0, 6, 3).end();
+        rail.face(Direction.EAST).texture("#texture").uvs(0, 0, 6, 3).end();
         rail.face(Direction.UP).texture("#texture").uvs(0, 0, 2, 6).end();
         rail.face(Direction.DOWN).texture("#texture").uvs(0, 0, 2, 6).end();
         rail.end();
@@ -348,14 +366,15 @@ public final class RelicModels extends BlockStateProvider {
             } else if (block instanceof RuinSteelFrameBlock frame) {
                 var core = steelFrameCore(id + "_core", id, frame.core);
                 var arm = steelFrameArm(id + "_arm", id, frame.core, frame.arm);
+                var armX = steelFrameArmX(id + "_arm_x", id, frame.core, frame.armX);
                 var multipart = getMultipartBuilder(block);
                 multipart.part().modelFile(core).addModel().end();
                 for (var direction : Direction.values()) {
-                    var part = multipart.part().modelFile(arm).uvLock(true);
+                    var part = multipart.part()
+                            .modelFile(direction.getAxis() == Direction.Axis.X ? armX : arm)
+                            .uvLock(true);
                     switch (direction) {
-                        case EAST -> part.rotationY(90);
-                        case SOUTH -> part.rotationY(180);
-                        case WEST -> part.rotationY(270);
+                        case EAST, SOUTH -> part.rotationY(180);
                         case UP -> part.rotationX(270);
                         case DOWN -> part.rotationX(90);
                         default -> {}
