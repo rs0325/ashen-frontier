@@ -46,6 +46,7 @@
   "kinetics.ashen_frontier.belt_axis_mismatch": "プーリー同士の回転軸を揃えてください。",
   "kinetics.ashen_frontier.belt_distance_invalid": "同一平面上の平行軸で距離2〜6ブロックのプーリーに接続できます。",
   "kinetics.ashen_frontier.belt_already_linked": "すでにベルトが接続されているプーリーです。",
+  "kinetics.ashen_frontier.research_required": "研究の解放が必要です: %s",
   "kinetics.ashen_frontier.tooltip.rating": "定格: %s N·m / %s rad/s",
   "kinetics.ashen_frontier.tooltip.belt_anchor": "ベルト起点: (%s, %s, %s)",
   "config.ashen_frontier_kinetics.visual.animationRenderDistance": "回転アニメーション描画距離",

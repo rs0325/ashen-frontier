@@ -26,6 +26,8 @@ import io.github.rs0325.ashenfrontier.core.catalog.NatureCatalog;
 import io.github.rs0325.ashenfrontier.core.catalog.NatureContent;
 import io.github.rs0325.ashenfrontier.core.catalog.NatureProperties;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicContent;
+import io.github.rs0325.ashenfrontier.core.catalog.RelicContent;
+import io.github.rs0325.ashenfrontier.core.catalog.RelicEquipmentEntity;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicProperties;
 import io.github.rs0325.ashenfrontier.core.recipe.WaterMass;
 import net.minecraft.core.BlockPos;
@@ -483,8 +485,8 @@ public final class WaterSourceGameTests {
         source(level, intake, "large", "raw_water", false);
         long before = WaterTransfers.inspect(level, intake, WaterSourceKey.Kind.SURFACE).remainingMg().orElseThrow();
 
-        level.setBlock(tankPos, io.github.rs0325.ashenfrontier.core.catalog.RelicContent.block("damaged_hand_pump").defaultBlockState(), Block.UPDATE_ALL);
-        var machine = (io.github.rs0325.ashenfrontier.core.catalog.RelicEquipmentEntity) level.getBlockEntity(tankPos);
+        level.setBlock(tankPos, RelicContent.block("damaged_hand_pump").defaultBlockState(), Block.UPDATE_ALL);
+        var machine = (RelicEquipmentEntity) level.getBlockEntity(tankPos);
         var res = WaterTransfers.sourceToMachineTank(level, intake, WaterSourceKey.Kind.SURFACE, machine, 2.0);
         long after = WaterTransfers.inspect(level, intake, WaterSourceKey.Kind.SURFACE).remainingMg().orElseThrow();
         h.assertTrue(res.status() == WaterTransfers.Status.SUCCESS && res.movedMg() == 2_000_000L, "無人機械採水が成功: " + res.status());

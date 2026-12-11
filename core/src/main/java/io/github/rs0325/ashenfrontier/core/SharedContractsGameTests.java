@@ -9,6 +9,7 @@ import io.github.rs0325.ashenfrontier.core.recipe.ProcessingData;
 import io.github.rs0325.ashenfrontier.core.recipe.ProcessingStation;
 import io.github.rs0325.ashenfrontier.core.recipe.RecipeConditions;
 import io.github.rs0325.ashenfrontier.core.research.ResearchManager;
+import io.github.rs0325.ashenfrontier.core.research.ResearchProgress;
 import io.github.rs0325.ashenfrontier.core.team.TeamData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -67,10 +68,11 @@ public final class SharedContractsGameTests {
         TeamData.Team team = TeamData.get(level.getServer()).ensurePersonalTeam(player);
         UUID teamUuid = ResearchManager.teamUuid(player).orElseThrow();
 
+        ResourceLocation reqResearch = AshenFrontierCore.id("test_unmanned_research_" + UUID.randomUUID().toString().substring(0, 8));
         ResourceLocation recipeId = AshenFrontierCore.id("test_unmanned_batch_" + UUID.randomUUID().toString().substring(0, 8));
         var conditions = new RecipeConditions(
                 Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(100.0),
-                Optional.empty(), Optional.of(TEST_FACILITY), Optional.empty()
+                Optional.empty(), Optional.of(TEST_FACILITY), Optional.of(reqResearch)
         );
         var proc = new ProcessingData(List.of(new ProcessingData.Input(0, 1, false)), Optional.empty(), 0, 0, List.of(), false);
         var recipe = new CommonRecipe(TEST_TYPE, List.of(Ingredient.of(Items.STICK)), List.of(new ItemStack(Items.STRING)), conditions, proc);
@@ -81,15 +83,30 @@ public final class SharedContractsGameTests {
 
         ProcessingStation station = new ProcessingStation(1, 1, 1.0);
         station.setInput(level, 0, new ItemStack(Items.STICK, 2));
+
+        // 研究未解放・operatorTeamId空では拒否されること
+        helper.assertTrue(!station.start(level, Optional.empty(), recipeId, TEST_FACILITY, Optional.empty()),
+                "operatorTeamId未指定では研究付きレシピを開始できないこと");
+        helper.assertTrue(!station.start(level, Optional.of(teamUuid), recipeId, TEST_FACILITY, Optional.empty()),
+                "研究未解放チームでは開始できないこと");
+
+        // チーム研究解放後に無人開始・稼働中連続補充(addInput)・完了・搬出できること
+        ResearchProgress.get(level.getServer()).unlock(team.id(), reqResearch.toString());
         helper.assertTrue(station.start(level, Optional.of(teamUuid), recipeId, TEST_FACILITY, Optional.empty()),
-                "無人startが成功すること");
-        helper.assertTrue(station.advance(level, Optional.of(teamUuid), TEST_FACILITY, Optional.empty(), 100.0),
+                "研究解放チームで無人startが成功すること");
+        helper.assertTrue(station.advance(level, Optional.of(teamUuid), TEST_FACILITY, Optional.empty(), 50.0),
                 "無人advanceが成功すること");
+        helper.assertTrue(station.addInput(level, 0, new ItemStack(Items.STICK, 3), false).isEmpty(),
+                "稼働中の同種原料補充addInputが成功すること");
+        helper.assertTrue(station.active() && station.input(0).getCount() == 5,
+                "addInputで進行中バッチが取り消されず個数が増えること");
+        helper.assertTrue(station.advance(level, Optional.of(teamUuid), TEST_FACILITY, Optional.empty(), 50.0),
+                "補充後も引き続きadvanceが成功すること");
         helper.assertTrue(station.finish(level, Optional.of(teamUuid), TEST_FACILITY, Optional.empty()),
                 "無人finishが成功すること");
         ItemStack out = station.takeOutput(level, 0, 1);
         helper.assertTrue(out.is(Items.STRING) && out.getCount() == 1, "無人takeOutputで完成品を取得できること");
-        helper.assertTrue(station.input(0).getCount() == 1, "未消費原料が1個残ること");
+        helper.assertTrue(station.input(0).getCount() == 4, "1個消費されて残り4個が次バッチ用に残ること");
         helper.assertTrue(team.id().equals(teamUuid.toString()), "チームUUIDが一致すること");
         helper.succeed();
     }
@@ -116,12 +133,12 @@ public final class SharedContractsGameTests {
     }
 
     @GameTest(template = "empty", templateNamespace = AshenFrontierCore.MOD_ID)
-    public static void logisticsEndpointAdapterLookupWorksWithoutCapabilities(GameTestHelper helper) {
+    public static void logisticsEndpointAdapterLookupWorksWithoutCapabilities(GameTestHelper helper) throws Exception {
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(new BlockPos(1, 2, 1));
         level.setBlock(pos, Blocks.BARREL.defaultBlockState(), 3);
 
-        LogisticsEndpoint.Registry.registerAdapter(BarrelBlockEntity.class, barrel -> new LogisticsEndpoint() {
+        try (AutoCloseable handle = LogisticsEndpoint.Registry.registerAdapter(BarrelBlockEntity.class, barrel -> new LogisticsEndpoint() {
             @Override
             public ItemStack insert(ServerLevel lvl, Direction side, ItemStack stack, boolean simulate) {
                 if (stack.isEmpty()) return ItemStack.EMPTY;
@@ -135,13 +152,15 @@ public final class SharedContractsGameTests {
                 if (s.isEmpty()) return ItemStack.EMPTY;
                 return simulate ? s.copyWithCount(Math.min(maxCount, s.getCount())) : s.split(maxCount);
             }
-        });
-
-        var found = LogisticsEndpoint.Registry.find(level, pos, Direction.UP);
-        helper.assertTrue(found.isPresent(), "登録済みアダプタでLogisticsEndpointを取得できること");
-        helper.assertTrue(found.get().insert(level, Direction.UP, new ItemStack(Items.STICK, 3), false).isEmpty(), "搬入成功");
-        ItemStack extracted = found.get().extract(level, Direction.DOWN, 2, false);
-        helper.assertTrue(extracted.is(Items.STICK) && extracted.getCount() == 2, "搬出成功");
+        })) {
+            var found = LogisticsEndpoint.Registry.find(level, pos, Direction.UP);
+            helper.assertTrue(found.isPresent(), "登録済みアダプタでLogisticsEndpointを取得できること");
+            helper.assertTrue(found.get().insert(level, Direction.UP, new ItemStack(Items.STICK, 3), false).isEmpty(), "搬入成功");
+            ItemStack extracted = found.get().extract(level, Direction.DOWN, 2, false);
+            helper.assertTrue(extracted.is(Items.STICK) && extracted.getCount() == 2, "搬出成功");
+        }
+        helper.assertTrue(LogisticsEndpoint.Registry.find(level, pos, Direction.UP).isEmpty(),
+                "close後はテスト用アダプタが解除され共有レジストリを汚染しないこと");
         helper.succeed();
     }
 }

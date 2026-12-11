@@ -24,6 +24,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.BiPredicate;
 
@@ -89,7 +90,7 @@ public final class ResearchManager {
     }
 
     /** プレイヤー所属チームのUUIDを返す。設備設置・レシピ選択時のoperatorTeamId記録用。 */
-    public static java.util.Optional<UUID> teamUuid(ServerPlayer player) {
+    public static Optional<UUID> teamUuid(ServerPlayer player) {
         return TeamData.get(player.getServer()).teamFor(player.getUUID())
                 .map(team -> UUID.fromString(team.id()));
     }

@@ -33,6 +33,12 @@
       }
     ],
     "loss_kg": 0.0,
-    "tool_wear": 1
+    "tool_wear": 1,
+    "inheritance": [
+      {
+        "ingredient": 0,
+        "output": 0
+      }
+    ]
   }
 }

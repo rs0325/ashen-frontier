@@ -97,7 +97,8 @@ class KineticsDataTest {
                     JsonObject po = pe.getAsJsonObject();
                     int idx = po.get("ingredient").getAsInt();
                     int cnt = po.get("count").getAsInt();
-                    String item = inputsArr.get(idx).getAsJsonObject().get("item").getAsString();
+                    JsonObject ing = inputsArr.get(idx).getAsJsonObject();
+                    String item = ing.has("item") ? ing.get("item").getAsString() : ing.get("items").getAsString();
                     assertTrue(masses.containsKey(item), "質量定義不足: " + item + " in " + file.getFileName());
                     inputMass += masses.get(item) * cnt;
                 }

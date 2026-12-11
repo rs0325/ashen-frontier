@@ -41,6 +41,9 @@
 - **基準軸換算比 $r_i$ と `JAMMED` 停止**:
   - 最小座標ノードを基準ノード $0$（$r_0 = +1$）とし、構成変更時の BFS 1パス $O(V + E)$ で既約有理数比 $r_i = \omega_i / \omega_0$（許容範囲 $|r_i| \in [1/64, 64]$）を決定する。
   - 閉路で $r_j \neq \rho_{ij}\,r_i$（奇数枚歯車の環状噛み合いや異変速比の並列短絡）が検出された場合は、破損させず **幾何拘束矛盾（`JAMMED`）** として $\omega_0 = 0$ で停止し矛盾位置を案内する。
+- **ノード接続契約（`KineticNode` / `KineticNode.Registry`）**:
+  - 伝動ブロックおよび後続の水車・風車（#252）・動力消費機械（#253）・ベルトコンベア（#254）は共通の `KineticNode`（`coaxialPortSign(level, face)` による面別同軸ポート照会と `coaxialNeighborEdges` による相互辺生成）で動力網へ接続する。
+  - `core` 所有の `RelicEquipmentEntity`（#253 の `damaged_sawmill` 修復等）のように `KineticNode` を直接実装できない BE は、`KineticNode.Registry.registerAdapter` を通じて動力網へ組み込む（外部 Mod 向け NeoForge Capability は公開しない）。
 
 ### 2.2 定常トルク・角速度・摩擦損失の閉形式方程式（SI単位）
 

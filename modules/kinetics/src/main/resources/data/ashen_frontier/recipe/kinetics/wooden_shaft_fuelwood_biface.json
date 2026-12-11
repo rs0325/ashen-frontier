@@ -2,7 +2,12 @@
   "type": "ashen_frontier:fiberworking",
   "inputs": [
     {
-      "item": "ashen_frontier:fuelwood"
+      "type": "neoforge:components",
+      "items": "ashen_frontier:fuelwood",
+      "components": {
+        "ashen_frontier:moisture_kg": 0.0
+      },
+      "strict": false
     }
   ],
   "outputs": [
@@ -33,7 +38,13 @@
       }
     ],
     "loss_kg": 0.4,
-    "tool_wear": 1
+    "tool_wear": 1,
+    "inheritance": [
+      {
+        "ingredient": 0,
+        "output": 0
+      }
+    ]
   },
   "neoforge:conditions": [
     {

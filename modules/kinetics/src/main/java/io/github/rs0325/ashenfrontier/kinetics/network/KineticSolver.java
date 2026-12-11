@@ -10,7 +10,8 @@ import java.util.Map;
 /**
  * SI単位の回転動力網に対する純粋Javaの閉形式ソルバー。
  * 1) 構成変更時のBFS 1パス O(V+E) で基準軸換算有理数比 r_i ∈ [1/64, 64] と閉路矛盾(JAMMED)を確定する。
- * 2) 定常一次方程式を O(1)（低速原動機空転除外のみ有限回）で解き、過負荷非破壊停止(OVERLOADED, ω_0=0)と
+ * 2) 定常一次方程式を O(1)（低速原動機空転除外のみ有限回）で解き、過負荷非破壊停止(OVERLOADED, ω_0=0)、
+ *    ベルト保護スリップ（180 N·m上限）、最低回転数判定（|ω_m| >= ω_min,m）、および
  *    エネルギー保存 ΣP_src = P_loss + ΣP_m を厳密に満たす。
  */
 public final class KineticSolver {
@@ -50,7 +51,6 @@ public final class KineticSolver {
     }
 
     public record NodeSpec(
-            int index,
             double coulombFrictionNm,
             double viscousCoeffNmPerRadS,
             double ratedTorqueNm,
@@ -125,7 +125,6 @@ public final class KineticSolver {
         List<List<EdgeSpec>> adj = new ArrayList<>(nodeCount);
         for (int i = 0; i < nodeCount; i++) adj.add(new ArrayList<>());
 
-        // 無向辺の重複排除（同じペアに複数辺がある場合は全て検査する）
         List<EdgeSpec> uniqueEdges = new ArrayList<>(edges.size());
         Map<Long, EdgeSpec> seenUndirected = new HashMap<>();
         for (EdgeSpec e : edges) {
@@ -143,7 +142,6 @@ public final class KineticSolver {
                 adj.get(a).add(normalized);
                 adj.get(b).add(new EdgeSpec(b, a, normalized.ratioFromTo().inverse(), normalized.meshFrictionNm(), normalized.slipTorqueNm()));
             } else if (!prev.ratioFromTo().equals(normalized.ratioFromTo())) {
-                // 同一2ノード間に異なる変速比の並列接続がある場合は即JAMMED
                 return new Topology(true, b, Collections.nCopies(nodeCount, Rational.ZERO), uniqueEdges);
             }
         }
@@ -176,7 +174,6 @@ public final class KineticSolver {
             }
         }
 
-        // 未到達ノードがある場合（連結成分でない入力）は比0
         List<Rational> ratioList = new ArrayList<>(nodeCount);
         for (int i = 0; i < nodeCount; i++) {
             ratioList.add(ratios[i] != null ? ratios[i] : Rational.ZERO);
@@ -202,7 +199,7 @@ public final class KineticSolver {
 
         List<Rational> ratios = topology.ratios();
 
-        // 1. 優勢回転方向の決定（複数原動機が逆転競合する場合は基準換算拘束トルクが大きい側を正とする）
+        // 1. 優勢回転方向の決定
         double posStall = 0.0;
         double negStall = 0.0;
         for (int i = 0; i < n; i++) {
@@ -249,7 +246,6 @@ public final class KineticSolver {
                 if (refDir == refSign) {
                     forwardSources.add(i);
                 } else {
-                    // 逆向き原動機は制動負荷として扱う
                     tBrake += absR * src.stallTorqueNm();
                     bBrake += r2 * (src.stallTorqueNm() / src.maxOmegaRadS());
                 }
@@ -263,7 +259,7 @@ public final class KineticSolver {
             }
         }
 
-        // 3. 低速原動機の空転除外（|r_k| * ω_0 >= ω_max,k の源を有限ステップで除外）
+        // 3. 低速原動機の空転除外（|r_k| * ω_0 > ω_max,k の厳密超過のみ除外）
         boolean[] activeSrc = new boolean[forwardSources.size()];
         for (int i = 0; i < activeSrc.length; i++) activeSrc[i] = true;
 
@@ -298,7 +294,6 @@ public final class KineticSolver {
             }
             omega0 = (tStall - totalResistTorque) / denom;
 
-            // 無負荷最高角速度に達した低速原動機を除外して再計算
             int excluded = -1;
             double worstRatio = 0.0;
             for (int idx = 0; idx < forwardSources.size(); idx++) {
@@ -307,7 +302,7 @@ public final class KineticSolver {
                 double absR = ratios.get(nodeIdx).absDouble();
                 SourceSpec src = nodes.get(nodeIdx).source();
                 double overspeed = (absR * omega0) / src.maxOmegaRadS();
-                if (overspeed >= 1.0 - 1e-12 && overspeed > worstRatio) {
+                if (overspeed > 1.0 + 1e-12 && overspeed > worstRatio) {
                     worstRatio = overspeed;
                     excluded = idx;
                 }
@@ -323,53 +318,75 @@ public final class KineticSolver {
                     ratios, nodeOmega, nodeTorque, nodeLoadPower);
         }
 
-        // 4. ベルト保護スリップ判定（180 N·m超で伝達トルクを上限クランプ）
+        // 4. ベルト保護スリップ判定（180 N·m超で速度・仕事率・スリップ熱損失を含めて再平衡）
         double refTorque = tStall - bSrc * omega0;
-        boolean beltSlipping = false;
         double maxAllowedRefTorque = Double.POSITIVE_INFINITY;
         for (EdgeSpec e : topology.uniqueEdges()) {
             if (Double.isFinite(e.slipTorqueNm())) {
                 double rMin = Math.min(ratios.get(e.from()).absDouble(), ratios.get(e.to()).absDouble());
                 if (rMin > 0.0) {
-                    double edgeLimitRef = e.slipTorqueNm() * rMin;
-                    if (refTorque > edgeLimitRef + 1e-9) {
-                        beltSlipping = true;
-                        maxAllowedRefTorque = Math.min(maxAllowedRefTorque, edgeLimitRef);
-                    }
+                    maxAllowedRefTorque = Math.min(maxAllowedRefTorque, e.slipTorqueNm() * rMin);
                 }
             }
         }
-        double effectiveRefTorque = beltSlipping ? maxAllowedRefTorque : refTorque;
 
-        // 5. 各ノードの角速度・伝達トルク・有効消費仕事率とエネルギー収支の算出
-        double sourcePowerW = 0.0;
-        for (int idx = 0; idx < forwardSources.size(); idx++) {
-            if (!activeSrc[idx]) continue;
-            int nodeIdx = forwardSources.get(idx);
-            double absR = ratios.get(nodeIdx).absDouble();
-            double w = absR * omega0;
-            SourceSpec src = nodes.get(nodeIdx).source();
-            double tau = src.stallTorqueNm() * (1.0 - w / src.maxOmegaRadS());
-            sourcePowerW += tau * w;
+        boolean beltSlipping = false;
+        double drivenOmega0 = omega0;
+        double effectiveRefTorque = refTorque;
+        double sourcePowerW;
+        double slipLossPowerW = 0.0;
+
+        if (refTorque > maxAllowedRefTorque + 1e-9) {
+            beltSlipping = true;
+            double staticResist = tFric + tLoad + tBrake;
+            double viscousTotal = bVisc + bLoad + bBrake;
+            // 静的負荷自体がベルトの180 N·m制限を超える場合はスリップにより駆動不能（過負荷停止）
+            if (staticResist >= maxAllowedRefTorque - 1e-9 || viscousTotal <= 0.0) {
+                return new SolveResult(KineticStatus.OVERLOADED, -1, refSign, 0.0, 0.0, 0.0, 0.0, 0.0, true,
+                        ratios, nodeOmega, nodeTorque, nodeLoadPower);
+            }
+            effectiveRefTorque = maxAllowedRefTorque;
+            drivenOmega0 = (maxAllowedRefTorque - staticResist) / viscousTotal;
+            double omegaSrc = bSrc > 0.0 ? (tStall - maxAllowedRefTorque) / bSrc : drivenOmega0;
+            sourcePowerW = maxAllowedRefTorque * omegaSrc;
+            slipLossPowerW = Math.max(0.0, maxAllowedRefTorque * (omegaSrc - drivenOmega0));
+        } else {
+            sourcePowerW = 0.0;
+            for (int idx = 0; idx < forwardSources.size(); idx++) {
+                if (!activeSrc[idx]) continue;
+                int nodeIdx = forwardSources.get(idx);
+                double absR = ratios.get(nodeIdx).absDouble();
+                double w = absR * drivenOmega0;
+                SourceSpec src = nodes.get(nodeIdx).source();
+                double tau = src.stallTorqueNm() * (1.0 - w / src.maxOmegaRadS());
+                sourcePowerW += tau * w;
+            }
         }
 
-        double lossPowerW = (tFric + bVisc * omega0 + tBrake + bBrake * omega0) * omega0;
+        // 5. 各ノードの角速度・伝達トルク・有効消費仕事率（|ω_m| >= ω_min,m 条件適用）
+        double lossPowerW = (tFric + bVisc * drivenOmega0 + tBrake + bBrake * drivenOmega0) * drivenOmega0 + slipLossPowerW;
         double loadPowerW = 0.0;
 
         for (int i = 0; i < n; i++) {
             Rational r = ratios.get(i);
             if (r.num() == 0) continue;
             double absR = r.absDouble();
-            double signedOmega = refSign * r.toDouble() * omega0;
-            double absOmega = absR * omega0;
+            double signedOmega = refSign * r.toDouble() * drivenOmega0;
+            double absOmega = absR * drivenOmega0;
             nodeOmega[i] = signedOmega;
             nodeTorque[i] = effectiveRefTorque / absR;
 
             LoadSpec load = nodes.get(i).load();
             if (load.active()) {
                 double p = (load.reqTorqueNm() + load.viscousLoadNmPerRadS() * absOmega) * absOmega;
-                nodeLoadPower[i] = p;
-                loadPowerW += p;
+                if (absOmega >= load.minOmegaRadS() - 1e-9) {
+                    nodeLoadPower[i] = p;
+                    loadPowerW += p;
+                } else {
+                    // 最低回転数未満は有効仕事に計上せず摩擦損失側へ算入しエネルギー保存を維持
+                    nodeLoadPower[i] = 0.0;
+                    lossPowerW += p;
+                }
             }
         }
 
@@ -377,7 +394,7 @@ public final class KineticSolver {
                 KineticStatus.RUNNING,
                 -1,
                 refSign,
-                omega0,
+                drivenOmega0,
                 effectiveRefTorque,
                 sourcePowerW,
                 lossPowerW,

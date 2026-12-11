@@ -10,6 +10,8 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
+import java.util.Locale;
+
 /** 回転動力アイテムの定格・ベルト起点座標をツールチップ表示する。 */
 @EventBusSubscriber(modid = AshenFrontierKinetics.MOD_ID, value = Dist.CLIENT)
 public final class KineticsTooltips {
@@ -29,8 +31,8 @@ public final class KineticsTooltips {
         if (stack.getItem() instanceof BlockItem blockItem && blockItem.getBlock() instanceof KineticBlock kb) {
             KineticPartType type = kb.partType();
             event.getToolTip().add(Component.translatable("kinetics.ashen_frontier.tooltip.rating",
-                    String.format("%.0f", type.ratedTorqueNm()),
-                    String.format("%.0f", type.ratedOmegaRadS())).withStyle(ChatFormatting.GRAY));
+                    String.format(Locale.ROOT, "%.0f", type.ratedTorqueNm()),
+                    String.format(Locale.ROOT, "%.0f", type.ratedOmegaRadS())).withStyle(ChatFormatting.GRAY));
         }
     }
 }

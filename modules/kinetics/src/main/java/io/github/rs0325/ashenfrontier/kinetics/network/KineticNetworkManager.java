@@ -1,9 +1,11 @@
 package io.github.rs0325.ashenfrontier.kinetics.network;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.ChunkPos;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
@@ -19,12 +21,13 @@ import java.util.Set;
 
 /**
  * ディメンション単位の回転動力ネットワーク管理。
- * - トポロジBFS再構築はブロック設置/破壊/向き変更/クラッチ切替/チャンク読込時のみ実行（定常時は0回）。
+ * - トポロジBFS再構築はブロック設置/破壊/向き変更/クラッチ切替/チャンク読込・アンロード時のみ実行（定常時は0回）。
  * - 出力/負荷変更時は解析済みトポロジを再利用して閉形式一次式のみO(1)で再評価する。
  * - 摩耗・シャーピン検査は稼働中ネットワークのみ20 tick（1 REAL秒）ごとに実行する。
  */
 public final class KineticNetworkManager {
     private static final int WEAR_INTERVAL_TICKS = 20;
+    private static final int OVERSIZE_COLLECT_CAP = 4096;
     private static final Map<ServerLevel, KineticNetworkManager> LEVELS = new IdentityHashMap<>();
     private static boolean installed;
 
@@ -62,6 +65,12 @@ public final class KineticNetworkManager {
                 if (mgr != null) mgr.tick();
             }
         });
+        NeoForge.EVENT_BUS.addListener((ChunkEvent.Unload event) -> {
+            if (event.getLevel() instanceof ServerLevel serverLevel) {
+                KineticNetworkManager mgr = LEVELS.get(serverLevel);
+                if (mgr != null) mgr.onChunkUnload(event.getChunk().getPos());
+            }
+        });
         NeoForge.EVENT_BUS.addListener((LevelEvent.Unload event) -> {
             if (event.getLevel() instanceof ServerLevel serverLevel) {
                 LEVELS.remove(serverLevel);
@@ -76,11 +85,39 @@ public final class KineticNetworkManager {
         return LEVELS.computeIfAbsent(level, KineticNetworkManager::new);
     }
 
+    /** チャンクアンロード時に該当チャンクを含む動力網を解体し、他チャンクの残存ノードを再評価対象へ戻す。 */
+    public void onChunkUnload(ChunkPos chunkPos) {
+        Set<Long> affected = new HashSet<>();
+        for (Map.Entry<BlockPos, Long> entry : posToNetwork.entrySet()) {
+            if (ChunkPos.asLong(entry.getKey()) == chunkPos.toLong()) {
+                affected.add(entry.getValue());
+            }
+        }
+        for (Long netId : affected) {
+            ManagedNetwork old = networks.remove(netId);
+            dirtyPowerNetworks.remove(netId);
+            if (old == null) continue;
+            for (BlockPos member : old.positions) {
+                posToNetwork.remove(member);
+                if (ChunkPos.asLong(member) != chunkPos.toLong()) {
+                    dirtyTopology.add(member);
+                }
+            }
+        }
+        dirtyTopology.removeIf(p -> ChunkPos.asLong(p) == chunkPos.toLong());
+    }
+
     /** ブロック設置・破壊・向き変更・ベルト接続・クラッチ切替・チャンク読込時にトポロジ再構築を予約する。 */
     public void markTopologyDirty(BlockPos pos) {
         addDirtyWithNetwork(pos);
-        for (net.minecraft.core.Direction dir : net.minecraft.core.Direction.values()) {
+        for (Direction dir : Direction.values()) {
             addDirtyWithNetwork(pos.relative(dir));
+        }
+        KineticNode node = KineticNode.Registry.find(level, pos);
+        if (node != null) {
+            for (KineticNode.Edge edge : node.kineticEdges(level)) {
+                addDirtyWithNetwork(edge.target());
+            }
         }
     }
 
@@ -102,7 +139,7 @@ public final class KineticNetworkManager {
         if (netId != null) {
             dirtyPowerNetworks.add(netId);
         } else {
-            dirtyTopology.add(pos.immutable());
+            markTopologyDirty(pos);
         }
     }
 
@@ -137,27 +174,14 @@ public final class KineticNetworkManager {
         dirtyTopology.clear();
 
         // 影響を受ける既存ネットワークを解体し、メンバーも再探索シードに加える
-        Set<Long> affectedNets = new HashSet<>();
-        for (BlockPos pos : seeds) {
-            Long netId = posToNetwork.get(pos);
-            if (netId != null) affectedNets.add(netId);
-        }
-        for (Long netId : affectedNets) {
-            ManagedNetwork old = networks.remove(netId);
-            dirtyPowerNetworks.remove(netId);
-            if (old != null) {
-                for (BlockPos member : old.positions) {
-                    posToNetwork.remove(member);
-                    seeds.add(member);
-                }
-            }
-        }
+        disbandNetworksFor(seeds);
 
-        // 連結成分をBFSで再構築（最小座標をノード0として基準軸にする）
         Set<BlockPos> visited = new HashSet<>();
-        for (BlockPos seed : seeds) {
+        List<BlockPos> seedList = new ArrayList<>(seeds);
+        for (int sIdx = 0; sIdx < seedList.size(); sIdx++) {
+            BlockPos seed = seedList.get(sIdx);
             if (visited.contains(seed)) continue;
-            KineticNode startNode = nodeAt(seed);
+            KineticNode startNode = KineticNode.Registry.find(level, seed);
             if (startNode == null) {
                 posToNetwork.remove(seed);
                 continue;
@@ -169,16 +193,29 @@ public final class KineticNetworkManager {
             visited.add(seed);
             queue.add(seed);
 
-            while (!queue.isEmpty() && component.size() <= KineticSolver.MAX_NODES) {
+            // 256ノード上限を超えても連結成分全体（安全上限4096）を回収して全体をJAMMED停止し、孤立・部分稼働を防ぐ
+            while (!queue.isEmpty() && component.size() < OVERSIZE_COLLECT_CAP) {
                 BlockPos current = queue.poll();
-                KineticNode node = nodeAt(current);
+                // 非隣接ベルト等で既存別網へ到達した場合は即解体し、ゾンビ網の並存を防ぐ
+                Long foreignNet = posToNetwork.get(current);
+                if (foreignNet != null) {
+                    ManagedNetwork old = networks.remove(foreignNet);
+                    dirtyPowerNetworks.remove(foreignNet);
+                    if (old != null) {
+                        for (BlockPos m : old.positions) {
+                            posToNetwork.remove(m);
+                            if (seeds.add(m)) seedList.add(m);
+                        }
+                    }
+                }
+                KineticNode node = KineticNode.Registry.find(level, current);
                 if (node == null) continue;
                 component.add(current);
                 List<KineticNode.Edge> edges = node.kineticEdges(level);
                 rawEdges.put(current, edges);
                 for (KineticNode.Edge edge : edges) {
                     BlockPos target = edge.target().immutable();
-                    if (!visited.contains(target) && nodeAt(target) != null && isMutualOrValidTarget(target, current)) {
+                    if (!visited.contains(target) && isMutualTarget(target, current)) {
                         visited.add(target);
                         queue.add(target);
                     }
@@ -220,8 +257,26 @@ public final class KineticNetworkManager {
         }
     }
 
-    private boolean isMutualOrValidTarget(BlockPos target, BlockPos source) {
-        KineticNode targetNode = nodeAt(target);
+    private void disbandNetworksFor(Set<BlockPos> seeds) {
+        Set<Long> affectedNets = new HashSet<>();
+        for (BlockPos pos : seeds) {
+            Long netId = posToNetwork.get(pos);
+            if (netId != null) affectedNets.add(netId);
+        }
+        for (Long netId : affectedNets) {
+            ManagedNetwork old = networks.remove(netId);
+            dirtyPowerNetworks.remove(netId);
+            if (old != null) {
+                for (BlockPos member : old.positions) {
+                    posToNetwork.remove(member);
+                    seeds.add(member);
+                }
+            }
+        }
+    }
+
+    private boolean isMutualTarget(BlockPos target, BlockPos source) {
+        KineticNode targetNode = KineticNode.Registry.find(level, target);
         if (targetNode == null) return false;
         for (KineticNode.Edge reverse : targetNode.kineticEdges(level)) {
             if (reverse.target().equals(source)) return true;
@@ -243,23 +298,13 @@ public final class KineticNetworkManager {
 
     private void solveAndNotify(ManagedNetwork net) {
         List<KineticSolver.NodeSpec> specs = new ArrayList<>(net.positions.size());
-        for (int i = 0; i < net.positions.size(); i++) {
-            BlockPos pos = net.positions.get(i);
-            KineticNode node = nodeAt(pos);
+        for (BlockPos pos : net.positions) {
+            KineticNode node = KineticNode.Registry.find(level, pos);
             if (node == null) {
                 markTopologyDirty(pos);
                 return;
             }
-            KineticSolver.NodeSpec raw = node.kineticSpec(level);
-            specs.add(new KineticSolver.NodeSpec(
-                    i,
-                    raw.coulombFrictionNm(),
-                    raw.viscousCoeffNmPerRadS(),
-                    raw.ratedTorqueNm(),
-                    raw.ratedOmegaRadS(),
-                    raw.source(),
-                    raw.load()
-            ));
+            specs.add(node.kineticSpec(level));
         }
         KineticSolver.SolveResult result = KineticSolver.solve(net.topology, specs);
         net.result = result;
@@ -270,7 +315,7 @@ public final class KineticNetworkManager {
 
         for (int i = 0; i < net.positions.size(); i++) {
             BlockPos pos = net.positions.get(i);
-            KineticNode node = nodeAt(pos);
+            KineticNode node = KineticNode.Registry.find(level, pos);
             if (node == null) continue;
             KineticNode.NodeState state = new KineticNode.NodeState(
                     net.id,
@@ -294,7 +339,7 @@ public final class KineticNetworkManager {
             if (result == null || result.status() != KineticStatus.RUNNING) continue;
             for (int i = 0; i < net.positions.size(); i++) {
                 BlockPos pos = net.positions.get(i);
-                KineticNode node = nodeAt(pos);
+                KineticNode node = KineticNode.Registry.find(level, pos);
                 if (node == null) continue;
                 KineticNode.NodeState state = new KineticNode.NodeState(
                         net.id,
@@ -310,11 +355,5 @@ public final class KineticNetworkManager {
                 node.onKineticWearTick(level, state, dtSeconds);
             }
         }
-    }
-
-    private KineticNode nodeAt(BlockPos pos) {
-        if (!level.hasChunkAt(pos)) return null;
-        BlockEntity be = level.getBlockEntity(pos);
-        return be instanceof KineticNode node && !be.isRemoved() ? node : null;
     }
 }

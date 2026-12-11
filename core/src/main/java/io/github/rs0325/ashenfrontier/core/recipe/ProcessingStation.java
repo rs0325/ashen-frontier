@@ -77,11 +77,39 @@ public final class ProcessingStation {
         setInput(player.serverLevel(), slot, stack);
     }
 
-    /** 無人搬入用にサーバースレッド上で入力スロットを設定する。進行中の加工は取り消す。 */
+    /** 無人搬入用にサーバースレッド上で入力スロットを置き換える。進行中の加工は取り消す。 */
     public void setInput(ServerLevel level, int slot, ItemStack stack) {
         requireServer(level);
         cancel(level);
         inputs.set(slot, stack.copy());
+    }
+
+    /**
+     * 無人連続搬入向けに入力スロットへ補充し、入り切らなかった残余を返す。
+     * 加工中のスロットへ同種同コンポーネント品を追記する場合は進行中バッチを取り消さず照合用個数も同期する。
+     * 加工中に空スロットへ新規種別を投入することは拒否し、全量を残余として返す。
+     */
+    public ItemStack addInput(ServerLevel level, int slot, ItemStack incoming, boolean simulate) {
+        requireServer(level);
+        if (incoming.isEmpty() || slot < 0 || slot >= inputs.size()) return incoming.copy();
+        ItemStack current = inputs.get(slot);
+        if (current.isEmpty()) {
+            if (active()) return incoming.copy();
+            int accept = Math.min(incoming.getCount(), incoming.getMaxStackSize());
+            if (!simulate) inputs.set(slot, incoming.copyWithCount(accept));
+            return incoming.getCount() > accept ? incoming.copyWithCount(incoming.getCount() - accept) : ItemStack.EMPTY;
+        }
+        if (!ItemStack.isSameItemSameComponents(current, incoming)) return incoming.copy();
+        int space = current.getMaxStackSize() - current.getCount();
+        if (space <= 0) return incoming.copy();
+        int accept = Math.min(incoming.getCount(), space);
+        if (!simulate) {
+            current.grow(accept);
+            if (active() && slot < expectedInputs.size() && !expectedInputs.get(slot).isEmpty()) {
+                expectedInputs.get(slot).grow(accept);
+            }
+        }
+        return incoming.getCount() > accept ? incoming.copyWithCount(incoming.getCount() - accept) : ItemStack.EMPTY;
     }
 
     public void setTool(ServerPlayer player, ItemStack stack) {

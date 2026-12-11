@@ -221,20 +221,25 @@ def make_small_wooden_gear_icon() -> Image.Image:
 
 
 def make_large_wooden_gear_icon() -> Image.Image:
-    # Concentric wooden wheel with rim teeth and central hub
-    grid = concentric_ring_grid(
-        outer_r=6.8,
-        inner_r=1.5,
-        levels=("1", "2", "3", "4"),
-        outer_lit="o",
-        outer_dark="k",
-        inner_edge="k",
-        decorator=lambda x, y, dist, ch: (
-            "5" if 4.5 <= dist <= 5.6 and (x + y) % 2 == 0 else (
-                "1" if 2.0 <= dist <= 4.0 and (x == 7 or x == 8 or y == 7 or y == 8) else ch
-            )
-        ),
-    )
+    # Larger 12-tooth wooden gear silhouette matching spur_gear_8 style (1px transparent margin)
+    grid = [
+        "................",
+        ".....oo..oo.....",
+        "....o54oo43k....",
+        "..oo4433322kk...",
+        ".o54332221121k..",
+        ".o4322k22k111k..",
+        "..o32k4321k1k...",
+        ".o43223..1111k..",
+        ".o33212..1111k..",
+        "..o21k2111k1k...",
+        ".o3211k11k111k..",
+        ".o22111111111k..",
+        "..kk1111111kk...",
+        "....k11kk11k....",
+        ".....kk..kk.....",
+        "................",
+    ]
     return render_grid(grid, LIGHT_WOOD_PAL)
 
 

@@ -46,6 +46,7 @@
   "kinetics.ashen_frontier.belt_axis_mismatch": "Pulleys must share the same rotation axis.",
   "kinetics.ashen_frontier.belt_distance_invalid": "Pulleys must be parallel in the same plane at 2 to 6 blocks distance.",
   "kinetics.ashen_frontier.belt_already_linked": "One of the pulleys already has a belt attached.",
+  "kinetics.ashen_frontier.research_required": "Research required: %s",
   "kinetics.ashen_frontier.tooltip.rating": "Rated: %s N·m / %s rad/s",
   "kinetics.ashen_frontier.tooltip.belt_anchor": "Belt start: (%s, %s, %s)",
   "config.ashen_frontier_kinetics.visual.animationRenderDistance": "Kinetic animation render distance",

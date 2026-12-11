@@ -1,7 +1,9 @@
 package io.github.rs0325.ashenfrontier.kinetics;
 
+import io.github.rs0325.ashenfrontier.core.AshenFrontierCore;
 import io.github.rs0325.ashenfrontier.core.ItemProperties;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicContent;
+import io.github.rs0325.ashenfrontier.core.research.ResearchManager;
 import io.github.rs0325.ashenfrontier.kinetics.network.KineticNetworkManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -20,6 +22,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -33,7 +36,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * 回転動力伝動機構および人力クランクの共通ブロック。
- * 軸向き・クランク面・クラッチ断続・プーリー径比・木槌整備・ベルト接続を扱う。
+ * 軸向き・クランク面・クラッチ断続・プーリー径比・木槌整備・ベルト接続・研究解放ゲートを扱う。
  */
 public class KineticBlock extends Block implements EntityBlock {
     public static final EnumProperty<Direction.Axis> AXIS = BlockStateProperties.AXIS;
@@ -83,9 +86,15 @@ public class KineticBlock extends Block implements EntityBlock {
         return state.getValue(AXIS);
     }
 
+    /** 非フルブロックの回転部材はBER単一描画とし、静止チャンク描画との二重描画（Zファイティング）を防ぐ。 */
+    @Override
+    protected RenderShape getRenderShape(BlockState state) {
+        return partType.fullBlock() ? RenderShape.MODEL : RenderShape.ENTITYBLOCK_ANIMATED;
+    }
+
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        // partTypeはまだ未代入のタイミングで呼ばれるため、サブクラスまたは判定で追加する
+        // サブクラスで各ブロック固有のプロパティを登録する
     }
 
     @Override
@@ -135,6 +144,10 @@ public class KineticBlock extends Block implements EntityBlock {
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
         super.onPlace(state, level, pos, oldState, movedByPiston);
         if (level instanceof ServerLevel serverLevel) {
+            if (partType == KineticPartType.WOODEN_CLUTCH
+                    && serverLevel.getBlockEntity(pos) instanceof KineticBlockEntity kinetic) {
+                kinetic.initRedstoneState(serverLevel.hasNeighborSignal(pos));
+            }
             KineticNetworkManager.get(serverLevel).markTopologyDirty(pos);
         }
     }
@@ -145,10 +158,14 @@ public class KineticBlock extends Block implements EntityBlock {
             BlockEntity be = level.getBlockEntity(pos);
             if (be instanceof KineticBlockEntity kinetic && kinetic.beltPartner() != null) {
                 BlockPos partner = kinetic.beltPartner();
-                kinetic.unlinkBelt(serverLevel);
-                Containers.dropItemStack(serverLevel, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
-                        new ItemStack(KineticsContent.item("woven_belt")));
-                KineticNetworkManager.get(serverLevel).markTopologyDirty(partner);
+                boolean shouldDrop = kinetic.unlinkBeltOnRemove(serverLevel);
+                if (shouldDrop) {
+                    Containers.dropItemStack(serverLevel, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
+                            new ItemStack(KineticsContent.item("woven_belt")));
+                }
+                if (serverLevel.hasChunkAt(partner)) {
+                    KineticNetworkManager.get(serverLevel).markTopologyDirty(partner);
+                }
             }
             KineticNetworkManager.get(serverLevel).markTopologyDirty(pos);
         }
@@ -160,11 +177,8 @@ public class KineticBlock extends Block implements EntityBlock {
                                    BlockPos neighborPos, boolean movedByPiston) {
         super.neighborChanged(state, level, pos, neighborBlock, neighborPos, movedByPiston);
         if (partType == KineticPartType.WOODEN_CLUTCH && level instanceof ServerLevel serverLevel) {
-            boolean powered = serverLevel.hasNeighborSignal(pos);
-            boolean shouldEngage = !powered;
-            if (state.getValue(ENGAGED) != shouldEngage) {
-                serverLevel.setBlock(pos, state.setValue(ENGAGED, shouldEngage), Block.UPDATE_ALL);
-                KineticNetworkManager.get(serverLevel).markTopologyDirty(pos);
+            if (serverLevel.getBlockEntity(pos) instanceof KineticBlockEntity kinetic) {
+                kinetic.onRedstoneChanged(serverLevel, state, serverLevel.hasNeighborSignal(pos));
             }
         }
     }
@@ -176,6 +190,14 @@ public class KineticBlock extends Block implements EntityBlock {
         }
     }
 
+    private boolean checkResearchUnlocked(ServerPlayer player) {
+        if (player.isCreative() || partType.requiredResearch() == null) return true;
+        if (ResearchManager.isUnlocked(player, AshenFrontierCore.id(partType.requiredResearch()))) return true;
+        player.displayClientMessage(Component.translatable("kinetics.ashen_frontier.research_required",
+                Component.translatable("research.ashen_frontier." + partType.requiredResearch().replace('/', '.'))), true);
+        return false;
+    }
+
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hit) {
@@ -184,12 +206,14 @@ public class KineticBlock extends Block implements EntityBlock {
         }
         if (stack.is(KineticsContent.item("wooden_mallet"))) {
             if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
+                if (!checkResearchUnlocked(serverPlayer)) return ItemInteractionResult.CONSUME;
                 handleMallet(serverLevel, pos, state, serverPlayer, stack);
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
         if (partType == KineticPartType.WOODEN_PULLEY && stack.is(KineticsContent.item("woven_belt"))) {
             if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
+                if (!checkResearchUnlocked(serverPlayer)) return ItemInteractionResult.CONSUME;
                 handleBeltLink(serverLevel, pos, state, serverPlayer, stack);
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
@@ -220,17 +244,18 @@ public class KineticBlock extends Block implements EntityBlock {
             return InteractionResult.PASS;
         }
         if (partType == KineticPartType.HAND_CRANK) {
+            if (!checkResearchUnlocked(serverPlayer)) return InteractionResult.CONSUME;
             kinetic.crank(serverLevel, serverPlayer);
             return InteractionResult.CONSUME;
         }
         if (partType == KineticPartType.WOODEN_CLUTCH) {
+            if (!checkResearchUnlocked(serverPlayer)) return InteractionResult.CONSUME;
             if (!state.getValue(PIN_INTACT)) {
                 serverPlayer.displayClientMessage(Component.translatable("kinetics.ashen_frontier.clutch_sheared"), true);
                 return InteractionResult.CONSUME;
             }
             boolean next = !state.getValue(ENGAGED);
-            serverLevel.setBlock(pos, state.setValue(ENGAGED, next), Block.UPDATE_ALL);
-            KineticNetworkManager.get(serverLevel).markTopologyDirty(pos);
+            kinetic.setManualClutchEngaged(serverLevel, state, next);
             KineticNetworkManager.get(serverLevel).flushNow();
             serverPlayer.displayClientMessage(Component.translatable(
                     next ? "kinetics.ashen_frontier.clutch_engaged" : "kinetics.ashen_frontier.clutch_disengaged"), true);
@@ -248,7 +273,6 @@ public class KineticBlock extends Block implements EntityBlock {
         }
         if (!(level.getBlockEntity(pos) instanceof KineticBlockEntity kinetic)) return;
 
-        // 1. 摩耗停止またはクラッチのシャーピン切断の修理
         if (kinetic.isWornOut() || (partType == KineticPartType.WOODEN_CLUTCH && !state.getValue(PIN_INTACT))) {
             if (kinetic.isWornOut() && !player.isCreative()) {
                 if (!consumeBoard(player)) {
@@ -267,15 +291,18 @@ public class KineticBlock extends Block implements EntityBlock {
             return;
         }
 
-        // 2. プーリーのShift+木槌でベルト解除、通常木槌で径比1:1 <-> 1:2切替
         if (partType == KineticPartType.WOODEN_PULLEY) {
             if (player.isShiftKeyDown() && kinetic.beltPartner() != null) {
                 BlockPos partner = kinetic.beltPartner();
-                kinetic.unlinkBelt(level);
-                ItemStack belt = new ItemStack(KineticsContent.item("woven_belt"));
-                if (!player.getInventory().add(belt)) player.drop(belt, false);
+                boolean shouldDrop = kinetic.unlinkBeltOnRemove(level);
+                if (shouldDrop) {
+                    ItemStack belt = new ItemStack(KineticsContent.item("woven_belt"));
+                    if (!player.getInventory().add(belt)) player.drop(belt, false);
+                }
                 KineticNetworkManager.get(level).markTopologyDirty(pos);
-                KineticNetworkManager.get(level).markTopologyDirty(partner);
+                if (level.hasChunkAt(partner)) {
+                    KineticNetworkManager.get(level).markTopologyDirty(partner);
+                }
                 KineticNetworkManager.get(level).flushNow();
                 player.displayClientMessage(Component.translatable("kinetics.ashen_frontier.belt_unlinked"), true);
                 return;
@@ -292,7 +319,6 @@ public class KineticBlock extends Block implements EntityBlock {
             }
         }
 
-        // 3. 向き調整（AXISまたはFACINGを回転）
         BlockState rotated;
         if (partType == KineticPartType.HAND_CRANK) {
             Direction[] dirs = Direction.values();
@@ -327,20 +353,8 @@ public class KineticBlock extends Block implements EntityBlock {
             player.displayClientMessage(Component.translatable("kinetics.ashen_frontier.belt_anchor_cleared"), true);
             return;
         }
-        BlockState anchorState = level.getBlockState(anchor);
-        if (!(anchorState.getBlock() instanceof KineticBlock anchorBlock)
-                || anchorBlock.partType() != KineticPartType.WOODEN_PULLEY
-                || !(level.getBlockEntity(anchor) instanceof KineticBlockEntity anchorEntity)
-                || !(level.getBlockEntity(pos) instanceof KineticBlockEntity thisEntity)) {
-            beltStack.remove(KineticsProperties.BELT_ANCHOR.get());
-            player.displayClientMessage(Component.translatable("kinetics.ashen_frontier.belt_invalid"), true);
-            return;
-        }
+        // 未ロードチャンクの同期ロードを防ぐため、距離とロード状態を先に検証する
         Direction.Axis axis = state.getValue(AXIS);
-        if (anchorState.getValue(AXIS) != axis) {
-            player.displayClientMessage(Component.translatable("kinetics.ashen_frontier.belt_axis_mismatch"), true);
-            return;
-        }
         int alongAxis = switch (axis) {
             case X -> Math.abs(pos.getX() - anchor.getX());
             case Y -> Math.abs(pos.getY() - anchor.getY());
@@ -351,12 +365,30 @@ public class KineticBlock extends Block implements EntityBlock {
             player.displayClientMessage(Component.translatable("kinetics.ashen_frontier.belt_distance_invalid"), true);
             return;
         }
+        if (!level.hasChunkAt(anchor)) {
+            beltStack.remove(KineticsProperties.BELT_ANCHOR.get());
+            player.displayClientMessage(Component.translatable("kinetics.ashen_frontier.belt_invalid"), true);
+            return;
+        }
+        BlockState anchorState = level.getBlockState(anchor);
+        if (!(anchorState.getBlock() instanceof KineticBlock anchorBlock)
+                || anchorBlock.partType() != KineticPartType.WOODEN_PULLEY
+                || !(level.getBlockEntity(anchor) instanceof KineticBlockEntity anchorEntity)
+                || !(level.getBlockEntity(pos) instanceof KineticBlockEntity thisEntity)) {
+            beltStack.remove(KineticsProperties.BELT_ANCHOR.get());
+            player.displayClientMessage(Component.translatable("kinetics.ashen_frontier.belt_invalid"), true);
+            return;
+        }
+        if (anchorState.getValue(AXIS) != axis) {
+            player.displayClientMessage(Component.translatable("kinetics.ashen_frontier.belt_axis_mismatch"), true);
+            return;
+        }
         if (anchorEntity.beltPartner() != null || thisEntity.beltPartner() != null) {
             player.displayClientMessage(Component.translatable("kinetics.ashen_frontier.belt_already_linked"), true);
             return;
         }
-        anchorEntity.setBeltPartner(pos.immutable());
-        thisEntity.setBeltPartner(anchor.immutable());
+        anchorEntity.setBeltLink(pos.immutable(), true);
+        thisEntity.setBeltLink(anchor.immutable(), false);
         beltStack.remove(KineticsProperties.BELT_ANCHOR.get());
         if (!player.isCreative()) beltStack.shrink(1);
         KineticNetworkManager.get(level).markTopologyDirty(anchor);
