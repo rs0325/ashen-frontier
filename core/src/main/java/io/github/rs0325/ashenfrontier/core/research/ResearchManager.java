@@ -78,6 +78,21 @@ public final class ResearchManager {
                 .map(team -> ResearchProgress.get(player.getServer()).isUnlocked(team.id(), research.toString()))
                 .orElse(false);
     }
+
+    /** チームUUID（または操作者プレイヤーUUID）の研究解放状態を返す。無人設備のサーバー側照合用。 */
+    public static boolean isUnlocked(MinecraftServer server, UUID teamOrPlayerId, ResourceLocation research) {
+        ResearchProgress progress = ResearchProgress.get(server);
+        if (progress.isUnlocked(teamOrPlayerId.toString(), research.toString())) return true;
+        return TeamData.get(server).teamFor(teamOrPlayerId)
+                .map(team -> progress.isUnlocked(team.id(), research.toString()))
+                .orElse(false);
+    }
+
+    /** プレイヤー所属チームのUUIDを返す。設備設置・レシピ選択時のoperatorTeamId記録用。 */
+    public static java.util.Optional<UUID> teamUuid(ServerPlayer player) {
+        return TeamData.get(player.getServer()).teamFor(player.getUUID())
+                .map(team -> UUID.fromString(team.id()));
+    }
     public static void report(ServerPlayer player, ResourceLocation type, String conditionId) {
         BiPredicate<ServerPlayer, String> validator = CONDITION_TYPES.get(type);
         if (validator == null || !validator.test(player, conditionId)) return;
