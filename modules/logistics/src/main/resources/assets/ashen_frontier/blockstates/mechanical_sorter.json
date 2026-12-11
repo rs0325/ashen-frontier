@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "facing=north,branch_left=false": { "model": "ashen_frontier:block/mechanical_sorter" },
+    "facing=east,branch_left=false": { "model": "ashen_frontier:block/mechanical_sorter", "y": 90 },
+    "facing=south,branch_left=false": { "model": "ashen_frontier:block/mechanical_sorter", "y": 180 },
+    "facing=west,branch_left=false": { "model": "ashen_frontier:block/mechanical_sorter", "y": 270 },
+    "facing=north,branch_left=true": { "model": "ashen_frontier:block/mechanical_sorter_left" },
+    "facing=east,branch_left=true": { "model": "ashen_frontier:block/mechanical_sorter_left", "y": 90 },
+    "facing=south,branch_left=true": { "model": "ashen_frontier:block/mechanical_sorter_left", "y": 180 },
+    "facing=west,branch_left=true": { "model": "ashen_frontier:block/mechanical_sorter_left", "y": 270 }
+  }
+}

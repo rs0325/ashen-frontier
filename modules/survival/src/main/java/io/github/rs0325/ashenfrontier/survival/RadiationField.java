@@ -6,6 +6,7 @@ import io.github.rs0325.ashenfrontier.core.ItemProperties;
 import io.github.rs0325.ashenfrontier.core.NbtLists;
 import io.github.rs0325.ashenfrontier.core.catalog.NatureCatalog;
 import io.github.rs0325.ashenfrontier.core.food.FoodProperties;
+import io.github.rs0325.ashenfrontier.core.logistics.PortableItemContents;
 import io.github.rs0325.ashenfrontier.core.time.GameTime;
 import io.github.rs0325.ashenfrontier.world.BlockContamination;
 import net.minecraft.core.BlockPos;
@@ -109,6 +110,11 @@ final class RadiationField {
             holders=null;entities=null;return true;
         }
         private void add(ItemStack stack,Vec3 pos,boolean own) {
+            if(stack.isEmpty())return;
+            addDirect(stack,pos,own);
+            for(ItemStack inner:PortableItemContents.contents(stack))addDirect(inner,pos,own);
+        }
+        private void addDirect(ItemStack stack,Vec3 pos,boolean own) {
             if(stack.isEmpty())return;
             var activity=stack.get(ItemProperties.RADIOACTIVITY);
             if(activity==null) {

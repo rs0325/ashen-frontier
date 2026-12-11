@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " W ",
+    "SBS",
+    "B B"
+  ],
+  "key": {
+    "W": {
+      "item": "ashen_frontier:woven_belt"
+    },
+    "S": {
+      "item": "ashen_frontier:wooden_shaft"
+    },
+    "B": {
+      "item": "ashen_frontier:timber_board"
+    }
+  },
+  "result": {
+    "id": "ashen_frontier:belt_conveyor",
+    "count": 2
+  }
+}

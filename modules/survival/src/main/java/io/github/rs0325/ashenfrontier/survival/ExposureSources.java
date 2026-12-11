@@ -3,6 +3,7 @@ package io.github.rs0325.ashenfrontier.survival;
 import io.github.rs0325.ashenfrontier.core.ItemProperties;
 import io.github.rs0325.ashenfrontier.core.SoilContamination;
 import io.github.rs0325.ashenfrontier.core.food.FoodProperties;
+import io.github.rs0325.ashenfrontier.core.logistics.PortableItemContents;
 import io.github.rs0325.ashenfrontier.world.BlockContamination;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -110,7 +111,18 @@ final class ExposureSources {
     }
     static void observed(ItemEntity item) { ITEMS.putIfAbsent(item,stamp(item)); }
     static boolean relevant(ItemStack stack) {
-        return !stack.isEmpty()&&(stack.has(ItemProperties.RADIOACTIVITY)||stack.has(ItemProperties.SOIL_CONTAMINATION)||BlockContamination.isTarget(Block.byItem(stack.getItem()).defaultBlockState()));
+        if (stack.isEmpty()) return false;
+        if (stack.has(ItemProperties.RADIOACTIVITY) || stack.has(ItemProperties.SOIL_CONTAMINATION)
+                || BlockContamination.isTarget(Block.byItem(stack.getItem()).defaultBlockState())) {
+            return true;
+        }
+        for (ItemStack inner : PortableItemContents.contents(stack)) {
+            if (inner.has(ItemProperties.RADIOACTIVITY) || inner.has(ItemProperties.SOIL_CONTAMINATION)
+                    || BlockContamination.isTarget(Block.byItem(inner.getItem()).defaultBlockState())) {
+                return true;
+            }
+        }
+        return false;
     }
     private static ItemStamp stamp(ItemEntity item) {
         var stack=item.getItem();return new ItemStamp(item.position(),stack.getCount(),stack.get(ItemProperties.RADIOACTIVITY),

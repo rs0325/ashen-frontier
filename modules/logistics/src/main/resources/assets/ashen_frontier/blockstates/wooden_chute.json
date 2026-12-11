@@ -1,0 +1,14 @@
+{
+  "variants": {
+    "outlet=down,powered=false": { "model": "ashen_frontier:block/wooden_chute" },
+    "outlet=down,powered=true": { "model": "ashen_frontier:block/wooden_chute_closed" },
+    "outlet=north,powered=false": { "model": "ashen_frontier:block/wooden_chute_angled" },
+    "outlet=north,powered=true": { "model": "ashen_frontier:block/wooden_chute_closed" },
+    "outlet=east,powered=false": { "model": "ashen_frontier:block/wooden_chute_angled", "y": 90 },
+    "outlet=east,powered=true": { "model": "ashen_frontier:block/wooden_chute_closed", "y": 90 },
+    "outlet=south,powered=false": { "model": "ashen_frontier:block/wooden_chute_angled", "y": 180 },
+    "outlet=south,powered=true": { "model": "ashen_frontier:block/wooden_chute_closed", "y": 180 },
+    "outlet=west,powered=false": { "model": "ashen_frontier:block/wooden_chute_angled", "y": 270 },
+    "outlet=west,powered=true": { "model": "ashen_frontier:block/wooden_chute_closed", "y": 270 }
+  }
+}
