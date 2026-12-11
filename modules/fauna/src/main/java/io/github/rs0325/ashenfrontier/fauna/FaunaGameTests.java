@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import io.github.rs0325.ashenfrontier.core.ItemProperties;
 import io.github.rs0325.ashenfrontier.core.MaterialData;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicContent;
+import io.github.rs0325.ashenfrontier.core.equipment.HandEquipment;
 import io.github.rs0325.ashenfrontier.core.food.FoodUse;
 import io.github.rs0325.ashenfrontier.core.food.FoodUseCancel;
 import io.github.rs0325.ashenfrontier.core.medical.InfectionContactEvent;
@@ -26,6 +27,7 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -39,6 +41,7 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
 import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -496,6 +499,72 @@ public final class FaunaGameTests {
             clearFauna(level);
             discardTestPlayer(player);
             setGameTime(level, originalTime);
+        }
+    }
+
+    @GameTest(template = "empty", templateNamespace = AshenFrontierFauna.MOD_ID, batch = "fauna130", timeoutTicks = 200)
+    public static void equipmentBarriersAndOrderingApplyToFaunaBiteAndMeatPickup(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        clearFauna(level);
+        BlockPos origin = h.absolutePos(new BlockPos(2, 2, 2));
+        prepareOutdoorPad(level, origin);
+        Difficulty originalDifficulty = level.getDifficulty();
+        if (originalDifficulty == Difficulty.PEACEFUL) {
+            level.getServer().setDifficulty(Difficulty.NORMAL, true);
+        }
+        ServerPlayer player = createTestPlayer(level, origin, "fauna_equip250");
+        try {
+            // work_jacket(149/200=75%直前) + work_boots + protective_gloves を装着
+            ItemStack jacket = new ItemStack(RelicContent.item("work_jacket"));
+            jacket.set(ItemProperties.WEAR.get(), ItemProperties.Wear.of(149.0, 200.0));
+            player.setItemSlot(EquipmentSlot.CHEST, jacket);
+            NeoForge.EVENT_BUS.post(new LivingEquipmentChangeEvent(player, EquipmentSlot.CHEST, ItemStack.EMPTY, jacket));
+
+            ItemStack boots = new ItemStack(RelicContent.item("work_boots"));
+            player.setItemSlot(EquipmentSlot.FEET, boots);
+            NeoForge.EVENT_BUS.post(new LivingEquipmentChangeEvent(player, EquipmentSlot.FEET, ItemStack.EMPTY, boots));
+
+            ItemStack gloves = new ItemStack(RelicContent.item("protective_gloves"));
+            HandEquipment.set(player, gloves);
+
+            // 1. 感染野犬の実咬傷: η_cut=0.32で軽減され、Post(NORMAL)のanimalBiteがPost(LOW)の摩耗前に実行される
+            InfectedStrayDogEntity dog = FaunaContent.INFECTED_STRAY_DOG.get().create(level);
+            h.assertTrue(dog != null, "感染野犬を生成できる");
+            dog.moveTo(origin.getX() + 1.5, origin.getY(), origin.getZ() + 0.5, 0.0F, 0.0F);
+            level.addFreshEntity(dog);
+            player.setHealth(20.0F);
+            player.invulnerableTime = 0;
+            boolean hurt = player.hurt(level.damageSources().mobAttack(dog), (float) FaunaBehaviorRules.DOG_ATTACK_DAMAGE);
+            h.assertTrue(hurt, "感染野犬の攻撃が命中する");
+            float expectedAfterCut = (float) (FaunaBehaviorRules.DOG_ATTACK_DAMAGE * (1.0 - 0.32));
+            float actualLost = 20.0F - player.getHealth();
+            h.assertTrue(Math.abs(actualLost - expectedAfterCut) < 0.05F,
+                    "感染野犬の咬傷ダメージがη_cutで軽減される expected=" + expectedAfterCut + " actual=" + actualLost);
+            var wornJacket = player.getItemBySlot(EquipmentSlot.CHEST).get(ItemProperties.WEAR.get());
+            h.assertTrue(wornJacket != null && wornJacket.value() == 150.0,
+                    "咬傷被弾でwork_jacketが149->150(75%)へ摩耗");
+            var wornGlovesAfterBite = HandEquipment.get(player).get(ItemProperties.WEAR.get());
+            double gloveWearAfterBite = wornGlovesAfterBite == null ? 0.0 : wornGlovesAfterBite.value();
+            h.assertTrue(gloveWearAfterBite == 1.0, "咬傷被弾でprotective_glovesが+1摩耗");
+
+            // 2. 汚染肉の実拾得（素手・HANDSにprotective_gloves装着）で手袋がさらに+1摩耗
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            ItemStack droppedMeat = new ItemStack(FaunaContent.CONTAMINATED_MEAT.get(), 1);
+            ItemEntity meatEntity = new ItemEntity(level, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5, droppedMeat.copy());
+            meatEntity.setNoPickUpDelay();
+            meatEntity.playerTouch(player);
+            var wornGlovesAfterMeat = HandEquipment.get(player).get(ItemProperties.WEAR.get());
+            double gloveWearAfterMeat = wornGlovesAfterMeat == null ? 0.0 : wornGlovesAfterMeat.value();
+            h.assertTrue(gloveWearAfterMeat == gloveWearAfterBite + 1.0,
+                    "汚染肉実拾得でprotective_glovesが+1摩耗 before=" + gloveWearAfterBite + " after=" + gloveWearAfterMeat);
+
+            h.succeed();
+        } finally {
+            if (level.getDifficulty() != originalDifficulty) {
+                level.getServer().setDifficulty(originalDifficulty, true);
+            }
+            clearFauna(level);
+            discardTestPlayer(player);
         }
     }
 
