@@ -46,10 +46,18 @@ public final class ResearchTreeLayout {
 
         Map<String, Integer> columns = new HashMap<>();
         Set<String> visiting = new HashSet<>();
+        int minColumn = Integer.MAX_VALUE;
         int maxColumn = 0;
         for (String id : sortedIds) {
             int col = computeColumn(id, byId, columns, visiting);
+            if (col < minColumn) minColumn = col;
             if (col > maxColumn) maxColumn = col;
+        }
+        if (minColumn > 0 && minColumn != Integer.MAX_VALUE) {
+            for (String id : sortedIds) {
+                columns.put(id, columns.get(id) - minColumn);
+            }
+            maxColumn -= minColumn;
         }
 
         List<List<String>> byColumn = new ArrayList<>(maxColumn + 1);
@@ -97,8 +105,10 @@ public final class ResearchTreeLayout {
 
         List<Edge> edges = new ArrayList<>();
         for (String id : placed.keySet()) {
-            List<String> prereqs = new ArrayList<>(byId.get(id).prerequisites());
-            prereqs.sort(Comparator.naturalOrder());
+            List<String> prereqs = byId.get(id).prerequisites().stream()
+                    .distinct()
+                    .sorted(Comparator.naturalOrder())
+                    .toList();
             for (String prereq : prereqs) {
                 if (placed.containsKey(prereq)) {
                     edges.add(new Edge(prereq, id));

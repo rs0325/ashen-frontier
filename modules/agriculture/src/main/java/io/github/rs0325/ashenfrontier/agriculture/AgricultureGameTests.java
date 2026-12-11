@@ -25,6 +25,7 @@ import io.github.rs0325.ashenfrontier.core.recipe.CommonRecipe;
 import io.github.rs0325.ashenfrontier.core.recipe.ProcessingStation;
 import io.github.rs0325.ashenfrontier.core.recipe.RecipeTypeRegistry;
 import io.github.rs0325.ashenfrontier.core.recipe.TimeBasis;
+import io.github.rs0325.ashenfrontier.core.research.ResearchGameTests;
 import io.github.rs0325.ashenfrontier.core.research.ResearchManager;
 import io.github.rs0325.ashenfrontier.primitive.KnappingSurfaceEntity;
 import io.github.rs0325.ashenfrontier.primitive.PrimitiveContent;
@@ -1261,6 +1262,16 @@ public class AgricultureGameTests {
         } finally {
             levelData.setGameTime(savedTime);
         }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", templateNamespace = AshenFrontierAgriculture.MOD_ID, timeoutTicks = 40)
+    public static void tier0AgricultureResearchDisplayMetadataValid(GameTestHelper helper) {
+        ResearchGameTests.assertLoadedResearchDisplayMetadataValid(
+                helper, List.of(
+                        "ashen_frontier:t0/cultivation",
+                        "ashen_frontier:t0/cooking_storage"
+                ));
         helper.succeed();
     }
 }

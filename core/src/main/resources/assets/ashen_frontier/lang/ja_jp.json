@@ -33,7 +33,7 @@
   "key.ashen_frontier.terminal": "個人端末を開く",
   "key.categories.ashen_frontier": "Ashen Frontier",
   "terminal.ashen_frontier.title": "個人端末",
-  "terminal.ashen_frontier.close_hint": "[R] / [Esc] 閉じる",
+  "terminal.ashen_frontier.close_hint": "[%s] / [Esc] 閉じる",
   "terminal.ashen_frontier.tab.status": "状態",
   "terminal.ashen_frontier.tab.research": "研究",
   "terminal.ashen_frontier.tab.modules": "拡張",

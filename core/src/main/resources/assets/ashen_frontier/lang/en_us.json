@@ -33,7 +33,7 @@
   "key.ashen_frontier.terminal": "Open personal terminal",
   "key.categories.ashen_frontier": "Ashen Frontier",
   "terminal.ashen_frontier.title": "Personal terminal",
-  "terminal.ashen_frontier.close_hint": "[R] / [Esc] Close",
+  "terminal.ashen_frontier.close_hint": "[%s] / [Esc] Close",
   "terminal.ashen_frontier.tab.status": "Status",
   "terminal.ashen_frontier.tab.research": "Research",
   "terminal.ashen_frontier.tab.modules": "Modules",

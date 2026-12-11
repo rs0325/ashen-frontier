@@ -202,7 +202,17 @@ public class ResearchGameTests {
         } finally {
             buffer.release();
         }
-        for (var definition : ResearchManager.tree().definitions().values()) {
+        assertLoadedResearchDisplayMetadataValid(helper, List.of());
+        helper.succeed();
+    }
+
+    /** ロード済み全研究の icon / unlock_items がレジストリに実在し、必須研究IDが含まれることを検証する。 */
+    public static void assertLoadedResearchDisplayMetadataValid(GameTestHelper helper, List<String> requiredIds) {
+        var defs = ResearchManager.tree().definitions();
+        for (String requiredId : requiredIds) {
+            helper.assertTrue(defs.containsKey(requiredId), "必須の研究定義が読み込まれていません: " + requiredId);
+        }
+        for (var definition : defs.values()) {
             if (!definition.icon().isEmpty()) {
                 ResourceLocation iconId = ResourceLocation.parse(definition.icon());
                 helper.assertTrue(BuiltInRegistries.ITEM.containsKey(iconId)
@@ -216,7 +226,6 @@ public class ResearchGameTests {
                         "unlock_itemsのアイテムが未登録です: " + definition.id() + " -> " + unlockItem);
             }
         }
-        helper.succeed();
     }
 
     private static final class RecordingPlayer implements AutoCloseable {

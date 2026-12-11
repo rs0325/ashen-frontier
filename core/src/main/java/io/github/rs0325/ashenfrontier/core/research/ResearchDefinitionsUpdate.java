@@ -59,8 +59,11 @@ public record ResearchDefinitionsUpdate(List<Definition> definitions) implements
     /** 現在接続しているサーバーから受信した研究定義を前提順で返す。 */
     public static List<Definition> clientDefinitions() { return clientDefinitions; }
 
-    /** 定義受信のたびに増えるバージョン番号を返す。画面キャッシュの再計算判定に使う。 */
+    /** 定義受信・レシピ更新のたびに増えるバージョン番号を返す。画面キャッシュの再計算判定に使う。 */
     public static int clientVersion() { return CLIENT_VERSION.get(); }
+
+    /** クライアントでレシピ同期が完了した際に呼び、研究UIのレシピ出力キャッシュを再構築させる。 */
+    public static void notifyRecipesUpdated() { CLIENT_VERSION.incrementAndGet(); }
 
     /** 受信済みの研究名を返す。定義がないIDはそのまま表示する。 */
     public static Component clientName(ResourceLocation id) {

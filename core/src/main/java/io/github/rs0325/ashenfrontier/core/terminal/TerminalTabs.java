@@ -75,10 +75,6 @@ public final class TerminalTabs {
         guideOpener = opener;
     }
 
-    public static boolean hasGuideOpener() {
-        return guideOpener != null;
-    }
-
     /** 登録済み手引きタブへ指定アイテムのページ遷移を試みる。 */
     public static boolean openGuide(TerminalScreen screen, ItemStack stack) {
         BiPredicate<TerminalScreen, ItemStack> opener = guideOpener;

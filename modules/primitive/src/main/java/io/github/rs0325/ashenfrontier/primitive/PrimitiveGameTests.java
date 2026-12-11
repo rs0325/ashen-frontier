@@ -10,7 +10,9 @@ import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import java.util.ArrayList;
 import io.github.rs0325.ashenfrontier.core.catalog.NatureContent;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicContent;
+import io.github.rs0325.ashenfrontier.core.research.ResearchGameTests;
 import io.github.rs0325.ashenfrontier.core.research.ResearchManager;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -493,6 +495,23 @@ public class PrimitiveGameTests {
     private static int dropCount(GameTestHelper helper, String path) {
         return drops(helper, TABLE).stream().filter(e -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(e.getItem().getItem()).equals(id(path)))
                 .mapToInt(e -> e.getItem().getCount()).sum();
+    }
+
+    @GameTest(template = "empty", templateNamespace = AshenFrontierCore.MOD_ID, timeoutTicks = 40)
+    public static void tier0PrimitiveResearchDisplayMetadataValid(GameTestHelper helper) {
+        ResearchGameTests.assertLoadedResearchDisplayMetadataValid(
+                helper, List.of(
+                        "ashen_frontier:t0/stoneworking",
+                        "ashen_frontier:t0/fiberworking",
+                        "ashen_frontier:t0/fire",
+                        "ashen_frontier:t0/pottery",
+                        "ashen_frontier:t0/drinking_water",
+                        "ashen_frontier:t0/water_supply"
+                ));
+        var waterSupply = ResearchManager.tree().definitions().get("ashen_frontier:t0/water_supply");
+        check(waterSupply != null && waterSupply.unlockItems().contains("ashen_frontier:damaged_hand_pump"),
+                "t0/water_supply に damaged_hand_pump が含まれていません");
+        helper.succeed();
     }
 
     private static void check(boolean value, String message) {

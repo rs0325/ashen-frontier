@@ -7,6 +7,7 @@ import io.github.rs0325.ashenfrontier.core.research.ResearchDefinitionsUpdate;
 import io.github.rs0325.ashenfrontier.core.research.ResearchProgressUpdate;
 import io.github.rs0325.ashenfrontier.core.research.ResearchTree;
 import io.github.rs0325.ashenfrontier.core.research.ResearchTreeLayout;
+import io.github.rs0325.ashenfrontier.core.research.ResearchUiMetrics;
 import net.minecraft.advancements.AdvancementType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -37,15 +38,15 @@ import java.util.function.Consumer;
 
 /** 個人端末「研究」タブの2ペインUI（自動配置DAGツリー＋選択ノード詳細パネル）。 */
 final class ResearchTabView implements TerminalTabs.TabView {
-    private static final int SUBBAR_HEIGHT = 20;
-    private static final int SUBBAR_GAP = 4;
-    private static final int PANE_GAP = 6;
-    private static final int CANVAS_FOOTER_HEIGHT = 14;
-    private static final int NODE_SIZE = 26;
-    private static final int COL_STEP = 92;
-    private static final int ROW_STEP = 58;
+    private static final int SUBBAR_HEIGHT = ResearchUiMetrics.SUBBAR_HEIGHT;
+    private static final int CANVAS_FOOTER_HEIGHT = ResearchUiMetrics.CANVAS_FOOTER_HEIGHT;
+    private static final int NODE_SIZE = ResearchUiMetrics.NODE_SIZE;
+    private static final int COL_STEP = ResearchUiMetrics.COL_STEP;
+    private static final int ROW_STEP = ResearchUiMetrics.ROW_STEP;
     private static final float MIN_ZOOM = 0.55f;
     private static final float MAX_ZOOM = 1.6f;
+    private static final float ITEM_OVERLAY_Z = 200.0f;
+    private static final ItemStack FALLBACK_BOOK = new ItemStack(Items.BOOK);
 
     private static final int COLOR_CANVAS_BG = 0xFF11161E;
     private static final int COLOR_CANVAS_GRID = 0xFF192230;
@@ -110,6 +111,8 @@ final class ResearchTabView implements TerminalTabs.TabView {
 
     private record ClickableUnlock(ItemStack stack, int x, int y, int w, int h) {}
 
+    private record FilterOption(Integer tier, Component label, int width) {}
+
     @Override
     public void init(int x, int y, int width, int height, Consumer<AbstractWidget> addWidget) {
         this.areaX = x;
@@ -117,16 +120,15 @@ final class ResearchTabView implements TerminalTabs.TabView {
         this.areaWidth = width;
         this.areaHeight = height;
 
-        int contentTop = y + SUBBAR_HEIGHT + SUBBAR_GAP;
-        int contentHeight = Math.max(80, height - SUBBAR_HEIGHT - SUBBAR_GAP);
-        this.canvasX = x;
-        this.canvasY = contentTop;
-        this.canvasW = Math.max(160, (int) Math.round((width - PANE_GAP) * 0.59));
-        this.canvasH = contentHeight;
-        this.detailX = canvasX + canvasW + PANE_GAP;
-        this.detailY = contentTop;
-        this.detailW = Math.max(120, width - canvasW - PANE_GAP);
-        this.detailH = contentHeight;
+        ResearchUiMetrics.PaneBounds panes = ResearchUiMetrics.computePanes(x, y, width, height);
+        this.canvasX = panes.canvasX();
+        this.canvasY = panes.canvasY();
+        this.canvasW = panes.canvasW();
+        this.canvasH = panes.canvasH();
+        this.detailX = panes.detailX();
+        this.detailY = panes.detailY();
+        this.detailW = panes.detailW();
+        this.detailH = panes.detailH();
 
         ensureCacheUpToDate(false);
         buildSubbar(addWidget);
@@ -147,34 +149,61 @@ final class ResearchTabView implements TerminalTabs.TabView {
     private void buildSubbar(Consumer<AbstractWidget> addWidget) {
         Font font = Minecraft.getInstance().font;
         Component resetLabel = Component.translatable("terminal.ashen_frontier.research.reset_view");
-        int resetW = Math.max(58, font.width(resetLabel) + 12);
+        int resetW = Math.min(Math.max(48, font.width(resetLabel) + 12), Math.max(48, areaWidth / 3));
         addWidget.accept(Button.builder(resetLabel, button -> resetView())
                 .bounds(areaX + areaWidth - resetW, areaY, resetW, SUBBAR_HEIGHT).build());
 
-        int maxFilterRight = areaX + areaWidth - resetW - 4;
-        int cursorX = areaX;
-
+        int availableFilterWidth = Math.max(0, areaWidth - resetW - 4);
+        List<FilterOption> options = new ArrayList<>();
         Component allLabel = Component.translatable("terminal.ashen_frontier.research.filter.all");
-        int allW = Math.max(36, font.width(allLabel) + 12);
-        Button allBtn = Button.builder(allLabel, button -> setTierFilter(null))
-                .bounds(cursorX, areaY, allW, SUBBAR_HEIGHT).build();
-        allBtn.active = activeTierFilter != null;
-        addWidget.accept(allBtn);
-        cursorX += allW + 3;
-
+        options.add(new FilterOption(null, allLabel, Math.max(36, font.width(allLabel) + 12)));
         for (int tier : availableTiers) {
             Component tierLabel = tier == ResearchTreeLayout.UNCLASSIFIED_TIER
                     ? Component.translatable("terminal.ashen_frontier.research.filter.other")
                     : Component.translatable("terminal.ashen_frontier.research.filter.tier", tier);
-            int btnW = Math.max(40, font.width(tierLabel) + 12);
-            if (cursorX + btnW > maxFilterRight) break;
-            int targetTier = tier;
-            Button tierBtn = Button.builder(tierLabel, button -> setTierFilter(targetTier))
-                    .bounds(cursorX, areaY, btnW, SUBBAR_HEIGHT).build();
-            tierBtn.active = activeTierFilter == null || activeTierFilter != targetTier;
-            addWidget.accept(tierBtn);
-            cursorX += btnW + 3;
+            options.add(new FilterOption(tier, tierLabel, Math.max(40, font.width(tierLabel) + 12)));
         }
+
+        int totalWidth = options.stream().mapToInt(FilterOption::width).sum()
+                + Math.max(0, options.size() - 1) * 3;
+        if (totalWidth <= availableFilterWidth) {
+            int cursorX = areaX;
+            for (FilterOption option : options) {
+                Button btn = Button.builder(option.label(), button -> setTierFilter(option.tier()))
+                        .bounds(cursorX, areaY, option.width(), SUBBAR_HEIGHT).build();
+                btn.active = !sameTier(activeTierFilter, option.tier());
+                addWidget.accept(btn);
+                cursorX += option.width() + 3;
+            }
+            return;
+        }
+
+        // 将来Tierが増えて1行に収まらない場合は [<] [現在フィルタ] [>] へ自動切替する
+        int currentIndex = 0;
+        for (int i = 0; i < options.size(); i++) {
+            if (sameTier(activeTierFilter, options.get(i).tier())) {
+                currentIndex = i;
+                break;
+            }
+        }
+        int navW = 18;
+        int labelW = Math.max(36, availableFilterWidth - navW * 2 - 4);
+        int prevIndex = (currentIndex - 1 + options.size()) % options.size();
+        int nextIndex = (currentIndex + 1) % options.size();
+        FilterOption current = options.get(currentIndex);
+        addWidget.accept(Button.builder(Component.literal("<"),
+                button -> setTierFilter(options.get(prevIndex).tier()))
+                .bounds(areaX, areaY, navW, SUBBAR_HEIGHT).build());
+        addWidget.accept(Button.builder(current.label(),
+                button -> setTierFilter(options.get(nextIndex).tier()))
+                .bounds(areaX + navW + 2, areaY, labelW, SUBBAR_HEIGHT).build());
+        addWidget.accept(Button.builder(Component.literal(">"),
+                button -> setTierFilter(options.get(nextIndex).tier()))
+                .bounds(areaX + navW + 2 + labelW + 2, areaY, navW, SUBBAR_HEIGHT).build());
+    }
+
+    private static boolean sameTier(Integer a, Integer b) {
+        return a == null ? b == null : a.equals(b);
     }
 
     private void setTierFilter(Integer tier) {
@@ -235,7 +264,7 @@ final class ResearchTabView implements TerminalTabs.TabView {
     private void resolveIconsAndUnlocks() {
         var mc = Minecraft.getInstance();
         RecipeManager recipes = mc.level != null ? mc.level.getRecipeManager() : null;
-        var registries = mc.level != null ? mc.level.registryAccess() : null;
+        RegistryAccess registries = mc.level != null ? mc.level.registryAccess() : null;
 
         Map<String, ItemStack> icons = new LinkedHashMap<>();
         Map<String, List<ItemStack>> unlocksMap = new LinkedHashMap<>();
@@ -250,7 +279,7 @@ final class ResearchTabView implements TerminalTabs.TabView {
                     def.unlockItems(),
                     recipeId -> firstRecipeOutputId(recipeId, recipes, registries),
                     ResearchTabView::itemExists);
-            icons.put(def.id(), stackForItemId(iconId));
+            icons.put(def.id(), stackForIconId(iconId));
         }
         iconById = Map.copyOf(icons);
         unlocksById = Map.copyOf(unlocksMap);
@@ -278,7 +307,7 @@ final class ResearchTabView implements TerminalTabs.TabView {
             }
         }
         for (String itemId : def.unlockItems()) {
-            ItemStack stack = stackForItemId(itemId);
+            ItemStack stack = optionalStackForItemId(itemId);
             if (!stack.isEmpty()) deduplicated.putIfAbsent(stack.getItem(), stack);
         }
         return List.copyOf(deduplicated.values());
@@ -307,18 +336,20 @@ final class ResearchTabView implements TerminalTabs.TabView {
         return id != null && BuiltInRegistries.ITEM.containsKey(id) && BuiltInRegistries.ITEM.get(id) != Items.AIR;
     }
 
-    private static ItemStack stackForItemId(String itemId) {
+    private static ItemStack optionalStackForItemId(String itemId) {
         ResourceLocation id = ResourceLocation.tryParse(itemId);
         if (id != null && BuiltInRegistries.ITEM.containsKey(id)) {
             Item item = BuiltInRegistries.ITEM.get(id);
             if (item != Items.AIR) return new ItemStack(item);
         }
-        ResourceLocation fallback = ResourceLocation.tryParse(ResearchTree.DEFAULT_ICON);
-        if (fallback != null && BuiltInRegistries.ITEM.containsKey(fallback)) {
-            Item item = BuiltInRegistries.ITEM.get(fallback);
-            if (item != Items.AIR) return new ItemStack(item);
-        }
-        return new ItemStack(Items.BOOK);
+        return ItemStack.EMPTY;
+    }
+
+    private static ItemStack stackForIconId(String itemId) {
+        ItemStack direct = optionalStackForItemId(itemId);
+        if (!direct.isEmpty()) return direct;
+        ItemStack fallback = optionalStackForItemId(ResearchTree.DEFAULT_ICON);
+        return fallback.isEmpty() ? FALLBACK_BOOK : fallback;
     }
 
     private void resetView() {
@@ -364,7 +395,7 @@ final class ResearchTabView implements TerminalTabs.TabView {
     }
 
     private double canvasCenterY() {
-        return canvasY + (canvasH - CANVAS_FOOTER_HEIGHT) * 0.5;
+        return canvasY + Math.max(0, canvasH - CANVAS_FOOTER_HEIGHT) * 0.5;
     }
 
     private double worldToScreenX(double wx) {
@@ -409,8 +440,7 @@ final class ResearchTabView implements TerminalTabs.TabView {
             return;
         }
 
-        List<Component> pendingTooltip = null;
-        pendingTooltip = renderCanvas(graphics, font, mouseX, mouseY);
+        List<Component> pendingTooltip = renderCanvas(graphics, font, mouseX, mouseY);
         List<Component> detailTooltip = renderDetailPanel(graphics, font, mouseX, mouseY);
         if (detailTooltip != null) pendingTooltip = detailTooltip;
         if (pendingTooltip != null && !pendingTooltip.isEmpty()) {
@@ -419,7 +449,7 @@ final class ResearchTabView implements TerminalTabs.TabView {
     }
 
     private List<Component> renderCanvas(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
-        int viewBottom = canvasY + canvasH - CANVAS_FOOTER_HEIGHT;
+        int viewBottom = Math.max(canvasY + 1, canvasY + canvasH - CANVAS_FOOTER_HEIGHT);
         graphics.fill(canvasX, canvasY, canvasX + canvasW, canvasY + canvasH, COLOR_CANVAS_BG);
         drawBorder(graphics, canvasX, canvasY, canvasW, canvasH, COLOR_BORDER);
 
@@ -444,6 +474,7 @@ final class ResearchTabView implements TerminalTabs.TabView {
         List<Component> hoveredTooltip = null;
         boolean insideCanvas = mouseX >= canvasX + 1 && mouseX < canvasX + canvasW - 1
                 && mouseY >= canvasY + 1 && mouseY < viewBottom;
+        int maxLabelWidth = ResearchUiMetrics.maxNodeLabelWidth(zoom);
 
         for (var placed : layout.nodes().values()) {
             var def = definitionById.get(placed.id());
@@ -455,7 +486,7 @@ final class ResearchTabView implements TerminalTabs.TabView {
             int scaledNode = Math.max(14, Math.round(NODE_SIZE * zoom));
 
             // 範囲外カリング
-            if (sx + scaledNode + 44 < canvasX || sx - 44 > canvasX + canvasW
+            if (sx + scaledNode + maxLabelWidth < canvasX || sx - maxLabelWidth > canvasX + canvasW
                     || sy + scaledNode + 18 < canvasY || sy - 8 > viewBottom) {
                 continue;
             }
@@ -484,23 +515,23 @@ final class ResearchTabView implements TerminalTabs.TabView {
             graphics.blitSprite(widgetType.frameSprite(advType), 0, 0, NODE_SIZE, NODE_SIZE);
             RenderSystem.disableBlend();
 
-            ItemStack icon = iconById.getOrDefault(def.id(), new ItemStack(Items.BOOK));
+            ItemStack icon = iconById.getOrDefault(def.id(), FALLBACK_BOOK);
             graphics.renderFakeItem(icon, 5, 5);
+
+            // アイテム（z≈150）の前面に減光オーバーレイと状態バッジを描画する
+            graphics.pose().pushPose();
+            graphics.pose().translate(0, 0, ITEM_OVERLAY_Z);
             if (state == NodeState.LOCKED) {
                 graphics.fill(3, 3, NODE_SIZE - 3, NODE_SIZE - 3, 0x8810151E);
             }
-
-            // 右下状態バッジ
             drawNodeBadge(graphics, font, def, state);
+            graphics.pose().popPose();
 
             graphics.pose().popPose();
 
-            // ノード下の短縮タイトル
+            // ノード下の短縮タイトル（ズーム倍率に応じた列間安全幅で省略）
             Component title = Component.translatable(def.name());
-            String trimmed = font.plainSubstrByWidth(title.getString(), 74);
-            if (trimmed.length() < title.getString().length() && trimmed.length() > 1) {
-                trimmed = trimmed.substring(0, trimmed.length() - 1) + "…";
-            }
+            String trimmed = ellipsize(font, title.getString(), maxLabelWidth);
             int labelW = font.width(trimmed);
             int labelCenterX = sx + scaledNode / 2;
             int labelY = sy + scaledNode + 3;
@@ -522,21 +553,32 @@ final class ResearchTabView implements TerminalTabs.TabView {
 
         graphics.disableScissor();
 
-        // フッター凡例・操作ヒント
-        graphics.fill(canvasX + 1, viewBottom, canvasX + canvasW - 1, canvasY + canvasH - 1, 0xFF0E131B);
-        graphics.hLine(canvasX + 1, canvasX + canvasW - 2, viewBottom, COLOR_BORDER);
-        int ly = viewBottom + 3;
-        int lx = canvasX + 5;
-        lx = drawLegendItem(graphics, font, lx, ly, 0xFFD9A441, "terminal.ashen_frontier.research.legend.unlocked");
-        lx = drawLegendItem(graphics, font, lx, ly, COLOR_AVAILABLE_GLOW, "terminal.ashen_frontier.research.legend.available");
-        drawLegendItem(graphics, font, lx, ly, COLOR_EDGE_LOCKED, "terminal.ashen_frontier.research.legend.locked");
+        // フッター凡例・操作ヒント（シザーで枠内クリップ）
+        if (viewBottom < canvasY + canvasH - 1) {
+            graphics.enableScissor(canvasX + 1, viewBottom, canvasX + canvasW - 1, canvasY + canvasH - 1);
+            graphics.fill(canvasX + 1, viewBottom, canvasX + canvasW - 1, canvasY + canvasH - 1, 0xFF0E131B);
+            graphics.hLine(canvasX + 1, canvasX + canvasW - 2, viewBottom, COLOR_BORDER);
+            int ly = viewBottom + 3;
+            int lx = canvasX + 5;
+            lx = drawLegendItem(graphics, font, lx, ly, 0xFFD9A441, "terminal.ashen_frontier.research.legend.unlocked");
+            lx = drawLegendItem(graphics, font, lx, ly, COLOR_AVAILABLE_GLOW, "terminal.ashen_frontier.research.legend.available");
+            lx = drawLegendItem(graphics, font, lx, ly, COLOR_EDGE_LOCKED, "terminal.ashen_frontier.research.legend.locked");
 
-        Component hint = Component.translatable("terminal.ashen_frontier.research.controls_hint");
-        int hintW = font.width(hint);
-        if (lx + 40 + hintW < canvasX + canvasW - 4) {
-            graphics.drawString(font, hint, canvasX + canvasW - hintW - 5, ly, COLOR_TEXT_MUTED, false);
+            Component hint = Component.translatable("terminal.ashen_frontier.research.controls_hint");
+            int hintW = font.width(hint);
+            if (lx + 6 + hintW <= canvasX + canvasW - 5) {
+                graphics.drawString(font, hint, canvasX + canvasW - hintW - 5, ly, COLOR_TEXT_MUTED, false);
+            }
+            graphics.disableScissor();
         }
         return hoveredTooltip;
+    }
+
+    private static String ellipsize(Font font, String text, int maxWidth) {
+        if (font.width(text) <= maxWidth) return text;
+        int ellipsisW = font.width("…");
+        String trimmed = font.plainSubstrByWidth(text, Math.max(0, maxWidth - ellipsisW));
+        return trimmed.isEmpty() ? "…" : trimmed + "…";
     }
 
     private void drawNodeBadge(GuiGraphics graphics, Font font, ResearchDefinitionsUpdate.Definition def, NodeState state) {
@@ -603,7 +645,7 @@ final class ResearchTabView implements TerminalTabs.TabView {
             boolean parentUnlocked = ResearchProgressUpdate.isClientUnlocked(ResourceLocation.parse(edge.fromId()));
             int lineColor = touchesSelected ? COLOR_EDGE_SELECTED
                     : (parentUnlocked ? COLOR_EDGE_UNLOCKED : COLOR_EDGE_LOCKED);
-            int midX = (x1 + x2) / 2;
+            int midX = ResearchUiMetrics.computeEdgeMidX(x1, x2, zoom);
 
             // 黒縁取り付き直交接続線
             drawOutlinedHLine(graphics, x1, midX, y1, lineColor);
@@ -626,6 +668,16 @@ final class ResearchTabView implements TerminalTabs.TabView {
         graphics.fill(x, top, x + 1, bottom + 1, color);
     }
 
+    private static int drawWrapped(GuiGraphics graphics, Font font, Component text,
+                                   int x, int y, int maxWidth, int color) {
+        int cy = y;
+        for (FormattedCharSequence line : font.split(text, Math.max(24, maxWidth))) {
+            graphics.drawString(font, line, x, cy, color, false);
+            cy += 10;
+        }
+        return cy;
+    }
+
     private List<Component> renderDetailPanel(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
         graphics.fill(detailX, detailY, detailX + detailW, detailY + detailH, COLOR_PANEL_BG);
         drawBorder(graphics, detailX, detailY, detailW, detailH, COLOR_BORDER);
@@ -637,7 +689,7 @@ final class ResearchTabView implements TerminalTabs.TabView {
 
         int pad = 6;
         int innerX = detailX + pad;
-        int innerW = detailW - pad * 2 - 4;
+        int innerW = Math.max(40, detailW - pad * 2 - 4);
         int clipTop = detailY + 1;
         int clipBottom = detailY + detailH - 1;
 
@@ -647,7 +699,7 @@ final class ResearchTabView implements TerminalTabs.TabView {
         int startY = cursorY;
         NodeState state = nodeState(def);
 
-        // 1. ヘッダー（アイコン枠＋タイトル＋状態＋Tier）
+        // 1. ヘッダー（アイコン枠＋タイトル＋状態＋Tier、すべて折り返し対応）
         AdvancementWidgetType widgetType = state == NodeState.UNLOCKED
                 ? AdvancementWidgetType.OBTAINED : AdvancementWidgetType.UNOBTAINED;
         AdvancementType advType = switch (def.frame()) {
@@ -658,49 +710,48 @@ final class ResearchTabView implements TerminalTabs.TabView {
         RenderSystem.enableBlend();
         graphics.blitSprite(widgetType.frameSprite(advType), innerX, cursorY, NODE_SIZE, NODE_SIZE);
         RenderSystem.disableBlend();
-        graphics.renderFakeItem(iconById.getOrDefault(def.id(), new ItemStack(Items.BOOK)), innerX + 5, cursorY + 5);
+        graphics.renderFakeItem(iconById.getOrDefault(def.id(), FALLBACK_BOOK), innerX + 5, cursorY + 5);
 
         int titleX = innerX + NODE_SIZE + 6;
         int titleMaxW = Math.max(40, innerW - NODE_SIZE - 6);
-        int titleY = cursorY;
-        for (FormattedCharSequence line : font.split(Component.translatable(def.name()), titleMaxW)) {
-            graphics.drawString(font, line, titleX, titleY, COLOR_TEXT_PRIMARY, false);
-            titleY += 10;
-        }
-        Component stateText = stateComponent(def, state);
+        int titleY = drawWrapped(graphics, font, Component.translatable(def.name()),
+                titleX, cursorY, titleMaxW, COLOR_TEXT_PRIMARY);
         int stateColor = switch (state) {
             case UNLOCKED -> COLOR_UNLOCKED_TEXT;
             case AVAILABLE -> COLOR_AVAILABLE_TEXT;
             case LOCKED -> COLOR_TEXT_MUTED;
         };
-        graphics.drawString(font, stateText, titleX, titleY + 1, stateColor, false);
-        titleY += 11;
+        titleY = drawWrapped(graphics, font, stateComponent(def, state),
+                titleX, titleY + 1, titleMaxW, stateColor);
 
         int tier = ResearchTreeLayout.tierOf(def.id());
         Component meta = tier == ResearchTreeLayout.UNCLASSIFIED_TIER
                 ? Component.translatable("terminal.ashen_frontier.research.shared")
                 : Component.translatable("terminal.ashen_frontier.research.shared_tier", tier);
-        graphics.drawString(font, meta, titleX, titleY, COLOR_TEXT_MUTED, false);
-        cursorY = Math.max(cursorY + NODE_SIZE + 4, titleY + 12);
+        titleY = drawWrapped(graphics, font, meta, titleX, titleY + 1, titleMaxW, COLOR_TEXT_MUTED);
+        cursorY = Math.max(cursorY + NODE_SIZE + 4, titleY + 3);
 
         graphics.hLine(innerX, innerX + innerW, cursorY, COLOR_BORDER);
         cursorY += 5;
 
         // 2. 前提研究チップ
-        graphics.drawString(font, Component.translatable("terminal.ashen_frontier.research.section.prerequisites"),
-                innerX, cursorY, COLOR_SECTION_HEADER, false);
-        cursorY += 11;
+        cursorY = drawWrapped(graphics, font,
+                Component.translatable("terminal.ashen_frontier.research.section.prerequisites"),
+                innerX, cursorY, innerW, COLOR_SECTION_HEADER) + 2;
         if (def.prerequisites().isEmpty()) {
-            graphics.drawString(font, Component.translatable("terminal.ashen_frontier.research.none"),
-                    innerX + 2, cursorY, COLOR_TEXT_MUTED, false);
-            cursorY += 11;
+            cursorY = drawWrapped(graphics, font,
+                    Component.translatable("terminal.ashen_frontier.research.none"),
+                    innerX + 2, cursorY, innerW - 2, COLOR_TEXT_MUTED) + 2;
         } else {
             int chipX = innerX;
             int chipH = 14;
             for (String prereqId : def.prerequisites()) {
                 boolean met = ResearchProgressUpdate.isClientUnlocked(ResourceLocation.parse(prereqId));
-                Component name = ResearchDefinitionsUpdate.clientName(ResourceLocation.parse(prereqId));
-                Component chipText = Component.literal((met ? "✓ " : "□ ")).append(name);
+                var prereqDef = definitionById.get(prereqId);
+                Component name = prereqDef != null
+                        ? Component.translatable(prereqDef.name())
+                        : Component.literal(prereqId);
+                Component chipText = Component.literal(met ? "✓ " : "□ ").append(name);
                 int chipW = Math.min(innerW, font.width(chipText) + 8);
                 if (chipX + chipW > innerX + innerW && chipX > innerX) {
                     chipX = innerX;
@@ -713,7 +764,7 @@ final class ResearchTabView implements TerminalTabs.TabView {
                 int chipBorder = hovered ? COLOR_SELECTED_RING : (met ? 0xFF3F8E58 : COLOR_BORDER);
                 graphics.fill(chipX, cursorY, chipX + chipW, cursorY + chipH, chipBg);
                 drawBorder(graphics, chipX, cursorY, chipW, chipH, chipBorder);
-                String trimmed = font.plainSubstrByWidth(chipText.getString(), chipW - 6);
+                String trimmed = ellipsize(font, chipText.getString(), chipW - 6);
                 graphics.drawString(font, trimmed, chipX + 4, cursorY + 3,
                         met ? COLOR_UNLOCKED_TEXT : COLOR_TEXT_PRIMARY, false);
                 prereqHits.add(new ClickablePrereq(prereqId, chipX, cursorY, chipW, chipH));
@@ -723,9 +774,9 @@ final class ResearchTabView implements TerminalTabs.TabView {
         }
 
         // 3. 達成条件チェックリスト
-        graphics.drawString(font, Component.translatable("terminal.ashen_frontier.research.section.conditions"),
-                innerX, cursorY, COLOR_SECTION_HEADER, false);
-        cursorY += 11;
+        cursorY = drawWrapped(graphics, font,
+                Component.translatable("terminal.ashen_frontier.research.section.conditions"),
+                innerX, cursorY, innerW, COLOR_SECTION_HEADER) + 2;
         for (var condition : def.conditions()) {
             boolean done = ResearchProgressUpdate.isClientConditionComplete(
                     ResourceLocation.parse(condition.type()), condition.id());
@@ -733,7 +784,7 @@ final class ResearchTabView implements TerminalTabs.TabView {
                     "research_condition." + condition.type().replace(':', '.') + "." + condition.id(),
                     condition.type() + ":" + condition.id());
             Component rowText = Component.literal(done ? "✓ " : "□ ").append(condLabel);
-            List<FormattedCharSequence> lines = font.split(rowText, innerW - 8);
+            List<FormattedCharSequence> lines = font.split(rowText, Math.max(24, innerW - 8));
             int boxH = lines.size() * 10 + 6;
             graphics.fill(innerX, cursorY, innerX + innerW, cursorY + boxH, done ? 0xFF173424 : 0xFF1D2430);
             drawBorder(graphics, innerX, cursorY, innerW, boxH, done ? 0xFF3B7F50 : 0xFF2F3A4B);
@@ -750,13 +801,13 @@ final class ResearchTabView implements TerminalTabs.TabView {
         // 4. 解放されるアイテム・設備一覧
         List<Component> hoveredTooltip = null;
         List<ItemStack> unlocks = unlocksById.getOrDefault(def.id(), List.of());
-        graphics.drawString(font, Component.translatable("terminal.ashen_frontier.research.section.unlocks"),
-                innerX, cursorY, COLOR_SECTION_HEADER, false);
-        cursorY += 11;
+        cursorY = drawWrapped(graphics, font,
+                Component.translatable("terminal.ashen_frontier.research.section.unlocks"),
+                innerX, cursorY, innerW, COLOR_SECTION_HEADER) + 2;
         if (unlocks.isEmpty()) {
-            graphics.drawString(font, Component.translatable("terminal.ashen_frontier.research.none"),
-                    innerX + 2, cursorY, COLOR_TEXT_MUTED, false);
-            cursorY += 11;
+            cursorY = drawWrapped(graphics, font,
+                    Component.translatable("terminal.ashen_frontier.research.none"),
+                    innerX + 2, cursorY, innerW - 2, COLOR_TEXT_MUTED) + 2;
         } else {
             int rowH = 20;
             for (ItemStack stack : unlocks) {
@@ -768,7 +819,7 @@ final class ResearchTabView implements TerminalTabs.TabView {
                 drawBorder(graphics, innerX, cursorY, innerW, rowH, hovered ? COLOR_SELECTED_RING : 0xFF2E3A4C);
                 graphics.renderFakeItem(stack, innerX + 2, cursorY + 2);
                 Component itemName = stack.getHoverName();
-                String trimmed = font.plainSubstrByWidth(itemName.getString(), innerW - 24);
+                String trimmed = ellipsize(font, itemName.getString(), Math.max(16, innerW - 24));
                 graphics.drawString(font, trimmed, innerX + 22, cursorY + 6, COLOR_TEXT_PRIMARY, false);
                 unlockHits.add(new ClickableUnlock(stack, innerX, cursorY, innerW, rowH));
                 if (hovered) {
@@ -786,13 +837,11 @@ final class ResearchTabView implements TerminalTabs.TabView {
         }
 
         // 5. 研究概要
-        graphics.drawString(font, Component.translatable("terminal.ashen_frontier.research.section.description"),
-                innerX, cursorY, COLOR_SECTION_HEADER, false);
-        cursorY += 11;
-        for (var line : font.split(Component.translatable(def.description()), innerW)) {
-            graphics.drawString(font, line, innerX, cursorY, COLOR_TEXT_MUTED, false);
-            cursorY += 10;
-        }
+        cursorY = drawWrapped(graphics, font,
+                Component.translatable("terminal.ashen_frontier.research.section.description"),
+                innerX, cursorY, innerW, COLOR_SECTION_HEADER) + 2;
+        cursorY = drawWrapped(graphics, font, Component.translatable(def.description()),
+                innerX, cursorY, innerW, COLOR_TEXT_MUTED);
 
         detailContentHeight = (cursorY - startY) + pad;
         double maxScroll = Math.max(0, detailContentHeight - detailH);
@@ -830,7 +879,7 @@ final class ResearchTabView implements TerminalTabs.TabView {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        int viewBottom = canvasY + canvasH - CANVAS_FOOTER_HEIGHT;
+        int viewBottom = Math.max(canvasY + 1, canvasY + canvasH - CANVAS_FOOTER_HEIGHT);
         if (mouseX >= canvasX && mouseX < canvasX + canvasW && mouseY >= canvasY && mouseY < viewBottom) {
             if (button == 0) {
                 int scaledNode = Math.max(14, Math.round(NODE_SIZE * zoom));

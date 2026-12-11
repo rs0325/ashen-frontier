@@ -1,12 +1,12 @@
 package io.github.rs0325.ashenfrontier.core.terminal;
 
+import io.github.rs0325.ashenfrontier.core.research.ResearchUiMetrics;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.HashMap;
@@ -17,9 +17,6 @@ import java.util.function.Consumer;
 
 /** 個人端末画面。レスポンシブ大画面枠と拡張可能な共通タブ登録構造を持つ。 */
 public final class TerminalScreen extends Screen {
-    private static final int OUTER_PADDING = 8;
-    private static final int HEADER_HEIGHT = 18;
-    private static final int TAB_HEIGHT = 20;
     private static final int COLOR_FRAME_BG = 0xEE0F141D;
     private static final int COLOR_FRAME_BORDER = 0xFF42526B;
     private static final int COLOR_HEADER_LINE = 0xFF2A3648;
@@ -32,11 +29,7 @@ public final class TerminalScreen extends Screen {
     private final Map<String, TerminalTabs.TabView> views = new HashMap<>();
     private String activeTabId;
     private TerminalTabs.TabView activeView;
-
-    private int panelLeft;
-    private int panelTop;
-    private int panelWidth;
-    private int panelHeight;
+    private ResearchUiMetrics.PanelBounds panel;
 
     public TerminalScreen() {
         this(null);
@@ -96,12 +89,7 @@ public final class TerminalScreen extends Screen {
     @Override
     protected void init() {
         ensureDefaultTabsRegistered();
-        int minW = Math.min(360, Math.max(240, width - 8));
-        int minH = Math.min(210, Math.max(160, height - 8));
-        panelWidth = Mth.clamp(width - 24, minW, 520);
-        panelHeight = Mth.clamp(height - 24, minH, 310);
-        panelLeft = (width - panelWidth) / 2;
-        panelTop = (height - panelHeight) / 2;
+        panel = ResearchUiMetrics.computePanel(width, height);
 
         List<TerminalTabs.TabRegistration> tabs = TerminalTabs.all();
         if (tabs.isEmpty()) return;
@@ -113,31 +101,29 @@ public final class TerminalScreen extends Screen {
         activeTabId = selected.id();
         lastSelectedTabId = activeTabId;
 
-        int innerX = panelLeft + OUTER_PADDING;
-        int innerW = panelWidth - OUTER_PADDING * 2;
-        int tabY = panelTop + OUTER_PADDING + HEADER_HEIGHT;
-        int tabGap = 4;
-        int tabW = Math.max(44, (innerW - tabGap * (tabs.size() - 1)) / tabs.size());
-
+        ResearchUiMetrics.TabSlot[] slots = ResearchUiMetrics.computeTabSlots(
+                panel.innerX(), panel.innerWidth(), tabs.size());
         for (int i = 0; i < tabs.size(); i++) {
             TerminalTabs.TabRegistration reg = tabs.get(i);
-            int bx = innerX + i * (tabW + tabGap);
-            int bw = (i == tabs.size() - 1) ? (innerX + innerW - bx) : tabW;
             Button tabBtn = Button.builder(reg.label().get(), button -> selectTab(reg.id()))
-                    .bounds(bx, tabY, bw, TAB_HEIGHT).build();
+                    .bounds(slots[i].x(), panel.tabY(), slots[i].width(), ResearchUiMetrics.TAB_HEIGHT).build();
             tabBtn.active = !reg.id().equals(activeTabId);
             addRenderableWidget(tabBtn);
         }
 
-        int contentY = tabY + TAB_HEIGHT + 6;
-        int contentH = Math.max(60, panelTop + panelHeight - OUTER_PADDING - contentY);
         activeView = views.computeIfAbsent(selected.id(), id -> selected.factory().apply(this));
-        activeView.init(innerX, contentY, innerW, contentH, this::addRenderableWidget);
+        activeView.init(panel.innerX(), panel.contentY(), panel.innerWidth(), panel.contentHeight(),
+                this::addRenderableWidget);
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics, mouseX, mouseY, partialTick);
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.renderBackground(graphics, mouseX, mouseY, partialTick);
+        if (panel == null) return;
+        int panelLeft = panel.left();
+        int panelTop = panel.top();
+        int panelWidth = panel.width();
+        int panelHeight = panel.height();
 
         // 大画面枠
         graphics.fill(panelLeft, panelTop, panelLeft + panelWidth, panelTop + panelHeight, COLOR_FRAME_BG);
@@ -146,17 +132,23 @@ public final class TerminalScreen extends Screen {
         graphics.vLine(panelLeft, panelTop, panelTop + panelHeight - 1, COLOR_FRAME_BORDER);
         graphics.vLine(panelLeft + panelWidth - 1, panelTop, panelTop + panelHeight - 1, COLOR_FRAME_BORDER);
 
-        // ヘッダー行
-        int headerY = panelTop + OUTER_PADDING + 2;
-        graphics.drawString(font, title, panelLeft + OUTER_PADDING, headerY, COLOR_TEXT_TITLE, false);
-        Component closeHint = Component.translatable("terminal.ashen_frontier.close_hint");
+        // ヘッダー行（閉じるキーは現在のキー割当てに追従）
+        int headerY = panelTop + ResearchUiMetrics.OUTER_PADDING + 2;
+        Component closeHint = Component.translatable("terminal.ashen_frontier.close_hint",
+                TerminalClient.OPEN.getTranslatedKeyMessage());
+        int hintW = font.width(closeHint);
+        int maxTitleW = Math.max(40, panel.innerWidth() - hintW - 8);
+        String trimmedTitle = font.plainSubstrByWidth(title.getString(), maxTitleW);
+        graphics.drawString(font, trimmedTitle, panel.innerX(), headerY, COLOR_TEXT_TITLE, false);
         graphics.drawString(font, closeHint,
-                panelLeft + panelWidth - OUTER_PADDING - font.width(closeHint), headerY, COLOR_TEXT_HINT, false);
-        graphics.hLine(panelLeft + OUTER_PADDING, panelLeft + panelWidth - OUTER_PADDING,
-                panelTop + OUTER_PADDING + HEADER_HEIGHT - 3, COLOR_HEADER_LINE);
+                panel.innerX() + panel.innerWidth() - hintW, headerY, COLOR_TEXT_HINT, false);
+        graphics.hLine(panel.innerX(), panel.innerX() + panel.innerWidth(),
+                panelTop + ResearchUiMetrics.OUTER_PADDING + ResearchUiMetrics.HEADER_HEIGHT - 3, COLOR_HEADER_LINE);
+    }
 
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
-
         if (activeView != null) {
             activeView.render(graphics, mouseX, mouseY, partialTick);
         }
@@ -189,11 +181,12 @@ public final class TerminalScreen extends Screen {
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (activeView != null && activeView.keyPressed(keyCode, scanCode, modifiers)) return true;
+        if (super.keyPressed(keyCode, scanCode, modifiers)) return true;
         if (TerminalClient.OPEN.matches(keyCode, scanCode)) {
             onClose();
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return false;
     }
 
     @Override
