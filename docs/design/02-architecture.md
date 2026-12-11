@@ -6,7 +6,7 @@ M3 Q1〜Q8は全て推奨案で承認済み。[14](14-m3-climate-survival.md)を
 
 高度な星空/惑星描画・建築被害・精密観測器・重症医療/ワクチン・家畜治療/細胞採取等の移管先は[15](15-phase1-followups.md)。従来の確定目標は維持し、M3の実装時期についてはこの決定を優先する。
 
-既存貯留の蒸発・減水・水位の共有契約は未決定。[#136](https://github.com/rs0325/ashen-frontier/issues/136)と水量正本の[#122](https://github.com/rs0325/ashen-frontier/issues/122)/実配置の[#123](https://github.com/rs0325/ashen-frontier/issues/123)で調整する。非負補給APIへの負量入力や残量の二重保存は行わない。
+既存貯留の蒸発散・無効流出控除（有効涵養率 $1 - c_r$）および帯水層の動的水頭モデル（`Access.headY()`）は2026-12-11承認で確定した（詳細正本は[14](14-m3-climate-survival.md)末尾の `#136・#178` 確定節）。非負補給APIへの負量入力や残量の二重保存は行わない。
 
 
 ビルド構成は[../development.md](../development.md)を参照。ここではMod単位の責務と、全モジュール共通の仕組みを定める。
@@ -24,11 +24,11 @@ M3 Q1〜Q8は全て推奨案で承認済み。[14](14-m3-climate-survival.md)を
 | fauna | 家畜・野生動物・感染動物・海洋生物・旧文明のアンドロイド兵 | core, survival | 第1期（一部） |
 | primitive | Tier 0の手作業（石器、火、簡易な浄水・調理、手動加工） | core | 第1期 |
 | agriculture | 農業・土壌改良・交配・食品加工 | core, primitive, climate（環境入力） | 第1期 |
-| kinetics | 回転動力（水車、風車、軸、歯車、動力消費機械） | core | 第1期 |
+| kinetics | 回転動力（人力・水車・風車、軸・軸受・歯車・ベルト、石臼・製材・ふいご・動力ポンプ：[18](18-m5-tier1-kinetics-logistics.md)） | core, primitive | 第1期 |
 | metallurgy | 製錬・鋳造・鍛造・合金 | core, kinetics | 第1期 |
 | steam | ボイラー、圧力容器、蒸気機関、工作機械 | core, kinetics, metallurgy | 第1期 |
-| logistics | シュート・コンベア・仕分け機（後に空気輸送など） | core, kinetics | 第1期 |
-| armory | 武器（銃・弾薬）・防具 | core, metallurgy | 第1期（Tier 0〜2） |
+| logistics | 運搬木箱・重力シュート・ベルトコンベア・機械式仕分け機（後に空気輸送など：[18](18-m5-tier1-kinetics-logistics.md)） | core, primitive, kinetics | 第1期 |
+| armory | 作業衣類・初期防護具（[17](17-armory-initial-equipment.md)）、防具・武器（銃・弾薬） | core, primitive（M6でmetallurgyを追加） | 第1期（Tier 0〜2） |
 | vehicles | 自転車、手押し車、蒸気車両、鉄道（後に自動車・航空機） | core, kinetics, steam | 第1期（一部） |
 | electrical / chemistry / electronics / nuclear / aerospace など | Tier 3以降 | 未定 | 第2期以降 |
 
