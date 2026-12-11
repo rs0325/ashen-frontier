@@ -1,0 +1,55 @@
+{
+  "category": "agriculture",
+  "order": 30,
+  "icon": "ashen_frontier:mushroom_bed",
+  "items": [
+    "ashen_frontier:mushroom_bed",
+    "ashen_frontier:preserved_fungus"
+  ],
+  "research": "ashen_frontier:t0/cultivation",
+  "title": "guide.ashen_frontier.mushroom_bed.title",
+  "summary": "guide.ashen_frontier.mushroom_bed.summary",
+  "placement": "guide.ashen_frontier.mushroom_bed.placement",
+  "steps": [
+    {
+      "hold": "guide.ashen_frontier.mushroom_bed.step1.hold",
+      "target": "guide.ashen_frontier.mushroom_bed.step1.target",
+      "action": "guide.ashen_frontier.mushroom_bed.step1.action",
+      "result": "guide.ashen_frontier.mushroom_bed.step1.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.mushroom_bed.step2.hold",
+      "target": "guide.ashen_frontier.mushroom_bed.step2.target",
+      "action": "guide.ashen_frontier.mushroom_bed.step2.action",
+      "result": "guide.ashen_frontier.mushroom_bed.step2.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.mushroom_bed.step3.hold",
+      "target": "guide.ashen_frontier.mushroom_bed.step3.target",
+      "action": "guide.ashen_frontier.mushroom_bed.step3.action",
+      "result": "guide.ashen_frontier.mushroom_bed.step3.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.mushroom_bed.step4.hold",
+      "target": "guide.ashen_frontier.mushroom_bed.step4.target",
+      "action": "guide.ashen_frontier.mushroom_bed.step4.action",
+      "result": "guide.ashen_frontier.mushroom_bed.step4.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.mushroom_bed.step5.hold",
+      "target": "guide.ashen_frontier.mushroom_bed.step5.target",
+      "action": "guide.ashen_frontier.mushroom_bed.step5.action",
+      "result": "guide.ashen_frontier.mushroom_bed.step5.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.mushroom_bed.step6.hold",
+      "target": "guide.ashen_frontier.mushroom_bed.step6.target",
+      "action": "guide.ashen_frontier.mushroom_bed.step6.action",
+      "result": "guide.ashen_frontier.mushroom_bed.step6.result"
+    }
+  ],
+  "troubleshooting": [
+    "guide.ashen_frontier.mushroom_bed.trouble1",
+    "guide.ashen_frontier.mushroom_bed.trouble2"
+  ]
+}

@@ -51,6 +51,11 @@ import io.github.rs0325.ashenfrontier.core.loot.LifeSupportLootModifier;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicContent;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicProperties;
 import io.github.rs0325.ashenfrontier.core.catalog.NatureProperties;
+import io.github.rs0325.ashenfrontier.core.guide.GuideEntry;
+import io.github.rs0325.ashenfrontier.core.guide.GuideFormatter;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import java.util.ArrayList;
 
 @GameTestHolder(AshenFrontierCore.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -604,6 +609,59 @@ public class CoreGameTests {
                         first.catalyst().orElseThrow(), second.catalyst().orElseThrow()))
                 && first.facility().equals(second.facility())
                 && first.research().equals(second.research());
+    }
+
+    @GameTest(template = "empty", templateNamespace = AshenFrontierCore.MOD_ID, timeoutTicks = 40)
+    public static void guideTooltipDeduplicatesOnShiftAndBuildsViewerInfo(GameTestHelper helper) {
+        var json = JsonParser.parseString("""
+                {
+                  "category": "agriculture",
+                  "icon": "ashen_frontier:compost_bin",
+                  "items": ["ashen_frontier:compost_bin"],
+                  "placement": "guide.ashen_frontier.compost_bin.placement",
+                  "steps": [
+                    {
+                      "hold": "guide.ashen_frontier.compost_bin.step1.hold",
+                      "target": "guide.ashen_frontier.compost_bin.step1.target",
+                      "action": "guide.ashen_frontier.compost_bin.step1.action",
+                      "result": "guide.ashen_frontier.compost_bin.step1.result"
+                    }
+                  ],
+                  "troubleshooting": ["guide.ashen_frontier.compost_bin.trouble1"]
+                }
+                """).getAsJsonObject();
+        var entry = GuideEntry.parse("ashen_frontier:compost_bin", json);
+
+        // 非Shift: 既存の1行説明を残し末尾に Shift 誘導を1行追加
+        List<Component> normal = new ArrayList<>();
+        normal.add(Component.translatable("agriculture.ashen_frontier.tooltip.compost_bin"));
+        GuideFormatter.appendTooltip(entry, false, normal);
+        if (normal.size() != 2) {
+            helper.fail("非Shiftツールチップ行数が不正: " + normal.size());
+            return;
+        }
+
+        // Shift押下: 重複する既存手順1行を除去し、識別行を保持しつつ手引きを展開
+        List<Component> shifted = new ArrayList<>();
+        shifted.add(Component.translatable("tooltip.ashen_frontier.crop_species", "barley"));
+        shifted.add(Component.translatable("agriculture.ashen_frontier.tooltip.compost_bin"));
+        GuideFormatter.appendTooltip(entry, true, shifted);
+        boolean hasSpecies = shifted.stream().anyMatch(c -> c.getContents() instanceof TranslatableContents tc
+                && tc.getKey().equals("tooltip.ashen_frontier.crop_species"));
+        boolean hasDup = shifted.stream().anyMatch(c -> c.getContents() instanceof TranslatableContents tc
+                && tc.getKey().equals("agriculture.ashen_frontier.tooltip.compost_bin"));
+        boolean hasStep = shifted.stream().anyMatch(c -> c.getContents() instanceof TranslatableContents tc
+                && tc.getKey().equals("tooltip.ashen_frontier.guide.step"));
+        if (!hasSpecies || hasDup || !hasStep) {
+            helper.fail("Shiftツールチップ展開または重複排除が不正: species=" + hasSpecies + ", dup=" + hasDup + ", step=" + hasStep);
+            return;
+        }
+
+        if (GuideFormatter.buildRecipeViewerInfo(entry).size() < 4) {
+            helper.fail("JEI/EMI情報ページの行数が不足");
+            return;
+        }
+        helper.succeed();
     }
 
 }

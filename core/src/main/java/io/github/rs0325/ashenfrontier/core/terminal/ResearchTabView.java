@@ -1,6 +1,7 @@
 package io.github.rs0325.ashenfrontier.core.terminal;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import io.github.rs0325.ashenfrontier.core.guide.GuideRegistry;
 import io.github.rs0325.ashenfrontier.core.recipe.CommonRecipe;
 import io.github.rs0325.ashenfrontier.core.recipe.RecipeViewerBridge;
 import io.github.rs0325.ashenfrontier.core.research.ResearchDefinitionsUpdate;
@@ -364,6 +365,11 @@ final class ResearchTabView implements TerminalTabs.TabView {
             float fitY = (float) ((viewH - 16) / Math.max(1.0, treeH));
             zoom = Mth.clamp(Math.min(1.0f, Math.min(fitX, fitY)), MIN_ZOOM, 1.0f);
         }
+    }
+
+    void focusResearch(String id) {
+        ensureCacheUpToDate(false);
+        focusNode(id);
     }
 
     private void focusNode(String id) {
@@ -825,6 +831,10 @@ final class ResearchTabView implements TerminalTabs.TabView {
                 if (hovered) {
                     List<Component> tips = new ArrayList<>();
                     tips.add(itemName);
+                    if (GuideRegistry.findByItem(stack.getItem()) != null) {
+                        tips.add(Component.translatable("terminal.ashen_frontier.research.guide_hint")
+                                .withStyle(style -> style.withColor(0x7CB7FF)));
+                    }
                     if (RecipeViewerBridge.isAvailable()) {
                         tips.add(Component.translatable("terminal.ashen_frontier.research.recipe_hint")
                                 .withStyle(style -> style.withColor(0x9AB0CC)));
