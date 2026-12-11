@@ -14,21 +14,27 @@ import io.github.rs0325.ashenfrontier.core.team.TeamCommands;
 import io.github.rs0325.ashenfrontier.core.team.TeamData;
 import io.github.rs0325.ashenfrontier.core.terminal.TerminalAttachments;
 import io.github.rs0325.ashenfrontier.core.terminal.TerminalModulesUpdate;
+import io.github.rs0325.ashenfrontier.world.BlockContamination;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.MudBlock;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
@@ -304,16 +310,24 @@ public final class AshenFrontierSurvival {
             var runtime=ACTIVE.get(player);
             double hp=event.getNewDamage();
             if(runtime==null||hp<=0)return;
-            boolean drown=event.getSource().is(DamageTypes.DROWN);
-            boolean nonWound=drown||event.getSource().is(DamageTypes.IN_WALL)||event.getSource().is(DamageTypes.STARVE)
-                    ||event.getSource().is(DamageTypes.ON_FIRE)||event.getSource().is(DamageTypes.IN_FIRE);
-            double entericProb=(drown||player.isInWater())&&isInPollutedWater(player)?Infection.P0_ENTERIC_DROWNING:0;
+            var source=event.getSource();
+            boolean drown=source.is(DamageTypes.DROWN);
+            boolean nonWound=isNonWoundDamage(source);
+            double entericProb=(drown||isInAnyWater(player))&&isInPollutedWater(player)?Infection.P0_ENTERIC_DROWNING:0;
             double woundProb=0;
             if(!nonWound&&hp>=2.0) {
                 woundProb=isContaminatedWoundEnvironment(player)?Infection.P0_WOUND_CONTAMINATED:Infection.P0_WOUND_TRAUMA;
             }
             runtime.hit(hp,woundProb,entericProb);
         }
+    }
+    private static boolean isNonWoundDamage(DamageSource source) {
+        return source.is(DamageTypes.DROWN)||source.is(DamageTypes.IN_WALL)||source.is(DamageTypes.STARVE)
+                ||source.is(DamageTypes.ON_FIRE)||source.is(DamageTypes.IN_FIRE)||source.is(DamageTypes.FREEZE)
+                ||source.is(DamageTypes.GENERIC_KILL)||source.is(DamageTypes.MAGIC)||source.is(DamageTypes.INDIRECT_MAGIC)
+                ||source.is(DamageTypes.WITHER)||source.is(DamageTypes.FELL_OUT_OF_WORLD)||source.is(DamageTypes.OUTSIDE_BORDER)
+                ||source.is(DamageTypes.BAD_RESPAWN_POINT)||source.is(DamageTypes.DRY_OUT)||source.is(DamageTypes.CRAMMING)
+                ||source.is(DamageTypes.DRAGON_BREATH)||source.is(DamageTypes.SONIC_BOOM);
     }
     private static void infectionContact(InfectionContactEvent event) {
         var runtime=ACTIVE.get(event.player());
@@ -329,26 +343,43 @@ public final class AshenFrontierSurvival {
         }
         event.markHandled();
     }
+    private static boolean isInAnyWater(ServerPlayer player) {
+        if(player.isInWater())return true;
+        var level=player.serverLevel();
+        return isWaterFluid(level.getFluidState(player.blockPosition()))
+                ||isWaterFluid(level.getFluidState(BlockPos.containing(player.getEyePosition())));
+    }
+    private static boolean isWaterFluid(FluidState fluid) {
+        if(fluid.isEmpty())return false;
+        if(fluid.is(FluidTags.WATER))return true;
+        var key=BuiltInRegistries.FLUID.getKey(fluid.getType());
+        if(!key.getNamespace().equals("ashen_frontier"))return false;
+        String path=key.getPath();
+        return path.contains("clean_water")||path.contains("pure_water")||path.contains("ultrapure_water")
+                ||path.contains("raw_water")||path.contains("turbid_water")||path.contains("contaminated_water")
+                ||path.contains("toxic_water")||path.contains("polluted_seawater");
+    }
     private static boolean isInPollutedWater(ServerPlayer player) {
         var level=player.serverLevel();
         return isPollutedFluid(level.getFluidState(player.blockPosition()))
                 ||isPollutedFluid(level.getFluidState(BlockPos.containing(player.getEyePosition())));
     }
-    private static boolean isPollutedFluid(net.minecraft.world.level.material.FluidState fluid) {
+    private static boolean isPollutedFluid(FluidState fluid) {
         if(fluid.isEmpty())return false;
-        var key=net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(fluid.getType());
+        var key=BuiltInRegistries.FLUID.getKey(fluid.getType());
         String path=key.getPath();
         if(key.getNamespace().equals("ashen_frontier")&&(path.endsWith("clean_water")||path.endsWith("pure_water")||path.endsWith("ultrapure_water")))return false;
         return fluid.is(FluidTags.WATER)||(key.getNamespace().equals("ashen_frontier")
                 &&(path.contains("raw_water")||path.contains("turbid_water")||path.contains("contaminated_water")||path.contains("toxic_water")||path.contains("polluted_seawater")));
     }
     private static boolean isContaminatedWoundEnvironment(ServerPlayer player) {
-        if(player.isInWater())return true;
+        if(isInAnyWater(player))return true;
         var level=player.serverLevel();
-        var below=player.blockPosition().below();
-        var state=level.getBlockState(below);
-        if(state.is(net.minecraft.world.level.block.Blocks.MUD)||state.is(net.minecraft.world.level.block.Blocks.MUDDY_MANGROVE_ROOTS))return true;
-        var soil=io.github.rs0325.ashenfrontier.world.BlockContamination.get(level,below);
+        if(!level.canSeeSky(player.blockPosition()))return false;
+        var ground=player.getOnPos();
+        var state=level.getBlockState(ground);
+        if(state.getBlock() instanceof MudBlock||state.is(Blocks.MUDDY_MANGROVE_ROOTS))return true;
+        var soil=BlockContamination.get(level,ground);
         return soil.isPresent()&&soil.get().stage(SoilContamination.Kind.BIOLOGICAL)>=1;
     }
     private static void starvation(LivingDamageEvent.Pre event) {

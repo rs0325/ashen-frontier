@@ -1,6 +1,7 @@
 package io.github.rs0325.ashenfrontier.core.food;
 
 import io.github.rs0325.ashenfrontier.core.catalog.RelicProperties;
+import io.github.rs0325.ashenfrontier.core.medical.MedicalItem;
 import io.github.rs0325.ashenfrontier.core.medical.MedicalUse;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -28,7 +29,7 @@ public final class IntakeItem extends Item {
                 server.startUsingItem(hand);
                 return InteractionResultHolder.consume(stack);
             }
-            if (stack.getOrDefault(RelicProperties.CONTENT_MASS, 0.0) < 0.25 - 1e-9) return InteractionResultHolder.fail(stack);
+            if (!MedicalItem.canClientStartWash(stack)) return InteractionResultHolder.fail(stack);
             player.startUsingItem(hand);
             return InteractionResultHolder.consume(stack);
         }
@@ -57,7 +58,7 @@ public final class IntakeItem extends Item {
     @Override public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
         if (entity instanceof ServerPlayer player) {
             var hand = player.getUsedItemHand();
-            if (!water || !MedicalUse.request(player, hand, MedicalUse.Action.FINISH)) {
+            if (!water || !MedicalUse.post(player, hand, MedicalUse.Action.FINISH).handled()) {
                 FoodUse.request(player, hand, FoodUse.Action.FINISH);
             }
             return player.getItemInHand(hand);
@@ -67,7 +68,7 @@ public final class IntakeItem extends Item {
     @Override public void releaseUsing(ItemStack stack, Level level, LivingEntity entity, int remaining) {
         if (entity instanceof ServerPlayer player) {
             var hand = player.getUsedItemHand();
-            if (!water || !MedicalUse.request(player, hand, MedicalUse.Action.CANCEL)) {
+            if (!water || !MedicalUse.post(player, hand, MedicalUse.Action.CANCEL).handled()) {
                 FoodUse.request(player, hand, FoodUse.Action.CANCEL);
             }
         }

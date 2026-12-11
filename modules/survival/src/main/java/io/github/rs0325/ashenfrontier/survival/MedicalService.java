@@ -66,6 +66,7 @@ final class MedicalService {
                 var session = SESSIONS.get(player);
                 if (session == null || session.hand != event.hand()) return;
                 SESSIONS.remove(player);
+                event.markHandled();
                 var runtime = AshenFrontierSurvival.ACTIVE.get(player);
                 if (runtime == null || runtime.data.blocked()) return;
                 var current = player.getItemInHand(event.hand());
@@ -143,10 +144,10 @@ final class MedicalService {
     }
 
     private static String validate(ServerPlayer player, SurvivalRuntime runtime, ItemStack stack, Mode mode) {
-        boolean pendingWound = hasPendingWoundOrContact(runtime.data);
         return switch (mode) {
             case WASH -> {
-                if (!runtime.data.infection.needsWoundCare(runtime.data.body.injury) && !pendingWound) {
+                if (!runtime.data.infection.needsWoundCare(runtime.data.body.injury)
+                        && !hasPendingWoundOrContact(runtime.data, true)) {
                     yield "no_wound";
                 }
                 double mass = stack.getOrDefault(RelicProperties.CONTENT_MASS, 0.0);
@@ -156,6 +157,9 @@ final class MedicalService {
                 var qualityId = stack.get(NatureProperties.QUALITY);
                 if (qualityId == null || !qualityId.getNamespace().equals("ashen_frontier")
                         || !CLEAN_WATER_QUALITIES.contains(qualityId.getPath())) {
+                    yield "water_not_clean";
+                }
+                if (Boolean.TRUE.equals(stack.get(NatureProperties.CONCENTRATED_RESIDUE))) {
                     yield "water_not_clean";
                 }
                 var evidence = stack.get(FoodProperties.EVIDENCE);
@@ -169,16 +173,20 @@ final class MedicalService {
                 }
                 yield null;
             }
-            case BANDAGE -> (runtime.data.infection.canBandage(runtime.data.body.injury) || pendingWound) ? null : "no_wound";
+            case BANDAGE -> (runtime.data.infection.canBandage(runtime.data.body.injury)
+                    || hasPendingWoundOrContact(runtime.data, false)) ? null : "no_wound";
             case MEDICAL_SUPPLIES -> (runtime.data.infection.hasActiveInfection()
-                    || runtime.data.infection.canBandage(runtime.data.body.injury) || pendingWound) ? null : "no_indication";
+                    || runtime.data.infection.canBandage(runtime.data.body.injury)
+                    || hasPendingWoundOrContact(runtime.data, false)) ? null : "no_indication";
         };
     }
 
-    private static boolean hasPendingWoundOrContact(PhysiologyData data) {
+    private static boolean hasPendingWoundOrContact(PhysiologyData data, boolean requireSevere) {
         for (var frame : data.frames) {
-            if (frame.kind == PhysiologyData.Kind.HIT && frame.a > 0) return true;
-            if (frame.kind == PhysiologyData.Kind.INFECTION_CONTACT) return true;
+            if (frame.kind == PhysiologyData.Kind.HIT && (requireSevere ? frame.a >= 2.0 : frame.a > 0)) return true;
+            if (frame.kind == PhysiologyData.Kind.INFECTION_CONTACT
+                    && (frame.generation == Infection.Type.WOUND.ordinal()
+                    || frame.generation == Infection.Type.ZOONOTIC.ordinal())) return true;
         }
         return false;
     }

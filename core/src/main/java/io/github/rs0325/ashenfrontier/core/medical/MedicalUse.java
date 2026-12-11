@@ -13,6 +13,7 @@ public final class MedicalUse extends Event {
     private final InteractionHand hand;
     private final Action action;
     private boolean accepted;
+    private boolean handled;
 
     private MedicalUse(ServerPlayer player, InteractionHand hand, Action action) {
         this.player = player;
@@ -23,11 +24,17 @@ public final class MedicalUse extends Event {
     public ServerPlayer player() { return player; }
     public InteractionHand hand() { return hand; }
     public Action action() { return action; }
-    public void accept() { accepted = true; }
+    public void accept() { accepted = true; handled = true; }
     public boolean accepted() { return accepted; }
+    public void markHandled() { handled = true; }
+    public boolean handled() { return handled; }
+
+    public static MedicalUse post(ServerPlayer player, InteractionHand hand, Action action) {
+        if (!player.server.isSameThread()) throw new IllegalStateException("医療処置はサーバースレッド専用です");
+        return NeoForge.EVENT_BUS.post(new MedicalUse(player, hand, action));
+    }
 
     public static boolean request(ServerPlayer player, InteractionHand hand, Action action) {
-        if (!player.server.isSameThread()) throw new IllegalStateException("医療処置はサーバースレッド専用です");
-        return NeoForge.EVENT_BUS.post(new MedicalUse(player, hand, action)).accepted;
+        return post(player, hand, action).accepted;
     }
 }

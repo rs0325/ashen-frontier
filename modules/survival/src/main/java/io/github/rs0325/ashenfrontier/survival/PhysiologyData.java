@@ -254,6 +254,10 @@ public final class PhysiologyData {
                 if(f.intakeCommitted!=(f.intakeExposure!=null)||!f.intakeCommitted&&(f.a!=0||f.b!=0||f.c!=0||f.d!=0||f.vitaminC||f.vitaminFat))
                     throw new IllegalArgumentException("確定摂取の曝露または確定印が欠けています");
             }
+            if(f.kind==Kind.INFECTION_CONTACT&&(f.generation>=Infection.Type.values().length||f.a>1||f.b>1))
+                throw new IllegalArgumentException("感染接触フレームの範囲が不正です");
+            if(f.kind==Kind.HIT&&(f.b>1||f.c>1))
+                throw new IllegalArgumentException("被弾フレームの感染確率が不正です");
             if(f.from!=prior||f.to>data.observed||f.kind!=Kind.OFFLINE&&f.kind!=Kind.FAINT&&!data.leases.containsKey(f.lease))
                 throw new IllegalArgumentException("生理区間に欠落があります");
             if(f.kind==Kind.SLEEP) {

@@ -1,7 +1,5 @@
 package io.github.rs0325.ashenfrontier.survival;
 
-import java.util.Arrays;
-
 /**
  * 第1期感染3系統・創傷洗浄・包帯処置・遺物医薬品の純粋GAME秒モデル。
  * 仕様正本: docs/design/14-m3-climate-survival.md（#127確定節）。
@@ -45,16 +43,6 @@ public final class Infection {
         public double exposureAgeGameSeconds;
         public double untreatedActiveGameSeconds;
         public boolean prophylaxisAttempted;
-
-        public Track copy() {
-            var t = new Track();
-            t.phase = phase;
-            t.remainingGameSeconds = remainingGameSeconds;
-            t.exposureAgeGameSeconds = exposureAgeGameSeconds;
-            t.untreatedActiveGameSeconds = untreatedActiveGameSeconds;
-            t.prophylaxisAttempted = prophylaxisAttempted;
-            return t;
-        }
     }
 
     public static final class State {
@@ -98,17 +86,6 @@ public final class Infection {
         }
 
         public double workFactor() { return new double[]{1.0, 0.9, 0.75, 0.5}[severity()]; }
-
-        public State copy() {
-            var s = new State(rngSeed);
-            for (int i = 0; i < 3; i++) s.tracks[i] = tracks[i].copy();
-            System.arraycopy(stages, 0, s.stages, 0, 3);
-            s.washRemainingGameSeconds = washRemainingGameSeconds;
-            s.bandageRemainingGameSeconds = bandageRemainingGameSeconds;
-            s.untreatedWoundExposure = untreatedWoundExposure;
-            s.rollSequence = rollSequence;
-            return s;
-        }
     }
 
     private Infection() {}
@@ -140,6 +117,8 @@ public final class Infection {
             throw new IllegalArgumentException("感染抽選確率が不正です");
         }
         if (type == Type.WOUND || type == Type.ZOONOTIC) {
+            state.washRemainingGameSeconds = 0;
+            state.bandageRemainingGameSeconds = 0;
             state.untreatedWoundExposure = true;
         }
         var track = state.track(type);

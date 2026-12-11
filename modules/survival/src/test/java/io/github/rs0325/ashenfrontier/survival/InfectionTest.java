@@ -224,4 +224,23 @@ class InfectionTest {
         Physiology.evaluate(sick, MILD, Activity.REST, 600, 43_200, new Physiology.Modifier(0, 1.5, 0, false, false, 1.0));
         assertEquals(0.75, normal.water - sick.water, 0.05, "0.5 GAME日で +0.75 kg 多く水分消費");
     }
+
+    @Test
+    void subsequentZoonoticExposureClearsPriorWashAndBandage() {
+        var state = new Infection.State(1);
+        Infection.applyWash(state);
+        Infection.applyBandage(state);
+        assertTrue(state.washedAndBandaged());
+
+        // HP減少のない汚染肉接触でも先行処置がリセットされる
+        assertTrue(Infection.expose(state, Infection.Type.ZOONOTIC, 1.0, 0.0));
+        assertFalse(state.washed(), "後発の汚染接触で先行の洗浄がクリアされる");
+        assertFalse(state.bandaged(), "後発の汚染接触で先行の包帯がクリアされる");
+
+        // 再洗浄せずに包帯だけ巻いても予防判定は走らない
+        long seqBefore = state.rollSequence;
+        Infection.applyBandage(state);
+        assertEquals(seqBefore, state.rollSequence, "未洗浄の包帯だけでは予防抽選が走らない");
+        assertEquals(Infection.Phase.INCUBATING, state.track(Infection.Type.ZOONOTIC).phase);
+    }
 }
