@@ -49,6 +49,7 @@ public final class SurvivalGameTests {
     }
     static final class Person implements AutoCloseable {
         final ServerPlayer player;final ArrayList<PhysiologyUpdate> packets=new ArrayList<>();
+        int foodUseCancels;
         SurvivalRuntime runtime;
         Person(ServerLevel level,BlockPos pos,String name) {
             player=new ServerPlayer(level.getServer(),level,new GameProfile(UUID.randomUUID(),name),net.minecraft.server.level.ClientInformation.createDefault());
@@ -56,12 +57,18 @@ public final class SurvivalGameTests {
                     CommonListenerCookie.createInitial(player.getGameProfile(),false)) {
                 @Override public void send(Packet<?> packet) { record(packet); }
                 @Override public void send(Packet<?> packet,PacketSendListener listener) { record(packet); }
-                @Override public boolean hasChannel(ResourceLocation id) { return id.equals(PhysiologyUpdate.TYPE.id()); }
+                @Override public boolean hasChannel(ResourceLocation id) {
+                    return id.equals(PhysiologyUpdate.TYPE.id())
+                            || id.equals(io.github.rs0325.ashenfrontier.core.food.FoodUseCancel.TYPE.id());
+                }
             };
             player.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+.5);login();
         }
         void record(Packet<?> packet) {
-            if(packet instanceof ClientboundCustomPayloadPacket p&&p.payload() instanceof PhysiologyUpdate value)packets.add(value);
+            if(packet instanceof ClientboundCustomPayloadPacket p) {
+                if(p.payload() instanceof PhysiologyUpdate value)packets.add(value);
+                else if(p.payload() instanceof io.github.rs0325.ashenfrontier.core.food.FoodUseCancel)foodUseCancels++;
+            }
         }
         void login() {
             NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedInEvent(player));

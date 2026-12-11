@@ -235,9 +235,10 @@ public class AgricultureGameTests {
         var natural = CoreCreativeTab.NATURAL_BLOCKS.get();
         var functional = CoreCreativeTab.FUNCTIONAL_BLOCKS.get();
         var tools = CoreCreativeTab.TOOLS.get();
+        var food = CoreCreativeTab.FOOD.get();
         var materials = CoreCreativeTab.MATERIALS.get();
         var all = new HashSet<Item>();
-        for (var tab : List.of(building, natural, functional, tools, materials)) {
+        for (var tab : List.of(building, natural, functional, tools, food, materials)) {
             tab.buildContents(params);
             for (var stack : tab.getDisplayItems()) {
                 helper.assertTrue(all.add(stack.getItem()), "タブ間でアイテム重複");
@@ -246,9 +247,15 @@ public class AgricultureGameTests {
         helper.assertTrue(building.getDisplayItems().size() == 151, "building=" + building.getDisplayItems().size());
         helper.assertTrue(natural.getDisplayItems().size() == 78, "natural=" + natural.getDisplayItems().size());
         helper.assertTrue(functional.getDisplayItems().size() == 42, "functional=" + functional.getDisplayItems().size());
-        helper.assertTrue(tools.getDisplayItems().size() == 22, "tools=" + tools.getDisplayItems().size());
-        helper.assertTrue(materials.getDisplayItems().size() == 92, "materials=" + materials.getDisplayItems().size());
-        helper.assertTrue(all.size() == 385, "5タブ合計385件: " + all.size());
+        helper.assertTrue(tools.getDisplayItems().size() == 20, "tools=" + tools.getDisplayItems().size());
+        helper.assertTrue(food.getDisplayItems().size() == 8, "food=" + food.getDisplayItems().size());
+        helper.assertTrue(materials.getDisplayItems().size() == 86, "materials=" + materials.getDisplayItems().size());
+        helper.assertTrue(all.size() == 385, "6タブ合計385件: " + all.size());
+        var foodIds = food.getDisplayItems().stream()
+                .map(s -> BuiltInRegistries.ITEM.getKey(s.getItem()).getPath()).toList();
+        helper.assertTrue(foodIds.equals(List.of("canned_food", "preserved_rations",
+                "grain_meal", "cooked_staple", "cooked_soy", "vegetable_soup", "dried_vegetables", "dried_mushrooms")),
+                "foodタブ内容不一致: " + foodIds);
         helper.succeed();
     }
 
@@ -898,6 +905,7 @@ public class AgricultureGameTests {
             // 5. バニラ食品・加熱迂回レシピが閉じており、建築レシピは残っていること
             var recipes = level.getRecipeManager().getRecipes();
             var disabledIds = Set.of("minecraft:bread", "minecraft:mushroom_stew", "minecraft:cooked_beef",
+                    "minecraft:golden_apple", "minecraft:golden_carrot", "minecraft:honey_bottle",
                     "minecraft:furnace", "minecraft:campfire");
             for (var holder : recipes) {
                 helper.assertTrue(!(holder.value() instanceof net.minecraft.world.item.crafting.SuspiciousStewRecipe),

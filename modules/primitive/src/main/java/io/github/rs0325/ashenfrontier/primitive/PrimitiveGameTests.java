@@ -50,9 +50,10 @@ public class PrimitiveGameTests {
         var natural = io.github.rs0325.ashenfrontier.core.catalog.CoreCreativeTab.NATURAL_BLOCKS.get();
         var functional = io.github.rs0325.ashenfrontier.core.catalog.CoreCreativeTab.FUNCTIONAL_BLOCKS.get();
         var tools = io.github.rs0325.ashenfrontier.core.catalog.CoreCreativeTab.TOOLS.get();
+        var food = io.github.rs0325.ashenfrontier.core.catalog.CoreCreativeTab.FOOD.get();
         var materials = io.github.rs0325.ashenfrontier.core.catalog.CoreCreativeTab.MATERIALS.get();
         var all = new java.util.HashSet<Item>();
-        for (var tab : java.util.List.of(building, natural, functional, tools, materials)) {
+        for (var tab : java.util.List.of(building, natural, functional, tools, food, materials)) {
             tab.buildContents(params);
             for (var stack : tab.getDisplayItems()) {
                 check(all.add(stack.getItem()), "タブ間でアイテムが重複: "
@@ -62,9 +63,10 @@ public class PrimitiveGameTests {
         check(building.getDisplayItems().size() == 151, "building_blocks件数=" + building.getDisplayItems().size());
         check(natural.getDisplayItems().size() == 78, "natural_blocks件数=" + natural.getDisplayItems().size());
         check(functional.getDisplayItems().size() == 40, "functional_blocks件数=" + functional.getDisplayItems().size());
-        check(tools.getDisplayItems().size() == 22, "tools件数=" + tools.getDisplayItems().size());
+        check(tools.getDisplayItems().size() == 20, "tools件数=" + tools.getDisplayItems().size());
+        check(food.getDisplayItems().size() == 2, "food件数=" + food.getDisplayItems().size());
         check(materials.getDisplayItems().size() == 83, "materials件数=" + materials.getDisplayItems().size());
-        check(all.size() == 374, "5タブ合計374件: " + all.size());
+        check(all.size() == 374, "6タブ合計374件: " + all.size());
 
         var expected = net.minecraft.core.registries.BuiltInRegistries.ITEM.stream()
                 .filter(item -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).getNamespace().equals(AshenFrontierCore.NAMESPACE))
