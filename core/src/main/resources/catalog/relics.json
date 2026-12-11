@@ -1612,7 +1612,7 @@
       "recovery": "bandage",
       "behavior": "survival_supply",
       "domain": "core",
-      "mass_kg": 1.0,
+      "mass_kg": 0.1,
       "sprite": 41
     },
     {

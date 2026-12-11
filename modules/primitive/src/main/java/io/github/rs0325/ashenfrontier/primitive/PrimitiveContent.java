@@ -5,6 +5,7 @@ import io.github.rs0325.ashenfrontier.core.ItemProperties;
 import io.github.rs0325.ashenfrontier.core.catalog.CoreCreativeTab;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicContent;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicProperties;
+import io.github.rs0325.ashenfrontier.core.medical.MedicalItem;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
@@ -100,7 +101,10 @@ public final class PrimitiveContent {
                 var properties = new Item.Properties();
                 if (id.equals("fire_drill")) properties.stacksTo(1).component(ItemProperties.WEAR.get(), ItemProperties.Wear.of(0, 64));
                 if (id.equals("green_pot") || id.equals("dried_pot")) properties.stacksTo(1).component(PotteryProperties.FORM.get(), "pot");
-                if (id.equals("ceramic_pot")) properties.stacksTo(1).component(RelicProperties.CONTENT_MASS.get(), 0.0);
+                if (id.equals("ceramic_pot")) {
+                    properties.stacksTo(1).component(RelicProperties.CONTENT_MASS.get(), 0.0);
+                    return MedicalItem.shiftWashOnly(properties);
+                }
                 return new Item(properties);
             }));
         }

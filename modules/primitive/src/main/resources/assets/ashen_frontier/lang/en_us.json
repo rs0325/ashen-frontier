@@ -73,6 +73,7 @@
   "primitive.ashen_frontier.boiled_storage": "Let the boiled water cool; store it under a ceramic lid. Boiling does not remove chemical pollution.",
   "primitive.ashen_frontier.filter_recipe": "Settle for half a game day before filtering for 30 real seconds. Each batch leaves 0.4 kg of turbid water in the cloth. Replace the cloth after 10 batches. Chemical pollution is not removed.",
   "primitive.ashen_frontier.boil_recipe": "Preheat to the local boiling point, then hold continuously for 60 real s (180 above virtual elevation 2000 m). Cooling below boiling resets the hold. Output 3.8 kg; evaporation 0.2 kg. Cool and cover; chemicals remain.",
+  "primitive.ashen_frontier.boil_bandage_recipe": "Boil cloth with 0.5 kg clean water for 60 real s (180 above virtual elevation 2000 m) to sterilize into 4 bandages (0.4 kg total; water evaporation and trim loss accounted).",
   "primitive.ashen_frontier.evaporated_water": "Cumulative evaporation: %s kg",
   "tooltip.ashen_frontier.filter_assembly_dry": "Assemble the filter only from a dry pot, sand and gravel. Wet materials are rejected without losing their free water.",
   "block.ashen_frontier.hand_pump": "Wooden Hand Pump",
