@@ -1,18 +1,23 @@
 package io.github.rs0325.ashenfrontier.armory;
 
 import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.rs0325.ashenfrontier.core.AshenFrontierCore;
 import io.github.rs0325.ashenfrontier.core.ItemProperties;
 import io.github.rs0325.ashenfrontier.core.catalog.NatureProperties;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicContent;
 import io.github.rs0325.ashenfrontier.core.equipment.EquipmentProfile;
 import io.github.rs0325.ashenfrontier.core.equipment.EquipmentWear;
+import io.github.rs0325.ashenfrontier.core.recipe.ProcessingStation;
+import io.github.rs0325.ashenfrontier.core.recipe.ResearchGatedRecipe;
 import io.github.rs0325.ashenfrontier.primitive.PrimitiveContent;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
@@ -25,6 +30,8 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
+import java.util.Optional;
+
 /** 2x2即時組立（カートリッジ式マスク・カートリッジ交換・軽量/標準衣類補修）。すべて乾燥素材必須。 */
 public final class ArmoryRecipes {
     private static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS =
@@ -32,14 +39,23 @@ public final class ArmoryRecipes {
 
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<DryAssembly>> DRY_ASSEMBLY =
             SERIALIZERS.register("armory_dry_assembly", () -> new RecipeSerializer<>() {
+                private final MapCodec<DryAssembly> codec = RecordCodecBuilder.mapCodec(i -> i.group(
+                        new ShapelessRecipe.Serializer().codec().forGetter(r -> r),
+                        ResourceLocation.CODEC.optionalFieldOf("research").forGetter(DryAssembly::requiredResearch)
+                ).apply(i, DryAssembly::new));
+                private final StreamCodec<RegistryFriendlyByteBuf, DryAssembly> streamCodec = StreamCodec.composite(
+                        ShapelessRecipe.Serializer.STREAM_CODEC, r -> r,
+                        ByteBufCodecs.optional(ResourceLocation.STREAM_CODEC), DryAssembly::requiredResearch,
+                        DryAssembly::new);
+
                 @Override
                 public MapCodec<DryAssembly> codec() {
-                    return new ShapelessRecipe.Serializer().codec().xmap(DryAssembly::new, r -> r);
+                    return codec;
                 }
 
                 @Override
                 public StreamCodec<RegistryFriendlyByteBuf, DryAssembly> streamCodec() {
-                    return ShapelessRecipe.Serializer.STREAM_CODEC.map(DryAssembly::new, r -> r);
+                    return streamCodec;
                 }
             });
 
@@ -70,9 +86,17 @@ public final class ArmoryRecipes {
         return wear != null && wear.value() > 0.0;
     }
 
-    private static final class DryAssembly extends ShapelessRecipe {
-        private DryAssembly(ShapelessRecipe recipe) {
+    private static final class DryAssembly extends ShapelessRecipe implements ResearchGatedRecipe {
+        private final Optional<ResourceLocation> research;
+
+        private DryAssembly(ShapelessRecipe recipe, Optional<ResourceLocation> research) {
             super(recipe.getGroup(), recipe.category(), recipe.getResultItem(RegistryAccess.EMPTY), recipe.getIngredients());
+            this.research = research;
+        }
+
+        @Override
+        public Optional<ResourceLocation> requiredResearch() {
+            return research;
         }
 
         @Override
@@ -83,6 +107,18 @@ public final class ArmoryRecipes {
         @Override
         public boolean matches(CraftingInput input, Level level) {
             return super.matches(input, level) && input.items().stream().allMatch(s -> s.isEmpty() || isDry(s));
+        }
+
+        @Override
+        public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
+            ItemStack output = super.assemble(input, registries);
+            for (ItemStack source : input.items()) {
+                if (source.isEmpty()) continue;
+                if (source.has(ItemProperties.CONTAMINATION) || source.has(ItemProperties.RADIOACTIVITY)) {
+                    ProcessingStation.inherit(source, output);
+                }
+            }
+            return output;
         }
     }
 
@@ -136,11 +172,12 @@ public final class ArmoryRecipes {
         }
     }
 
-    /** 軽量装備（<0.7 kg、RepairCategory.LIGHT）＋ 乾燥 cordage ×2 → wear=0、maximum -10% M0（下限30%）。 */
-    private static final class ClothingRepairLight extends CustomRecipe {
-        private ClothingRepairLight(CraftingBookCategory category) {
+    private abstract static class ClothingRepairRecipe extends CustomRecipe {
+        protected ClothingRepairRecipe(CraftingBookCategory category) {
             super(category);
         }
+
+        protected abstract ItemStack findTarget(CraftingInput input);
 
         @Override
         public boolean matches(CraftingInput input, Level level) {
@@ -162,13 +199,21 @@ public final class ArmoryRecipes {
         public boolean canCraftInDimensions(int width, int height) {
             return width * height >= 3;
         }
+    }
+
+    /** 軽量装備（<0.7 kg、RepairCategory.LIGHT）＋ 乾燥 cordage ×2 → wear=0、maximum -10% M0（下限30%）。 */
+    private static final class ClothingRepairLight extends ClothingRepairRecipe {
+        private ClothingRepairLight(CraftingBookCategory category) {
+            super(category);
+        }
 
         @Override
         public RecipeSerializer<?> getSerializer() {
             return REPAIR_LIGHT.get();
         }
 
-        private static ItemStack findTarget(CraftingInput input) {
+        @Override
+        protected ItemStack findTarget(CraftingInput input) {
             ItemStack equipment = null;
             int cordage = 0;
             for (ItemStack stack : input.items()) {
@@ -189,30 +234,9 @@ public final class ArmoryRecipes {
     }
 
     /** 標準装備（>=0.7 kg、RepairCategory.STANDARD）＋ 乾燥 fiber_cloth/salvaged_cloth ×1 ＋ 乾燥 cordage ×1。 */
-    private static final class ClothingRepairStandard extends CustomRecipe {
+    private static final class ClothingRepairStandard extends ClothingRepairRecipe {
         private ClothingRepairStandard(CraftingBookCategory category) {
             super(category);
-        }
-
-        @Override
-        public boolean matches(CraftingInput input, Level level) {
-            return findTarget(input) != null;
-        }
-
-        @Override
-        public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
-            ItemStack target = findTarget(input);
-            if (target == null) return ItemStack.EMPTY;
-            var profile = EquipmentProfile.get(target).orElse(null);
-            if (profile == null) return ItemStack.EMPTY;
-            ItemStack result = target.copyWithCount(1);
-            result.set(ItemProperties.WEAR, EquipmentWear.repaired(target.get(ItemProperties.WEAR), profile.initialWearMax()));
-            return result;
-        }
-
-        @Override
-        public boolean canCraftInDimensions(int width, int height) {
-            return width * height >= 3;
         }
 
         @Override
@@ -220,7 +244,8 @@ public final class ArmoryRecipes {
             return REPAIR_STANDARD.get();
         }
 
-        private static ItemStack findTarget(CraftingInput input) {
+        @Override
+        protected ItemStack findTarget(CraftingInput input) {
             ItemStack equipment = null;
             int cloth = 0;
             int cordage = 0;

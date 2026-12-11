@@ -161,5 +161,6 @@
   "tooltip.ashen_frontier.equipment_wound_barrier": "創傷感染バリア: -%s%%",
   "tooltip.ashen_frontier.equipment_bite": "咬傷軽減: -%s%%",
   "tooltip.ashen_frontier.equipment_hand_contact": "手接触感染軽減: -%s%%",
-  "tooltip.ashen_frontier.equipment_gas_radiation_warning": "一酸化炭素・二酸化炭素・酸素不足・外部放射線には無効"
+  "tooltip.ashen_frontier.equipment_gas_radiation_warning": "一酸化炭素・二酸化炭素・酸素不足・外部放射線には無効",
+  "recipe.ashen_frontier.dry_inputs_required": "乾燥素材のみ"
 }

@@ -102,6 +102,7 @@ public record ProcessingData(List<Input> inputs, Optional<Water> water, double l
         if (lossKg > 0) lines.add(Component.translatable("recipe.ashen_frontier.mass_loss", lossKg));
         if (toolWear > 0) lines.add(Component.translatable("recipe.ashen_frontier.tool_wear", toolWear));
         if (requiresEnvironment) lines.add(Component.translatable("recipe.ashen_frontier.environment_required"));
+        if (requireDryInputs) lines.add(Component.translatable("recipe.ashen_frontier.dry_inputs_required"));
         return List.copyOf(lines);
     }
 }

@@ -81,10 +81,6 @@ public final class ArmoryContent {
         return ENTRIES.get(id).get();
     }
 
-    public static boolean owns(Item item) {
-        return ENTRIES.values().stream().anyMatch(holder -> holder.get() == item);
-    }
-
     public static void addCreativeTabContents(BuildCreativeModeTabContentsEvent event) {
         if (!event.getTabKey().equals(CoreCreativeTab.TOOLS.getKey())) return;
         ItemStack anchor = RelicContent.item("medical_supplies").getDefaultInstance();

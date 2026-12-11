@@ -178,7 +178,7 @@ public final class KnappingSurfaceEntity extends BlockEntity implements WaterTan
         var player = level.getPlayerByUUID(worker);
         if (!(player instanceof ServerPlayer serverPlayer) || !player.isAlive()
                 || player.distanceToSqr(worldPosition.getCenter()) > 16) {
-            station = ProcessingStation.load(station.save(level.registryAccess()), level.registryAccess());
+            station = ProcessingStation.load(station.save(level.registryAccess()), level.registryAccess(), 4, 5);
             worker = null;
         } else {
             station.advance(serverPlayer, FACILITY, Optional.empty(), 0);
@@ -191,7 +191,12 @@ public final class KnappingSurfaceEntity extends BlockEntity implements WaterTan
                 } else {
                     releaseFoodEnvironment(serverLevel, now);
                 }
-                ItemStack primaryOutput = station.output(0);
+                ItemStack primaryOutput = level.getRecipeManager().byKey(selected)
+                        .filter(h -> h.value() instanceof CommonRecipe)
+                        .map(h -> (CommonRecipe) h.value())
+                        .filter(r -> !r.outputs().isEmpty())
+                        .map(r -> r.outputs().getFirst().copy())
+                        .orElseGet(() -> station.output(0));
                 String output = BuiltInRegistries.ITEM.getKey(primaryOutput.getItem()).getPath();
                 ResearchManager.report(serverPlayer, AshenFrontierCore.id("primitive_crafting"), output);
                 for (var listener : FINISH_LISTENERS) listener.accept(serverPlayer, primaryOutput.copy());
@@ -362,7 +367,7 @@ public final class KnappingSurfaceEntity extends BlockEntity implements WaterTan
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        if (tag.contains("processing")) station = ProcessingStation.load(tag.getCompound("processing"), registries);
+        if (tag.contains("processing")) station = ProcessingStation.load(tag.getCompound("processing"), registries, 4, 5);
         if (tag.contains("food_aging")) foodAging.load(tag.getCompound("food_aging"));
         if (tag.contains("selected")) selected = ResourceLocation.parse(tag.getString("selected"));
         if (tag.hasUUID("food_owner")) foodOwner = tag.getUUID("food_owner");

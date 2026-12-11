@@ -71,6 +71,11 @@ class ArmoryDataTest {
                 assertEquals(inputs.size(), procInputs.size(), file.getFileName().toString());
                 assertEquals(1.0, processing.get("tool_wear").getAsDouble(), 1e-9, file.getFileName().toString());
                 assertTrue(processing.get("require_dry_inputs").getAsBoolean(), "require_dry_inputs required: " + file.getFileName());
+                JsonArray inheritance = processing.getAsJsonArray("inheritance");
+                assertNotNull(inheritance, "inheritance required: " + file.getFileName());
+                assertFalse(inheritance.isEmpty(), "inheritance non-empty: " + file.getFileName());
+                assertEquals(0, inheritance.get(0).getAsJsonObject().get("ingredient").getAsInt());
+                assertEquals(0, inheritance.get(0).getAsJsonObject().get("output").getAsInt());
 
                 double inputKg = 0.0;
                 for (int i = 0; i < inputs.size(); i++) {
@@ -87,6 +92,7 @@ class ArmoryDataTest {
                 double lossKg = processing.get("loss_kg").getAsDouble();
                 assertEquals(inputKg, outputKg + lossKg, 1e-9, "mass balance failed: " + file.getFileName());
             } else if (type.equals("ashen_frontier:armory_dry_assembly")) {
+                assertEquals("ashen_frontier:t0/fiberworking", recipe.get("research").getAsString());
                 double inputKg = 0.0;
                 for (JsonElement ingEl : recipe.getAsJsonArray("ingredients")) {
                     JsonObject ing = ingEl.getAsJsonObject();

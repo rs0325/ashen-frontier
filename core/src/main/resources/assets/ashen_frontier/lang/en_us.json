@@ -161,5 +161,6 @@
   "tooltip.ashen_frontier.equipment_wound_barrier": "Wound Infection Barrier: -%s%%",
   "tooltip.ashen_frontier.equipment_bite": "Bite Penetration Reduction: -%s%%",
   "tooltip.ashen_frontier.equipment_hand_contact": "Hand Contact Infection Reduction: -%s%%",
-  "tooltip.ashen_frontier.equipment_gas_radiation_warning": "Ineffective against CO, CO2, hypoxia, and external radiation"
+  "tooltip.ashen_frontier.equipment_gas_radiation_warning": "Ineffective against CO, CO2, hypoxia, and external radiation",
+  "recipe.ashen_frontier.dry_inputs_required": "Dry inputs required"
 }

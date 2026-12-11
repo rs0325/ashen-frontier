@@ -49,6 +49,16 @@
     ],
     "loss_kg": 0.2,
     "tool_wear": 1,
-    "require_dry_inputs": true
+    "require_dry_inputs": true,
+    "inheritance": [
+      {
+        "ingredient": 0,
+        "output": 0
+      },
+      {
+        "ingredient": 1,
+        "output": 1
+      }
+    ]
   }
 }
