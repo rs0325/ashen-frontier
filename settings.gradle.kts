@@ -30,3 +30,14 @@ featureModules.forEach { name ->
         children.forEach { it.projectDir = projectDir.resolve("versions/${it.name}").apply { mkdirs() } }
     }
 }
+
+// 全モジュールをまとめて読み込む開発起動用プロジェクト。配布jarは作らず、既存gameTestの対象にも含めない。
+include(":dev")
+project(":dev").projectDir = file("dev")
+minecraftVersions.forEach { mc ->
+    include(":dev:$mc")
+    project(":dev:$mc").apply {
+        projectDir = file("dev/versions/$mc").apply { mkdirs() }
+        buildFileName = "../../run.gradle.kts"
+    }
+}
