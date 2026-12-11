@@ -94,11 +94,12 @@ public final class AgricultureContent {
                     event.accept(stack);
                 }
             }
-        } else if (event.getTabKey().equals(CoreCreativeTab.MATERIALS.getKey())) {
-            for (String id : List.of("crop_residue", "fuelwood", "compost")) {
+        } else if (event.getTabKey().equals(CoreCreativeTab.FOOD.getKey())) {
+            for (String id : FOOD_IDS) {
                 event.accept(item(id));
             }
-            for (String id : FOOD_IDS) {
+        } else if (event.getTabKey().equals(CoreCreativeTab.MATERIALS.getKey())) {
+            for (String id : List.of("crop_residue", "fuelwood", "compost")) {
                 event.accept(item(id));
             }
         }

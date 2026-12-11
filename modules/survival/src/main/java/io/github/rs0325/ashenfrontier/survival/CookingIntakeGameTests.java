@@ -201,4 +201,99 @@ public final class CookingIntakeGameTests {
             }
         }
     }
+
+    @GameTest(template = "empty", templateNamespace = AshenFrontierSurvival.MOD_ID, batch = "intake257_use_cycle", timeoutTicks = 400)
+    public static void fullHungerRejectsAndThirtyTwoTickUseConsumesOnceAndStops(GameTestHelper h) throws Exception {
+        try (var fixture = new EnvironmentConnectionGameTests.Fixture(h)) {
+            var level = fixture.level;
+            try (var person = new SurvivalGameTests.Person(level, fixture.pos, "intake257")) {
+                var player = person.player;
+                long now = level.getGameTime();
+
+                // 1. 満腹度上限(20)では料理も携行食も食べ始められない
+                person.runtime.data.body.energy = 20_000_000.0;
+                person.runtime.data.body.water = 40.0;
+                player.getFoodData().setFoodLevel(20);
+
+                var fullStaple = dish("cooked_staple", 2, now, 0.0);
+                player.setItemInHand(HAND, fullStaple);
+                var fullStapleUse = fullStaple.getItem().use(level, player, HAND);
+                check(h, fullStapleUse.getResult() == net.minecraft.world.InteractionResult.FAIL, "満腹時は料理STARTを拒否");
+                check(h, !player.isUsingItem() && player.getItemInHand(HAND).getCount() == 2, "満腹時は料理の使用を開始せず未消費");
+
+                var fullCan = IntakeGameTests.food("canned_food", 2, now);
+                player.setItemInHand(HAND, fullCan);
+                var fullCanUse = fullCan.getItem().use(level, player, HAND);
+                check(h, fullCanUse.getResult() == net.minecraft.world.InteractionResult.FAIL, "満腹時は携行食STARTを拒否");
+                check(h, !player.isUsingItem() && player.getItemInHand(HAND).getCount() == 2, "満腹時は携行食の使用を開始せず未消費");
+
+                // 満腹でも体水分不足なら密封水容器は開始でき、空容器は拒否される
+                var waterStack = IntakeGameTests.water(1);
+                player.setItemInHand(HAND, waterStack);
+                check(h, waterStack.getItem().use(level, player, HAND).getResult().consumesAction(), "満腹でも飲水は開始可能");
+                check(h, player.isUsingItem(), "飲水開始で使用中になる");
+                player.releaseUsingItem();
+                check(h, !player.isUsingItem(), "飲水中断で使用解除");
+
+                var emptyWater = IntakeGameTests.water(1);
+                emptyWater.set(io.github.rs0325.ashenfrontier.core.catalog.RelicProperties.CONTENT_MASS, 0.0);
+                player.setItemInHand(HAND, emptyWater);
+                check(h, emptyWater.getItem().use(level, player, HAND).getResult() == net.minecraft.world.InteractionResult.FAIL, "空水容器は開始拒否");
+                check(h, !player.isUsingItem(), "空水容器は使用中にならない");
+
+                // 2. 空腹でもサーバー側で拒否される食品は使用開始せず、クライアント停止通知(FoodUseCancel)を送る
+                person.runtime.data.body.energy = 10_000_000.0;
+                player.getFoodData().setFoodLevel(10);
+                int cancelsBefore = person.foodUseCancels;
+                var tainted = dish("dried_vegetables", 1, now, 0.0);
+                tainted.set(ItemProperties.CONTAMINATION, new ItemProperties.Contamination(Map.of("lead", 5.0e-7)));
+                player.setItemInHand(HAND, tainted);
+                check(h, tainted.getItem().use(level, player, HAND).getResult() == net.minecraft.world.InteractionResult.FAIL, "汚染超過はSTART拒否");
+                check(h, !player.isUsingItem() && person.foodUseCancels == cancelsBefore + 1, "サーバー拒否時にクライアント停止通知を送信");
+
+                // 3. 空腹で有効な料理(cooked_staple)を実プレイ同様に32 tick使用し、1個消費して確実に終了する
+                var edibleStaple = dish("cooked_staple", 2, now, 0.0);
+                player.setItemInHand(HAND, edibleStaple);
+                check(h, edibleStaple.getItem().use(level, player, HAND).getResult().consumesAction(), "空腹時の料理START");
+                check(h, player.isUsingItem() && player.getUseItemRemainingTicks() == 32, "32 tickの使用が開始される");
+                for (int step = 1; step <= 32; step++) {
+                    long tick = now + step;
+                    SurvivalGameTests.time(level, tick);
+                    io.github.rs0325.ashenfrontier.core.environment.EnvironmentBudget.beginTick(level.getServer());
+                    fixture.ready(h, now, tick);
+                    player.doTick();
+                    FoodStorageData.get(level).work();
+                    IntakeService.retry();
+                    if (step < 32) {
+                        check(h, player.isUsingItem() && player.getItemInHand(HAND).getCount() == 2,
+                                "摂取途中(" + step + " tick)では未消費で使用継続");
+                    }
+                }
+                check(h, !player.isUsingItem(), "32 tick完了後に使用状態が終了し食べ続けない");
+                check(h, player.getItemInHand(HAND).getCount() == 1, "料理を1個分だけ消費");
+                SurvivalGameTests.drain(h, person.runtime);
+                check(h, person.runtime.data.body.energy >= 13_400_000.0, "料理1個分のエネルギーが反映");
+
+                // 4. 既存の携行食(canned_food)も同様に32 tickで1個消費して終了する
+                long now2 = level.getGameTime();
+                var edibleCan = IntakeGameTests.food("canned_food", 2, now2);
+                player.setItemInHand(HAND, edibleCan);
+                check(h, edibleCan.getItem().use(level, player, HAND).getResult().consumesAction(), "空腹時の携行食START");
+                check(h, player.isUsingItem() && player.getUseItemRemainingTicks() == 32, "携行食32 tick開始");
+                for (int step = 1; step <= 32; step++) {
+                    long tick = now2 + step;
+                    SurvivalGameTests.time(level, tick);
+                    io.github.rs0325.ashenfrontier.core.environment.EnvironmentBudget.beginTick(level.getServer());
+                    fixture.ready(h, now2, tick);
+                    player.doTick();
+                    FoodStorageData.get(level).work();
+                    IntakeService.retry();
+                }
+                check(h, !player.isUsingItem(), "携行食も32 tick完了後に使用終了");
+                check(h, player.getItemInHand(HAND).getCount() == 1, "携行食を1個分だけ消費");
+
+                h.succeed();
+            }
+        }
+    }
 }

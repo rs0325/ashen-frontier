@@ -12,7 +12,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/** 5つの用途別クリエイティブタブと、core所有アイテムの系統・劣化順登録を定義する。 */
+/** 6つの用途別クリエイティブタブと、core所有アイテムの系統・劣化順登録を定義する。 */
 public final class CoreCreativeTab {
     private static final DeferredRegister<CreativeModeTab> TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, AshenFrontierCore.NAMESPACE);
@@ -35,6 +35,10 @@ public final class CoreCreativeTab {
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TOOLS = registerTab(
             "tools", () -> RelicContent.item("simple_wrench"),
             (parameters, output) -> coreToolItems().forEach(output::accept));
+
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> FOOD = registerTab(
+            "food", () -> RelicContent.item("canned_food"),
+            (parameters, output) -> coreFoodItems().forEach(output::accept));
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> MATERIALS = registerTab(
             "materials", () -> RelicContent.item("steel_scrap"),
@@ -66,12 +70,17 @@ public final class CoreCreativeTab {
                 RelicContent.item("protective_gloves"),
                 RelicContent.item("medical_supplies"),
                 RelicContent.item("bandage"),
-                RelicContent.item("canned_food"),
-                RelicContent.item("preserved_rations"),
                 RelicContent.item("sealed_water_container"),
                 RelicContent.item("sealed_oil_container"),
                 RelicContent.item("sealed_reagent_container"),
                 RelicContent.item("archive_document")
+        );
+    }
+
+    private static List<Item> coreFoodItems() {
+        return List.of(
+                RelicContent.item("canned_food"),
+                RelicContent.item("preserved_rations")
         );
     }
 }

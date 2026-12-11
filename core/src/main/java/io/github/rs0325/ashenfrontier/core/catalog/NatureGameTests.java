@@ -120,6 +120,7 @@ public final class NatureGameTests {
                 CoreCreativeTab.NATURAL_BLOCKS.get(),
                 CoreCreativeTab.FUNCTIONAL_BLOCKS.get(),
                 CoreCreativeTab.TOOLS.get(),
+                CoreCreativeTab.FOOD.get(),
                 CoreCreativeTab.MATERIALS.get());
         var displayed = new java.util.ArrayList<net.minecraft.world.item.Item>();
         var seen = new java.util.HashSet<net.minecraft.world.item.Item>();
@@ -135,7 +136,7 @@ public final class NatureGameTests {
                 .filter(item -> BuiltInRegistries.ITEM.getKey(item).getNamespace().equals(AshenFrontierCore.NAMESPACE))
                 .filter(item -> !RelicCatalog.isLegacy(BuiltInRegistries.ITEM.getKey(item).getPath())).toList();
         helper.assertTrue(displayed.size() == expected.size() && seen.containsAll(expected),
-                "旧壁・旧鉄筋/RCを除く全アイテムを5タブへ重複・欠落なく表示: actual=" + displayed.size() + " expected=" + expected.size());
+                "旧壁・旧鉄筋/RCを除く全アイテムを6タブへ重複・欠落なく表示: actual=" + displayed.size() + " expected=" + expected.size());
         helper.assertTrue(displayed.stream().noneMatch(item ->
                 RelicCatalog.isLegacy(BuiltInRegistries.ITEM.getKey(item).getPath())), "旧壁・旧鉄筋/RCが新一覧へ表示された");
         helper.assertTrue(displayed.stream().noneMatch(item -> item.getDefaultInstance().is(
@@ -145,6 +146,8 @@ public final class NatureGameTests {
                 .map(stack -> BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath()).toList();
         helper.assertTrue(buildingIds.size() == 151, "建築ブロック件数: " + buildingIds.size());
         helper.assertTrue(CoreCreativeTab.NATURAL_BLOCKS.get().getDisplayItems().size() == 78, "自然ブロック件数");
+        helper.assertTrue(CoreCreativeTab.TOOLS.get().getDisplayItems().size() == 12, "ツール件数");
+        helper.assertTrue(CoreCreativeTab.FOOD.get().getDisplayItems().size() == 2, "食料件数");
         assertAscendingOrder(helper, buildingIds,
                 "reinforced_concrete_floor", "weathered_reinforced_concrete",
                 "cracked_reinforced_concrete", "lightly_spalled_reinforced_concrete_mesh",
