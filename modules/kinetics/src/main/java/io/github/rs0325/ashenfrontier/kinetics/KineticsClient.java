@@ -8,7 +8,9 @@ import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -26,6 +28,10 @@ public final class KineticsClient {
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(KineticsContent.KINETIC_ENTITY.get(), KineticRenderer::new);
+        event.registerBlockEntityRenderer(KineticsContent.WATERWHEEL_ENTITY.get(),
+                ctx -> new RotorRenderer<WaterwheelBlockEntity>(ctx, WaterwheelBlockEntity::omegaRadS, WaterwheelBlockEntity::axis, 3.0));
+        event.registerBlockEntityRenderer(KineticsContent.WINDMILL_ENTITY.get(),
+                ctx -> new RotorRenderer<WindmillBlockEntity>(ctx, WindmillBlockEntity::omegaRadS, WindmillBlockEntity::axis, 5.0));
     }
 
     private static final class KineticRenderer implements BlockEntityRenderer<KineticBlockEntity> {
@@ -67,10 +73,61 @@ public final class KineticsClient {
             poseStack.popPose();
         }
 
-        private static boolean withinAnimationDistance(KineticBlockEntity entity) {
+        private static boolean withinAnimationDistance(BlockEntity entity) {
             int maxDist = KineticsConfig.animationRenderDistance();
             var camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
             return entity.getBlockPos().getCenter().distanceToSqr(camera) <= (double) maxDist * maxDist;
+        }
+    }
+
+    private static final class RotorRenderer<T extends BlockEntity> implements BlockEntityRenderer<T> {
+        private final BlockRenderDispatcher blockRenderer;
+        private final java.util.function.ToDoubleFunction<T> omegaGetter;
+        private final java.util.function.Function<T, Direction.Axis> axisGetter;
+        private final double boundsSize;
+
+        RotorRenderer(BlockEntityRendererProvider.Context ctx,
+                      java.util.function.ToDoubleFunction<T> omegaGetter,
+                      java.util.function.Function<T, Direction.Axis> axisGetter,
+                      double boundsSize) {
+            this.blockRenderer = ctx.getBlockRenderDispatcher();
+            this.omegaGetter = omegaGetter;
+            this.axisGetter = axisGetter;
+            this.boundsSize = boundsSize;
+        }
+
+        @Override
+        public void render(T entity, float partialTick, PoseStack poseStack,
+                           MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
+            var level = entity.getLevel();
+            if (level == null) return;
+            BlockState state = entity.getBlockState();
+            double omega = omegaGetter.applyAsDouble(entity);
+            boolean animate = !KineticsConfig.simplifiedAnimation()
+                    && KineticsConfig.animationRenderDistance() > 0
+                    && Math.abs(omega) >= 1e-4
+                    && KineticRenderer.withinAnimationDistance(entity);
+
+            poseStack.pushPose();
+            if (animate) {
+                double timeSeconds = (level.getGameTime() + partialTick) / 20.0;
+                float angleRad = (float) ((omega * timeSeconds) % (Math.PI * 2.0));
+                Direction.Axis axis = axisGetter.apply(entity);
+                poseStack.translate(0.5, 0.5, 0.5);
+                switch (axis) {
+                    case X -> poseStack.mulPose(Axis.XP.rotation(angleRad));
+                    case Y -> poseStack.mulPose(Axis.YP.rotation(angleRad));
+                    case Z -> poseStack.mulPose(Axis.ZP.rotation(angleRad));
+                }
+                poseStack.translate(-0.5, -0.5, -0.5);
+            }
+            blockRenderer.renderSingleBlock(state, poseStack, bufferSource, packedLight, packedOverlay);
+            poseStack.popPose();
+        }
+
+        @Override
+        public AABB getRenderBoundingBox(T blockEntity) {
+            return AABB.ofSize(blockEntity.getBlockPos().getCenter(), boundsSize, boundsSize, boundsSize);
         }
     }
 }

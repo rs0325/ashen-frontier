@@ -1,0 +1,94 @@
+{
+  "textures": {
+    "sail": "ashen_frontier:block/windmill_sail",
+    "shaft": "ashen_frontier:block/wooden_shaft",
+    "end": "ashen_frontier:block/wooden_shaft_end",
+    "particle": "ashen_frontier:block/windmill_sail"
+  },
+  "elements": [
+    {
+      "from": [5, 5, 2],
+      "to": [11, 11, 16],
+      "faces": {
+        "north": {"texture": "#end"},
+        "south": {"texture": "#end"},
+        "up": {"texture": "#shaft"},
+        "down": {"texture": "#shaft"},
+        "east": {"texture": "#shaft"},
+        "west": {"texture": "#shaft"}
+      }
+    },
+    {
+      "from": [7, -16, 1],
+      "to": [9, 32, 3],
+      "faces": {
+        "north": {"texture": "#shaft"},
+        "south": {"texture": "#shaft"},
+        "up": {"texture": "#end"},
+        "down": {"texture": "#end"},
+        "east": {"texture": "#shaft"},
+        "west": {"texture": "#shaft"}
+      }
+    },
+    {
+      "from": [-16, 7, 1],
+      "to": [32, 9, 3],
+      "faces": {
+        "north": {"texture": "#shaft"},
+        "south": {"texture": "#shaft"},
+        "up": {"texture": "#shaft"},
+        "down": {"texture": "#shaft"},
+        "east": {"texture": "#end"},
+        "west": {"texture": "#end"}
+      }
+    },
+    {
+      "from": [9, 12, 1.5],
+      "to": [16, 31, 2.5],
+      "faces": {
+        "north": {"texture": "#sail"},
+        "south": {"texture": "#sail"},
+        "up": {"texture": "#sail"},
+        "down": {"texture": "#sail"},
+        "east": {"texture": "#sail"},
+        "west": {"texture": "#sail"}
+      }
+    },
+    {
+      "from": [0, -15, 1.5],
+      "to": [7, 4, 2.5],
+      "faces": {
+        "north": {"texture": "#sail"},
+        "south": {"texture": "#sail"},
+        "up": {"texture": "#sail"},
+        "down": {"texture": "#sail"},
+        "east": {"texture": "#sail"},
+        "west": {"texture": "#sail"}
+      }
+    },
+    {
+      "from": [12, 0, 1.5],
+      "to": [31, 7, 2.5],
+      "faces": {
+        "north": {"texture": "#sail"},
+        "south": {"texture": "#sail"},
+        "up": {"texture": "#sail"},
+        "down": {"texture": "#sail"},
+        "east": {"texture": "#sail"},
+        "west": {"texture": "#sail"}
+      }
+    },
+    {
+      "from": [-15, 9, 1.5],
+      "to": [4, 16, 2.5],
+      "faces": {
+        "north": {"texture": "#sail"},
+        "south": {"texture": "#sail"},
+        "up": {"texture": "#sail"},
+        "down": {"texture": "#sail"},
+        "east": {"texture": "#sail"},
+        "west": {"texture": "#sail"}
+      }
+    }
+  ]
+}

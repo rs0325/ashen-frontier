@@ -18,7 +18,14 @@ evaluationDependsOn(primitiveFixtureProject)
 neoForge.mods.register("ashen_frontier_primitive") {
     sourceSet(project(primitiveFixtureProject).sourceSets.main.get())
 }
+val kineticsFixtureProject = ":kinetics:${project.name}"
+evaluationDependsOn(kineticsFixtureProject)
+neoForge.mods.register("ashen_frontier_kinetics") {
+    sourceSet(project(kineticsFixtureProject).sourceSets.main.get())
+}
 neoForge.runs.configureEach {
     if (name == "gameTestServer") loadedMods.set(neoForge.mods)
-    else loadedMods.set(neoForge.mods.filter { it.name != "ashen_frontier_primitive" })
+    else loadedMods.set(neoForge.mods.filter {
+        it.name != "ashen_frontier_primitive" && it.name != "ashen_frontier_kinetics"
+    })
 }

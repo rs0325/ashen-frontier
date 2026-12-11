@@ -149,6 +149,7 @@ class KineticsDataTest {
         assertTrue(res.invalid().isEmpty(), "無効な研究定義がないこと: " + res.invalid());
         assertTrue(res.order().contains("ashen_frontier:t1/rotary_fundamentals"));
         assertTrue(res.order().contains("ashen_frontier:t1/power_transmission"));
+        assertTrue(res.order().contains("ashen_frontier:t1/natural_prime_movers"));
     }
 
     @Test
@@ -157,7 +158,8 @@ class KineticsDataTest {
         Path texDir = root.resolve("modules/kinetics/src/main/resources/assets/ashen_frontier/textures/item");
         List<String> expected = List.of(
                 "timber_board", "woven_belt", "wooden_mallet",
-                "hand_crank", "wooden_shaft", "small_wooden_gear", "large_wooden_gear", "wooden_pulley"
+                "hand_crank", "wooden_shaft", "small_wooden_gear", "large_wooden_gear", "wooden_pulley",
+                "waterwheel", "windmill"
         );
         for (String name : expected) {
             Path file = texDir.resolve(name + ".png");

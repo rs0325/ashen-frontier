@@ -1,0 +1,70 @@
+{
+  "textures": {
+    "paddle": "ashen_frontier:block/waterwheel_paddle",
+    "shaft": "ashen_frontier:block/wooden_shaft",
+    "end": "ashen_frontier:block/wooden_shaft_end",
+    "particle": "ashen_frontier:block/waterwheel_paddle"
+  },
+  "elements": [
+    {
+      "from": [6, 6, 0],
+      "to": [10, 10, 16],
+      "faces": {
+        "north": {"texture": "#end"},
+        "south": {"texture": "#end"},
+        "up": {"texture": "#shaft"},
+        "down": {"texture": "#shaft"},
+        "east": {"texture": "#shaft"},
+        "west": {"texture": "#shaft"}
+      }
+    },
+    {
+      "from": [6, -14, 5],
+      "to": [10, 30, 11],
+      "faces": {
+        "north": {"texture": "#paddle"},
+        "south": {"texture": "#paddle"},
+        "up": {"texture": "#paddle"},
+        "down": {"texture": "#paddle"},
+        "east": {"texture": "#paddle"},
+        "west": {"texture": "#paddle"}
+      }
+    },
+    {
+      "from": [-14, 6, 5],
+      "to": [30, 10, 11],
+      "faces": {
+        "north": {"texture": "#paddle"},
+        "south": {"texture": "#paddle"},
+        "up": {"texture": "#paddle"},
+        "down": {"texture": "#paddle"},
+        "east": {"texture": "#paddle"},
+        "west": {"texture": "#paddle"}
+      }
+    },
+    {
+      "from": [-10, -10, 4],
+      "to": [-6, 26, 12],
+      "faces": {
+        "north": {"texture": "#paddle"},
+        "south": {"texture": "#paddle"},
+        "up": {"texture": "#paddle"},
+        "down": {"texture": "#paddle"},
+        "east": {"texture": "#paddle"},
+        "west": {"texture": "#paddle"}
+      }
+    },
+    {
+      "from": [22, -10, 4],
+      "to": [26, 26, 12],
+      "faces": {
+        "north": {"texture": "#paddle"},
+        "south": {"texture": "#paddle"},
+        "up": {"texture": "#paddle"},
+        "down": {"texture": "#paddle"},
+        "east": {"texture": "#paddle"},
+        "west": {"texture": "#paddle"}
+      }
+    }
+  ]
+}

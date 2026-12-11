@@ -23,6 +23,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -44,6 +45,7 @@ public final class KineticBlockEntity extends BlockEntity implements KineticNode
 
     // 人力クランク状態（操作中のみ稼働）
     private UUID crankerUuid;
+    private WeakReference<ServerPlayer> crankerRef;
     private long crankUntilTick;
 
     // ベルト接続相手（プーリー用、dropOwnerで未ロード相方破壊時の複製を防止）
@@ -167,6 +169,7 @@ public final class KineticBlockEntity extends BlockEntity implements KineticNode
         }
         boolean wasActive = isCrankActive(level);
         crankerUuid = player.getUUID();
+        crankerRef = new WeakReference<>(player);
         crankUntilTick = level.getGameTime() + CRANK_DURATION_TICKS;
         level.scheduleTick(worldPosition, getBlockState().getBlock(), 10);
         if (!wasActive) {
@@ -185,6 +188,7 @@ public final class KineticBlockEntity extends BlockEntity implements KineticNode
             level.scheduleTick(worldPosition, getBlockState().getBlock(), 10);
         } else if (crankerUuid != null) {
             crankerUuid = null;
+            crankerRef = null;
             crankUntilTick = 0;
             KineticNetworkManager.get(level).markPowerDirty(worldPosition);
         }
@@ -194,6 +198,12 @@ public final class KineticBlockEntity extends BlockEntity implements KineticNode
         if (partType() != KineticPartType.HAND_CRANK || crankerUuid == null) return false;
         if (level.getGameTime() > crankUntilTick) return false;
         var player = level.getPlayerByUUID(crankerUuid);
+        if (player == null && crankerRef != null) {
+            var cached = crankerRef.get();
+            if (cached != null && cached.level() == level && !cached.isRemoved()) {
+                player = cached;
+            }
+        }
         return player != null && player.isAlive() && player.distanceToSqr(worldPosition.getCenter()) <= CRANK_MAX_DIST_SQR;
     }
 

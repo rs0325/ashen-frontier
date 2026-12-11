@@ -1,0 +1,21 @@
+{
+  "name": "research.ashen_frontier.t1.natural_prime_movers",
+  "description": "research.ashen_frontier.t1.natural_prime_movers.description",
+  "prerequisites": [
+    "ashen_frontier:t1/power_transmission"
+  ],
+  "conditions": [
+    {
+      "type": "ashen_frontier:kinetics_crafting",
+      "id": "timber_board"
+    },
+    {
+      "type": "ashen_frontier:kinetics_event",
+      "id": "natural_power_observed"
+    }
+  ],
+  "unlocks": [
+    "ashen_frontier:kinetics/waterwheel",
+    "ashen_frontier:kinetics/windmill"
+  ]
+}
