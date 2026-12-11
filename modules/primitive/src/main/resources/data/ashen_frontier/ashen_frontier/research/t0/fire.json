@@ -1,6 +1,8 @@
 {
   "name": "research.ashen_frontier.t0.fire",
   "description": "research.ashen_frontier.t0.fire.description",
+  "icon": "ashen_frontier:fire_drill",
+  "frame": "task",
   "prerequisites": [],
   "conditions": [
     {

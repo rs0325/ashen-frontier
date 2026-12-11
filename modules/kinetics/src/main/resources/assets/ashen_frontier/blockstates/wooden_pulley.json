@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "axis=y,large_pulley=false": {
+      "model": "ashen_frontier:block/wooden_pulley"
+    },
+    "axis=z,large_pulley=false": {
+      "model": "ashen_frontier:block/wooden_pulley",
+      "x": 90
+    },
+    "axis=x,large_pulley=false": {
+      "model": "ashen_frontier:block/wooden_pulley",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y,large_pulley=true": {
+      "model": "ashen_frontier:block/wooden_pulley"
+    },
+    "axis=z,large_pulley=true": {
+      "model": "ashen_frontier:block/wooden_pulley",
+      "x": 90
+    },
+    "axis=x,large_pulley=true": {
+      "model": "ashen_frontier:block/wooden_pulley",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

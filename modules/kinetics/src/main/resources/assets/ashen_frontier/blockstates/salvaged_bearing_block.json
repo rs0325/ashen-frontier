@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "ashen_frontier:block/salvaged_bearing_block"
+    },
+    "axis=z": {
+      "model": "ashen_frontier:block/salvaged_bearing_block",
+      "x": 90
+    },
+    "axis=x": {
+      "model": "ashen_frontier:block/salvaged_bearing_block",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

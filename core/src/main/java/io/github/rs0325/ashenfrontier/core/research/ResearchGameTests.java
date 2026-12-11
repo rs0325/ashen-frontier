@@ -4,8 +4,10 @@ import com.mojang.authlib.GameProfile;
 import io.github.rs0325.ashenfrontier.core.AshenFrontierCore;
 import io.github.rs0325.ashenfrontier.core.team.TeamData;
 import io.netty.buffer.Unpooled;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.item.Items;
 import net.minecraft.network.Connection;
 import net.minecraft.network.PacketSendListener;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -163,6 +165,67 @@ public class ResearchGameTests {
                     "再読み込みで研究進捗が更新されません");
         }
         helper.succeed();
+    }
+
+    @GameTest(template = "empty", templateNamespace = AshenFrontierCore.MOD_ID, timeoutTicks = 100)
+    public static void definitionsStreamCodecRoundTripsDisplayMetadata(GameTestHelper helper) {
+        var withMeta = new ResearchDefinitionsUpdate.Definition(
+                "ashen_frontier:t0/water_supply",
+                "research.ashen_frontier.t0.water_supply",
+                "research.ashen_frontier.t0.water_supply.description",
+                List.of("ashen_frontier:t0/pottery", "ashen_frontier:t0/fiberworking"),
+                List.of(new ResearchTree.Condition("ashen_frontier:water_event", "water_source_observed")),
+                List.of("ashen_frontier:primitive/hand_pump"),
+                "ashen_frontier:hand_pump",
+                ResearchTree.Frame.GOAL,
+                List.of("ashen_frontier:damaged_hand_pump")
+        );
+        var omittedMeta = ResearchDefinitionsUpdate.Definition.from(new ResearchTree.Definition(
+                "ashen_frontier:test/omitted",
+                "research.test.omitted",
+                "research.test.omitted.description",
+                List.of(),
+                List.of(),
+                List.of()
+        ));
+        var packet = new ResearchDefinitionsUpdate(List.of(withMeta, omittedMeta));
+        RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(),
+                helper.getLevel().registryAccess());
+        try {
+            ResearchDefinitionsUpdate.STREAM_CODEC.encode(buffer, packet);
+            ResearchDefinitionsUpdate decoded = ResearchDefinitionsUpdate.STREAM_CODEC.decode(buffer);
+            helper.assertTrue(packet.equals(decoded), "表示メタデータ付き研究定義がSTREAM_CODECで往復しません");
+            helper.assertTrue(decoded.definitions().get(1).icon().isEmpty()
+                    && decoded.definitions().get(1).frame() == ResearchTree.Frame.TASK
+                    && decoded.definitions().get(1).unlockItems().isEmpty(),
+                    "省略フィールドの既定値が保たれていません");
+        } finally {
+            buffer.release();
+        }
+        assertLoadedResearchDisplayMetadataValid(helper, List.of());
+        helper.succeed();
+    }
+
+    /** ロード済み全研究の icon / unlock_items がレジストリに実在し、必須研究IDが含まれることを検証する。 */
+    public static void assertLoadedResearchDisplayMetadataValid(GameTestHelper helper, List<String> requiredIds) {
+        var defs = ResearchManager.tree().definitions();
+        for (String requiredId : requiredIds) {
+            helper.assertTrue(defs.containsKey(requiredId), "必須の研究定義が読み込まれていません: " + requiredId);
+        }
+        for (var definition : defs.values()) {
+            if (!definition.icon().isEmpty()) {
+                ResourceLocation iconId = ResourceLocation.parse(definition.icon());
+                helper.assertTrue(BuiltInRegistries.ITEM.containsKey(iconId)
+                        && BuiltInRegistries.ITEM.get(iconId) != Items.AIR,
+                        "研究アイコンのアイテムが未登録です: " + definition.id() + " -> " + definition.icon());
+            }
+            for (String unlockItem : definition.unlockItems()) {
+                ResourceLocation itemId = ResourceLocation.parse(unlockItem);
+                helper.assertTrue(BuiltInRegistries.ITEM.containsKey(itemId)
+                        && BuiltInRegistries.ITEM.get(itemId) != Items.AIR,
+                        "unlock_itemsのアイテムが未登録です: " + definition.id() + " -> " + unlockItem);
+            }
+        }
     }
 
     private static final class RecordingPlayer implements AutoCloseable {

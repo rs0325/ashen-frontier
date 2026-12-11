@@ -18,7 +18,12 @@ public interface WaterSourceAccessProvider {
     /** 実際の回収イベントからだけ呼ぶ固体源の解決。通常の位置照会で搬出しない。 */
     default Optional<Access> resolveIce(ServerLevel level, BlockPos pos, BlockState removed) { return Optional.empty(); }
 
-    record Access(WaterSourceKey key, boolean designatedOceanSource, int headY) {
-        public Access(WaterSourceKey key, boolean designatedOceanSource) { this(key, designatedOceanSource, Integer.MAX_VALUE); }
+    record Access(WaterSourceKey key, boolean designatedOceanSource, int headY, double exactHeadY) {
+        public Access(WaterSourceKey key, boolean designatedOceanSource) {
+            this(key, designatedOceanSource, Integer.MAX_VALUE, Double.POSITIVE_INFINITY);
+        }
+        public Access(WaterSourceKey key, boolean designatedOceanSource, int headY) {
+            this(key, designatedOceanSource, headY, headY == Integer.MAX_VALUE ? Double.POSITIVE_INFINITY : headY);
+        }
     }
 }

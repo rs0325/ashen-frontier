@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "ashen_frontier:block/wooden_gearbox"
+    },
+    "axis=z": {
+      "model": "ashen_frontier:block/wooden_gearbox",
+      "x": 90
+    },
+    "axis=x": {
+      "model": "ashen_frontier:block/wooden_gearbox",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

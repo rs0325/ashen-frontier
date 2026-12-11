@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "ashen_frontier:block/salvaged_bearing_block_end",
+    "side": "ashen_frontier:block/salvaged_bearing_block"
+  }
+}

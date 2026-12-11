@@ -1,5 +1,6 @@
 package io.github.rs0325.ashenfrontier.core.recipe.emi;
 
+import dev.emi.emi.api.EmiApi;
 import dev.emi.emi.api.EmiEntrypoint;
 import dev.emi.emi.api.EmiPlugin;
 import dev.emi.emi.api.EmiRegistry;
@@ -10,6 +11,7 @@ import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.api.widget.WidgetHolder;
 import io.github.rs0325.ashenfrontier.core.recipe.CommonRecipe;
 import io.github.rs0325.ashenfrontier.core.recipe.RecipeTypeRegistry;
+import io.github.rs0325.ashenfrontier.core.recipe.RecipeViewerBridge;
 import io.github.rs0325.ashenfrontier.core.vanilla.RemovedItems;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicCatalog;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -24,8 +26,18 @@ import java.util.List;
 
 @EmiEntrypoint
 public final class AshenFrontierEmiPlugin implements EmiPlugin {
+    private static boolean bridgeRegistered;
+
     @Override
     public void register(EmiRegistry registry) {
+        if (!bridgeRegistered) {
+            bridgeRegistered = true;
+            RecipeViewerBridge.registerOpener(stack -> {
+                if (stack.isEmpty()) return false;
+                EmiApi.displayRecipes(EmiStack.of(stack.copyWithCount(1)));
+                return true;
+            });
+        }
         registry.removeEmiStacks(stack -> RemovedItems.isRemoved(stack.getItemStack()));
         registry.removeEmiStacks(stack -> RelicCatalog.isLegacy(
                 BuiltInRegistries.ITEM.getKey(stack.getItemStack().getItem()).getPath())

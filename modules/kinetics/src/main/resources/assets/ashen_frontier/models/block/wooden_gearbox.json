@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "ashen_frontier:block/wooden_gearbox",
+    "side": "ashen_frontier:block/wooden_gearbox_port"
+  }
+}

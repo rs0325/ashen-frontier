@@ -24,6 +24,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.BiPredicate;
 
@@ -77,6 +78,21 @@ public final class ResearchManager {
         return TeamData.get(player.getServer()).teamFor(player.getUUID())
                 .map(team -> ResearchProgress.get(player.getServer()).isUnlocked(team.id(), research.toString()))
                 .orElse(false);
+    }
+
+    /** チームUUID（または操作者プレイヤーUUID）の研究解放状態を返す。無人設備のサーバー側照合用。 */
+    public static boolean isUnlocked(MinecraftServer server, UUID teamOrPlayerId, ResourceLocation research) {
+        ResearchProgress progress = ResearchProgress.get(server);
+        if (progress.isUnlocked(teamOrPlayerId.toString(), research.toString())) return true;
+        return TeamData.get(server).teamFor(teamOrPlayerId)
+                .map(team -> progress.isUnlocked(team.id(), research.toString()))
+                .orElse(false);
+    }
+
+    /** プレイヤー所属チームのUUIDを返す。設備設置・レシピ選択時のoperatorTeamId記録用。 */
+    public static Optional<UUID> teamUuid(ServerPlayer player) {
+        return TeamData.get(player.getServer()).teamFor(player.getUUID())
+                .map(team -> UUID.fromString(team.id()));
     }
     public static void report(ServerPlayer player, ResourceLocation type, String conditionId) {
         BiPredicate<ServerPlayer, String> validator = CONDITION_TYPES.get(type);
@@ -160,15 +176,26 @@ public final class ResearchManager {
                         String conditionType = ResourceLocation.parse(c.get("type").getAsString()).toString();
                         conditions.add(new ResearchTree.Condition(conditionType, c.get("id").getAsString()));
                     }
+                    String icon = optionalLocation(value, "icon");
+                    ResearchTree.Frame frame = value.has("frame") && !value.get("frame").isJsonNull()
+                            ? ResearchTree.Frame.parse(value.get("frame").getAsString())
+                            : ResearchTree.Frame.TASK;
+                    List<String> unlockItems = locations(value.getAsJsonArray("unlock_items"));
                     definitions.put(researchId, new ResearchTree.Definition(researchId, value.get("name").getAsString(),
                             value.get("description").getAsString(), prerequisites, conditions,
-                            locations(value.getAsJsonArray("unlocks"))));
+                            locations(value.getAsJsonArray("unlocks")), icon, frame, unlockItems));
                 } catch (RuntimeException exception) {
                     AshenFrontierCore.LOGGER.error("研究定義 {} を読み込めません", id, exception);
                 }
             });
             tree = ResearchTree.resolve(definitions);
             tree.invalid().forEach(id -> AshenFrontierCore.LOGGER.error("前提が不正な研究 {} を無効化しました", id));
+        }
+        private static String optionalLocation(JsonObject value, String key) {
+            if (!value.has(key) || value.get(key).isJsonNull()) return "";
+            String raw = value.get(key).getAsString();
+            if (raw.isBlank()) return "";
+            return ResourceLocation.parse(raw).toString();
         }
         private static List<String> locations(JsonArray array) {
             List<String> result = new ArrayList<>();

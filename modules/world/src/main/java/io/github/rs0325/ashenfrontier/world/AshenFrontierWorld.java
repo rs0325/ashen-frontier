@@ -108,7 +108,7 @@ public final class AshenFrontierWorld {
         var level = event.getServer().overworld();
         configureFixedMap(level, level.getChunkSource().getGenerator());
         if (level.getChunkSource().getGenerator() instanceof FixedMapChunkGenerator fixed)
-            FixedWaterSources.connect(level, fixed);
+            DynamicWaterSources.connect(level, fixed);
         FixedShelter.initialize(level);
     }
 
@@ -116,7 +116,7 @@ public final class AshenFrontierWorld {
         if (!(event.getLevel() instanceof ServerLevel level)
                 || !(level.getChunkSource().getGenerator() instanceof FixedMapChunkGenerator fixed)
                 || !fixed.mapVersion().mapVersion().equals("earth_002")) return;
-        FixedWaterSources.newWorld(level);
+        DynamicWaterSources.newWorld(level);
         level.setDefaultSpawnPos(initialSpawn(fixed), 0);
         event.setCanceled(true);
     }

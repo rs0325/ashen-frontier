@@ -1,0 +1,23 @@
+{
+  "name": "research.ashen_frontier.t1.power_transmission",
+  "description": "research.ashen_frontier.t1.power_transmission.description",
+  "prerequisites": [
+    "ashen_frontier:t1/rotary_fundamentals"
+  ],
+  "conditions": [
+    {
+      "type": "ashen_frontier:kinetics_item",
+      "id": "gear_obtained"
+    },
+    {
+      "type": "ashen_frontier:kinetics_event",
+      "id": "network_operated"
+    }
+  ],
+  "unlocks": [
+    "ashen_frontier:kinetics/woven_belt",
+    "ashen_frontier:kinetics/wooden_gearbox",
+    "ashen_frontier:kinetics/salvaged_gearbox",
+    "ashen_frontier:kinetics/wooden_pulley"
+  ]
+}

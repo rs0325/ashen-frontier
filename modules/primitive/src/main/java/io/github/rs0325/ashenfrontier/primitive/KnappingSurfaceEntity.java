@@ -89,7 +89,8 @@ public final class KnappingSurfaceEntity extends BlockEntity implements WaterTan
             } else player.sendSystemMessage(WaterTransfers.containerToTank(player, hand, this, player.isShiftKeyDown() ? 4 : 1).message());
         } else if (!held.isEmpty() && !station.active()) {
             if (held.is(RelicContent.item("stone_hammer")) || held.is(PrimitiveContent.item("stone_flake"))
-                    || held.is(PrimitiveContent.item("biface"))) {
+                    || held.is(PrimitiveContent.item("biface")) || held.is(PrimitiveContent.item("stone_adze"))
+                    || held.is(PrimitiveContent.item("hafted_axe"))) {
                 give(player, station.tool());
                 ItemStack moved = player.isCreative() ? held.copyWithCount(1) : held.split(1);
                 if (!moved.has(ItemProperties.WEAR)) moved.set(ItemProperties.WEAR, ItemProperties.Wear.of(0, 64));
@@ -199,6 +200,7 @@ public final class KnappingSurfaceEntity extends BlockEntity implements WaterTan
                         .orElseGet(() -> station.output(0));
                 String output = BuiltInRegistries.ITEM.getKey(primaryOutput.getItem()).getPath();
                 ResearchManager.report(serverPlayer, AshenFrontierCore.id("primitive_crafting"), output);
+                ResearchManager.report(serverPlayer, AshenFrontierCore.id("kinetics_crafting"), output);
                 for (var listener : FINISH_LISTENERS) listener.accept(serverPlayer, primaryOutput.copy());
                 worker = null;
                 serverPlayer.sendSystemMessage(Component.translatable("primitive.ashen_frontier.finished"));
