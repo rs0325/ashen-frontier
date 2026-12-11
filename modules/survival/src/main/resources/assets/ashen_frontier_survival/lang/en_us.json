@@ -49,8 +49,6 @@
   "survival.ashen_frontier.belongings.partial": "Recovered part of the belongings (%s items remaining). Free inventory space to collect the rest.",
   "survival.ashen_frontier.belongings.full": "Inventory is full; could not recover belongings.",
   "survival.ashen_frontier.belongings.denied": "Only the owner or a member of the same team can recover these belongings.",
-  "command.ashen_frontier.rescue.physiology": "Reset physiology state for %s.",
-  "command.ashen_frontier.rescue.physiology_dead": "%s is currently fainted; reset physiology after respawn.",
   "survival.ashen_frontier.symptom.17": "Gastrointestinal distress (%s)",
   "survival.ashen_frontier.remedy.17": "Keep hydrated with clean water, eat well, and rest.",
   "survival.ashen_frontier.symptom.18": "Wound fever (%s)",

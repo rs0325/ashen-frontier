@@ -115,10 +115,9 @@ public class ResearchGameTests {
                 progress.record(team.id(), condition.type() + ":" + condition.id());
             }
             helper.assertTrue(!progress.isUnlocked(team.id(), definition.id()), "修復前から解放されています");
-            int result = server.getCommands().getDispatcher().execute(
-                    "ashenfrontier rescue repair " + owner.player.getGameProfile().getName(),
-                    server.createCommandSourceStack().withPermission(2));
-            helper.assertTrue(result == 1 && progress.isUnlocked(team.id(), definition.id()), "救済修復に失敗しました");
+            boolean changed = progress.recalculate(team.id(), ResearchManager.tree());
+            ResearchManager.syncTeam(server, team);
+            helper.assertTrue(changed && progress.isUnlocked(team.id(), definition.id()), "再計算による解放に失敗しました");
             helper.assertTrue(owner.updates().size() == 1 && member.updates().size() == 1,
                     "オンラインのチーム全員に全量同期されません");
             var update = owner.updates().getFirst();

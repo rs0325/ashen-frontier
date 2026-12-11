@@ -126,11 +126,16 @@ class RuinModelTest {
                 var parts = blockstate.getAsJsonArray("multipart");
                 assertEquals(7, parts.size(), id);
                 for (int p = 1; p < parts.size(); p++) {
-                    var apply = parts.get(p).getAsJsonObject().getAsJsonObject("apply");
+                    var partObj = parts.get(p).getAsJsonObject();
+                    var apply = partObj.getAsJsonObject("apply");
+                    var when = partObj.getAsJsonObject("when");
                     assertTrue(apply.has("uvlock") && apply.get("uvlock").getAsBoolean(),
                             "中小鉄骨の腕multipartにuvlock=trueがない: " + id);
+                    boolean xAxis = when.has("west") || when.has("east");
+                    assertEquals("ashen_frontier:block/" + id + (xAxis ? "_arm_x" : "_arm"),
+                            apply.get("model").getAsString(), "中小鉄骨の軸別腕モデルが不正: " + id);
                 }
-                for (String part : new String[]{"_core", "_arm", "_inventory"}) {
+                for (String part : new String[]{"_core", "_arm", "_arm_x", "_inventory"}) {
                     var model = json("models/block/" + id + part);
                     var textures = model.getAsJsonObject("textures");
                     assertEquals("ashen_frontier:block/" + large, textures.get("all").getAsString(), id + part);
@@ -138,7 +143,7 @@ class RuinModelTest {
                     assertEquals(0, duplicateExteriorCells(model.getAsJsonArray("elements")), id + part);
                 }
                 var coreElements = json("models/block/" + id + "_core").getAsJsonArray("elements");
-                assertEquals(5, coreElements.size(), "中小鉄骨コアがH形仕口(5box)でない: " + id);
+                assertEquals(3, coreElements.size(), "中小鉄骨コアが大鉄骨と同じH形(3box)でない: " + id);
                 var armElements = json("models/block/" + id + "_arm").getAsJsonArray("elements");
                 int expectedArmBoxes = stage.equals("section_loss") ? 4 : 3;
                 assertEquals(expectedArmBoxes, armElements.size(), "中小鉄骨腕がH形断面box数でない: " + id);
@@ -158,6 +163,26 @@ class RuinModelTest {
                     }
                 }
                 assertTrue(sawNorthCull, id);
+
+                var armXElements = json("models/block/" + id + "_arm_x").getAsJsonArray("elements");
+                assertEquals(expectedArmBoxes, armXElements.size(), "中小鉄骨X軸腕がH形断面box数でない: " + id);
+                boolean sawWestCull = false;
+                for (var element : armXElements) {
+                    var obj = element.getAsJsonObject();
+                    var from = obj.getAsJsonArray("from");
+                    var to = obj.getAsJsonArray("to");
+                    var faces = obj.getAsJsonObject("faces");
+                    int toX = to.get(0).getAsInt();
+                    if (toX == coreMinZ || toX == 7) {
+                        assertFalse(faces.has("east"), "コア接合側の東端面が省略されていない: " + id);
+                    }
+                    if (from.get(0).getAsInt() == 0) {
+                        assertEquals("west", faces.getAsJsonObject("west").get("cullface").getAsString(),
+                                "西外端面にcullfaceがない: " + id);
+                        sawWestCull = true;
+                    }
+                }
+                assertTrue(sawWestCull, id);
             }
         }
     }

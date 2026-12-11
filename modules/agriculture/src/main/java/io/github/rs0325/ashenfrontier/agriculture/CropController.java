@@ -27,6 +27,7 @@ import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -217,15 +218,30 @@ public final class CropController {
     }
 
     private static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        var level = player.serverLevel();
+        var level = event.getLevel();
         var pos = event.getPos();
         var state = level.getBlockState(pos);
-        var held = player.getItemInHand(event.getHand());
+        var held = event.getEntity().getItemInHand(event.getHand());
+
+        if (level.isClientSide) {
+            if (state.getBlock() instanceof CultivatedCropBlock) {
+                event.setCancellationResult(InteractionResult.SUCCESS);
+                event.setCanceled(true);
+                return;
+            }
+            if ((held.is(AgricultureContent.item("compost")) || (held.is(NatureContent.item("preserved_seed")) && level.getBlockState(pos.above()).isAir()))
+                    && soilQualityAt(level, pos) != null) {
+                event.setCancellationResult(InteractionResult.SUCCESS);
+                event.setCanceled(true);
+            }
+            return;
+        }
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        var serverLevel = player.serverLevel();
 
         // 1. 既存作物ブロックへの操作（灌水・採種切替・収穫・母株再取得・状態確認）
         if (state.getBlock() instanceof CultivatedCropBlock
-                && level.getBlockEntity(pos) instanceof CultivatedCropEntity entity) {
+                && serverLevel.getBlockEntity(pos) instanceof CultivatedCropEntity entity) {
             interactCrop(entity, player, event.getHand());
             event.setCancellationResult(InteractionResult.SUCCESS);
             event.setCanceled(true);
@@ -234,9 +250,9 @@ public final class CropController {
 
         // 2. 土ブロックへの堆肥施用
         if (held.is(AgricultureContent.item("compost"))) {
-            var soil = soilQualityAt(level, pos);
+            var soil = soilQualityAt(serverLevel, pos);
             if (soil != null) {
-                applyCompost(level, pos, soil, player, held);
+                applyCompost(serverLevel, pos, soil, player, held);
                 event.setCancellationResult(InteractionResult.SUCCESS);
                 event.setCanceled(true);
                 return;
@@ -245,9 +261,9 @@ public final class CropController {
 
         // 3. 土ブロックへの播種（preserved_seed）
         if (held.is(NatureContent.item("preserved_seed"))) {
-            var soil = soilQualityAt(level, pos);
-            if (soil != null && level.getBlockState(pos.above()).isAir()) {
-                sowSeed(level, pos, soil, player, held);
+            var soil = soilQualityAt(serverLevel, pos);
+            if (soil != null && serverLevel.getBlockState(pos.above()).isAir()) {
+                sowSeed(serverLevel, pos, soil, player, held);
                 event.setCancellationResult(InteractionResult.SUCCESS);
                 event.setCanceled(true);
             }
@@ -657,8 +673,29 @@ public final class CropController {
             case "crop_residue" -> {
                 if ("heated".equals(stack.get(AgricultureContent.SUBSTRATE_STATE.get()))) {
                     event.getToolTip().add(Component.translatable("agriculture.ashen_frontier.tooltip.heated_substrate"));
+                } else {
+                    event.getToolTip().add(Component.translatable("agriculture.ashen_frontier.tooltip.crop_residue"));
                 }
             }
+            case "preserved_seed" -> {
+                var speciesLoc = stack.get(FoodProperties.CROP_SPECIES.get());
+                var speciesOpt = speciesLoc != null ? CropSpecies.fromId(speciesLoc.getPath()) : Optional.<CropSpecies>empty();
+                if (speciesOpt.isPresent() && speciesOpt.get().isPlantCrop()) {
+                    event.getToolTip().add(Component.translatable(speciesOpt.get().edible
+                            ? "agriculture.ashen_frontier.tooltip.seed_edible"
+                            : "agriculture.ashen_frontier.tooltip.seed_nonfood"));
+                } else {
+                    event.getToolTip().add(Component.translatable("agriculture.ashen_frontier.tooltip.seed_unspecified"));
+                }
+            }
+            case "preserved_fungus" ->
+                    event.getToolTip().add(Component.translatable("agriculture.ashen_frontier.tooltip.fungus_spawn"));
+            case "barley_crop", "soybean_crop", "leafy_crop", "flax_crop", "coppice_willow" ->
+                    event.getToolTip().add(Component.translatable("agriculture.ashen_frontier.tooltip.crop_block"));
+            case "compost_bin" ->
+                    event.getToolTip().add(Component.translatable("agriculture.ashen_frontier.tooltip.compost_bin"));
+            case "mushroom_bed" ->
+                    event.getToolTip().add(Component.translatable("agriculture.ashen_frontier.tooltip.mushroom_bed"));
             case "fuelwood" -> {
                 if (stack.getOrDefault(NatureProperties.MOISTURE.get(), 0.0) > 0) {
                     event.getToolTip().add(Component.translatable("agriculture.ashen_frontier.tooltip.wet_fuelwood"));
@@ -681,7 +718,7 @@ public final class CropController {
         return CropSpecies.fromBlockId(blockPath);
     }
 
-    private static CultivationModel.SoilQuality soilQualityAt(ServerLevel level, BlockPos pos) {
+    private static CultivationModel.SoilQuality soilQualityAt(Level level, BlockPos pos) {
         var path = BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock()).getPath();
         return CultivationModel.SoilQuality.fromBlockPath(path);
     }

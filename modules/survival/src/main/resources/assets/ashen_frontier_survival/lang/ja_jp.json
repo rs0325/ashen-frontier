@@ -49,8 +49,6 @@
   "survival.ashen_frontier.belongings.partial": "一部の遺留品を回収しました（残り %s 個）。所持品に空きを作って再回収してください。",
   "survival.ashen_frontier.belongings.full": "所持品がいっぱいのため遺留品を回収できません。",
   "survival.ashen_frontier.belongings.denied": "この遺留品は本人または同じチームのメンバーのみ回収できます。",
-  "command.ashen_frontier.rescue.physiology": "%s の生理状態を初期化しました。",
-  "command.ashen_frontier.rescue.physiology_dead": "%s は気絶中のため、復帰後に生理状態を初期化してください。",
   "survival.ashen_frontier.symptom.17": "腹痛・下痢（%s）",
   "survival.ashen_frontier.remedy.17": "清浄水で補水し、食事と安静を保ってください。",
   "survival.ashen_frontier.symptom.18": "創傷の発熱（%s）",

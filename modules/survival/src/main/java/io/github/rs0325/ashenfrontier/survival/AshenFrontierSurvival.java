@@ -9,14 +9,10 @@ import io.github.rs0325.ashenfrontier.core.food.FoodProperties;
 import io.github.rs0325.ashenfrontier.core.food.FoodStorage;
 import io.github.rs0325.ashenfrontier.core.food.IntakeRules;
 import io.github.rs0325.ashenfrontier.core.medical.InfectionContactEvent;
-import io.github.rs0325.ashenfrontier.core.rescue.RescueCommands;
-import io.github.rs0325.ashenfrontier.core.team.TeamCommands;
 import io.github.rs0325.ashenfrontier.core.team.TeamData;
 import io.github.rs0325.ashenfrontier.core.terminal.TerminalAttachments;
 import io.github.rs0325.ashenfrontier.core.terminal.TerminalModulesUpdate;
 import io.github.rs0325.ashenfrontier.world.BlockContamination;
-import net.minecraft.commands.Commands;
-import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -44,7 +40,6 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
@@ -154,7 +149,6 @@ public final class AshenFrontierSurvival {
                 PacketDistributor.sendToPlayer(player,new TerminalModulesUpdate(List.copyOf(player.getData(TerminalAttachments.MODULES))));
             }
         });
-        NeoForge.EVENT_BUS.addListener(AshenFrontierSurvival::registerCommands);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGH,AshenFrontierSurvival::tick);
         NeoForge.EVENT_BUS.addListener(AshenFrontierSurvival::playerTick);
         NeoForge.EVENT_BUS.addListener(AshenFrontierSurvival::damage);
@@ -251,30 +245,6 @@ public final class AshenFrontierSurvival {
             player.sendSystemMessage(Component.translatable("survival.ashen_frontier.belongings.created",
                     belongings.blockPosition().toShortString()));
         }
-    }
-    private static void registerCommands(RegisterCommandsEvent event) {
-        TeamCommands.addSubcommand(event,Commands.literal("rescue").requires(source->source.hasPermission(2))
-                .then(Commands.literal("physiology").then(Commands.argument("player",EntityArgument.player())
-                        .executes(context->{
-                            var source=context.getSource();
-                            var target=EntityArgument.getPlayer(context,"player");
-                            if(!target.isAlive()) {
-                                source.sendFailure(Component.translatable("command.ashen_frontier.rescue.physiology_dead",
-                                        target.getGameProfile().getName()));
-                                return 0;
-                            }
-                            IntakeService.clear(target);
-                            MedicalService.clear(target);
-                            var previous=ACTIVE.remove(target);
-                            if(previous!=null)previous.logout();
-                            SurvivalRuntime.releaseAllLeases(source.getServer(),target.getData(DATA));
-                            target.setData(DATA,new PhysiologyData());
-                            login(new PlayerEvent.PlayerLoggedInEvent(target));
-                            RescueCommands.log(source,target,"physiology_reset");
-                            source.sendSuccess(()->Component.translatable("command.ashen_frontier.rescue.physiology",
-                                    target.getGameProfile().getName()),true);
-                            return 1;
-                        }))));
     }
     static void unschedule(SurvivalRuntime runtime) {
         var set=DUE.get(runtime.scheduled);

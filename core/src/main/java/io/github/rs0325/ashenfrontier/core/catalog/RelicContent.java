@@ -99,13 +99,17 @@ public final class RelicContent {
         if (entry.shape() != null && !entry.shape().equals("cube")
                 && !entry.shape().equals("stairs") && !entry.shape().equals("slab")) {
             if (entry.shape().endsWith("medium_beam")) {
+                boolean damaged = entry.shape().startsWith("damaged_");
                 return new RuinSteelFrameBlock(RuinGeometry.MEDIUM_BEAM_CORE,
-                        entry.shape().startsWith("damaged_") ? RuinGeometry.DAMAGED_MEDIUM_BEAM_ARM : RuinGeometry.MEDIUM_BEAM_ARM,
+                        damaged ? RuinGeometry.DAMAGED_MEDIUM_BEAM_ARM : RuinGeometry.MEDIUM_BEAM_ARM,
+                        damaged ? RuinGeometry.DAMAGED_MEDIUM_BEAM_ARM_X : RuinGeometry.MEDIUM_BEAM_ARM_X,
                         properties.noOcclusion());
             }
             if (entry.shape().endsWith("small_beam")) {
+                boolean damaged = entry.shape().startsWith("damaged_");
                 return new RuinSteelFrameBlock(RuinGeometry.SMALL_BEAM_CORE,
-                        entry.shape().startsWith("damaged_") ? RuinGeometry.DAMAGED_SMALL_BEAM_ARM : RuinGeometry.SMALL_BEAM_ARM,
+                        damaged ? RuinGeometry.DAMAGED_SMALL_BEAM_ARM : RuinGeometry.SMALL_BEAM_ARM,
+                        damaged ? RuinGeometry.DAMAGED_SMALL_BEAM_ARM_X : RuinGeometry.SMALL_BEAM_ARM_X,
                         properties.noOcclusion());
             }
             var geometry = RuinGeometry.valueOf(entry.shape().toUpperCase(Locale.ROOT));
