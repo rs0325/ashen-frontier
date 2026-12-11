@@ -1,7 +1,9 @@
 package io.github.rs0325.ashenfrontier.survival;
 
+import io.github.rs0325.ashenfrontier.core.AshenFrontierCore;
 import io.github.rs0325.ashenfrontier.core.environment.EnvironmentBudget;
 import io.github.rs0325.ashenfrontier.core.SoilContamination;
+import io.github.rs0325.ashenfrontier.core.equipment.HandEquipmentChangedEvent;
 import io.github.rs0325.ashenfrontier.core.food.CultivationQuery;
 import io.github.rs0325.ashenfrontier.core.food.CultivationRules;
 import io.github.rs0325.ashenfrontier.core.food.FoodOrigin;
@@ -9,6 +11,7 @@ import io.github.rs0325.ashenfrontier.core.food.FoodProperties;
 import io.github.rs0325.ashenfrontier.core.food.FoodStorage;
 import io.github.rs0325.ashenfrontier.core.food.IntakeRules;
 import io.github.rs0325.ashenfrontier.core.medical.InfectionContactEvent;
+import io.github.rs0325.ashenfrontier.core.recipe.ProcessingCompletedEvent;
 import io.github.rs0325.ashenfrontier.core.team.TeamData;
 import io.github.rs0325.ashenfrontier.core.terminal.TerminalAttachments;
 import io.github.rs0325.ashenfrontier.core.terminal.TerminalModulesUpdate;
@@ -20,6 +23,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -43,6 +47,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.CanPlayerSleepEvent;
@@ -152,7 +157,10 @@ public final class AshenFrontierSurvival {
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGH,AshenFrontierSurvival::tick);
         NeoForge.EVENT_BUS.addListener(AshenFrontierSurvival::playerTick);
         NeoForge.EVENT_BUS.addListener(AshenFrontierSurvival::damage);
-        NeoForge.EVENT_BUS.addListener(AshenFrontierSurvival::starvation);
+        NeoForge.EVENT_BUS.addListener(AshenFrontierSurvival::preDamage);
+        NeoForge.EVENT_BUS.addListener(AshenFrontierSurvival::equipmentChanged);
+        NeoForge.EVENT_BUS.addListener(AshenFrontierSurvival::handEquipmentChanged);
+        NeoForge.EVENT_BUS.addListener(AshenFrontierSurvival::processingCompleted);
         NeoForge.EVENT_BUS.addListener(AshenFrontierSurvival::jump);
         NeoForge.EVENT_BUS.addListener(AshenFrontierSurvival::sleep);
         NeoForge.EVENT_BUS.addListener(AshenFrontierSurvival::continueSleep);
@@ -275,12 +283,53 @@ public final class AshenFrontierSurvival {
             }
         }
     }
+    private static final ResourceLocation KNAPPING_SURFACE = AshenFrontierCore.id("knapping_surface");
+
+    private static void equipmentChanged(LivingEquipmentChangeEvent event) {
+        if(event.getEntity() instanceof ServerPlayer player&&event.getSlot().isArmor()) {
+            var runtime=ACTIVE.get(player);if(runtime!=null)runtime.onEquipmentChanged();
+        }
+    }
+    private static void handEquipmentChanged(HandEquipmentChangedEvent event) {
+        var runtime=ACTIVE.get(event.player());if(runtime!=null)runtime.onEquipmentChanged();
+    }
+    private static void processingCompleted(ProcessingCompletedEvent event) {
+        var runtime=ACTIVE.get(event.player());
+        if(runtime==null||event.player().isCreative())return;
+        if(KNAPPING_SURFACE.equals(event.facility())||event.toolWear()>0) {
+            runtime.wearGloves();
+        }
+    }
+    private static boolean isCutDamage(DamageSource source) {
+        if(isNonWoundDamage(source))return false;
+        if(source.is(DamageTypes.FALL)||source.is(DamageTypes.LAVA)||source.is(DamageTypes.HOT_FLOOR)
+                ||source.is(DamageTypes.LIGHTNING_BOLT)||source.is(DamageTypes.GENERIC)
+                ||source.is(DamageTypes.FLY_INTO_WALL)||source.is(DamageTypes.EXPLOSION)
+                ||source.is(DamageTypes.PLAYER_EXPLOSION)||source.is(DamageTypes.FIREWORKS)
+                ||source.is(DamageTypes.FIREBALL)||source.is(DamageTypes.UNATTRIBUTED_FIREBALL)
+                ||source.is(DamageTypes.WITHER_SKULL))return false;
+        return !source.is(DamageTypeTags.BYPASSES_ARMOR)&&!source.is(DamageTypeTags.IS_FIRE)
+                &&!source.is(DamageTypeTags.IS_EXPLOSION)&&!source.is(DamageTypeTags.IS_DROWNING)
+                &&!source.is(DamageTypeTags.IS_FREEZING)&&!source.is(DamageTypeTags.IS_LIGHTNING)
+                &&!source.is(DamageTypeTags.IS_FALL)&&!source.is(DamageTypeTags.WITCH_RESISTANT_TO);
+    }
+    private static double combineBarrier(double explicitBarrier,double equipmentBarrier) {
+        return Math.clamp(1.0-(1.0-explicitBarrier)*(1.0-equipmentBarrier),0.0,1.0);
+    }
     private static void damage(LivingDamageEvent.Post event) {
         if(!APPLYING_DAMAGE&&event.getEntity() instanceof ServerPlayer player) {
             var runtime=ACTIVE.get(player);
             double hp=event.getNewDamage();
-            if(runtime==null||hp<=0)return;
+            double rawHp=event.getOriginalDamage();
+            if(runtime==null||rawHp<=0)return;
             var source=event.getSource();
+            var protection=runtime.protection();
+            if(source.is(DamageTypes.FALL)||source.is(DamageTypeTags.IS_FALL)) {
+                if(protection.fallReduction()>0&&protection.fallMaxReductionHp()>0)runtime.wearOnFall();
+            } else if(isCutDamage(source)&&protection.cutReduction()>0) {
+                runtime.wearOnCutHit(rawHp);
+            }
+            if(hp<=0)return;
             boolean drown=source.is(DamageTypes.DROWN);
             boolean nonWound=isNonWoundDamage(source);
             double entericProb=(drown||isInAnyWater(player))&&isInPollutedWater(player)?Infection.P0_ENTERIC_DROWNING:0;
@@ -288,7 +337,7 @@ public final class AshenFrontierSurvival {
             if(!nonWound&&hp>=2.0) {
                 woundProb=isContaminatedWoundEnvironment(player)?Infection.P0_WOUND_CONTAMINATED:Infection.P0_WOUND_TRAUMA;
             }
-            runtime.hit(hp,woundProb,entericProb);
+            runtime.hit(hp,woundProb,entericProb,protection.woundBarrier());
         }
     }
     private static boolean isNonWoundDamage(DamageSource source) {
@@ -302,14 +351,21 @@ public final class AshenFrontierSurvival {
     private static void infectionContact(InfectionContactEvent event) {
         var runtime=ACTIVE.get(event.player());
         if(runtime==null||runtime.data.blocked())return;
+        var protection=runtime.protection();
         switch(event.cause()) {
             case ENTERIC_DROWNING -> runtime.infectionContact(Infection.Type.ENTERIC,Infection.P0_ENTERIC_DROWNING,event.barrierReduction());
             case ENTERIC_CONTAMINATED_INTAKE -> runtime.infectionContact(Infection.Type.ENTERIC,Infection.P0_ENTERIC_CONTAMINATED_INTAKE,event.barrierReduction());
-            case WOUND_TRAUMA -> runtime.infectionContact(Infection.Type.WOUND,Infection.P0_WOUND_TRAUMA,event.barrierReduction());
-            case WOUND_CONTAMINATED -> runtime.infectionContact(Infection.Type.WOUND,Infection.P0_WOUND_CONTAMINATED,event.barrierReduction());
-            case ZOONOTIC_BITE -> runtime.infectionContact(Infection.Type.ZOONOTIC,Infection.P0_ZOONOTIC_BITE,event.barrierReduction());
-            case ZOONOTIC_MEAT_BARE_HAND -> runtime.infectionContact(Infection.Type.ZOONOTIC,Infection.P0_ZOONOTIC_MEAT_BARE_HAND,event.barrierReduction());
-            case ZOONOTIC_MEAT_TOOL -> runtime.infectionContact(Infection.Type.ZOONOTIC,Infection.P0_ZOONOTIC_MEAT_TOOL,event.barrierReduction());
+            case WOUND_TRAUMA -> runtime.infectionContact(Infection.Type.WOUND,Infection.P0_WOUND_TRAUMA,combineBarrier(event.barrierReduction(),protection.woundBarrier()));
+            case WOUND_CONTAMINATED -> runtime.infectionContact(Infection.Type.WOUND,Infection.P0_WOUND_CONTAMINATED,combineBarrier(event.barrierReduction(),protection.woundBarrier()));
+            case ZOONOTIC_BITE -> runtime.infectionContact(Infection.Type.ZOONOTIC,Infection.P0_ZOONOTIC_BITE,combineBarrier(event.barrierReduction(),protection.biteReduction()));
+            case ZOONOTIC_MEAT_BARE_HAND -> {
+                runtime.infectionContact(Infection.Type.ZOONOTIC,Infection.P0_ZOONOTIC_MEAT_BARE_HAND,combineBarrier(event.barrierReduction(),protection.handContactReduction()));
+                if(protection.handContactReduction()>0)runtime.wearGloves();
+            }
+            case ZOONOTIC_MEAT_TOOL -> {
+                runtime.infectionContact(Infection.Type.ZOONOTIC,Infection.P0_ZOONOTIC_MEAT_TOOL,combineBarrier(event.barrierReduction(),protection.handContactReduction()));
+                if(protection.handContactReduction()>0)runtime.wearGloves();
+            }
         }
         event.markHandled();
     }
@@ -352,9 +408,23 @@ public final class AshenFrontierSurvival {
         var soil=BlockContamination.get(level,ground);
         return soil.isPresent()&&soil.get().stage(SoilContamination.Kind.BIOLOGICAL)>=1;
     }
-    private static void starvation(LivingDamageEvent.Pre event) {
-        if(event.getEntity() instanceof ServerPlayer player&&ACTIVE.containsKey(player)&&event.getSource().is(DamageTypes.STARVE))
-            event.setNewDamage(0);
+    private static void preDamage(LivingDamageEvent.Pre event) {
+        if(!(event.getEntity() instanceof ServerPlayer player))return;
+        var runtime=ACTIVE.get(player);
+        if(runtime==null)return;
+        var source=event.getSource();
+        if(source.is(DamageTypes.STARVE)) { event.setNewDamage(0);return; }
+        if(APPLYING_DAMAGE)return;
+        double raw=event.getNewDamage();
+        if(raw<=0)return;
+        var protection=runtime.protection();
+        if(source.is(DamageTypes.FALL)||source.is(DamageTypeTags.IS_FALL)) {
+            if(protection.fallReduction()>0&&protection.fallMaxReductionHp()>0) {
+                event.setNewDamage((float)protection.applyFallReduction(raw));
+            }
+        } else if(isCutDamage(source)&&protection.cutReduction()>0) {
+            event.setNewDamage((float)protection.applyCutReduction(raw));
+        }
     }
     private static void jump(LivingEvent.LivingJumpEvent event) {
         if(event.getEntity() instanceof ServerPlayer player) {
@@ -402,7 +472,16 @@ public final class AshenFrontierSurvival {
     }
     /** サーバーの除去成功後にだけ呼ぶ。soilは除去前の連続値、鉱物で値がなければnull。 */
     public static void mined(ServerPlayer player,io.github.rs0325.ashenfrontier.core.SoilContamination soil) {
-        var runtime=ACTIVE.get(player);if(runtime!=null)runtime.mining(soil);
+        blockMined(player,true,soil);
+    }
+    /** サーバーのブロック除去成功後に呼ぶ。発じん対象は粉じんパルス・マスク摩耗も進める。 */
+    public static void blockMined(ServerPlayer player,boolean dustyTarget,io.github.rs0325.ashenfrontier.core.SoilContamination soil) {
+        var runtime=ACTIVE.get(player);if(runtime==null)return;
+        if(dustyTarget)runtime.mining(soil);
+        if(!player.isCreative()) {
+            runtime.wearGloves();
+            if(dustyTarget)runtime.wearDustMask();
+        }
     }
 
 }

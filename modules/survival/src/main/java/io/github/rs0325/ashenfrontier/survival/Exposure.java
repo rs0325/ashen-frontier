@@ -102,13 +102,19 @@ public final class Exposure {
     }
     /** 最大1 REAL秒の固定入力。局所線量の未評価はこの空気入力の確定と独立。 */
     public static void advance(State state,Air air,Activity activity,double real,double game,double radioactiveDecay) {
-        if(!Double.isFinite(real+game)||real<0||real>1||game<0||!Double.isFinite(radioactiveDecay)||radioactiveDecay<0)throw new IllegalArgumentException("曝露区間が不正です");
+        advance(state,air,activity,real,game,radioactiveDecay,1.0);
+    }
+    /** dustTransmittance は頭部防じん装備の透過率 P_dust = 1 - η_dust ∈ [0, 1]。ガス・酸欠は軽減しない。 */
+    public static void advance(State state,Air air,Activity activity,double real,double game,double radioactiveDecay,double dustTransmittance) {
+        if(!Double.isFinite(real+game+dustTransmittance)||real<0||real>1||game<0||!Double.isFinite(radioactiveDecay)||radioactiveDecay<0
+                ||dustTransmittance<0||dustTransmittance>1)throw new IllegalArgumentException("曝露区間が不正です");
+        double dustFactor=.25*dustTransmittance;
         double[] inputs={Math.max(0,air.co-5e-6)/200e-6,Math.max(0,air.co2-.001)/.03,
                 Math.max(0,16000-air.oxygenPa)/6000,
-                Math.max(0,(air.weatherDust*(air.indoor?.2:1)+state.pulse)*.25-45e-9)/150e-9};
+                Math.max(0,(air.weatherDust*(air.indoor?.2:1)+state.pulse)*dustFactor-45e-9)/150e-9};
         for(int i=0;i<3;i++)state.load[i]=approach(state.load[i],inputs[i],real,TAU[i]);
-        double background=(air.weatherDust*(air.indoor?.2:1)*.25-45e-9)/150e-9;
-        double pulse=state.pulse*.25/150e-9;
+        double background=(air.weatherDust*(air.indoor?.2:1)*dustFactor-45e-9)/150e-9;
+        double pulse=state.pulse*dustFactor/150e-9;
         double startDust=state.load[3],endDust=dustAt(startDust,background,pulse,real);
         if(Math.max(0,background+pulse)>startDust&&Math.max(0,background+pulse*Math.exp(-real/30))<endDust) {
             double lo=0,hi=real;
@@ -121,8 +127,8 @@ public final class Exposure {
         state.load[3]=endDust;
         state.integral[0]+=air.co*real;state.integral[1]+=air.co2*real;
         state.integral[2]+=Math.max(0,16000-air.oxygenPa)*real;
-        state.integral[3]+=(air.weatherDust*(air.indoor?.2:1)*real+decayingIntegral(state.pulse,1.0/30,real))*.25;
-        double inhaled=ventilation(activity)*.25;
+        state.integral[3]+=(air.weatherDust*(air.indoor?.2:1)*real+decayingIntegral(state.pulse,1.0/30,real))*dustFactor;
+        double inhaled=ventilation(activity)*dustFactor;
         double lead=decayingIntegral(state.pulseLead,1.0/30,real)*inhaled;
         double pcb=decayingIntegral(state.pulsePcb,1.0/30,real)*inhaled;
         double bq=decayingIntegral(state.pulseBq,1.0/30+radioactiveDecay,real)*inhaled;

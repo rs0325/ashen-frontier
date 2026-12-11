@@ -5,6 +5,7 @@ import io.github.rs0325.ashenfrontier.climate.room.RoomAir;
 import io.github.rs0325.ashenfrontier.core.ItemProperties;
 import io.github.rs0325.ashenfrontier.core.NbtLists;
 import io.github.rs0325.ashenfrontier.core.catalog.NatureCatalog;
+import io.github.rs0325.ashenfrontier.core.equipment.HandEquipment;
 import io.github.rs0325.ashenfrontier.core.food.FoodProperties;
 import io.github.rs0325.ashenfrontier.core.time.GameTime;
 import io.github.rs0325.ashenfrontier.world.BlockContamination;
@@ -92,8 +93,13 @@ final class RadiationField {
                     var stack=holder.getInventory().getItem(slotIndex++);
                     if(IntakeService.unresolvedSource(holder,stack)&&stack.has(ItemProperties.RADIOACTIVITY))known=false;
                     else add(stack,holder.getEyePosition(),holder==owner);
-                } else {
+                } else if(slotIndex==size) {
+                    slotIndex++;
                     var stack=holder.containerMenu.getCarried();
+                    if(IntakeService.unresolvedSource(holder,stack)&&stack.has(ItemProperties.RADIOACTIVITY))known=false;
+                    else add(stack,holder.getEyePosition(),holder==owner);
+                } else {
+                    var stack=holder.getData(HandEquipment.ATTACHMENT.get());
                     if(IntakeService.unresolvedSource(holder,stack)&&stack.has(ItemProperties.RADIOACTIVITY))known=false;
                     else add(stack,holder.getEyePosition(),holder==owner);
                     holderIndex++;slotIndex=0;

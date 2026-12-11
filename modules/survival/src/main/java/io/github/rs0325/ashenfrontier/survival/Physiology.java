@@ -36,6 +36,9 @@ public final class Physiology {
         return evaluate(b,air,activity,real,game,Modifier.NONE);
     }
     public static Respiration evaluate(Body b,Air air,Activity activity,double real,double game,Modifier mod) {
+        return evaluate(b,air,activity,real,game,mod,EquipmentProtection.NONE);
+    }
+    public static Respiration evaluate(Body b,Air air,Activity activity,double real,double game,Modifier mod,EquipmentProtection protection) {
         if(!Double.isFinite(real)||!Double.isFinite(game)||real<0||game<0)
             throw new IllegalArgumentException("生理区間が不正です");
         if(real==0&&game!=0)throw new IllegalArgumentException("睡眠返済を架空の経過にしないでください");
@@ -43,23 +46,23 @@ public final class Physiology {
         double remaining=real,metabolicJ=0,dryJ=0;
         while(remaining>1e-9) {
             double dt=Math.min(1,remaining);
-            var flux=integrate(b,air,activity,dt,real,mod.coreSetpointShiftK);
+            var flux=integrate(b,air,activity,dt,real,mod.coreSetpointShiftK,protection);
             double cost=waterCost(flux,dt,game/real,mod.extraWaterLossKgPerGameDay);
             boolean depleted=b.water>0&&cost>b.water;
             if(depleted) {
                 double lo=0,hi=dt;
                 for(int i=0;i<32;i++) {
                     double mid=(lo+hi)/2;
-                    if(waterCost(integrate(b,air,activity,mid,real,mod.coreSetpointShiftK),mid,game/real,mod.extraWaterLossKgPerGameDay)<=b.water)lo=mid;
+                    if(waterCost(integrate(b,air,activity,mid,real,mod.coreSetpointShiftK,protection),mid,game/real,mod.extraWaterLossKgPerGameDay)<=b.water)lo=mid;
                     else hi=mid;
                 }
                 if(lo==0) { b.water=0;continue; }
-                dt=lo;flux=integrate(b,air,activity,dt,real,mod.coreSetpointShiftK);
+                dt=lo;flux=integrate(b,air,activity,dt,real,mod.coreSetpointShiftK,protection);
                 cost=waterCost(flux,dt,game/real,mod.extraWaterLossKgPerGameDay);
             }
             metabolicJ+=flux[4];dryJ+=flux[5];
             double dg=game*(dt/real);
-            b.wet=wetAt(b.wet,air,dt,real);
+            b.wet=wetAt(b.wet,air,dt,real,protection.rainReduction());
             b.core+=flux[0];b.skin+=flux[1];
             b.water=depleted?0:Math.max(0,b.water-cost);
             b.energy=Math.max(0,b.energy-10_000_000*dg/86400);
@@ -104,16 +107,16 @@ public final class Physiology {
         double oxygen=metabolicJ/20422.5224/22.414;
         return new Respiration(oxygen,.85*oxygen,dryJ);
     }
-    private static double wetAt(double wet,Air air,double dt,double real) {
-        return air.submerged?1:Math.clamp(wet+(!air.covered?air.rainKgM2*dt/real:0)
+    private static double wetAt(double wet,Air air,double dt,double real,double rainReduction) {
+        return air.submerged?1:Math.clamp(wet+(!air.covered?air.rainKgM2*(1.0-rainReduction)*dt/real:0)
                 -(air.rainKgM2==0?dt/1800:0),0,1);
     }
-    private static double[] integrate(Body b,Air air,Activity activity,double dt,double real,double setpointShiftK) {
-        double wet=wetAt(b.wet,air,dt,real);boolean water=b.water>0;
-        var a=rates(b.core,b.skin,wet,air,activity,water,setpointShiftK);
-        var c=rates(b.core+a[0]*dt/2,b.skin+a[1]*dt/2,wet,air,activity,water,setpointShiftK);
-        var d=rates(b.core+c[0]*dt/2,b.skin+c[1]*dt/2,wet,air,activity,water,setpointShiftK);
-        var e=rates(b.core+d[0]*dt,b.skin+d[1]*dt,wet,air,activity,water,setpointShiftK);
+    private static double[] integrate(Body b,Air air,Activity activity,double dt,double real,double setpointShiftK,EquipmentProtection protection) {
+        double wet=wetAt(b.wet,air,dt,real,protection.rainReduction());boolean water=b.water>0;
+        var a=rates(b.core,b.skin,wet,air,activity,water,setpointShiftK,protection);
+        var c=rates(b.core+a[0]*dt/2,b.skin+a[1]*dt/2,wet,air,activity,water,setpointShiftK,protection);
+        var d=rates(b.core+c[0]*dt/2,b.skin+c[1]*dt/2,wet,air,activity,water,setpointShiftK,protection);
+        var e=rates(b.core+d[0]*dt,b.skin+d[1]*dt,wet,air,activity,water,setpointShiftK,protection);
         return new double[]{(a[0]+2*c[0]+2*d[0]+e[0])*dt/6,(a[1]+2*c[1]+2*d[1]+e[1])*dt/6,
                 (a[2]+2*c[2]+2*d[2]+e[2])*dt/6,(a[3]+2*c[3]+2*d[3]+e[3])*dt/6,
                 (a[4]+2*c[4]+2*d[4]+e[4])*dt/6,(a[5]+2*c[5]+2*d[5]+e[5])*dt/6};
@@ -124,10 +127,12 @@ public final class Physiology {
         // 基礎に含まれる量を重ねず、実際の分泌量も体水分から必ず引く。
         return Math.max(budget,flux[2]+flux[3]);
     }
-    private static double[] rates(double core,double skin,double wet,Air air,Activity activity,boolean water,double setpointShiftK) {
+    private static double[] rates(double core,double skin,double wet,Air air,Activity activity,boolean water,double setpointShiftK,EquipmentProtection protection) {
         double tc=core-273.15,ts=skin-273.15,ta=air.kelvin-273.15,setpoint=36.8+setpointShiftK;
         double met=activity.met,v=Math.max(.1,air.wind),p=air.pressurePa/101325;
-        double clo=activity==Activity.SLEEP?2:1,rc=.155*clo*Math.max(.35,1-.65*wet)*Math.max(.5,1/(1+.15*(v-.1)));
+        boolean sleeping=activity==Activity.SLEEP;
+        double rclDry=protection.dryThermalResistance(sleeping),clo=rclDry/EquipmentProtection.BASE_THERMAL_RESISTANCE;
+        double rc=rclDry*Math.max(.35,1-.65*wet)*Math.max(.5,1/(1+.15*(v-.1)));
         double f=1+.15*clo,hc=Math.max(Math.max(3*Math.pow(p,.53),8.6*Math.pow(v*p,.53)),
                 5.66*Math.pow(Math.max(0,met-.85),.39));
         double dry=1.8*(ts-ta)/(rc+1/(f*(hc+4.7)));
@@ -136,11 +141,12 @@ public final class Physiology {
         double shiver=Math.min(19.4*Math.max(0,33.7-ts)*Math.max(0,setpoint-tc),Math.max(0,4-met)*58.2);
         double m=met*58.2+shiver,vap=air.humidity*sat(ta);
         double resp=water?1.8*Math.max(0,.0023*m*(44-vap)):0;double sensible=1.8*.0014*m*(34-ta);
-        double maximum=1.8*Math.max(0,(sat(ts)-vap)/(1/(2.2/p*f*hc)+rc/(2.2/p*.45)));
+        double imEff=protection.effectiveVaporPermeability(sleeping);
+        double maximum=1.8*Math.max(0,(sat(ts)-vap)/(1/(2.2/p*f*hc)+rc/(2.2/p*imEff)));
         double warm=Math.max(0,.9*(tc-setpoint)+.1*(ts-33.7));
         double sweat=water?Math.clamp(170*warm*Math.exp(Math.max(0,ts-33.7)/10.7),0,500)*1.8/3600000:0;
         double diffusion=water?.06*maximum:0,evap=Math.min(LATENT_HEAT*sweat,.64*maximum)+diffusion;
-        double solar=air.covered?0:1.8*.25*.7*air.solarWattsM2;
+        double solar=air.covered?0:1.8*.25*.7*air.solarWattsM2*protection.solarTransmittance();
         return new double[]{(1.8*m-transfer-resp-sensible)/CORE_CAPACITY,
                 (transfer-dry-evap+solar)/SKIN_CAPACITY,sweat,(resp+diffusion)/LATENT_HEAT,1.8*m,dry+sensible};
     }

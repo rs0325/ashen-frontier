@@ -301,6 +301,8 @@ public final class ProcessingStation {
         for (int slot = 0; slot < outputs.size(); slot++) outputs.set(slot, plannedOutputs.get(slot));
         tool = wornTool;
         cancel(player);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
+                new ProcessingCompletedEvent(player, facility, typeId, recipe.processing().toolWear()));
         return true;
     }
 

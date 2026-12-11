@@ -39,6 +39,8 @@ public final class PhysiologyData {
     final LinkedHashMap<String,Long> dimensionSerials=new LinkedHashMap<>();
     Activity activity=Activity.REST;
     boolean submerged;
+    EquipmentProtection protection=EquipmentProtection.NONE;
+    double dustWearSeconds,bootDistanceMeters,stormWearSeconds;
     long sleepGeneration,consumedSleep,lastCredit=-1,pendingSleep;
     boolean sleeping;
     long invalidSleep;
@@ -61,6 +63,7 @@ public final class PhysiologyData {
         io.github.rs0325.ashenfrontier.core.food.IntakeExposure intakeExposure;
         boolean intakeCommitted;
         RadiationField.Point radiation;
+        EquipmentProtection protection=EquipmentProtection.NONE;
         final double a,b,c,d;final boolean vitaminC,vitaminFat;final long generation;
         Frame(Kind kind,long lease,long from,long to,Activity activity,boolean submerged,
               double a,double b,double c,double d,boolean vc,boolean vf,long generation) {
@@ -97,11 +100,12 @@ public final class PhysiologyData {
         long generation=activity==Activity.SLEEP?sleepGeneration:0;
         var last=frames.peekLast();
         if(last!=null&&last.kind==Kind.SPAN&&last.lease==currentLease&&last.to==observed
-                &&last.activity==activity&&last.submerged==submerged&&last.effects==effects&&last.generation==generation&&last.radiation==radiation) {
+                &&last.activity==activity&&last.submerged==submerged&&last.effects==effects&&last.generation==generation
+                &&last.radiation==radiation&&last.protection.equals(protection)) {
             last.to=to;
         } else {
             var frame=Frame.span(currentLease,observed,to,activity,submerged,generation);
-            frame.effects=effects;frame.radiation=radiation;addFrame(frame);
+            frame.effects=effects;frame.radiation=radiation;frame.protection=protection;addFrame(frame);
         }
         observed=to;
     }
@@ -153,6 +157,11 @@ public final class PhysiologyData {
             var row=new CompoundTag();row.putString("dimension",dimension);row.putLong("serial",serial);serials.add(row);
         });
         tag.put("dimension_serials",serials);tag.putBoolean("effects",effects);
+        if(dustWearSeconds>0||bootDistanceMeters>0||stormWearSeconds>0) {
+            var wear=new CompoundTag();
+            wear.putDouble("dust_s",dustWearSeconds);wear.putDouble("boot_m",bootDistanceMeters);wear.putDouble("storm_s",stormWearSeconds);
+            tag.put("equipment_wear",wear);
+        }
         var periods=new ListTag();
         for(var f:frames) {
             var row=new CompoundTag();row.putInt("kind",f.kind.ordinal());row.putLong("lease",f.lease);
@@ -160,6 +169,7 @@ public final class PhysiologyData {
             row.putBoolean("submerged",f.submerged);row.putDouble("a",f.a);row.putDouble("b",f.b);
             row.putDouble("c",f.c);row.putDouble("d",f.d);row.putBoolean("vc",f.vitaminC);row.putBoolean("vf",f.vitaminFat);
             if(f.radiation!=null)row.put("radiation",f.radiation.save(observed));
+            if(f.kind==Kind.SPAN&&!f.protection.equals(EquipmentProtection.NONE))row.put("equipment",f.protection.save());
             if(f.kind==Kind.INTAKE)row.putBoolean("intake_committed",f.intakeCommitted);
             if(f.intakeExposure!=null)row.put("intake_exposure",ExposureCodec.write(f.intakeExposure));
             row.putLong("generation",f.generation);row.putBoolean("effects",f.effects);periods.add(row);
@@ -207,6 +217,14 @@ public final class PhysiologyData {
                 ||data.invalidSleep<0||data.invalidSleep>data.sleepGeneration||data.pendingSleep>data.sleepGeneration||data.pendingSleep!=0&&data.pendingSleep<=data.consumedSleep)
             throw new IllegalArgumentException("生理の保存cursorが不正です");
         require(tag,"effects",Tag.TAG_BYTE);data.effects=tag.getBoolean("effects");
+        if(tag.contains("equipment_wear")) {
+            require(tag,"equipment_wear",Tag.TAG_COMPOUND);var wear=tag.getCompound("equipment_wear");
+            for(String key:new String[]{"dust_s","boot_m","storm_s"})require(wear,key,Tag.TAG_DOUBLE);
+            data.dustWearSeconds=wear.getDouble("dust_s");data.bootDistanceMeters=wear.getDouble("boot_m");data.stormWearSeconds=wear.getDouble("storm_s");
+            if(!Double.isFinite(data.dustWearSeconds+data.bootDistanceMeters+data.stormWearSeconds)
+                    ||data.dustWearSeconds<0||data.bootDistanceMeters<0||data.stormWearSeconds<0)
+                throw new IllegalArgumentException("装備摩耗累積が不正です");
+        }
         require(tag,"dimension_serials",Tag.TAG_LIST);
         for(var element:NbtLists.read(tag,"dimension_serials",Tag.TAG_COMPOUND)) {
             var row=(CompoundTag)element;require(row,"dimension",Tag.TAG_STRING);require(row,"serial",Tag.TAG_LONG);
@@ -245,6 +263,10 @@ public final class PhysiologyData {
                 require(row,"radiation",Tag.TAG_COMPOUND);f.radiation=RadiationField.Point.load(row.getCompound("radiation"));
                 if(f.kind!=Kind.SPAN||f.radiation.tick>f.from||f.radiation.until>data.observed)throw new IllegalArgumentException("線源観測の時刻が不正です");
             }
+            if(row.contains("equipment")) {
+                require(row,"equipment",Tag.TAG_COMPOUND);f.protection=EquipmentProtection.load(row.getCompound("equipment"));
+                if(f.kind!=Kind.SPAN)throw new IllegalArgumentException("装備防護スナップショットはSPAN専用です");
+            }
             if(row.contains("intake_exposure")) {
                 require(row,"intake_exposure",Tag.TAG_COMPOUND);f.intakeExposure=ExposureCodec.intake(row.getCompound("intake_exposure"));
                 if(f.kind!=Kind.INTAKE||f.intakeExposure.tick()!=f.from)throw new IllegalArgumentException("摂取曝露の作用時刻が不正です");
@@ -256,7 +278,7 @@ public final class PhysiologyData {
             }
             if(f.kind==Kind.INFECTION_CONTACT&&(f.generation>=Infection.Type.values().length||f.a>1||f.b>1))
                 throw new IllegalArgumentException("感染接触フレームの範囲が不正です");
-            if(f.kind==Kind.HIT&&(f.b>1||f.c>1))
+            if(f.kind==Kind.HIT&&(f.b>1||f.c>1||f.d>1))
                 throw new IllegalArgumentException("被弾フレームの感染確率が不正です");
             if(f.from!=prior||f.to>data.observed||f.kind!=Kind.OFFLINE&&f.kind!=Kind.FAINT&&!data.leases.containsKey(f.lease))
                 throw new IllegalArgumentException("生理区間に欠落があります");

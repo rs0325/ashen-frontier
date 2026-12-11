@@ -2,6 +2,8 @@ package io.github.rs0325.ashenfrontier.survival;
 
 import io.github.rs0325.ashenfrontier.core.ItemProperties;
 import io.github.rs0325.ashenfrontier.core.SoilContamination;
+import io.github.rs0325.ashenfrontier.core.equipment.HandEquipment;
+import io.github.rs0325.ashenfrontier.core.equipment.HandEquipmentChangedEvent;
 import io.github.rs0325.ashenfrontier.core.food.FoodProperties;
 import io.github.rs0325.ashenfrontier.world.BlockContamination;
 import net.minecraft.core.BlockPos;
@@ -54,6 +56,9 @@ final class ExposureSources {
         });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerRespawnEvent e)->{
             if(e.getEntity() instanceof ServerPlayer p)watch(p);
+        });
+        NeoForge.EVENT_BUS.addListener((HandEquipmentChangedEvent e)->{
+            if(relevant(e.previous())||relevant(e.current()))changed(e.player().serverLevel(),e.player().getEyePosition());
         });
         NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e)->{
             if(e.getEntity() instanceof ServerPlayer p){var watch=PLAYERS.get(p);if(watch!=null)watch.tick();}
@@ -161,7 +166,8 @@ final class ExposureSources {
             }
             var now=player.getEyePosition();
             if(level!=player.serverLevel()||!position.equals(now)) {
-                boolean source=relevant(carried)||slots.values().stream().anyMatch(s->!s.isEmpty());
+                boolean source=relevant(carried)||relevant(player.getData(HandEquipment.ATTACHMENT.get()))
+                        ||slots.values().stream().anyMatch(s->!s.isEmpty());
                 if(source){changed(level,position,true);changed(player.serverLevel(),now,true);}
                 for(var point:List.copyOf(OWNED.getOrDefault(player,Set.of())))point.moved();
                 level=player.serverLevel();position=now;
