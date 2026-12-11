@@ -72,5 +72,8 @@
   "kinetics.ashen_frontier.sawmill_repaired": "Damaged sawmill repaired (high-speed bladeless operation enabled).",
   "kinetics.ashen_frontier.tooltip.repaired_sawmill": "Repaired (bladeless high-speed sawmill, ω_rated=20 rad/s)",
   "kinetics.ashen_frontier.tooltip.machine": "Load: τ_req=%s N·m | ω=%s-%s rad/s",
-  "kinetics.ashen_frontier.tooltip.pump": "Tank: %s kg | ω=%s-%s rad/s (0.25 kg/rev)"
+  "kinetics.ashen_frontier.tooltip.pump": "Tank: %s kg | ω=%s-%s rad/s (0.25 kg/rev)",
+  "kinetics.ashen_frontier.status.lift_too_high": "Suction Lift Exceeded",
+  "recipe_type.ashen_frontier.milling": "Millstone Milling",
+  "recipe_type.ashen_frontier.sawmilling": "Rotary Sawmilling"
 }

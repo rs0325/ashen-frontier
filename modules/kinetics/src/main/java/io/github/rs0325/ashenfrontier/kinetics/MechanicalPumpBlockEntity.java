@@ -37,6 +37,7 @@ import java.util.Optional;
  */
 public final class MechanicalPumpBlockEntity extends BlockEntity implements KineticNode, WaterTankOwner {
     private static final int MAX_WELL_SCAN_DEPTH = 16;
+    private static final int OVERLOAD_RECHECK_TICKS = 100;
     private static final double OVERLOAD_GRACE_SECONDS = 60.0;
 
     private record Intake(BlockPos pos, WaterSourceKey.Kind kind, double headY, WaterTransfers.Snapshot snapshot) {}
@@ -45,6 +46,7 @@ public final class MechanicalPumpBlockEntity extends BlockEntity implements Kine
     private NodeState kineticState = NodeState.IDLE;
     private KineticStatus localStatus = KineticStatus.IDLE;
     private boolean pumpable;
+    private boolean liftTooHigh;
     private double liftHeadM;
     private double overloadSeconds;
     private double wearRatio;
@@ -59,6 +61,7 @@ public final class MechanicalPumpBlockEntity extends BlockEntity implements Kine
 
     public NodeState kineticState() { return kineticState; }
     public boolean isWornOut() { return wornOut; }
+    public boolean isLiftTooHigh() { return liftTooHigh; }
     public double liftHeadM() { return liftHeadM; }
 
     public KineticStatus effectiveStatus() {
@@ -96,17 +99,32 @@ public final class MechanicalPumpBlockEntity extends BlockEntity implements Kine
 
     public void describe(ServerPlayer player) {
         KineticStatus st = effectiveStatus();
+        String statusKey = liftTooHigh ? "kinetics.ashen_frontier.status.lift_too_high" : st.translationKey();
         var contents = waterTank.contents();
         player.displayClientMessage(Component.translatable("kinetics.ashen_frontier.inspect_pump",
-                Component.translatable(st.translationKey()),
+                Component.translatable(statusKey),
                 String.format(Locale.ROOT, "%.2f", contents.massKg()),
                 String.format(Locale.ROOT, "%.1f", contents.capacityKg()),
                 String.format(Locale.ROOT, "%.1f", liftHeadM),
                 String.format(Locale.ROOT, "%.2f", Math.abs(kineticState.omegaRadS()))), true);
     }
 
+    /** 過負荷停止中に水位回復等で揚程が下がった場合、100 tick 間隔で再評価して自動復帰する。 */
+    public void onScheduledRecheck(ServerLevel level) {
+        if (wornOut || kineticState.status() != KineticStatus.OVERLOADED) return;
+        boolean wasPumpable = pumpable;
+        double oldHead = liftHeadM;
+        refreshIntake(level);
+        if (wasPumpable != pumpable || Math.abs(oldHead - liftHeadM) > 1e-3) {
+            KineticNetworkManager.get(level).markPowerDirty(worldPosition);
+        } else {
+            level.scheduleTick(worldPosition, getBlockState().getBlock(), OVERLOAD_RECHECK_TICKS);
+        }
+    }
+
     /** 直下水源と局所環境（気温・気圧）を再評価し、揚程と稼働可否を更新する。 */
     public Optional<Intake> refreshIntake(ServerLevel level) {
+        liftTooHigh = false;
         if (wornOut) {
             pumpable = false;
             localStatus = KineticStatus.WORN_OUT;
@@ -141,6 +159,7 @@ public final class MechanicalPumpBlockEntity extends BlockEntity implements Kine
         }
         if (!HandPumpPhysics.canLift(worldPosition.getY(), intake.headY(), sample.pressurePa())) {
             pumpable = false;
+            liftTooHigh = true;
             localStatus = KineticStatus.OBSTRUCTED;
             return Optional.empty();
         }
@@ -231,6 +250,9 @@ public final class MechanicalPumpBlockEntity extends BlockEntity implements Kine
     @Override
     public void onKineticState(ServerLevel level, NodeState state) {
         this.kineticState = state;
+        if (state.status() == KineticStatus.OVERLOADED && !wornOut) {
+            level.scheduleTick(worldPosition, getBlockState().getBlock(), OVERLOAD_RECHECK_TICKS);
+        }
         if (state.status() == KineticStatus.RUNNING && pumpable
                 && Math.abs(state.omegaRadS()) < RotaryMachinePhysics.PUMP_MIN_OMEGA - 1e-9) {
             this.localStatus = KineticStatus.UNDERSPEED;

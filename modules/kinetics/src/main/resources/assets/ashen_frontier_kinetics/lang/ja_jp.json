@@ -72,5 +72,8 @@
   "kinetics.ashen_frontier.sawmill_repaired": "損傷した製材機を修復しました（鋸刃不要・高速定格稼働可能）。",
   "kinetics.ashen_frontier.tooltip.repaired_sawmill": "修復済み（鋸刃不要・高速製材、定格 ω=20 rad/s）",
   "kinetics.ashen_frontier.tooltip.machine": "負荷: τ_req=%s N·m | ω=%s〜%s rad/s",
-  "kinetics.ashen_frontier.tooltip.pump": "水槽: %s kg | ω=%s〜%s rad/s (0.25 kg/rev)"
+  "kinetics.ashen_frontier.tooltip.pump": "水槽: %s kg | ω=%s〜%s rad/s (0.25 kg/rev)",
+  "kinetics.ashen_frontier.status.lift_too_high": "吸上げ揚程限界超過",
+  "recipe_type.ashen_frontier.milling": "石臼製粉・粉砕",
+  "recipe_type.ashen_frontier.sawmilling": "動力製材"
 }

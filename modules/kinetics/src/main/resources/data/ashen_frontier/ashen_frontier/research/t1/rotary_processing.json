@@ -13,6 +13,7 @@
   ],
   "unlocks": [
     "ashen_frontier:kinetics/millstone_disc",
+    "ashen_frontier:kinetics/millstone_disc_hammer",
     "ashen_frontier:kinetics/flint_saw_blade",
     "ashen_frontier:kinetics/millstone",
     "ashen_frontier:kinetics/sawmill",
@@ -32,5 +33,8 @@
     "ashen_frontier:kinetics/damaged_sawmill_timber_board_fuelwood",
     "ashen_frontier:kinetics/damaged_sawmill_wooden_shaft_log",
     "ashen_frontier:kinetics/damaged_sawmill_wooden_shaft_fuelwood"
+  ],
+  "unlock_items": [
+    "ashen_frontier:damaged_sawmill"
   ]
 }

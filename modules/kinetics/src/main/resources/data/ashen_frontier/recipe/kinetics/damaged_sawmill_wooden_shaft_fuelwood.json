@@ -2,12 +2,7 @@
   "type": "ashen_frontier:sawmilling",
   "inputs": [
     {
-      "type": "neoforge:components",
-      "items": "ashen_frontier:fuelwood",
-      "components": {
-        "ashen_frontier:moisture_kg": 0.0
-      },
-      "strict": false
+      "item": "ashen_frontier:fuelwood"
     }
   ],
   "outputs": [
@@ -33,7 +28,8 @@
         "count": 1
       }
     ],
-    "loss_kg": 0.1
+    "loss_kg": 0.1,
+    "require_dry_inputs": true
   },
   "neoforge:conditions": [
     {

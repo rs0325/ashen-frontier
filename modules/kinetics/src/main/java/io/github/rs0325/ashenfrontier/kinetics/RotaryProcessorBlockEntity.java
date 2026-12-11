@@ -2,6 +2,7 @@ package io.github.rs0325.ashenfrontier.kinetics;
 
 import io.github.rs0325.ashenfrontier.core.AshenFrontierCore;
 import io.github.rs0325.ashenfrontier.core.ItemProperties;
+import io.github.rs0325.ashenfrontier.core.food.FoodProperties;
 import io.github.rs0325.ashenfrontier.core.logistics.LogisticsEndpoint;
 import io.github.rs0325.ashenfrontier.core.recipe.CommonRecipe;
 import io.github.rs0325.ashenfrontier.core.recipe.ProcessingStation;
@@ -10,6 +11,7 @@ import io.github.rs0325.ashenfrontier.kinetics.network.KineticNetworkManager;
 import io.github.rs0325.ashenfrontier.kinetics.network.KineticNode;
 import io.github.rs0325.ashenfrontier.kinetics.network.KineticSolver;
 import io.github.rs0325.ashenfrontier.kinetics.network.KineticStatus;
+import io.github.rs0325.ashenfrontier.primitive.StationFoodAging;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -34,12 +36,13 @@ import java.util.UUID;
 /**
  * 石臼（millstone）および木枠製材機（sawmill）の無人連続加工BlockEntity。
  * 回転動力網から供給される実仕事率 P_m [W] を ProcessingStation の無人オーバーロードへ渡し、
- * 入力消費・出力生成・食品属性継承・触媒鋸刃摩耗を原子的に確定する。
+ * 入力消費・出力生成・食品腐敗履歴（StationFoodAging）・触媒鋸刃摩耗を原子的に確定する。
  */
 public final class RotaryProcessorBlockEntity extends BlockEntity implements KineticNode, LogisticsEndpoint {
     private static final double OVERLOAD_GRACE_SECONDS = 60.0;
 
     private ProcessingStation station = new ProcessingStation(1, 2, 0.000001);
+    private final StationFoodAging foodAging = new StationFoodAging(1, 2);
     private UUID operatorTeamId;
     private NodeState kineticState = NodeState.IDLE;
     private KineticStatus localStatus = KineticStatus.IDLE;
@@ -88,6 +91,8 @@ public final class RotaryProcessorBlockEntity extends BlockEntity implements Kin
     }
 
     public void dropContents(ServerLevel level) {
+        long now = level.getGameTime();
+        foodAging.finalizeAll(level, station, worldPosition, now);
         double x = worldPosition.getX() + 0.5;
         double y = worldPosition.getY() + 0.5;
         double z = worldPosition.getZ() + 0.5;
@@ -96,6 +101,7 @@ public final class RotaryProcessorBlockEntity extends BlockEntity implements Kin
             if (!in.isEmpty()) {
                 Containers.dropItemStack(level, x, y, z, in);
                 station.clearInput(level, i);
+                foodAging.clearInput(i);
             }
         }
         for (int i = 0; i < station.outputSlots(); i++) {
@@ -103,6 +109,7 @@ public final class RotaryProcessorBlockEntity extends BlockEntity implements Kin
             if (!out.isEmpty()) {
                 Containers.dropItemStack(level, x, y, z, out);
                 station.clearOutput(level, i);
+                foodAging.clearOutput(i);
             }
         }
         ItemStack tool = station.tool();
@@ -122,7 +129,7 @@ public final class RotaryProcessorBlockEntity extends BlockEntity implements Kin
                 held.shrink(1);
             }
             if (!prev.isEmpty()) {
-                giveOrDrop(player, prev);
+                StationFoodAging.giveToPlayer(player, prev);
             }
             KineticNetworkManager.get(level).markPowerDirty(worldPosition);
             KineticNetworkManager.get(level).flushNow();
@@ -131,11 +138,25 @@ public final class RotaryProcessorBlockEntity extends BlockEntity implements Kin
             return;
         }
 
+        long now = level.getGameTime();
+        var pending = foodAging.finalizeInput(level, station, worldPosition, 0, now);
+        if (pending.isPresent()) {
+            player.displayClientMessage(Component.translatable(pending.get()), true);
+            setChanged();
+            return;
+        }
+        var prepared = foodAging.prepareIncoming(player, held, now);
+        if (prepared.isEmpty()) {
+            setChanged();
+            return;
+        }
+        ItemStack incoming = prepared.get();
         int requested = player.isShiftKeyDown() ? held.getCount() : 1;
-        ItemStack toInsert = held.copyWithCount(requested);
+        ItemStack toInsert = incoming.copyWithCount(requested);
         ItemStack remainder = station.addInput(level, 0, toInsert, false);
         int inserted = requested - remainder.getCount();
         if (inserted > 0) {
+            foodAging.onInsertedInput(player, held, inserted, 0, station.input(0));
             if (!player.isCreative()) {
                 held.shrink(inserted);
             }
@@ -160,18 +181,28 @@ public final class RotaryProcessorBlockEntity extends BlockEntity implements Kin
                     shaftMode ? "kinetics.ashen_frontier.sawmill_mode_shaft" : "kinetics.ashen_frontier.sawmill_mode_board"), true);
             return;
         }
+
+        long now = level.getGameTime();
+        var pending = foodAging.finalizeAll(level, station, worldPosition, now);
+        if (pending.isPresent()) {
+            player.displayClientMessage(Component.translatable(pending.get()), true);
+            setChanged();
+            return;
+        }
+
         boolean collected = collectOutputs(level, player);
         if (player.isShiftKeyDown()) {
             ItemStack in = station.input(0);
             if (!in.isEmpty()) {
                 station.setInput(level, 0, ItemStack.EMPTY);
-                giveOrDrop(player, in);
+                foodAging.clearInput(0);
+                StationFoodAging.giveToPlayer(player, in);
                 collected = true;
             }
             ItemStack tool = station.tool();
             if (!tool.isEmpty()) {
                 station.setTool(level, ItemStack.EMPTY);
-                giveOrDrop(player, tool);
+                StationFoodAging.giveToPlayer(player, tool);
                 collected = true;
             }
         }
@@ -190,18 +221,15 @@ public final class RotaryProcessorBlockEntity extends BlockEntity implements Kin
             if (!out.isEmpty()) {
                 ItemStack taken = station.takeOutput(level, i, out.getCount());
                 if (!taken.isEmpty()) {
-                    giveOrDrop(player, taken);
+                    StationFoodAging.giveToPlayer(player, taken);
+                    if (station.output(i).isEmpty()) {
+                        foodAging.clearOutput(i);
+                    }
                     moved = true;
                 }
             }
         }
         return moved;
-    }
-
-    private static void giveOrDrop(ServerPlayer player, ItemStack stack) {
-        if (!player.getInventory().add(stack)) {
-            player.drop(stack, false);
-        }
     }
 
     public void describe(ServerPlayer player) {
@@ -228,7 +256,10 @@ public final class RotaryProcessorBlockEntity extends BlockEntity implements Kin
                 boolean isShaftRecipe = holder.id().getPath().contains("wooden_shaft");
                 if (shaftMode != isShaftRecipe) continue;
             }
-            if (recipe.ingredientSlots(input).isEmpty()) continue;
+            if (!KineticsHelpers.isRecipeResearchUnlocked(level, operatorTeamId, recipe)) continue;
+            var slots = recipe.ingredientSlots(input);
+            if (slots.isEmpty()) continue;
+            if (!KineticsHelpers.satisfiesDryInputs(station, recipe, slots.get())) continue;
             if (recipe.conditions().catalyst().isPresent()) {
                 ItemStack tool = station.tool();
                 if (tool.isEmpty()) continue;
@@ -237,36 +268,10 @@ public final class RotaryProcessorBlockEntity extends BlockEntity implements Kin
                     continue;
                 }
             }
-            if (!hasOutputRoom(recipe.outputs())) continue;
+            if (!KineticsHelpers.hasOutputRoom(station, recipe.outputs())) continue;
             return Optional.of(new RecipeHolder<>(holder.id(), recipe));
         }
         return Optional.empty();
-    }
-
-    private boolean hasOutputRoom(List<ItemStack> products) {
-        ItemStack[] sim = new ItemStack[station.outputSlots()];
-        for (int i = 0; i < sim.length; i++) sim[i] = station.output(i);
-        for (ItemStack product : products) {
-            int remaining = product.getCount();
-            for (ItemStack s : sim) {
-                if (!s.isEmpty() && ItemStack.isSameItemSameComponents(s, product)) {
-                    int space = s.getMaxStackSize() - s.getCount();
-                    int add = Math.min(remaining, space);
-                    s.grow(add);
-                    remaining -= add;
-                    if (remaining <= 0) break;
-                }
-            }
-            for (int i = 0; i < sim.length && remaining > 0; i++) {
-                if (sim[i].isEmpty()) {
-                    int add = Math.min(remaining, product.getMaxStackSize());
-                    sim[i] = product.copyWithCount(add);
-                    remaining -= add;
-                }
-            }
-            if (remaining > 0) return false;
-        }
-        return true;
     }
 
     private boolean hasWork(ServerLevel level) {
@@ -356,22 +361,31 @@ public final class RotaryProcessorBlockEntity extends BlockEntity implements Kin
             }
             if (!station.start(level, teamOpt, candidate.get().id(), facilityId(), Optional.empty())) {
                 localStatus = KineticStatus.IDLE;
+                KineticNetworkManager.get(level).markPowerDirty(worldPosition);
                 return;
             }
         }
 
-        localStatus = KineticStatus.RUNNING;
         double powerW = current.loadPowerW();
         if (powerW <= 0.0) {
-            powerW = (k.reqTorqueNm() + k.viscousLoad() * absOmega) * absOmega;
+            KineticNetworkManager.get(level).markPowerDirty(worldPosition);
+            return;
         }
+
+        localStatus = KineticStatus.RUNNING;
         double energyJ = powerW * dtSeconds;
         station.advance(level, teamOpt, facilityId(), Optional.empty(), energyJ);
-        if (station.finish(level, teamOpt, facilityId(), Optional.empty())) {
-            // 次バッチが開始可能なら連続稼働、不可なら負荷解除を動力網へ通知
+
+        long now = level.getGameTime();
+        if (foodAging.finalizeInput(level, station, worldPosition, 0, now).isEmpty()
+                && station.finish(level, teamOpt, facilityId(), Optional.empty())) {
+            foodAging.onFinished(station);
             var next = findStartableRecipe(level);
             if (next.isPresent()) {
-                station.start(level, teamOpt, next.get().id(), facilityId(), Optional.empty());
+                if (!station.start(level, teamOpt, next.get().id(), facilityId(), Optional.empty())) {
+                    localStatus = KineticStatus.IDLE;
+                    KineticNetworkManager.get(level).markPowerDirty(worldPosition);
+                }
             } else {
                 localStatus = KineticStatus.IDLE;
                 KineticNetworkManager.get(level).markPowerDirty(worldPosition);
@@ -382,8 +396,16 @@ public final class RotaryProcessorBlockEntity extends BlockEntity implements Kin
 
     @Override
     public ItemStack insert(ServerLevel level, Direction side, ItemStack stack, boolean simulate) {
-        ItemStack remainder = station.addInput(level, 0, stack, simulate);
+        if (stack.isEmpty()) return ItemStack.EMPTY;
+        long now = level.getGameTime();
+        if (!simulate && foodAging.finalizeInput(level, station, worldPosition, 0, now).isPresent()) {
+            return stack.copy();
+        }
+        ItemStack sanitized = stack.copy();
+        sanitized.remove(FoodProperties.STORAGE);
+        ItemStack remainder = station.addInput(level, 0, sanitized, simulate);
         if (!simulate && remainder.getCount() != stack.getCount()) {
+            foodAging.trackInput(0, station.input(0));
             KineticNetworkManager.get(level).markPowerDirty(worldPosition);
             setChanged();
         }
@@ -393,15 +415,21 @@ public final class RotaryProcessorBlockEntity extends BlockEntity implements Kin
     @Override
     public ItemStack extract(ServerLevel level, Direction side, int maxCount, boolean simulate) {
         if (maxCount <= 0) return ItemStack.EMPTY;
+        long now = level.getGameTime();
         for (int i = 0; i < station.outputSlots(); i++) {
             ItemStack out = station.output(i);
             if (!out.isEmpty()) {
+                if (!simulate && foodAging.finalizeOutput(level, station, worldPosition, i, now).isPresent()) {
+                    return ItemStack.EMPTY;
+                }
+                out = station.output(i);
                 int take = Math.min(maxCount, out.getCount());
                 if (simulate) {
                     return out.copyWithCount(take);
                 }
                 ItemStack extracted = station.takeOutput(level, i, take);
                 if (!extracted.isEmpty()) {
+                    if (station.output(i).isEmpty()) foodAging.clearOutput(i);
                     KineticNetworkManager.get(level).markPowerDirty(worldPosition);
                     setChanged();
                 }
@@ -423,6 +451,7 @@ public final class RotaryProcessorBlockEntity extends BlockEntity implements Kin
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.put("station", station.save(registries));
+        if (foodAging.hasAny()) tag.put("food_aging", foodAging.save());
         if (operatorTeamId != null) tag.putUUID("operator_team", operatorTeamId);
         tag.putBoolean("shaft_mode", shaftMode);
         tag.putDouble("overload_seconds", overloadSeconds);
@@ -435,6 +464,9 @@ public final class RotaryProcessorBlockEntity extends BlockEntity implements Kin
         super.loadAdditional(tag, registries);
         if (tag.contains("station")) {
             station = ProcessingStation.load(tag.getCompound("station"), registries, 1, 2);
+        }
+        if (tag.contains("food_aging")) {
+            foodAging.load(tag.getCompound("food_aging"));
         }
         operatorTeamId = tag.hasUUID("operator_team") ? tag.getUUID("operator_team") : null;
         shaftMode = tag.getBoolean("shaft_mode");

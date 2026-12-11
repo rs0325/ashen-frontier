@@ -83,12 +83,12 @@ public final class MechanicalBellowsBlock extends HorizontalDirectionalBlock imp
                 return ItemInteractionResult.CONSUME;
             }
             if (entity.isWornOut()) {
-                if (!serverPlayer.isCreative() && !consumeBoard(serverPlayer)) {
+                if (!serverPlayer.isCreative() && !KineticsHelpers.consumeBoard(serverPlayer)) {
                     serverPlayer.displayClientMessage(Component.translatable("kinetics.ashen_frontier.repair_needs_board"), true);
                     return ItemInteractionResult.CONSUME;
                 }
                 entity.repair();
-                damageMallet(serverPlayer, stack);
+                KineticsHelpers.damageMallet(serverPlayer, stack);
                 KineticNetworkManager.get(serverLevel).markTopologyDirty(pos);
                 KineticNetworkManager.get(serverLevel).flushNow();
                 serverPlayer.displayClientMessage(Component.translatable("kinetics.ashen_frontier.repaired"), true);
@@ -96,7 +96,7 @@ public final class MechanicalBellowsBlock extends HorizontalDirectionalBlock imp
             }
             Direction next = state.getValue(FACING).getClockWise();
             serverLevel.setBlock(pos, state.setValue(FACING, next), Block.UPDATE_ALL);
-            damageMallet(serverPlayer, stack);
+            KineticsHelpers.damageMallet(serverPlayer, stack);
             KineticNetworkManager.get(serverLevel).markTopologyDirty(pos);
             KineticNetworkManager.get(serverLevel).flushNow();
             serverPlayer.displayClientMessage(Component.translatable("kinetics.ashen_frontier.rotated"), true);
@@ -114,25 +114,5 @@ public final class MechanicalBellowsBlock extends HorizontalDirectionalBlock imp
             return InteractionResult.CONSUME;
         }
         return InteractionResult.PASS;
-    }
-
-    private static boolean consumeBoard(ServerPlayer player) {
-        var board = KineticsContent.item("timber_board");
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-            ItemStack s = player.getInventory().getItem(i);
-            if (s.is(board) && !s.isEmpty()) {
-                s.shrink(1);
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static void damageMallet(ServerPlayer player, ItemStack mallet) {
-        if (player.isCreative()) return;
-        var wear = mallet.get(ItemProperties.WEAR);
-        if (wear != null) {
-            mallet.set(ItemProperties.WEAR, ItemProperties.Wear.of(Math.min(wear.maximum(), wear.value() + 1.0), wear.maximum()));
-        }
     }
 }

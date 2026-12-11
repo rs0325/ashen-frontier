@@ -1,6 +1,8 @@
 package io.github.rs0325.ashenfrontier.kinetics;
 
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.rs0325.ashenfrontier.core.AshenFrontierCore;
 import io.github.rs0325.ashenfrontier.core.ItemProperties;
 import io.github.rs0325.ashenfrontier.core.research.ResearchManager;
@@ -83,7 +85,10 @@ public final class RotaryProcessorBlock extends HorizontalDirectionalBlock imple
         public boolean requiresSawBlade() { return requiresSawBlade; }
     }
 
-    public static final MapCodec<RotaryProcessorBlock> CODEC = simpleCodec(props -> new RotaryProcessorBlock(Kind.MILLSTONE, props));
+    public static final MapCodec<RotaryProcessorBlock> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+            Codec.STRING.fieldOf("kind").forGetter(b -> b.kind.name()),
+            propertiesCodec()
+    ).apply(instance, (name, props) -> new RotaryProcessorBlock(Kind.valueOf(name), props)));
     private final Kind kind;
 
     public RotaryProcessorBlock(Kind kind, Properties properties) {
@@ -183,12 +188,12 @@ public final class RotaryProcessorBlock extends HorizontalDirectionalBlock imple
             return;
         }
         if (entity.isWornOut()) {
-            if (!player.isCreative() && !consumeBoard(player)) {
+            if (!player.isCreative() && !KineticsHelpers.consumeBoard(player)) {
                 player.displayClientMessage(Component.translatable("kinetics.ashen_frontier.repair_needs_board"), true);
                 return;
             }
             entity.repair(level);
-            damageMallet(player, mallet);
+            KineticsHelpers.damageMallet(player, mallet);
             KineticNetworkManager.get(level).markTopologyDirty(pos);
             KineticNetworkManager.get(level).flushNow();
             player.displayClientMessage(Component.translatable("kinetics.ashen_frontier.repaired"), true);
@@ -196,29 +201,9 @@ public final class RotaryProcessorBlock extends HorizontalDirectionalBlock imple
         }
         Direction next = state.getValue(FACING).getClockWise();
         level.setBlock(pos, state.setValue(FACING, next), Block.UPDATE_ALL);
-        damageMallet(player, mallet);
+        KineticsHelpers.damageMallet(player, mallet);
         KineticNetworkManager.get(level).markTopologyDirty(pos);
         KineticNetworkManager.get(level).flushNow();
         player.displayClientMessage(Component.translatable("kinetics.ashen_frontier.rotated"), true);
-    }
-
-    private static boolean consumeBoard(ServerPlayer player) {
-        var board = KineticsContent.item("timber_board");
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-            ItemStack s = player.getInventory().getItem(i);
-            if (s.is(board) && !s.isEmpty()) {
-                s.shrink(1);
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static void damageMallet(ServerPlayer player, ItemStack mallet) {
-        if (player.isCreative()) return;
-        var wear = mallet.get(ItemProperties.WEAR);
-        if (wear != null) {
-            mallet.set(ItemProperties.WEAR, ItemProperties.Wear.of(Math.min(wear.maximum(), wear.value() + 1.0), wear.maximum()));
-        }
     }
 }

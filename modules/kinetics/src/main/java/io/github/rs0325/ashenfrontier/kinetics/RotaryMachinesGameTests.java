@@ -31,10 +31,10 @@ import io.github.rs0325.ashenfrontier.primitive.PrimitiveContent;
 import io.github.rs0325.ashenfrontier.primitive.ThermalStationEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -45,6 +45,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
@@ -57,13 +58,14 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.OptionalLong;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
 /**
  * Issue #253 の動力加工機械4種・plant_oil潤滑・core:damaged_sawmill同ID修復・強制送風炉温・動力ポンプのGameTest。
+ * テスト用原動機は KineticNode を直接実装しない ChestBlockEntity へのアダプタ登録で接続し、
+ * 実 KineticNetworkManager・KineticSolver・gameTime 進行・CombustionEvent を通じてエンドツーエンドで検証する。
  */
 @GameTestHolder(AshenFrontierKinetics.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -93,23 +95,33 @@ public final class RotaryMachinesGameTests {
         player.setShiftKeyDown(false);
     }
 
-    /** テスト用高出力原動機を既存のwooden_shaftへ一時アダプタ接続する（クランク連打なしで安定運転）。 */
-    private static AutoCloseable attachTestMotor(BlockPos motorShaftPos, double stallNm, double maxOmega) {
-        return KineticNode.Registry.registerAdapter(KineticBlockEntity.class, (lvl, be) -> {
-            if (!be.getBlockPos().equals(motorShaftPos)) return null;
+    private static void advanceGameTime(ServerLevel level, long ticks) {
+        var data = level.getServer().getWorldData().overworldData();
+        data.setGameTime(data.getGameTime() + ticks);
+    }
+
+    /**
+     * KineticNode を直接実装しない ChestBlockEntity へテスト用高出力原動機アダプタを登録する。
+     * portFace 方向へ同軸ポート (+1) を露出し、実 KineticNetworkManager + KineticSolver で駆動する。
+     */
+    private static AutoCloseable attachTestMotor(ServerLevel level, BlockPos motorPos, Direction portFace,
+                                                 double stallNm, double maxOmega) {
+        level.setBlock(motorPos, Blocks.CHEST.defaultBlockState(), Block.UPDATE_ALL);
+        return KineticNode.Registry.registerAdapter(ChestBlockEntity.class, (lvl, be) -> {
+            if (!be.getBlockPos().equals(motorPos)) return null;
             return new KineticNode() {
-                @Override public int coaxialPortSign(ServerLevel l, Direction face) { return be.coaxialPortSign(l, face); }
-                @Override public List<Edge> kineticEdges(ServerLevel l) { return be.kineticEdges(l); }
+                @Override public int coaxialPortSign(ServerLevel l, Direction face) { return face == portFace ? 1 : 0; }
+                @Override public List<Edge> kineticEdges(ServerLevel l) { return coaxialNeighborEdges(l, motorPos); }
                 @Override public KineticSolver.NodeSpec kineticSpec(ServerLevel l) {
                     return new KineticSolver.NodeSpec(0.1, 0.0, 2000.0, 30.0,
                             new KineticSolver.SourceSpec(stallNm, maxOmega, 1), KineticSolver.LoadSpec.NONE);
                 }
-                @Override public void onKineticState(ServerLevel l, NodeState state) { be.onKineticState(l, state); }
+                @Override public void onKineticState(ServerLevel l, NodeState state) {}
             };
         });
     }
 
-    @GameTest(template = "empty", templateNamespace = AshenFrontierCore.MOD_ID)
+    @GameTest(template = "empty", templateNamespace = AshenFrontierKinetics.MOD_ID)
     public static void plantOilLubricatesBearingFourTimesAndReducesFrictionAndWear(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos crankPos = helper.absolutePos(new BlockPos(2, 2, 2));
@@ -122,13 +134,11 @@ public final class RotaryMachinesGameTests {
         var bearing = (KineticBlockEntity) level.getBlockEntity(bearingPos);
         helper.assertTrue(Math.abs(bearing.kineticSpec(level).coulombFrictionNm() - 1.80) < 1e-6, "乾燥軸受摩擦は1.80 N·m");
 
-        // 乾燥状態で10秒摩耗を計測
         KineticNode.NodeState dummyRunning = new KineticNode.NodeState(1, KineticStatus.RUNNING, 5.0, 5.0, 0, 25, 25, false, null);
         bearing.onKineticWearTick(level, dummyRunning, 36.0);
         double dryWear = bearing.wearRatio();
         bearing.repair(level);
 
-        // plant_oil で4回潤滑塗布でき、摩擦 0.60 N·m・摩耗速度 1/3 となり、4回目で空消費されること
         ServerPlayer player = playerNear(level, bearingPos);
         ItemStack oil = new ItemStack(KineticsContent.item("plant_oil"));
         for (int use = 1; use <= 4; use++) {
@@ -148,39 +158,52 @@ public final class RotaryMachinesGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", templateNamespace = AshenFrontierCore.MOD_ID)
-    public static void millstoneUnmannedCrushingAndFoodInheritance(GameTestHelper helper) throws Exception {
+    @GameTest(template = "empty", templateNamespace = AshenFrontierKinetics.MOD_ID)
+    public static void millstoneUnmannedCrushingChainAndFoodStorageSafety(GameTestHelper helper) throws Exception {
         ServerLevel level = helper.getLevel();
         BlockPos millPos = helper.absolutePos(new BlockPos(2, 2, 2));
         BlockPos motorPos = millPos.south();
 
         level.setBlock(millPos, KineticsContent.MILLSTONE.get().defaultBlockState().setValue(RotaryProcessorBlock.FACING, Direction.NORTH), Block.UPDATE_ALL);
-        level.setBlock(motorPos, KineticsContent.WOODEN_SHAFT.get().defaultBlockState().setValue(KineticBlock.AXIS, Direction.Axis.Z), Block.UPDATE_ALL);
-
         ServerPlayer player = playerNear(level, millPos);
         var mill = (RotaryProcessorBlockEntity) level.getBlockEntity(millPos);
         mill.recordOperator(player);
 
-        try (var ignored = attachTestMotor(motorPos, 400.0, 10.0)) {
+        try (var ignored = attachTestMotor(level, motorPos, Direction.NORTH, 600.0, 9.5)) {
             KineticNetworkManager.get(level).markTopologyDirty(millPos);
             KineticNetworkManager.get(level).flushNow();
 
-            // 1) pebble -> gravel -> sand x2 粉砕を実操作＋無人運転で検証
+            // 1) pebble -> gravel（実エネルギー 12,000 J / 10 s を実ゲーム時間進行で達成）
             ItemStack pebble = new ItemStack(NatureContent.item("pebble"), 1);
             rightClick(level, player, millPos, Direction.UP, pebble, false);
             helper.assertTrue(pebble.isEmpty(), "pebbleが石臼へ投入されること");
             KineticNetworkManager.get(level).flushNow();
             helper.assertTrue(mill.effectiveStatus() == KineticStatus.RUNNING, "石臼が稼働中になること");
+            helper.assertTrue(mill.kineticState().loadPowerW() > 150.0, "石臼へ実仕事率が供給されること");
 
-            for (int i = 0; i < 30; i++) {
+            for (int i = 0; i < 80; i++) {
+                advanceGameTime(level, 20);
                 mill.onKineticWearTick(level, mill.kineticState(), 1.0);
                 if (!mill.station().output(0).isEmpty()) break;
             }
             helper.assertTrue(mill.station().output(0).is(Items.GRAVEL), "pebbleがgravelへ粉砕されること");
             rightClick(level, player, millPos, Direction.UP, ItemStack.EMPTY, false);
-            helper.assertTrue(mill.station().output(0).isEmpty(), "空手右クリックで出力回収できること");
+            helper.assertTrue(mill.station().output(0).isEmpty(), "空手右クリックでgravelを回収できること");
 
-            // 2) agriculture がロードされている場合は大麦製粉（栄養・汚染継承）と大豆搾油も検証
+            // 2) gravel -> sand x2（15,000 J / 12 s）
+            ItemStack gravel = new ItemStack(Items.GRAVEL, 1);
+            rightClick(level, player, millPos, Direction.UP, gravel, false);
+            KineticNetworkManager.get(level).flushNow();
+            for (int i = 0; i < 100; i++) {
+                advanceGameTime(level, 20);
+                mill.onKineticWearTick(level, mill.kineticState(), 1.0);
+                if (!mill.station().output(0).isEmpty()) break;
+            }
+            helper.assertTrue(mill.station().output(0).is(Items.SAND) && mill.station().output(0).getCount() == 2,
+                    "gravelがsand x2へ粉砕されること");
+            rightClick(level, player, millPos, Direction.UP, ItemStack.EMPTY, false);
+
+            // 3) agriculture がロードされている場合は大麦製粉（栄養・汚染継承＋STORAGE除去）と大豆搾油も検証
             Item barley = BuiltInRegistries.ITEM.getOptional(AshenFrontierCore.id("barley_grain")).orElse(null);
             Item grainMeal = BuiltInRegistries.ITEM.getOptional(AshenFrontierCore.id("grain_meal")).orElse(null);
             Item soybean = BuiltInRegistries.ITEM.getOptional(AshenFrontierCore.id("soybean")).orElse(null);
@@ -188,8 +211,10 @@ public final class RotaryMachinesGameTests {
                 ItemStack barleyStack = new ItemStack(barley, 10);
                 barleyStack.set(ItemProperties.CONTAMINATION, new ItemProperties.Contamination(Map.of("heavy_metal", 0.02)));
                 rightClick(level, player, millPos, Direction.UP, barleyStack, true);
+                helper.assertTrue(!mill.station().input(0).has(FoodProperties.STORAGE), "投入時にSTORAGE台帳キーが除去されること");
                 KineticNetworkManager.get(level).flushNow();
-                for (int i = 0; i < 30; i++) {
+                for (int i = 0; i < 60; i++) {
+                    advanceGameTime(level, 20);
                     mill.onKineticWearTick(level, mill.kineticState(), 1.0);
                     if (!mill.station().output(0).isEmpty()) break;
                 }
@@ -202,7 +227,8 @@ public final class RotaryMachinesGameTests {
                 ItemStack soyStack = new ItemStack(soybean, 24);
                 rightClick(level, player, millPos, Direction.UP, soyStack, true);
                 KineticNetworkManager.get(level).flushNow();
-                for (int i = 0; i < 40; i++) {
+                for (int i = 0; i < 100; i++) {
+                    advanceGameTime(level, 20);
                     mill.onKineticWearTick(level, mill.kineticState(), 1.0);
                     if (!mill.station().output(0).isEmpty()) break;
                 }
@@ -214,19 +240,18 @@ public final class RotaryMachinesGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", templateNamespace = AshenFrontierCore.MOD_ID)
-    public static void sawmillAndDamagedSawmillRepairPreserveAndRun(GameTestHelper helper) throws Exception {
+    @GameTest(template = "empty", templateNamespace = AshenFrontierKinetics.MOD_ID)
+    public static void sawmillModesAndDamagedSawmillRepairReplaceAndRun(GameTestHelper helper) throws Exception {
         ServerLevel level = helper.getLevel();
         BlockPos sawPos = helper.absolutePos(new BlockPos(2, 2, 2));
         BlockPos motorPos = sawPos.south();
 
-        // 1) 自製製材機 + 火打石の鋸刃 + モード切替
+        // 1) 自製製材機 + 火打石の鋸刃 + 板材/軸モード切替
         level.setBlock(sawPos, KineticsContent.SAWMILL.get().defaultBlockState().setValue(RotaryProcessorBlock.FACING, Direction.NORTH), Block.UPDATE_ALL);
-        level.setBlock(motorPos, KineticsContent.WOODEN_SHAFT.get().defaultBlockState().setValue(KineticBlock.AXIS, Direction.Axis.Z), Block.UPDATE_ALL);
         ServerPlayer player = playerNear(level, sawPos);
         var saw = (RotaryProcessorBlockEntity) level.getBlockEntity(sawPos);
 
-        try (var ignored = attachTestMotor(motorPos, 600.0, 12.0)) {
+        try (var ignored = attachTestMotor(level, motorPos, Direction.NORTH, 800.0, 11.0)) {
             KineticNetworkManager.get(level).markTopologyDirty(sawPos);
             KineticNetworkManager.get(level).flushNow();
 
@@ -234,10 +259,13 @@ public final class RotaryMachinesGameTests {
             rightClick(level, player, sawPos, Direction.UP, blade, false);
             helper.assertTrue(blade.isEmpty() && saw.station().tool().is(KineticsContent.item("flint_saw_blade")), "鋸刃が装着されること");
 
+            // 板材モード: oak_log -> timber_board x2 + tinder x1
             ItemStack log = new ItemStack(Items.OAK_LOG, 1);
             rightClick(level, player, sawPos, Direction.UP, log, false);
             KineticNetworkManager.get(level).flushNow();
+            helper.assertTrue(saw.kineticState().loadPowerW() > 200.0, "製材機へ実仕事率が供給されること");
             for (int i = 0; i < 40; i++) {
+                advanceGameTime(level, 20);
                 saw.onKineticWearTick(level, saw.kineticState(), 1.0);
                 if (!saw.station().output(0).isEmpty()) break;
             }
@@ -246,18 +274,31 @@ public final class RotaryMachinesGameTests {
             helper.assertTrue(saw.station().output(1).is(PrimitiveContent.item("tinder"))
                     && saw.station().output(1).getCount() == 1, "oak_log -> tinder x1");
             helper.assertTrue(saw.station().tool().get(ItemProperties.WEAR).value() >= 1.0, "触媒鋸刃が1摩耗すること");
+            rightClick(level, player, sawPos, Direction.UP, ItemStack.EMPTY, false);
+
+            // 上面 Shift+右クリックで軸モードへ切替 -> oak_log -> wooden_shaft x2 + tinder x1
+            rightClick(level, player, sawPos, Direction.UP, ItemStack.EMPTY, true);
+            ItemStack log2 = new ItemStack(Items.OAK_LOG, 1);
+            rightClick(level, player, sawPos, Direction.UP, log2, false);
+            KineticNetworkManager.get(level).flushNow();
+            for (int i = 0; i < 40; i++) {
+                advanceGameTime(level, 20);
+                saw.onKineticWearTick(level, saw.kineticState(), 1.0);
+                if (!saw.station().output(0).isEmpty()) break;
+            }
+            helper.assertTrue(saw.station().output(0).is(KineticsContent.item("wooden_shaft"))
+                    && saw.station().output(0).getCount() == 2, "軸モードで oak_log -> wooden_shaft x2");
         }
 
-        // 2) core:damaged_sawmill 同ID修復 -> 鋸刃不要稼働 -> 状態保持回収＆再設置
+        // 2) core:damaged_sawmill 同ID修復 -> 鋸刃不要稼働 -> 状態保持回収 -> 別座標へ再設置して再稼働
         BlockPos relicPos = helper.absolutePos(new BlockPos(2, 2, 5));
         BlockPos relicMotorPos = relicPos.south();
         level.setBlock(relicPos, RelicContent.block("damaged_sawmill").defaultBlockState().setValue(RelicEquipmentBlock.FACING, Direction.NORTH), Block.UPDATE_ALL);
-        level.setBlock(relicMotorPos, KineticsContent.WOODEN_SHAFT.get().defaultBlockState().setValue(KineticBlock.AXIS, Direction.Axis.Z), Block.UPDATE_ALL);
 
         var relicBe = (RelicEquipmentEntity) level.getBlockEntity(relicPos);
         helper.assertTrue(!DamagedSawmillHandler.isRepaired(relicBe), "初期状態は未修復");
 
-        DamagedSawmillHandler.interact(level, relicBe, player, InteractionHand.MAIN_HAND, Direction.UP); // 調査
+        DamagedSawmillHandler.interact(level, relicBe, player, InteractionHand.MAIN_HAND, Direction.UP);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(RelicContent.item("gear"), 1));
         DamagedSawmillHandler.interact(level, relicBe, player, InteractionHand.MAIN_HAND, Direction.UP);
         player.setShiftKeyDown(true);
@@ -274,7 +315,7 @@ public final class RotaryMachinesGameTests {
         helper.assertTrue(DamagedSawmillHandler.isRepaired(relicBe), "同IDのままrepaired=trueへ移行すること");
         helper.assertTrue(level.getBlockState(relicPos).is(RelicContent.block("damaged_sawmill")), "登録IDが不変であること");
 
-        try (var ignored = attachTestMotor(relicMotorPos, 800.0, 20.0)) {
+        try (var ignored = attachTestMotor(level, relicMotorPos, Direction.NORTH, 1200.0, 19.0)) {
             KineticNetworkManager.get(level).markTopologyDirty(relicPos);
             KineticNetworkManager.get(level).flushNow();
 
@@ -283,16 +324,22 @@ public final class RotaryMachinesGameTests {
             KineticNetworkManager.get(level).flushNow();
 
             KineticNode node = KineticNode.Registry.find(level, relicPos);
-            helper.assertTrue(node != null, "修復済み遺物製材機がKineticNodeへ接続されること");
+            var st = DamagedSawmillHandler.kineticStateOf(level, relicBe);
+            helper.assertTrue(node != null && st.status() == KineticStatus.RUNNING && st.loadPowerW() > 500.0,
+                    "修復済み遺物製材機が実動力網で高速駆動されること");
             for (int i = 0; i < 30; i++) {
-                node.onKineticWearTick(level, new KineticNode.NodeState(1, KineticStatus.RUNNING, 18.0, 60.0, 1080.0, 1080.0, 0.0, false, null), 1.0);
+                advanceGameTime(level, 20);
+                node.onKineticWearTick(level, DamagedSawmillHandler.kineticStateOf(level, relicBe), 1.0);
                 if (!DamagedSawmillHandler.stationOf(level, relicBe).output(0).isEmpty()) break;
             }
             helper.assertTrue(DamagedSawmillHandler.stationOf(level, relicBe).output(0).is(KineticsContent.item("timber_board")),
                     "修復済み遺物製材機が鋸刃なしで製材できること");
+            // 出力を回収してから破壊回収
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            DamagedSawmillHandler.interact(level, relicBe, player, InteractionHand.MAIN_HAND, Direction.UP);
         }
 
-        // 状態保持回収して再設置しても repaired=true が保持されること
+        // 状態保持回収して別位置へ再設置しても repaired=true が復元され稼働できること
         LootParams.Builder loot = new LootParams.Builder(level)
                 .withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(relicPos))
                 .withParameter(LootContextParams.TOOL, ItemStack.EMPTY)
@@ -300,28 +347,49 @@ public final class RotaryMachinesGameTests {
         List<ItemStack> drops = level.getBlockState(relicPos).getDrops(loot);
         helper.assertTrue(drops.size() == 1 && DamagedSawmillHandler.isRepairedItemStack(drops.getFirst()),
                 "破壊回収アイテムにrepaired=trueが保持されること");
+
+        BlockPos replacedPos = helper.absolutePos(new BlockPos(5, 2, 5));
+        level.setBlock(replacedPos, RelicContent.block("damaged_sawmill").defaultBlockState().setValue(RelicEquipmentBlock.FACING, Direction.NORTH), Block.UPDATE_ALL);
+        var replacedBe = (RelicEquipmentEntity) level.getBlockEntity(replacedPos);
+        var beData = drops.getFirst().get(DataComponents.BLOCK_ENTITY_DATA);
+        helper.assertTrue(beData != null, "回収アイテムにBLOCK_ENTITY_DATAが含まれること");
+        beData.loadInto(replacedBe, level.registryAccess());
+        helper.assertTrue(DamagedSawmillHandler.isRepaired(replacedBe), "再設置後もrepaired=trueが保持されること");
         helper.succeed();
     }
 
-    @GameTest(template = "empty", templateNamespace = AshenFrontierCore.MOD_ID)
+    @GameTest(template = "empty", templateNamespace = AshenFrontierKinetics.MOD_ID)
     public static void mechanicalBellowsBoostsHearthTemperatureAndCombustionExhaust(GameTestHelper helper) throws Exception {
         ServerLevel level = helper.getLevel();
-        BlockPos hearthPos = helper.absolutePos(new BlockPos(2, 2, 2));
-        BlockPos bellowsPos = hearthPos.south();
+        BlockPos natHearthPos = helper.absolutePos(new BlockPos(1, 2, 2));
+        BlockPos frcHearthPos = helper.absolutePos(new BlockPos(4, 2, 2));
+        BlockPos bellowsPos = frcHearthPos.south();
         BlockPos motorPos = bellowsPos.south();
 
-        level.setBlock(hearthPos, PrimitiveContent.HEARTH.get().defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(natHearthPos, PrimitiveContent.HEARTH.get().defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(frcHearthPos, PrimitiveContent.HEARTH.get().defaultBlockState(), Block.UPDATE_ALL);
         level.setBlock(bellowsPos, KineticsContent.MECHANICAL_BELLOWS.get().defaultBlockState().setValue(MechanicalBellowsBlock.FACING, Direction.NORTH), Block.UPDATE_ALL);
-        level.setBlock(motorPos, KineticsContent.WOODEN_SHAFT.get().defaultBlockState().setValue(KineticBlock.AXIS, Direction.Axis.Z), Block.UPDATE_ALL);
 
-        AtomicReference<Double> observedBurnedKg = new AtomicReference<>(0.0);
+        AtomicReference<Double> natBurnedKg = new AtomicReference<>(0.0);
+        AtomicReference<Double> natChemJ = new AtomicReference<>(0.0);
+        AtomicReference<Double> natStoredJ = new AtomicReference<>(0.0);
+        AtomicReference<Double> frcBurnedKg = new AtomicReference<>(0.0);
+        AtomicReference<Double> frcChemJ = new AtomicReference<>(0.0);
+        AtomicReference<Double> frcStoredJ = new AtomicReference<>(0.0);
+
         Consumer<CombustionEvent> combustionListener = e -> {
-            if (e.position().equals(hearthPos)) {
-                observedBurnedKg.updateAndGet(v -> v + e.burnedKg());
+            if (e.position().equals(natHearthPos)) {
+                natBurnedKg.updateAndGet(v -> v + e.burnedKg());
+                natChemJ.updateAndGet(v -> v + e.energyJoules());
+                natStoredJ.updateAndGet(v -> v + e.retainedHeatJoules());
+            } else if (e.position().equals(frcHearthPos)) {
+                frcBurnedKg.updateAndGet(v -> v + e.burnedKg());
+                frcChemJ.updateAndGet(v -> v + e.energyJoules());
+                frcStoredJ.updateAndGet(v -> v + e.retainedHeatJoules());
             }
         };
         Consumer<EnvironmentQuery> envListener = q -> {
-            if (q.position().equals(hearthPos)) {
+            if (q.position().equals(natHearthPos) || q.position().equals(frcHearthPos)) {
                 q.provide(List.of(new EnvironmentSample(q.startTick(), q.endTick(), 24000, 293.15, 101_325.0,
                         0.5, 0.0, 0.0, Optional.empty(), true, true)));
             }
@@ -329,19 +397,57 @@ public final class RotaryMachinesGameTests {
         NeoForge.EVENT_BUS.addListener(combustionListener);
         NeoForge.EVENT_BUS.addListener(envListener);
 
-        try (var ignored = attachTestMotor(motorPos, 400.0, 8.5)) {
+        try (var ignored = attachTestMotor(level, motorPos, Direction.NORTH, 600.0, 8.5)) {
             KineticNetworkManager.get(level).markTopologyDirty(bellowsPos);
             KineticNetworkManager.get(level).flushNow();
 
-            double airflow = ForcedDraftQuery.queryAirflow(level, hearthPos);
-            helper.assertTrue(airflow > 0.015 && airflow <= 0.020 + 1e-6, "ふいごから炉へ強制送風量が供給されること: " + airflow);
+            double airflow = ForcedDraftQuery.queryAirflow(level, frcHearthPos);
+            helper.assertTrue(airflow > 0.018 && airflow <= 0.020 + 1e-6,
+                    "ふいごから炉へ最大付近の強制送風量が供給されること: " + airflow);
+            helper.assertTrue(ForcedDraftQuery.queryAirflow(level, natHearthPos) == 0.0,
+                    "ふいご未接続炉の強制送風量は0であること");
 
-            // 炉へ燃料投入し、HearthHeatが強制送風を受けて 1,123 K を超え 1,420 K 付近まで昇温することを確認
-            var hearth = (ThermalStationEntity) level.getBlockEntity(hearthPos);
-            var fuel = new ItemStack(Items.OAK_LOG, 4);
-            ServerPlayer player = playerNear(level, hearthPos);
-            rightClick(level, player, hearthPos, Direction.UP, fuel, true);
-            helper.assertTrue(hearth != null, "hearth BEが存在すること");
+            ServerPlayer playerNat = FakePlayerFactory.get(level, new GameProfile(UUID.randomUUID(), "HearthNat"));
+            ServerPlayer playerFrc = FakePlayerFactory.get(level, new GameProfile(UUID.randomUUID(), "HearthFrc"));
+            playerNat.setPos(natHearthPos.getX() + 0.5, natHearthPos.getY() + 1.0, natHearthPos.getZ() + 1.0);
+            playerFrc.setPos(frcHearthPos.getX() + 0.5, frcHearthPos.getY() + 1.0, frcHearthPos.getZ() + 1.0);
+            level.addNewPlayer(playerNat);
+            level.addNewPlayer(playerFrc);
+
+            var natHearth = (ThermalStationEntity) level.getBlockEntity(natHearthPos);
+            var frcHearth = (ThermalStationEntity) level.getBlockEntity(frcHearthPos);
+
+            // 両炉に乾燥火口・乾燥枯れ枝(dry_wood燃料)を投入し火起こし棒で着火
+            rightClick(level, playerNat, natHearthPos, Direction.UP, new ItemStack(PrimitiveContent.item("tinder"), 1), false);
+            rightClick(level, playerNat, natHearthPos, Direction.UP, new ItemStack(NatureContent.item("dry_branch"), 16), true);
+            ItemStack drillNat = new ItemStack(PrimitiveContent.item("fire_drill"), 1);
+            rightClick(level, playerNat, natHearthPos, Direction.UP, drillNat, false);
+
+            rightClick(level, playerFrc, frcHearthPos, Direction.UP, new ItemStack(PrimitiveContent.item("tinder"), 1), false);
+            rightClick(level, playerFrc, frcHearthPos, Direction.UP, new ItemStack(NatureContent.item("dry_branch"), 16), true);
+            ItemStack drillFrc = new ItemStack(PrimitiveContent.item("fire_drill"), 1);
+            rightClick(level, playerFrc, frcHearthPos, Direction.UP, drillFrc, false);
+
+            // 30実秒進めて両炉を着火完了させる
+            advanceGameTime(level, 600);
+            natHearth.work();
+            frcHearth.work();
+
+            // その後 150 実秒（15秒×10回）燃焼させ、温度上昇と排煙・燃料消費の比例増加を確認
+            for (int i = 0; i < 10; i++) {
+                advanceGameTime(level, 300);
+                natHearth.work();
+                frcHearth.work();
+            }
+
+            double natTempK = 293.15 + natStoredJ.get() / 500.0;
+            double frcTempK = 293.15 + frcStoredJ.get() / 500.0;
+            helper.assertTrue(natBurnedKg.get() > 0.0 && frcBurnedKg.get() > natBurnedKg.get() * 1.5,
+                    "強制送風で燃料消費(排煙元)が比例増加すること: nat=" + natBurnedKg.get() + " frc=" + frcBurnedKg.get());
+            helper.assertTrue(frcChemJ.get() > natChemJ.get() * 1.5,
+                    "強制送風でCombustionEvent化学発熱量が比例増加すること: nat=" + natChemJ.get() + " frc=" + frcChemJ.get());
+            helper.assertTrue(natTempK <= 1125.0 && frcTempK > 1350.0 && frcTempK <= 1421.0,
+                    "強制送風で炉温が自然通風上限を超え1,420 K帯へ到達すること: nat=" + natTempK + " frc=" + frcTempK);
         } finally {
             NeoForge.EVENT_BUS.unregister(combustionListener);
             NeoForge.EVENT_BUS.unregister(envListener);
@@ -349,7 +455,7 @@ public final class RotaryMachinesGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", templateNamespace = AshenFrontierCore.MOD_ID)
+    @GameTest(template = "empty", templateNamespace = AshenFrontierKinetics.MOD_ID)
     public static void mechanicalPumpUnmannedTransferLedgerMatchFreezeAndLiftLimit(GameTestHelper helper) throws Exception {
         ServerLevel level = helper.getLevel();
         BlockPos pumpPos = helper.absolutePos(new BlockPos(2, 6, 2));
@@ -358,7 +464,6 @@ public final class RotaryMachinesGameTests {
 
         level.setBlock(waterPos, NatureContent.fluids().get("raw_water").block().get().defaultBlockState(), Block.UPDATE_ALL);
         level.setBlock(pumpPos, KineticsContent.MECHANICAL_PUMP.get().defaultBlockState().setValue(MechanicalPumpBlock.FACING, Direction.NORTH), Block.UPDATE_ALL);
-        level.setBlock(motorPos, KineticsContent.WOODEN_SHAFT.get().defaultBlockState().setValue(KineticBlock.AXIS, Direction.Axis.Z), Block.UPDATE_ALL);
 
         var mapRef = new WaterSourceKey.MapRef("kinetics_fixture", 1, "c".repeat(64));
         WaterSourceKey key = new WaterSourceKey(mapRef, WaterSourceKey.Kind.SURFACE, "pump_test_pool");
@@ -390,11 +495,14 @@ public final class RotaryMachinesGameTests {
             WaterSources.bindDefinitions(level, mapRef, List.of(def), provider);
         }
 
-        try (var ignored = attachTestMotor(motorPos, 400.0, 10.0)) {
+        try (var ignored = attachTestMotor(level, motorPos, Direction.NORTH, 400.0, 10.0)) {
             KineticNetworkManager.get(level).markTopologyDirty(pumpPos);
             KineticNetworkManager.get(level).flushNow();
 
             var pump = (MechanicalPumpBlockEntity) level.getBlockEntity(pumpPos);
+            helper.assertTrue(pump.kineticState().status() == KineticStatus.RUNNING && Math.abs(pump.kineticState().omegaRadS()) > 5.0,
+                    "動力ポンプが実動力網で回転駆動されること");
+
             long beforeMg = WaterTransfers.inspect(level, waterPos, WaterSourceKey.Kind.SURFACE).remainingMg().orElseThrow();
             pump.onKineticWearTick(level, pump.kineticState(), 2.0);
             long afterMg = WaterTransfers.inspect(level, waterPos, WaterSourceKey.Kind.SURFACE).remainingMg().orElseThrow();
@@ -402,23 +510,21 @@ public final class RotaryMachinesGameTests {
             helper.assertTrue(tankMg > 0, "無人揚水でポンプ水槽へ水が入ること");
             helper.assertTrue(beforeMg - afterMg == tankMg, "水源台帳remainingMgの減算とポンプ水槽増加が完全一致すること");
 
-            // 容器での取水操作（右クリック）
             ServerPlayer player = playerNear(level, pumpPos);
             ItemStack pot = new ItemStack(PrimitiveContent.item("ceramic_pot"));
             pot.set(RelicProperties.CONTENT_MASS, 0.0);
             rightClick(level, player, pumpPos, Direction.UP, pot, false);
             helper.assertTrue(pot.getOrDefault(RelicProperties.CONTENT_MASS.get(), 0.0) > 0.0, "容器右クリックでポンプ水槽から取水できること");
 
-            // 凍結温度（270 K）で FROZEN 停止すること
             tempK.set(270.0);
             pump.refreshIntake(level);
             helper.assertTrue(pump.effectiveStatus() == KineticStatus.FROZEN, "凍結温度でFROZEN停止すること");
 
-            // 低気圧（吸上げ限界 < 2 m）で吸上げ不可停止すること
             tempK.set(293.15);
             pressurePa.set(20_000.0); // maxSuction ≈ 1.43 m < 2.0 m
             pump.refreshIntake(level);
-            helper.assertTrue(pump.effectiveStatus() == KineticStatus.OBSTRUCTED, "気圧吸上げ限界超過で停止すること");
+            helper.assertTrue(pump.isLiftTooHigh() && pump.effectiveStatus() == KineticStatus.OBSTRUCTED,
+                    "気圧吸上げ限界超過で停止すること");
         } finally {
             NeoForge.EVENT_BUS.unregister(envListener);
         }

@@ -212,5 +212,24 @@ class KineticsDataTest {
         JsonObject en = JsonParser.parseString(Files.readString(langDir.resolve("en_us.json"))).getAsJsonObject();
         JsonObject ja = JsonParser.parseString(Files.readString(langDir.resolve("ja_jp.json"))).getAsJsonObject();
         assertEquals(en.keySet(), ja.keySet(), "en_usとja_jpの翻訳キーが完全一致すること");
+        assertTrue(en.has("recipe_type.ashen_frontier.milling"), "millingレシピ型翻訳が存在すること");
+        assertTrue(en.has("recipe_type.ashen_frontier.sawmilling"), "sawmillingレシピ型翻訳が存在すること");
+    }
+
+    @Test
+    void fuelwoodSawmillRecipesUseRequireDryInputsWithoutMoistureComponentMatch() throws IOException {
+        Path rdir = repoRoot().resolve("modules/kinetics/src/main/resources/data/ashen_frontier/recipe/kinetics");
+        for (String name : List.of(
+                "sawmill_timber_board_fuelwood.json",
+                "sawmill_wooden_shaft_fuelwood.json",
+                "damaged_sawmill_timber_board_fuelwood.json",
+                "damaged_sawmill_wooden_shaft_fuelwood.json")) {
+            JsonObject json = JsonParser.parseString(Files.readString(rdir.resolve(name))).getAsJsonObject();
+            JsonObject input0 = json.getAsJsonArray("inputs").get(0).getAsJsonObject();
+            assertEquals("ashen_frontier:fuelwood", input0.get("item").getAsString(), name + " はitem直接指定");
+            assertFalse(input0.has("type"), name + " はneoforge:componentsを要求しないこと");
+            assertTrue(json.getAsJsonObject("processing").get("require_dry_inputs").getAsBoolean(),
+                    name + " はrequire_dry_inputs=trueであること");
+        }
     }
 }

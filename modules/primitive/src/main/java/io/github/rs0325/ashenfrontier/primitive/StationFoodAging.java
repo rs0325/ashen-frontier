@@ -21,23 +21,23 @@ import java.util.OptionalDouble;
  * 調理・乾燥・手挽き設備内の食品スロットに対する FoodAging 保管履歴と移送前確定の共通管理。
  * 移送元の携帯台帳は実移送時に consume し、設備内スタックへは台帳キーを保持しない。
  */
-final class StationFoodAging {
-    static final String PENDING_KEY = "intake.ashen_frontier.history_pending";
+public final class StationFoodAging {
+    public static final String PENDING_KEY = "intake.ashen_frontier.history_pending";
     private final FoodAging[] inputs;
     private final FoodAging[] outputs;
 
-    StationFoodAging(int inputSlots, int outputSlots) {
+    public StationFoodAging(int inputSlots, int outputSlots) {
         this.inputs = new FoodAging[inputSlots];
         this.outputs = new FoodAging[outputSlots];
     }
 
-    boolean hasAny() {
+    public boolean hasAny() {
         for (var a : inputs) if (a != null) return true;
         for (var a : outputs) if (a != null) return true;
         return false;
     }
 
-    long earliestThrough() {
+    public long earliestThrough() {
         long min = Long.MAX_VALUE;
         for (var a : inputs) if (a != null) min = Math.min(min, a.through());
         for (var a : outputs) if (a != null) min = Math.min(min, a.through());
@@ -48,7 +48,7 @@ final class StationFoodAging {
      * プレイヤー所持品から設備へ投入する前に腐敗履歴を確定する。
      * 携帯台帳登録済みの食品が未確定・履歴欠落なら拒否し、未登録食品の古い ROT も設備位置で補完せず拒否する。
      */
-    Optional<ItemStack> prepareIncoming(ServerPlayer player, ItemStack held, long now) {
+    public Optional<ItemStack> prepareIncoming(ServerPlayer player, ItemStack held, long now) {
         var rot = held.get(ItemProperties.ROT);
         if (rot == null) {
             return Optional.of(held.copy());
@@ -72,7 +72,7 @@ final class StationFoodAging {
     }
 
     /** プレイヤー所持品からの実移送が成立した後に呼び、携帯台帳の移出（サバイバル時のみ）と設備側 FoodAging 登録を行う。 */
-    void onInsertedInput(ServerPlayer player, ItemStack originalHeld, int movedCount, int slot, ItemStack storedStack) {
+    public void onInsertedInput(ServerPlayer player, ItemStack originalHeld, int movedCount, int slot, ItemStack storedStack) {
         if (movedCount > 0 && !player.isCreative() && originalHeld.has(FoodProperties.STORAGE)) {
             FoodStorage.consume(player.serverLevel(), originalHeld, movedCount);
         }
@@ -82,16 +82,16 @@ final class StationFoodAging {
         }
     }
 
-    void clearInput(int slot) {
+    public void clearInput(int slot) {
         if (slot >= 0 && slot < inputs.length) inputs[slot] = null;
     }
 
-    void clearOutput(int slot) {
+    public void clearOutput(int slot) {
         if (slot >= 0 && slot < outputs.length) outputs[slot] = null;
     }
 
     /** 保管中の全食品スロットを固定位置の環境履歴で target まで進める。empty なら全スロット完了。 */
-    Optional<String> workAll(ServerLevel level, BlockPos position, long target) {
+    public Optional<String> workAll(ServerLevel level, BlockPos position, long target) {
         Optional<String> pending = Optional.empty();
         for (var aging : inputs) {
             if (aging != null && aging.through() < target) {
@@ -112,8 +112,16 @@ final class StationFoodAging {
      * 設備が取得した環境区間 sample を使って入力・出力スロットの FoodAging を進める。
      * 食品乾燥などで加工中の入力に局所温度がある場合は inputTempOverride を使用する。
      */
-    Optional<String> advanceSample(ServerLevel level, BlockPos position, EnvironmentSample sample,
-                                   OptionalDouble inputTempOverride) {
+    /** 無人搬入で台帳キー除去済みの食品をスロットへ登録する。 */
+    public void trackInput(int slot, ItemStack storedStack) {
+        if (slot >= 0 && slot < inputs.length && inputs[slot] == null) {
+            var rot = storedStack.get(ItemProperties.ROT);
+            if (rot != null) inputs[slot] = new FoodAging(rot);
+        }
+    }
+
+    public Optional<String> advanceSample(ServerLevel level, BlockPos position, EnvironmentSample sample,
+                                          OptionalDouble inputTempOverride) {
         if (sample.endTick() <= sample.startTick()) return Optional.empty();
         Optional<String> pending = Optional.empty();
         EnvironmentSample inputSample = inputTempOverride.isPresent()
@@ -152,7 +160,7 @@ final class StationFoodAging {
     }
 
     /** 指定入力スロットの腐敗履歴を target まで確定し ProcessingStation へ反映する。empty なら完了。 */
-    Optional<String> finalizeInput(ServerLevel level, ProcessingStation station, BlockPos position, int slot, long target) {
+    public Optional<String> finalizeInput(ServerLevel level, ProcessingStation station, BlockPos position, int slot, long target) {
         if (slot < 0 || slot >= inputs.length) return Optional.empty();
         var aging = inputs[slot];
         if (aging == null) return Optional.empty();
@@ -166,7 +174,7 @@ final class StationFoodAging {
     }
 
     /** 指定出力スロットの腐敗履歴を target まで確定し ProcessingStation へ反映する。empty なら完了。 */
-    Optional<String> finalizeOutput(ServerLevel level, ProcessingStation station, BlockPos position, int slot, long target) {
+    public Optional<String> finalizeOutput(ServerLevel level, ProcessingStation station, BlockPos position, int slot, long target) {
         if (slot < 0 || slot >= outputs.length) return Optional.empty();
         var aging = outputs[slot];
         if (aging == null) return Optional.empty();
@@ -180,7 +188,7 @@ final class StationFoodAging {
     }
 
     /** 全スロットの腐敗履歴を target まで確定し ProcessingStation へ反映する。empty なら全スロット完了。 */
-    Optional<String> finalizeAll(ServerLevel level, ProcessingStation station, BlockPos position, long target) {
+    public Optional<String> finalizeAll(ServerLevel level, ProcessingStation station, BlockPos position, long target) {
         Optional<String> pending = Optional.empty();
         for (int i = 0; i < inputs.length; i++) {
             var res = finalizeInput(level, station, position, i, target);
@@ -194,7 +202,7 @@ final class StationFoodAging {
     }
 
     /** 加工完了後にスロット状態と FoodAging を同期する。 */
-    void onFinished(ProcessingStation station) {
+    public void onFinished(ProcessingStation station) {
         int inputLimit = Math.min(inputs.length, station.inputSlots());
         for (int i = 0; i < inputLimit; i++) {
             if (station.input(i).isEmpty()) {
@@ -218,7 +226,7 @@ final class StationFoodAging {
      * Inventory.add は成功時にスタック数を0にするため、食品の FoodStorage.observe は add の前に実行する。
      * 余りがドロップされた場合は EntityJoinLevelEvent がプレイヤーから地上 ItemEntity へ自動移送する。
      */
-    static void giveToPlayer(ServerPlayer player, ItemStack stack) {
+    public static void giveToPlayer(ServerPlayer player, ItemStack stack) {
         if (stack.isEmpty()) return;
         if (stack.has(ItemProperties.ROT) && stack.has(FoodProperties.EVIDENCE)) {
             FoodStorage.observe(player.serverLevel(), player.getUUID(), player.blockPosition(), stack);
@@ -228,7 +236,7 @@ final class StationFoodAging {
         }
     }
 
-    CompoundTag save() {
+    public CompoundTag save() {
         var tag = new CompoundTag();
         for (int i = 0; i < inputs.length; i++) {
             if (inputs[i] != null) tag.put("in_" + i, inputs[i].save());
@@ -239,7 +247,7 @@ final class StationFoodAging {
         return tag;
     }
 
-    void load(CompoundTag tag) {
+    public void load(CompoundTag tag) {
         for (int i = 0; i < inputs.length; i++) {
             inputs[i] = tag.contains("in_" + i) ? FoodAging.load(tag.getCompound("in_" + i)) : null;
         }
