@@ -1,6 +1,9 @@
 package io.github.rs0325.ashenfrontier.core.recipe.jei;
 
 import io.github.rs0325.ashenfrontier.core.AshenFrontierCore;
+import io.github.rs0325.ashenfrontier.core.guide.GuideEntry;
+import io.github.rs0325.ashenfrontier.core.guide.GuideFormatter;
+import io.github.rs0325.ashenfrontier.core.guide.GuideRegistry;
 import io.github.rs0325.ashenfrontier.core.recipe.CommonRecipe;
 import io.github.rs0325.ashenfrontier.core.recipe.RecipeTypeRegistry;
 import io.github.rs0325.ashenfrontier.core.recipe.RecipeViewerBridge;
@@ -16,9 +19,15 @@ import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 @JeiPlugin
@@ -78,5 +87,19 @@ public final class AshenFrontierJeiPlugin implements IModPlugin {
         types.forEach((id, jeiType) -> registration.addRecipes(jeiType,
                 level.getRecipeManager().getAllRecipesFor(RecipeTypeRegistry.type(id))
                         .stream().map(holder -> holder.value()).toList()));
+        for (GuideEntry entry : GuideRegistry.all()) {
+            List<ItemStack> stacks = new ArrayList<>();
+            for (String itemId : entry.items()) {
+                ResourceLocation loc = ResourceLocation.tryParse(itemId);
+                if (loc == null || !BuiltInRegistries.ITEM.containsKey(loc)) continue;
+                Item item = BuiltInRegistries.ITEM.get(loc);
+                if (item != Items.AIR) stacks.add(new ItemStack(item));
+            }
+            if (stacks.isEmpty()) continue;
+            Component[] info = GuideFormatter.buildRecipeViewerInfo(entry).toArray(Component[]::new);
+            if (info.length > 0) {
+                registration.addIngredientInfo(stacks, VanillaTypes.ITEM_STACK, info);
+            }
+        }
     }
 }

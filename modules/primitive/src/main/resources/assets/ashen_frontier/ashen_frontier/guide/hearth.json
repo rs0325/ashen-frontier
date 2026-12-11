@@ -1,0 +1,48 @@
+{
+  "category": "basics_fire",
+  "order": 50,
+  "icon": "ashen_frontier:hearth",
+  "items": [
+    "ashen_frontier:hearth"
+  ],
+  "research": "ashen_frontier:t0/fire",
+  "title": "guide.ashen_frontier.hearth.title",
+  "summary": "guide.ashen_frontier.hearth.summary",
+  "placement": "guide.ashen_frontier.hearth.placement",
+  "steps": [
+    {
+      "hold": "guide.ashen_frontier.hearth.step1.hold",
+      "target": "guide.ashen_frontier.hearth.step1.target",
+      "action": "guide.ashen_frontier.hearth.step1.action",
+      "result": "guide.ashen_frontier.hearth.step1.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.hearth.step2.hold",
+      "target": "guide.ashen_frontier.hearth.step2.target",
+      "action": "guide.ashen_frontier.hearth.step2.action",
+      "result": "guide.ashen_frontier.hearth.step2.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.hearth.step3.hold",
+      "target": "guide.ashen_frontier.hearth.step3.target",
+      "action": "guide.ashen_frontier.hearth.step3.action",
+      "result": "guide.ashen_frontier.hearth.step3.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.hearth.step4.hold",
+      "target": "guide.ashen_frontier.hearth.step4.target",
+      "action": "guide.ashen_frontier.hearth.step4.action",
+      "result": "guide.ashen_frontier.hearth.step4.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.hearth.step5.hold",
+      "target": "guide.ashen_frontier.hearth.step5.target",
+      "action": "guide.ashen_frontier.hearth.step5.action",
+      "result": "guide.ashen_frontier.hearth.step5.result"
+    }
+  ],
+  "troubleshooting": [
+    "guide.ashen_frontier.hearth.trouble1",
+    "guide.ashen_frontier.hearth.trouble2"
+  ]
+}

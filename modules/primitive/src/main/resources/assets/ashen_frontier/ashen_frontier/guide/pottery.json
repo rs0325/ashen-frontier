@@ -1,0 +1,46 @@
+{
+  "category": "basics_fire",
+  "order": 70,
+  "icon": "ashen_frontier:ceramic_pot",
+  "items": [
+    "ashen_frontier:green_pot",
+    "ashen_frontier:dried_pot",
+    "ashen_frontier:ceramic_pot",
+    "ashen_frontier:ceramic_lid",
+    "ashen_frontier:ceramic_tube"
+  ],
+  "research": "ashen_frontier:t0/pottery",
+  "title": "guide.ashen_frontier.pottery.title",
+  "summary": "guide.ashen_frontier.pottery.summary",
+  "placement": "guide.ashen_frontier.pottery.placement",
+  "steps": [
+    {
+      "hold": "guide.ashen_frontier.pottery.step1.hold",
+      "target": "guide.ashen_frontier.pottery.step1.target",
+      "action": "guide.ashen_frontier.pottery.step1.action",
+      "result": "guide.ashen_frontier.pottery.step1.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.pottery.step2.hold",
+      "target": "guide.ashen_frontier.pottery.step2.target",
+      "action": "guide.ashen_frontier.pottery.step2.action",
+      "result": "guide.ashen_frontier.pottery.step2.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.pottery.step3.hold",
+      "target": "guide.ashen_frontier.pottery.step3.target",
+      "action": "guide.ashen_frontier.pottery.step3.action",
+      "result": "guide.ashen_frontier.pottery.step3.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.pottery.step4.hold",
+      "target": "guide.ashen_frontier.pottery.step4.target",
+      "action": "guide.ashen_frontier.pottery.step4.action",
+      "result": "guide.ashen_frontier.pottery.step4.result"
+    }
+  ],
+  "troubleshooting": [
+    "guide.ashen_frontier.pottery.trouble1",
+    "guide.ashen_frontier.pottery.trouble2"
+  ]
+}

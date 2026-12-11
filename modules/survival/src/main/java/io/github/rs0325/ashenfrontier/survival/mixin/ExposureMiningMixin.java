@@ -23,8 +23,8 @@ public abstract class ExposureMiningMixin {
         boolean mineral = AshenFrontierSurvival.miningTarget(level, pos, state);
         var soil = mineral ? BlockContamination.get(level, pos).orElse(null) : null;
         boolean removed = original.call(pos, state, canHarvest);
-        if (removed && mineral) {
-            AshenFrontierSurvival.mined(player, soil);
+        if (removed) {
+            AshenFrontierSurvival.blockMined(player, mineral, soil);
         }
         return removed;
     }

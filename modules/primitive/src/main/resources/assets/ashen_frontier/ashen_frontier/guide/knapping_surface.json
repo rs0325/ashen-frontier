@@ -1,0 +1,48 @@
+{
+  "category": "basics_fire",
+  "order": 20,
+  "icon": "ashen_frontier:knapping_surface",
+  "items": [
+    "ashen_frontier:knapping_surface"
+  ],
+  "research": "ashen_frontier:t0/stoneworking",
+  "title": "guide.ashen_frontier.knapping_surface.title",
+  "summary": "guide.ashen_frontier.knapping_surface.summary",
+  "placement": "guide.ashen_frontier.knapping_surface.placement",
+  "steps": [
+    {
+      "hold": "guide.ashen_frontier.knapping_surface.step1.hold",
+      "target": "guide.ashen_frontier.knapping_surface.step1.target",
+      "action": "guide.ashen_frontier.knapping_surface.step1.action",
+      "result": "guide.ashen_frontier.knapping_surface.step1.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.knapping_surface.step2.hold",
+      "target": "guide.ashen_frontier.knapping_surface.step2.target",
+      "action": "guide.ashen_frontier.knapping_surface.step2.action",
+      "result": "guide.ashen_frontier.knapping_surface.step2.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.knapping_surface.step3.hold",
+      "target": "guide.ashen_frontier.knapping_surface.step3.target",
+      "action": "guide.ashen_frontier.knapping_surface.step3.action",
+      "result": "guide.ashen_frontier.knapping_surface.step3.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.knapping_surface.step4.hold",
+      "target": "guide.ashen_frontier.knapping_surface.step4.target",
+      "action": "guide.ashen_frontier.knapping_surface.step4.action",
+      "result": "guide.ashen_frontier.knapping_surface.step4.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.knapping_surface.step5.hold",
+      "target": "guide.ashen_frontier.knapping_surface.step5.target",
+      "action": "guide.ashen_frontier.knapping_surface.step5.action",
+      "result": "guide.ashen_frontier.knapping_surface.step5.result"
+    }
+  ],
+  "troubleshooting": [
+    "guide.ashen_frontier.knapping_surface.trouble1",
+    "guide.ashen_frontier.knapping_surface.trouble2"
+  ]
+}

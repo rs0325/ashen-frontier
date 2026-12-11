@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BDB",
+    "CS ",
+    " D "
+  ],
+  "key": {
+    "D": {
+      "item": "ashen_frontier:millstone_disc"
+    },
+    "S": {
+      "item": "ashen_frontier:wooden_shaft"
+    },
+    "B": {
+      "item": "ashen_frontier:timber_board"
+    },
+    "C": {
+      "item": "ashen_frontier:cordage"
+    }
+  },
+  "result": {
+    "id": "ashen_frontier:millstone",
+    "count": 1
+  }
+}
