@@ -18,6 +18,7 @@ import io.github.rs0325.ashenfrontier.core.environment.CombustionEvent;
 import io.github.rs0325.ashenfrontier.core.environment.CombustionSourceQuery;
 import io.github.rs0325.ashenfrontier.core.environment.EnvironmentQuery;
 import io.github.rs0325.ashenfrontier.core.environment.EnvironmentSample;
+import io.github.rs0325.ashenfrontier.core.environment.ForcedDraftQuery;
 import io.github.rs0325.ashenfrontier.core.recipe.CommonRecipe;
 import io.github.rs0325.ashenfrontier.core.recipe.ProcessingStation;
 import io.github.rs0325.ashenfrontier.core.recipe.RecipeTypeRegistry;
@@ -610,7 +611,11 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
         double suppliedProcessJ = 0;
         HearthHeat.Step evaluatedHeat = null;
         if (hearth()) {
-            while (!newlyLit && lit && suitable(environment) && heat.fuelJoules() < HearthHeat.POWER_W * seconds && !fuel.isEmpty()) {
+            double forcedDraft = (!newlyLit && lit && suitable(environment))
+                    ? ForcedDraftQuery.queryAirflow(serverLevel, worldPosition)
+                    : 0.0;
+            double effectivePowerW = HearthHeat.effectivePowerW(forcedDraft);
+            while (!newlyLit && lit && suitable(environment) && heat.fuelJoules() < effectivePowerW * seconds && !fuel.isEmpty()) {
                 var properties = fuelData(fuel);
                 if (properties.isEmpty() || heat.fuelJoules() > 0
                         && heat.heatingValueJKg() != properties.get().heatingValueJKg().orElseThrow()) break;
@@ -620,7 +625,7 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
             }
             var step = heat.advance(newlyLit ? 0 : seconds, GameTime.gameSeconds(Math.max(0, now - from), sample.ticksPerDay()),
                     sample.temperatureK(), !newlyLit && lit && suitable(environment), station.active(),
-                    cookingRecipe() ? 373.15 : 973.0);
+                    cookingRecipe() ? 373.15 : 973.0, forcedDraft);
             lastTick = now;
             evaluatedHeat = step;
             processJ = step.processJoules();

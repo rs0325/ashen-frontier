@@ -43,6 +43,7 @@ public final class KineticsGameTests {
     private static ServerPlayer playerNear(ServerLevel level, BlockPos pos, boolean unlockResearch) {
         ServerPlayer player = FakePlayerFactory.get(level, new GameProfile(UUID.randomUUID(), "KineticTester"));
         player.setPos(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 1.5);
+        level.addNewPlayer(player);
         if (unlockResearch) {
             var team = TeamData.get(level.getServer()).ensurePersonalTeam(player);
             var progress = ResearchProgress.get(level.getServer());

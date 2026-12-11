@@ -119,9 +119,7 @@ public final class WindmillBlock extends Block implements EntityBlock {
                 }
                 Direction next = state.getValue(FACING).getClockWise();
                 serverLevel.setBlock(pos, state.setValue(FACING, next), Block.UPDATE_ALL);
-                if (!serverPlayer.isCreative() && wear != null) {
-                    stack.set(ItemProperties.WEAR, ItemProperties.Wear.of(Math.min(wear.maximum(), wear.value() + 1.0), wear.maximum()));
-                }
+                KineticsHelpers.damageMallet(serverPlayer, stack);
                 if (serverLevel.getBlockEntity(pos) instanceof WindmillBlockEntity mill) {
                     mill.evaluateNow(serverLevel);
                 }

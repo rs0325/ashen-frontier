@@ -218,10 +218,36 @@ public class KineticBlock extends Block implements EntityBlock {
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
+        if (partType == KineticPartType.WOODEN_BEARING_BLOCK && stack.is(KineticsContent.item("plant_oil"))) {
+            if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
+                if (serverLevel.getBlockEntity(pos) instanceof KineticBlockEntity kinetic) {
+                    var wear = stack.get(ItemProperties.WEAR);
+                    double used = wear != null ? wear.value() : 0.0;
+                    double max = wear != null ? wear.maximum() : RotaryMachinePhysics.PLANT_OIL_MAX_USES;
+                    if (used >= max) {
+                        if (!serverPlayer.isCreative()) stack.shrink(1);
+                        return ItemInteractionResult.CONSUME;
+                    }
+                    kinetic.applyLubrication(serverLevel, RotaryMachinePhysics.PLANT_OIL_DURATION_SECONDS);
+                    KineticNetworkManager.get(serverLevel).flushNow();
+                    if (!serverPlayer.isCreative()) {
+                        double nextUsed = used + 1.0;
+                        if (nextUsed >= max) {
+                            stack.shrink(1);
+                        } else {
+                            stack.set(ItemProperties.WEAR, ItemProperties.Wear.of(nextUsed, max));
+                        }
+                    }
+                    serverPlayer.displayClientMessage(Component.translatable("kinetics.ashen_frontier.lubricated"), true);
+                }
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (partType == KineticPartType.WOODEN_BEARING_BLOCK && stack.is(RelicContent.item("lubricant_can"))) {
             if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
                 if (serverLevel.getBlockEntity(pos) instanceof KineticBlockEntity kinetic) {
                     kinetic.applyLubrication(serverLevel, 1800.0);
+                    KineticNetworkManager.get(serverLevel).flushNow();
                     if (!serverPlayer.isCreative()) stack.shrink(1);
                     serverPlayer.displayClientMessage(Component.translatable("kinetics.ashen_frontier.lubricated"), true);
                 }
@@ -275,7 +301,7 @@ public class KineticBlock extends Block implements EntityBlock {
 
         if (kinetic.isWornOut() || (partType == KineticPartType.WOODEN_CLUTCH && !state.getValue(PIN_INTACT))) {
             if (kinetic.isWornOut() && !player.isCreative()) {
-                if (!consumeBoard(player)) {
+                if (!KineticsHelpers.consumeBoard(player)) {
                     player.displayClientMessage(Component.translatable("kinetics.ashen_frontier.repair_needs_board"), true);
                     return;
                 }
@@ -284,7 +310,7 @@ public class KineticBlock extends Block implements EntityBlock {
             if (partType == KineticPartType.WOODEN_CLUTCH && !state.getValue(PIN_INTACT)) {
                 level.setBlock(pos, state.setValue(PIN_INTACT, true), Block.UPDATE_ALL);
             }
-            damageMallet(player, mallet);
+            KineticsHelpers.damageMallet(player, mallet);
             KineticNetworkManager.get(level).markTopologyDirty(pos);
             KineticNetworkManager.get(level).flushNow();
             player.displayClientMessage(Component.translatable("kinetics.ashen_frontier.repaired"), true);
@@ -310,7 +336,7 @@ public class KineticBlock extends Block implements EntityBlock {
             if (!player.isShiftKeyDown()) {
                 boolean nextLarge = !state.getValue(LARGE_PULLEY);
                 level.setBlock(pos, state.setValue(LARGE_PULLEY, nextLarge), Block.UPDATE_ALL);
-                damageMallet(player, mallet);
+                KineticsHelpers.damageMallet(player, mallet);
                 KineticNetworkManager.get(level).markTopologyDirty(pos);
                 KineticNetworkManager.get(level).flushNow();
                 player.displayClientMessage(Component.translatable(
@@ -334,7 +360,7 @@ public class KineticBlock extends Block implements EntityBlock {
             rotated = state.setValue(AXIS, next);
         }
         level.setBlock(pos, rotated, Block.UPDATE_ALL);
-        damageMallet(player, mallet);
+        KineticsHelpers.damageMallet(player, mallet);
         KineticNetworkManager.get(level).markTopologyDirty(pos);
         KineticNetworkManager.get(level).flushNow();
         player.displayClientMessage(Component.translatable("kinetics.ashen_frontier.rotated"), true);
@@ -395,26 +421,6 @@ public class KineticBlock extends Block implements EntityBlock {
         KineticNetworkManager.get(level).markTopologyDirty(pos);
         KineticNetworkManager.get(level).flushNow();
         player.displayClientMessage(Component.translatable("kinetics.ashen_frontier.belt_linked"), true);
-    }
-
-    private static boolean consumeBoard(ServerPlayer player) {
-        var board = KineticsContent.item("timber_board");
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-            ItemStack s = player.getInventory().getItem(i);
-            if (s.is(board)) {
-                s.shrink(1);
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static void damageMallet(ServerPlayer player, ItemStack mallet) {
-        if (player.isCreative()) return;
-        var wear = mallet.get(ItemProperties.WEAR);
-        if (wear != null) {
-            mallet.set(ItemProperties.WEAR, ItemProperties.Wear.of(Math.min(wear.maximum(), wear.value() + 1.0), wear.maximum()));
-        }
     }
 
     /** AXISのみを持つ標準伝動ブロック用。 */
