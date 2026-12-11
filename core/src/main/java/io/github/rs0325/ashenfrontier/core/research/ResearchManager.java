@@ -160,15 +160,26 @@ public final class ResearchManager {
                         String conditionType = ResourceLocation.parse(c.get("type").getAsString()).toString();
                         conditions.add(new ResearchTree.Condition(conditionType, c.get("id").getAsString()));
                     }
+                    String icon = optionalLocation(value, "icon");
+                    ResearchTree.Frame frame = value.has("frame") && !value.get("frame").isJsonNull()
+                            ? ResearchTree.Frame.parse(value.get("frame").getAsString())
+                            : ResearchTree.Frame.TASK;
+                    List<String> unlockItems = locations(value.getAsJsonArray("unlock_items"));
                     definitions.put(researchId, new ResearchTree.Definition(researchId, value.get("name").getAsString(),
                             value.get("description").getAsString(), prerequisites, conditions,
-                            locations(value.getAsJsonArray("unlocks"))));
+                            locations(value.getAsJsonArray("unlocks")), icon, frame, unlockItems));
                 } catch (RuntimeException exception) {
                     AshenFrontierCore.LOGGER.error("研究定義 {} を読み込めません", id, exception);
                 }
             });
             tree = ResearchTree.resolve(definitions);
             tree.invalid().forEach(id -> AshenFrontierCore.LOGGER.error("前提が不正な研究 {} を無効化しました", id));
+        }
+        private static String optionalLocation(JsonObject value, String key) {
+            if (!value.has(key) || value.get(key).isJsonNull()) return "";
+            String raw = value.get(key).getAsString();
+            if (raw.isBlank()) return "";
+            return ResourceLocation.parse(raw).toString();
         }
         private static List<String> locations(JsonArray array) {
             List<String> result = new ArrayList<>();

@@ -1,6 +1,8 @@
 {
   "name": "research.ashen_frontier.t0.water_supply",
   "description": "research.ashen_frontier.t0.water_supply.description",
+  "icon": "ashen_frontier:hand_pump",
+  "frame": "task",
   "prerequisites": [
     "ashen_frontier:t0/pottery",
     "ashen_frontier:t0/fiberworking"
@@ -18,5 +20,8 @@
     "ashen_frontier:primitive/fuel_still",
     "ashen_frontier:primitive/solar_distill",
     "ashen_frontier:primitive/fuel_distill"
+  ],
+  "unlock_items": [
+    "ashen_frontier:damaged_hand_pump"
   ]
 }

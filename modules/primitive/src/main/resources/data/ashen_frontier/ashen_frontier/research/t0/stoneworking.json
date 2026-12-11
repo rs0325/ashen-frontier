@@ -1,6 +1,8 @@
 {
   "name": "research.ashen_frontier.t0.stoneworking",
   "description": "research.ashen_frontier.t0.stoneworking.description",
+  "icon": "ashen_frontier:chopper",
+  "frame": "task",
   "prerequisites": [],
   "conditions": [
     {
