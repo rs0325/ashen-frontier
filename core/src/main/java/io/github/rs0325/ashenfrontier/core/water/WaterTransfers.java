@@ -132,6 +132,37 @@ public final class WaterTransfers {
         return moved(requested, actual, definition.quality());
     }
 
+    /**
+     * ロード済み同一levelの無人設備BE槽へ移す。既存の原子的台帳減算と槽品質検査を共有する。
+     * 揚程・吸上げ限界・流量は呼出し側設備が先に検査する。サーバースレッド専用。
+     */
+    public static Result sourceToMachineTank(ServerLevel level, BlockPos intake, WaterSourceKey.Kind kind,
+                                             BlockEntity owner, double requestedKg) {
+        long requested = positive(requestedKg);
+        WaterSources.requireThread(level);
+        if (!validMachineOwner(level, owner)) return result(Status.ACCESS_DENIED);
+        Snapshot source = inspect(level, intake, kind);
+        if (source.status() != Status.SUCCESS) return result(source.status());
+        var definition = source.definition().orElseThrow();
+        var tank = ((WaterTankOwner) owner).waterTank();
+        var contents = tank.contents();
+        if (contents.massKg() > 0 && !contents.quality().orElseThrow().equals(definition.quality()))
+            return result(Status.QUALITY_MISMATCH);
+        long amount = Math.min(requested, Math.min(WaterMass.fromKg(contents.capacityKg()) - WaterMass.fromKg(contents.massKg()),
+                source.remainingMg().orElse(requested)));
+        if (amount == 0) return result(Status.FULL);
+        long actual = WaterMass.fromKg(tank.fill(level, definition.quality(), WaterMass.toKg(amount)));
+        debit(level, definition, actual);
+        owner.setChanged();
+        return moved(requested, actual, definition.quality());
+    }
+
+    private static boolean validMachineOwner(ServerLevel level, BlockEntity owner) {
+        return owner instanceof WaterTankOwner && owner.getLevel() == level && !owner.isRemoved()
+                && level.hasChunkAt(owner.getBlockPos())
+                && level.getBlockEntity(owner.getBlockPos()) == owner;
+    }
+
     /** 承認された容器から所属槽へ既存WaterTankで移す。世界台帳には触れない。 */
     public static Result containerToTank(ServerPlayer player, InteractionHand hand, BlockEntity owner, double requestedKg) {
         long request = positive(requestedKg);

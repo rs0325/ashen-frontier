@@ -1,0 +1,43 @@
+{
+  "values": {
+    "ashen_frontier:timber_board": {
+      "mass_kg": 0.4
+    },
+    "ashen_frontier:woven_belt": {
+      "mass_kg": 0.8
+    },
+    "ashen_frontier:wooden_mallet": {
+      "mass_kg": 1.3
+    },
+    "ashen_frontier:hand_crank": {
+      "mass_kg": 1.7
+    },
+    "ashen_frontier:wooden_shaft": {
+      "mass_kg": 0.4
+    },
+    "ashen_frontier:wooden_bearing_block": {
+      "mass_kg": 1.9
+    },
+    "ashen_frontier:salvaged_bearing_block": {
+      "mass_kg": 1.9
+    },
+    "ashen_frontier:small_wooden_gear": {
+      "mass_kg": 0.9
+    },
+    "ashen_frontier:large_wooden_gear": {
+      "mass_kg": 1.8
+    },
+    "ashen_frontier:wooden_gearbox": {
+      "mass_kg": 3.8
+    },
+    "ashen_frontier:salvaged_gearbox": {
+      "mass_kg": 4.0
+    },
+    "ashen_frontier:wooden_pulley": {
+      "mass_kg": 1.3
+    },
+    "ashen_frontier:wooden_clutch": {
+      "mass_kg": 2.1
+    }
+  }
+}
