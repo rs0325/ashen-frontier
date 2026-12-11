@@ -41,6 +41,8 @@ public final class NatureDataProvider implements DataProvider {
         japanese.addProperty("itemGroup.ashen_frontier.functional_blocks", "機能ブロック");
         english.addProperty("itemGroup.ashen_frontier.tools", "Tools & Utilities");
         japanese.addProperty("itemGroup.ashen_frontier.tools", "ツール・実用");
+        english.addProperty("itemGroup.ashen_frontier.food", "Food");
+        japanese.addProperty("itemGroup.ashen_frontier.food", "食料");
         english.addProperty("itemGroup.ashen_frontier.materials", "Materials");
         japanese.addProperty("itemGroup.ashen_frontier.materials", "アイテム（素材）");
         english.addProperty("tooltip.ashen_frontier.recovery", "Recovers: %s");
