@@ -31,9 +31,10 @@ settings.gradle.kts           Stonecutterへのモジュール・バージョン
 stonecutter.gradle.kts        作業中バージョン（active）
 gradle.properties             Mod共通の値（mod_version、group、作者、ライセンス）
 gradle/versions/<mc>.properties  Minecraftバージョンごとの依存バージョン
-build-logic/                  規約プラグイン ashenfrontier.mod
+build-logic/                  規約プラグイン ashenfrontier.mod / ashenfrontier.dev
 core/                         ashen_frontier_core
 modules/<name>/               ashen_frontier_<name>
+dev/                          全モジュールを読み込む開発起動用プロジェクト（配布対象外）
 ```
 
 Gradleのプロジェクトは`:<モジュール>:<Minecraftバージョン>`（例: `:core:1.21.1`）になる。ソースは各モジュール直下の`src/`に置き、`versions/<mc>/`はビルド出力と実行ディレクトリだけを持つ。
@@ -56,11 +57,15 @@ Gradleのプロジェクトは`:<モジュール>:<Minecraftバージョン>`（
 .\gradlew.bat gameTest
 ```
 
+全モジュール（`core`および`settings.gradle.kts`の`featureModules`に登録された全機能Mod）を同時に読み込む開発クライアントの起動:
+
 ```powershell
-.\gradlew.bat :world:1.21.1:runClient
+.\gradlew.bat :dev:1.21.1:runClient
 ```
 
-テスト用の研究・レシピデータを有効にするには、`-PrecipeTestFixture=true`を付けてクライアントまたはサーバーを起動する。専用サーバーの例:
+`:dev:1.21.1`は開発時の起動専用で、配布jarの生成や各モジュールの依存関係・既存の`gameTest`対象には影響しない。同じ構成の専用サーバーは`.\gradlew.bat :dev:1.21.1:runServer`、ヘッドレスでの全モジュール読み込み確認は`.\gradlew.bat :dev:1.21.1:runModLoadCheck`で実行できる。特定モジュール単体を確認したい場合は従来どおり`.\gradlew.bat :world:1.21.1:runClient`などを指定する。
+
+テスト用の研究・レシピデータを有効にするには、`-PrecipeTestFixture=true`を付けてクライアントまたはサーバーを起動する。レシピビューア（JEI・EMI）を併用する場合は`-PrecipeViewer=jei`または`-PrecipeViewer=emi`を指定する。専用サーバーの例:
 
 ```powershell
 .\gradlew.bat -PrecipeTestFixture=true :core:1.21.1:runServer

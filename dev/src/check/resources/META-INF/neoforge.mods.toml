@@ -1,0 +1,9 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "All Rights Reserved"
+
+[[mods]]
+modId = "ashen_frontier_dev_check"
+version = "1"
+displayName = "Ashen Frontier Dev Load Check"
+description = "全モジュール読み込み検証用の開発専用Mod。配布対象外。"
