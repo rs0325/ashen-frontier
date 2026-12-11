@@ -13,31 +13,13 @@
           ]
         },
         "east": {
-          "texture": "#texture",
-          "uv": [
-            0.0,
-            0.0,
-            4.0,
-            16.0
-          ]
+          "texture": "#texture"
         },
         "north": {
-          "texture": "#texture",
-          "uv": [
-            0.0,
-            0.0,
-            4.0,
-            16.0
-          ]
+          "texture": "#texture"
         },
         "south": {
-          "texture": "#texture",
-          "uv": [
-            0.0,
-            0.0,
-            4.0,
-            16.0
-          ]
+          "texture": "#texture"
         },
         "up": {
           "cullface": "up",
@@ -50,13 +32,7 @@
           ]
         },
         "west": {
-          "texture": "#texture",
-          "uv": [
-            0.0,
-            0.0,
-            4.0,
-            16.0
-          ]
+          "texture": "#texture"
         }
       },
       "from": [

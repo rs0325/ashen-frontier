@@ -27,7 +27,7 @@ class StarterPackageTest {
         assertEquals(1,values.get("fungus"));
         for(var lang:java.util.List.of("ja_jp","en_us"))try(var input=getClass().getResourceAsStream("/assets/ashen_frontier/lang/"+lang+".json")) {
             var text=JsonParser.parseReader(new InputStreamReader(input,StandardCharsets.UTF_8)).getAsJsonObject();
-            for(var key:java.util.List.of("pending","welcome","instructions","documents","unavailable","unsafe","cursor","no_room"))
+            for(var key:java.util.List.of("pending","welcome","instructions","unsafe","cursor","no_room"))
                 assertFalse(text.get("shelter.ashen_frontier."+key).getAsString().isBlank());
         }
     }

@@ -36,7 +36,9 @@ final class FoodStorageService {
     }
     static void history(FoodHistoryQuery event) {
         if(!event.source().has(FoodProperties.STORAGE))return;
-        var data=FoodStorageData.get(event.player().serverLevel());
+        var player=event.player();
+        var data=FoodStorageData.get(player.serverLevel());
+        data.capture(player.getUUID(),player.serverLevel(),player.blockPosition());
         data.query(event.source(),event.through()).ifPresent(event::provide);
         if(data.missing(event.source()))event.reject("rot_history");
     }

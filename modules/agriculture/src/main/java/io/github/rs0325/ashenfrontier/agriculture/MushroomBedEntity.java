@@ -286,13 +286,13 @@ public final class MushroomBedEntity extends BlockEntity {
             var origin = held.get(FoodProperties.ORIGIN);
             if (origin == null || origin.state() != FoodOrigin.State.CONFIRMED
                     || !AgricultureOriginHelper.path(origin.profile()).equals("certified_crop_residue")) {
-                player.displayClientMessage(Component.translatable("agriculture.ashen_frontier.bed_unconfirmed"), true);
+                player.displayClientMessage(Component.translatable("agriculture.ashen_frontier.mushroom_substrate_unconfirmed"), true);
                 return;
             }
             var realWaterOrigin = held.get(FoodProperties.WATER_ORIGIN);
             if (!AgricultureOriginHelper.isConfirmedCleanWater(
                     realWaterOrigin != null ? realWaterOrigin.profile() : "", realWaterOrigin, origin)) {
-                player.displayClientMessage(Component.translatable("intake.ashen_frontier.origin_unconfirmed"), true);
+                player.displayClientMessage(Component.translatable("agriculture.ashen_frontier.mushroom_substrate_unconfirmed"), true);
                 return;
             }
             var temp = held.get(ItemProperties.TEMPERATURE.get());
@@ -319,7 +319,7 @@ public final class MushroomBedEntity extends BlockEntity {
         }
 
         // 3. 菌種接種（preserved_fungus[oyster_mushroom] + 確認済み菌種由来 + CultivationQuery）
-        if ((phase == Phase.COOLING || phase == Phase.READY_FOR_SPAWN || phase == Phase.SPENT)
+        if ((phase == Phase.EMPTY || phase == Phase.COOLING || phase == Phase.READY_FOR_SPAWN || phase == Phase.SPENT)
                 && held.is(NatureContent.item("preserved_fungus"))) {
             String blockReason = CultivationModel.inoculationBlockReason(
                     phase != Phase.EMPTY, phase == Phase.SPENT, substrateTempK);
@@ -400,13 +400,21 @@ public final class MushroomBedEntity extends BlockEntity {
         }
 
         // 5. 状態案内
-        if (phase == Phase.SPENT) {
-            player.displayClientMessage(Component.translatable("agriculture.ashen_frontier.mushroom_spent"), true);
-        } else if (!stopReason.isEmpty()) {
-            player.displayClientMessage(Component.translatable("agriculture.ashen_frontier.stop." + stopReason), true);
-        } else {
-            int pct = (int) Math.round(100.0 * progressSeconds / CropSpecies.OYSTER_MUSHROOM.cycleGameSeconds());
-            player.displayClientMessage(Component.translatable("agriculture.ashen_frontier.mushroom_status", phase.name().toLowerCase(), pct), true);
+        switch (phase) {
+            case EMPTY -> player.displayClientMessage(Component.translatable("agriculture.ashen_frontier.mushroom_empty"), true);
+            case COOLING -> player.displayClientMessage(Component.translatable(
+                    stopReason.isEmpty() ? "agriculture.ashen_frontier.mushroom_cooling" : "agriculture.ashen_frontier.stop." + stopReason), true);
+            case READY_FOR_SPAWN -> player.displayClientMessage(Component.translatable("agriculture.ashen_frontier.mushroom_ready_for_spawn"), true);
+            case GROWING -> {
+                if (!stopReason.isEmpty()) {
+                    player.displayClientMessage(Component.translatable("agriculture.ashen_frontier.stop." + stopReason), true);
+                } else {
+                    int pct = (int) Math.round(100.0 * progressSeconds / CropSpecies.OYSTER_MUSHROOM.cycleGameSeconds());
+                    player.displayClientMessage(Component.translatable("agriculture.ashen_frontier.mushroom_growing", pct), true);
+                }
+            }
+            case MATURE -> player.displayClientMessage(Component.translatable("agriculture.ashen_frontier.mushroom_mature_empty_hand"), true);
+            case SPENT -> player.displayClientMessage(Component.translatable("agriculture.ashen_frontier.mushroom_spent"), true);
         }
     }
 

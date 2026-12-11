@@ -353,22 +353,6 @@ final class SurvivalRuntime {
         double grace=Math.min(state.grace,notifiedReal);state.grace-=grace;
         if(dangerous)state.damage+=.05*(notifiedReal-grace);
     }
-    /** 管理者の生理初期化前に旧ownerの全保持参照を終了・確定・解放し、RoomAirリークを防ぐ。 */
-    static void releaseAllLeases(net.minecraft.server.MinecraftServer server,PhysiologyData data) {
-        if(data==null||data.blocked())return;
-        var iterator=data.leases.values().iterator();
-        while(iterator.hasNext()) {
-            var lease=iterator.next();
-            var level=server.getLevel(ResourceKey.create(Registries.DIMENSION,ResourceLocation.parse(lease.dimension)));
-            if(level==null)continue;
-            long until=lease.end>=0?lease.end:Math.max(lease.through,data.observed>=0?data.observed:lease.from);
-            EnvironmentRetention.request(level,data.owner,lease.registration,lease.pos.above(),lease.from,until,0,EnvironmentRetention.Action.END);
-            EnvironmentRetention.request(level,data.owner,lease.registration,lease.pos.above(),lease.from,until,0,EnvironmentRetention.Action.COMMIT);
-            EnvironmentRetention.request(level,data.owner,lease.registration,lease.pos.above(),lease.from,until,0,EnvironmentRetention.Action.RELEASE);
-            iterator.remove();
-        }
-        data.currentLease=0;
-    }
     private void retire(long deadline) {
         int count=0;
         var iterator=data.leases.values().iterator();

@@ -640,7 +640,7 @@ coreの`data/ashen_frontier/shelter/starter-package.json`は固定の配布版�
 
 `ShelterSoil.origin(level,pos)`は現在の土壌のM2根由来を返し、不明ならnull。汚染の清浄性は別にBlockContaminationの6指標で照合し、由来だけで栽培を承認しない。既存の土壌の回収/設置・ピストン・落下・エンダーマンのフックへ同じORIGIN成分を付け、移動元を消す。未知の交換土へ座標由来の確認を再発行しない。栽培・灌漑・生育は#111の責務。
 
-初期資料は受領時と固定地点の非消費の閲覧時にM1のreportKnowledgeへ渡す。`ashenfrontier rescue shelter <player>`と`rescue documents <player>`は既存の権限2/実行ログへ接続し、資料救済から食品/水を増やさない。再発行した初回資料は同じ受領履歴へ確定する。収納できない場合も固定の知識閲覧は利用できる。
+初期資料は受領時と固定地点の非消費の閲覧時にM1のreportKnowledgeへ渡す。収納できない場合や紛失・移籍後も固定の知識閲覧は利用できる（再発行コマンドは設けない）。独立コマンド`/rescue`（権限0）は実行者をリスポーン地点へ戻し、有効なベッド等がなければ既存の復活処理と同じ安全確認で固定地下床へ戻す。
 
 再生成はMajorFacilityAuthor→`tools/structures/major-facilities/assemble.py <生成先>`。7主要施設を既存81一般棟と合成し、index/protection/ruins-reportの索引ハッシュと採用した派生native NBTを同期する。JSONはLF、第三者の元ファイル/許諾は改変しない。確認用のrunShelterCheckは本番FEATURES後の列で経路・栽培床・共有水を検査する。runStarterRestartCheckは先行するcoreのGameTestが標準保存した受領履歴を別JVMで読み、受領済み物資を再配布しないことを検査する。外観と操作感の実画面確認は#103後にまとめる。
 

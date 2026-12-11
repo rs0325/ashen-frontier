@@ -138,13 +138,13 @@ class MaterialRefreshTest {
         var rcState = json("blockstates/reinforced_concrete_fence").getAsJsonArray("multipart");
         assertEquals(5, rcState.size(), "reinforced_concrete_fence multipart数");
 
-        // 縦柱 post: 上面・下面に中央Pコン、側面にはPコンなし
+        // 縦柱 post: 上面・下面に中央Pコン、4側面にレールと同じ高さ(v=2, 8)のPコン
         var postElements = json("models/block/reinforced_concrete_fence_post").getAsJsonArray("elements");
         assertEquals(1, postElements.size(), "RC柵 post 要素数");
-        var postFaces = postElements.get(0).getAsJsonObject().getAsJsonObject("faces");
+        var postElement = postElements.get(0).getAsJsonObject();
         for (String cap : List.of("up", "down")) {
-            var uv = postFaces.getAsJsonObject(cap).getAsJsonArray("uv");
-            int u0 = uv.get(0).getAsInt(), v0 = uv.get(1).getAsInt(), u1 = uv.get(2).getAsInt(), v1 = uv.get(3).getAsInt();
+            int[] uv = faceUv(postElement, cap);
+            int u0 = uv[0], v0 = uv[1], u1 = uv[2], v1 = uv[3];
             assertEquals(4, u1 - u0, "RC柵柱" + cap + "幅4px");
             assertEquals(4, v1 - v0, "RC柵柱" + cap + "高さ4px");
             int coreCount = 0;
@@ -157,46 +157,48 @@ class MaterialRefreshTest {
             assertEquals(1, coreCount, "RC柵柱" + cap + "の中央Pコン核数");
         }
         for (String sideDir : List.of("north", "south", "west", "east")) {
-            var uv = postFaces.getAsJsonObject(sideDir).getAsJsonArray("uv");
-            int u0 = uv.get(0).getAsInt(), v0 = uv.get(1).getAsInt(), u1 = uv.get(2).getAsInt(), v1 = uv.get(3).getAsInt();
+            int[] uv = faceUv(postElement, sideDir);
+            int u0 = uv[0], v0 = uv[1], u1 = uv[2], v1 = uv[3];
+            assertEquals(4, u1 - u0, "RC柵柱側面" + sideDir + "幅4px");
+            assertEquals(16, v1 - v0, "RC柵柱側面" + sideDir + "高さ16px");
+            var coreRows = new java.util.ArrayList<Integer>();
             for (int py = v0; py < v1; py++) {
                 for (int px = u0; px < u1; px++) {
                     double pv = hsv(rcFence.getRGB(px, py))[2] * 100.0;
-                    assertTrue(pv >= 67.5 && pv <= 69.5, "RC柵柱側面" + sideDir + "にPコンが映り込み V=" + pv);
+                    if (pv >= 42.0 && pv <= 50.0) {
+                        coreRows.add(py - v0);
+                        double topV = hsv(rcFence.getRGB(px, py - 1))[2] * 100.0;
+                        double botV = hsv(rcFence.getRGB(px, py + 1))[2] * 100.0;
+                        assertTrue(topV >= 60.5 && topV <= 65.5, "RC柵柱側面Pコン上影V=" + topV);
+                        assertTrue(botV >= 67.0 && botV <= 72.0, "RC柵柱側面Pコン下縁V=" + botV);
+                    }
                 }
             }
+            assertEquals(List.of(2, 8), coreRows, "RC柵柱側面" + sideDir + "のレール高さ(v=2,8)Pコン");
         }
 
-        // 横木 side: 上下2本それぞれの左右側面の同じ高さ（中央行）に2つずつPコン
+        // 横木 side: 上下2本ともPコンなし（全側面が明るい母材範囲内）
         var sideElements = json("models/block/reinforced_concrete_fence_side").getAsJsonArray("elements");
         assertEquals(2, sideElements.size(), "RC柵 side 横木2本");
         for (int i = 0; i < 2; i++) {
             var rail = sideElements.get(i).getAsJsonObject();
             var faces = rail.getAsJsonObject("faces");
-            for (String lr : List.of("west", "east")) {
-                var uv = faces.getAsJsonObject(lr).getAsJsonArray("uv");
+            for (String faceDir : List.of("north", "west", "east", "up", "down")) {
+                var uv = faces.getAsJsonObject(faceDir).getAsJsonArray("uv");
                 int u0 = uv.get(0).getAsInt(), v0 = uv.get(1).getAsInt(), u1 = uv.get(2).getAsInt(), v1 = uv.get(3).getAsInt();
-                assertEquals(6, u1 - u0, "RC柵横木" + i + "長さ6px");
-                assertEquals(3, v1 - v0, "RC柵横木" + i + "高さ3px");
-                int midRow = v0 + 1;
-                var coreCols = new java.util.ArrayList<Integer>();
-                for (int px = u0; px < u1; px++) {
-                    double pv = hsv(rcFence.getRGB(px, midRow))[2] * 100.0;
-                    if (pv >= 42.0 && pv <= 50.0) coreCols.add(px - u0);
-                }
-                assertEquals(List.of(1, 4), coreCols, "RC柵横木" + i + "側面" + lr + "の中央行Pコン2個");
-                for (int col : coreCols) {
-                    double topV = hsv(rcFence.getRGB(u0 + col, v0))[2] * 100.0;
-                    double botV = hsv(rcFence.getRGB(u0 + col, v0 + 2))[2] * 100.0;
-                    assertTrue(topV >= 60.5 && topV <= 65.5, "RC柵横木Pコン上影V=" + topV);
-                    assertTrue(botV >= 67.0 && botV <= 72.0, "RC柵横木Pコン下縁V=" + botV);
+                for (int py = v0; py < v1; py++) {
+                    for (int px = u0; px < u1; px++) {
+                        double pv = hsv(rcFence.getRGB(px, py))[2] * 100.0;
+                        assertTrue(pv >= 67.5 && pv <= 69.5, "RC柵横木" + i + "面" + faceDir + "にPコンが混入 V=" + pv);
+                    }
                 }
             }
         }
 
-        // インベントリモデルも柱2本の上下面と横木2本のPコンUVを持つこと
+        // インベントリモデルも柱2本の上下面・側面Pコンと横木無地を持つこと
         var invElements = json("models/block/reinforced_concrete_fence_inventory").getAsJsonArray("elements");
         int invPostCaps = 0;
+        int invPostSides = 0;
         int invRailSides = 0;
         for (var el : invElements) {
             var faces = el.getAsJsonObject().getAsJsonObject("faces");
@@ -208,13 +210,16 @@ class MaterialRefreshTest {
             }
             if (faces.has("west")) {
                 var uv = faces.getAsJsonObject("west").getAsJsonArray("uv");
-                if (uv.get(0).getAsInt() == 8 && uv.get(1).getAsInt() == 8 && uv.get(2).getAsInt() == 14 && uv.get(3).getAsInt() == 11) {
+                if (uv.get(0).getAsInt() == 6 && uv.get(1).getAsInt() == 0 && uv.get(2).getAsInt() == 10 && uv.get(3).getAsInt() == 16) {
+                    invPostSides++;
+                } else if (uv.get(0).getAsInt() == 0 && uv.get(1).getAsInt() == 0 && uv.get(2).getAsInt() == 6 && uv.get(3).getAsInt() == 3) {
                     invRailSides++;
                 }
             }
         }
         assertEquals(2, invPostCaps, "RC柵 inventory 柱2本の上下面Pコン");
-        assertEquals(2, invRailSides, "RC柵 inventory 横木2本のPコン");
+        assertEquals(2, invPostSides, "RC柵 inventory 柱2本の側面Pコン");
+        assertEquals(2, invRailSides, "RC柵 inventory 横木2本の無地側面");
     }
 
     @Test
@@ -520,6 +525,27 @@ class MaterialRefreshTest {
             }
             assertTrue(cornersReached >= 2, name + " corners reached=" + cornersReached);
         }
+    }
+
+    private static int[] faceUv(JsonObject element, String dir) {
+        var face = element.getAsJsonObject("faces").getAsJsonObject(dir);
+        if (face.has("uv")) {
+            var uv = face.getAsJsonArray("uv");
+            return new int[]{uv.get(0).getAsInt(), uv.get(1).getAsInt(), uv.get(2).getAsInt(), uv.get(3).getAsInt()};
+        }
+        var from = element.getAsJsonArray("from");
+        var to = element.getAsJsonArray("to");
+        int x0 = from.get(0).getAsInt(), y0 = from.get(1).getAsInt(), z0 = from.get(2).getAsInt();
+        int x1 = to.get(0).getAsInt(), y1 = to.get(1).getAsInt(), z1 = to.get(2).getAsInt();
+        return switch (dir) {
+            case "up" -> new int[]{x0, z0, x1, z1};
+            case "down" -> new int[]{x0, 16 - z1, x1, 16 - z0};
+            case "north" -> new int[]{16 - x1, 16 - y1, 16 - x0, 16 - y0};
+            case "south" -> new int[]{x0, 16 - y1, x1, 16 - y0};
+            case "west" -> new int[]{z0, 16 - y1, z1, 16 - y0};
+            case "east" -> new int[]{16 - z1, 16 - y1, 16 - z0, 16 - y0};
+            default -> throw new IllegalArgumentException(dir);
+        };
     }
 
     private BufferedImage texture(String name) throws Exception {

@@ -3,6 +3,8 @@ package io.github.rs0325.ashenfrontier.agriculture;
 import com.mojang.serialization.Codec;
 import io.github.rs0325.ashenfrontier.core.AshenFrontierCore;
 import io.github.rs0325.ashenfrontier.core.catalog.CoreCreativeTab;
+import io.github.rs0325.ashenfrontier.core.catalog.NatureContent;
+import io.github.rs0325.ashenfrontier.core.food.FoodProperties;
 import io.github.rs0325.ashenfrontier.core.food.IntakeItem;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -99,8 +101,38 @@ public final class AgricultureContent {
                 event.accept(item(id));
             }
         } else if (event.getTabKey().equals(CoreCreativeTab.MATERIALS.getKey())) {
+            replaceWithSpeciesVariants(event, NatureContent.item("preserved_seed"),
+                    List.of(CropSpecies.BARLEY, CropSpecies.SOYBEAN, CropSpecies.LEAFY_GREENS,
+                            CropSpecies.FLAX, CropSpecies.COPPICE_WILLOW));
+            replaceWithSpeciesVariants(event, NatureContent.item("preserved_fungus"),
+                    List.of(CropSpecies.OYSTER_MUSHROOM));
             for (String id : List.of("crop_residue", "fuelwood", "compost")) {
                 event.accept(item(id));
+            }
+        }
+    }
+
+    private static void replaceWithSpeciesVariants(BuildCreativeModeTabContentsEvent event,
+                                                   Item baseItem, List<CropSpecies> speciesList) {
+        ItemStack anchor = null;
+        for (var stack : event.getParentEntries()) {
+            if (stack.is(baseItem) && !stack.has(FoodProperties.CROP_SPECIES.get())) {
+                anchor = stack;
+                break;
+            }
+        }
+        if (anchor != null) {
+            for (int i = speciesList.size() - 1; i >= 0; i--) {
+                var variant = new ItemStack(baseItem);
+                variant.set(FoodProperties.CROP_SPECIES.get(), AshenFrontierCore.id(speciesList.get(i).id));
+                event.insertAfter(anchor, variant, CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
+            }
+            event.remove(anchor, CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
+        } else {
+            for (var species : speciesList) {
+                var variant = new ItemStack(baseItem);
+                variant.set(FoodProperties.CROP_SPECIES.get(), AshenFrontierCore.id(species.id));
+                event.accept(variant);
             }
         }
     }
