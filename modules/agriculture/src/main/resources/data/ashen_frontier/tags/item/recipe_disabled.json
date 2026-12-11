@@ -18,6 +18,9 @@
     "minecraft:cooked_salmon",
     "minecraft:baked_potato",
     "minecraft:dried_kelp",
-    "minecraft:dried_kelp_block"
+    "minecraft:dried_kelp_block",
+    "minecraft:golden_apple",
+    "minecraft:golden_carrot",
+    "minecraft:honey_bottle"
   ]
 }
