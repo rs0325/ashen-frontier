@@ -8,6 +8,9 @@ public final class HearthHeat {
     static final double CAPACITY_J_K = 500;
     static final double COOLING_TIME_CONSTANT_GAME_SECONDS = 7200;
     static final double MAXIMUM_K = 1123;
+    public static final double MAX_FORCED_DRAFT_M3_S = 0.020;
+    public static final double FORCED_DRAFT_MAXIMUM_K = 1420.0;
+    public static final double FORCED_DRAFT_POWER_GAIN = 1.0;
     private double fuelJoules;
     private double heatingValueJKg;
     private double temperatureK = Double.NaN;
@@ -19,6 +22,25 @@ public final class HearthHeat {
     public double remainingKg() { return fuelJoules == 0 ? 0 : fuelJoules / heatingValueJKg; }
     public double temperatureK() { return temperatureK; }
     public double heatingValueJKg() { return heatingValueJKg; }
+
+    /** 強制送風量（m³/s）に応じた実効燃焼出力W。未送風時は自然通風POWER_W、最大0.020 m³/sで2倍。 */
+    public static double effectivePowerW(double forcedDraftM3PerSec) {
+        double ratio = clampDraftRatio(forcedDraftM3PerSec);
+        return POWER_W * (1.0 + FORCED_DRAFT_POWER_GAIN * ratio);
+    }
+
+    /** 強制送風量（m³/s）に応じた最高到達温度K。自然通風1,123 Kから送風時最大1,420 Kへ上昇する。 */
+    public static double effectiveMaximumK(double forcedDraftM3PerSec) {
+        double ratio = clampDraftRatio(forcedDraftM3PerSec);
+        return MAXIMUM_K + (FORCED_DRAFT_MAXIMUM_K - MAXIMUM_K) * ratio;
+    }
+
+    private static double clampDraftRatio(double forcedDraftM3PerSec) {
+        if (!Double.isFinite(forcedDraftM3PerSec) || forcedDraftM3PerSec < 0) {
+            throw new IllegalArgumentException("強制送風量は非負の有限値が必要です");
+        }
+        return Math.min(1.0, forcedDraftM3PerSec / MAX_FORCED_DRAFT_M3_S);
+    }
 
     /**
      * 炉脇の乾燥棚の実効温度K（設計13の「炉脇棚 323〜333 K」のゲーム近似式）。
@@ -52,13 +74,21 @@ public final class HearthHeat {
 
     /** 調理など 973 K 未満で進行する加工では minProcessTempK に下限温度Kを指定する。 */
     public Step advance(double seconds, double gameSeconds, double ambientK, boolean lit, boolean process, double minProcessTempK) {
+        return advance(seconds, gameSeconds, ambientK, lit, process, minProcessTempK, 0.0);
+    }
+
+    /** 強制送風量（m³/s）を加味した燃焼・昇温・排熱ステップ。燃料消費と化学発熱量は実効出力に比例する。 */
+    public Step advance(double seconds, double gameSeconds, double ambientK, boolean lit, boolean process,
+                        double minProcessTempK, double forcedDraftM3PerSec) {
         if (!Double.isFinite(seconds) || seconds < 0 || !Double.isFinite(gameSeconds) || gameSeconds < 0 || !Double.isFinite(ambientK) || ambientK <= 0) {
             throw new IllegalArgumentException("炉の区間秒数と気温が不正です");
         }
+        double powerW = effectivePowerW(forcedDraftM3PerSec);
+        double maxK = effectiveMaximumK(forcedDraftM3PerSec);
         if (Double.isNaN(temperatureK)) temperatureK = ambientK;
         double before = temperatureK;
-        double burned = lit ? Math.min(fuelJoules, POWER_W * seconds) : 0;
-        double burningSeconds = burned / POWER_W;
+        double burned = lit ? Math.min(fuelJoules, powerW * seconds) : 0;
+        double burningSeconds = burned / powerW;
         fuelJoules -= burned;
         double burningGameSeconds = seconds == 0 ? 0 : gameSeconds * (burningSeconds / seconds);
         if (burningGameSeconds > 0) {
@@ -68,7 +98,7 @@ public final class HearthHeat {
         } else {
             temperatureK += burned * 0.05 / CAPACITY_J_K;
         }
-        if (burned > 0) temperatureK = Math.min(MAXIMUM_K, temperatureK);
+        if (burned > 0) temperatureK = Math.min(maxK, temperatureK);
         double delivered = process && before >= minProcessTempK && temperatureK >= minProcessTempK ? burned * 0.15 : 0;
         temperatureK = ItemPropertyMath.cool(temperatureK, ambientK, gameSeconds - burningGameSeconds, COOLING_TIME_CONSTANT_GAME_SECONDS);
         return new Step(burned == 0 ? 0 : burned / heatingValueJKg, burned,

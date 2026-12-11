@@ -15,7 +15,7 @@ import java.util.Set;
 public final class KineticsActions {
     private static final Set<String> CRAFTING_CONDITIONS = Set.of("timber_board", "wooden_shaft");
     private static final Set<String> ITEM_CONDITIONS = Set.of("gear_obtained");
-    private static final Set<String> EVENT_CONDITIONS = Set.of("network_operated");
+    private static final Set<String> EVENT_CONDITIONS = Set.of("network_operated", "rotary_processing_ready");
 
     private KineticsActions() {}
 

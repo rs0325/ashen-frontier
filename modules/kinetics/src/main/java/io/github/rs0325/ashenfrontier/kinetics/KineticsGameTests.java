@@ -43,6 +43,7 @@ public final class KineticsGameTests {
     private static ServerPlayer playerNear(ServerLevel level, BlockPos pos, boolean unlockResearch) {
         ServerPlayer player = FakePlayerFactory.get(level, new GameProfile(UUID.randomUUID(), "KineticTester"));
         player.setPos(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 1.5);
+        level.addNewPlayer(player);
         if (unlockResearch) {
             var team = TeamData.get(level.getServer()).ensurePersonalTeam(player);
             var progress = ResearchProgress.get(level.getServer());
@@ -63,7 +64,7 @@ public final class KineticsGameTests {
         }
     }
 
-    @GameTest(template = "empty", templateNamespace = AshenFrontierCore.MOD_ID)
+    @GameTest(template = "empty", templateNamespace = AshenFrontierKinetics.MOD_ID)
     public static void handCrankDrivesGearReductionAndRespectsResearchGate(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos crankPos = helper.absolutePos(new BlockPos(2, 2, 2));
@@ -99,7 +100,7 @@ public final class KineticsGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", templateNamespace = AshenFrontierCore.MOD_ID)
+    @GameTest(template = "empty", templateNamespace = AshenFrontierKinetics.MOD_ID)
     public static void pulleyBeltLinkAndMalletToggleWorkViaRealClicks(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos crankPos = helper.absolutePos(new BlockPos(1, 2, 2));
@@ -140,7 +141,7 @@ public final class KineticsGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", templateNamespace = AshenFrontierCore.MOD_ID)
+    @GameTest(template = "empty", templateNamespace = AshenFrontierKinetics.MOD_ID)
     public static void clutchManualDisengageSurvivesNeighborUpdateAndShearPinProtects(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos crankPos = helper.absolutePos(new BlockPos(2, 2, 3));
@@ -180,7 +181,7 @@ public final class KineticsGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", templateNamespace = AshenFrontierCore.MOD_ID)
+    @GameTest(template = "empty", templateNamespace = AshenFrontierKinetics.MOD_ID)
     public static void gearboxNinetyDegreeRedirectAndOddCycleJamAndBearingComparison(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
 
@@ -198,11 +199,11 @@ public final class KineticsGameTests {
         helper.assertTrue(eastBe.status() == KineticStatus.RUNNING && Math.abs(eastBe.omegaRadS()) > 0.5,
                 "歯車箱で90度方向転換して直交軸へ伝動すること");
 
-        // 2. 異変速比並列短絡（小→大と大→小の2x2ループ）による実ワールドJAMMED停止
+        // 2. 異変速比並列短絡（前段 1:2 小-大、後段 1:1 小-小の同軸並列接続）による実ワールドJAMMED停止
         BlockPos g00 = helper.absolutePos(new BlockPos(6, 2, 2));
         BlockPos g10 = g00.east();
-        BlockPos g01 = g00.above();
-        BlockPos g11 = g10.above();
+        BlockPos g01 = g00.north();
+        BlockPos g11 = g10.north();
         level.setBlock(g00, KineticsContent.SMALL_WOODEN_GEAR.get().defaultBlockState().setValue(KineticBlock.AXIS, Direction.Axis.Z), Block.UPDATE_ALL);
         level.setBlock(g10, KineticsContent.LARGE_WOODEN_GEAR.get().defaultBlockState().setValue(KineticBlock.AXIS, Direction.Axis.Z), Block.UPDATE_ALL);
         level.setBlock(g01, KineticsContent.SMALL_WOODEN_GEAR.get().defaultBlockState().setValue(KineticBlock.AXIS, Direction.Axis.Z), Block.UPDATE_ALL);
@@ -232,7 +233,7 @@ public final class KineticsGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", templateNamespace = AshenFrontierCore.MOD_ID)
+    @GameTest(template = "empty", templateNamespace = AshenFrontierKinetics.MOD_ID)
     public static void relicAdapterConnectsToShaftAndTriggersOverload(GameTestHelper helper) throws Exception {
         ServerLevel level = helper.getLevel();
         BlockPos crankPos = helper.absolutePos(new BlockPos(2, 2, 3));
@@ -277,7 +278,7 @@ public final class KineticsGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", templateNamespace = AshenFrontierCore.MOD_ID)
+    @GameTest(template = "empty", templateNamespace = AshenFrontierKinetics.MOD_ID)
     public static void kineticsItemsAppearInCoreCreativeTabs(GameTestHelper helper) {
         var params = new CreativeModeTab.ItemDisplayParameters(FeatureFlags.VANILLA_SET, false, helper.getLevel().registryAccess());
         for (CreativeModeTab tab : List.of(
