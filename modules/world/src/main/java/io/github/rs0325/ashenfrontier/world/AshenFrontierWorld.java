@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import io.github.rs0325.ashenfrontier.core.AshenFrontierCore;
 import io.github.rs0325.ashenfrontier.core.SoilContamination;
 import io.github.rs0325.ashenfrontier.core.food.SoilBedQuery;
+import io.github.rs0325.ashenfrontier.core.world.WorldRegionQuery;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.NbtAccounter;
@@ -47,6 +48,25 @@ public final class AshenFrontierWorld {
         BlockContamination.register(bus);
         BlockWaterIce.register(bus);
         io.github.rs0325.ashenfrontier.core.shelter.Shelter.locations(FixedShelter::location);
+        WorldRegionQuery.register(new WorldRegionQuery.Provider() {
+            @Override
+            public int regionId(ServerLevel level, BlockPos pos) {
+                if (!(level.getChunkSource().getGenerator() instanceof FixedMapChunkGenerator fixed)) return 0;
+                return FixedMapData.require(fixed.mapVersion()).region(pos.getX(), pos.getZ());
+            }
+
+            @Override
+            public boolean isProtectedSafeZone(ServerLevel level, BlockPos pos) {
+                if (!(level.getChunkSource().getGenerator() instanceof FixedMapChunkGenerator)) return true;
+                return FixedShelter.isProtectedSafeZone(level, pos);
+            }
+
+            @Override
+            public double walkwayDistance(ServerLevel level, BlockPos pos) {
+                if (!(level.getChunkSource().getGenerator() instanceof FixedMapChunkGenerator fixed)) return 0.0;
+                return FixedMapData.require(fixed.mapVersion()).walkways().sample(pos.getX(), pos.getZ()).distance();
+            }
+        });
         NeoForge.EVENT_BUS.addListener(AshenFrontierWorld::beforeStart);
         NeoForge.EVENT_BUS.addListener(AshenFrontierWorld::loadLevel);
         NeoForge.EVENT_BUS.addListener(AshenFrontierWorld::createSpawn);

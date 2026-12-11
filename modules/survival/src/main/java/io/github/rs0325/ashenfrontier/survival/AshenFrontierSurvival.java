@@ -405,4 +405,22 @@ public final class AshenFrontierSurvival {
         var runtime=ACTIVE.get(player);if(runtime!=null)runtime.mining(soil);
     }
 
+    /** ワールド開始からの経過GAME秒を日長履歴から算出する。climate未接続時は既定日長で換算する。 */
+    public static double elapsedGameSeconds(ServerLevel level) {
+        long now = level.getGameTime();
+        var history = SurvivalRuntime.INPUTS.getOrDefault(level, SurvivalRuntime.REAL).clock(level);
+        return history.map(h -> io.github.rs0325.ashenfrontier.core.time.GameTime.gameSeconds(0, now, h))
+                .orElseGet(() -> io.github.rs0325.ashenfrontier.core.time.GameTime.gameSeconds(now));
+    }
+
+    /** 露天でない屋根下、またはRoomAirでINDOORと判定される位置ならtrue。 */
+    public static boolean isIndoor(ServerLevel level, BlockPos pos) {
+        if (!level.canSeeSky(pos)) return true;
+        if (level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ()) > pos.getY()) {
+            return true;
+        }
+        var sample = io.github.rs0325.ashenfrontier.climate.room.RoomAir.get(level).sample(pos, level.getGameTime());
+        return sample.status() == io.github.rs0325.ashenfrontier.climate.room.RoomAir.Status.INDOOR;
+    }
+
 }

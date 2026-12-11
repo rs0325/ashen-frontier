@@ -36,7 +36,31 @@ public final class FixedShelter {
         return new Shelter.Location(fixed.mapVersion().mapVersion(), fixed.mapVersion().manifestHash(),
                 position(doc,"spawn_xyz"),position(doc,"supplies_xyz"),position(doc,"documents_xyz"));
     }
+    public static final double SHELTER_SAFE_ZONE_RADIUS = 64.0;
+
     static BlockPos spawn() { return position(data(),"spawn_xyz"); }
+
+    /** 初期シェルター保護域（スポーン・地上入口・P1栽培室から半径64m以内）ならtrue。 */
+    static boolean isProtectedSafeZone(ServerLevel level, BlockPos pos) {
+        if (location(level) == null) return false;
+        var doc = data();
+        if (withinHorizontalRadius(pos, position(doc, "spawn_xyz"), SHELTER_SAFE_ZONE_RADIUS)) return true;
+        if (withinHorizontalRadius(pos, position(doc, "surface_entrance_xyz"), SHELTER_SAFE_ZONE_RADIUS)) return true;
+        var crop = doc.getAsJsonArray("crop_soil_bounds");
+        int minX = crop.get(0).getAsInt(), minZ = crop.get(2).getAsInt();
+        int maxX = crop.get(3).getAsInt(), maxZ = crop.get(5).getAsInt();
+        double clampedX = Math.clamp(pos.getX(), minX, maxX);
+        double clampedZ = Math.clamp(pos.getZ(), minZ, maxZ);
+        double dx = pos.getX() - clampedX;
+        double dz = pos.getZ() - clampedZ;
+        return dx * dx + dz * dz <= SHELTER_SAFE_ZONE_RADIUS * SHELTER_SAFE_ZONE_RADIUS;
+    }
+
+    private static boolean withinHorizontalRadius(BlockPos pos, BlockPos center, double radius) {
+        double dx = pos.getX() - center.getX();
+        double dz = pos.getZ() - center.getZ();
+        return dx * dx + dz * dz <= radius * radius;
+    }
 
     static void initialize(ServerLevel level) {
         var location = location(level);
