@@ -1,0 +1,37 @@
+{
+  "category": "basics_fire",
+  "order": 10,
+  "icon": "ashen_frontier:pebble",
+  "items": [
+    "ashen_frontier:pebble",
+    "ashen_frontier:plant_fiber",
+    "ashen_frontier:loose_pebble"
+  ],
+  "research": "ashen_frontier:t0/stoneworking",
+  "title": "guide.ashen_frontier.pebble_and_fiber.title",
+  "summary": "guide.ashen_frontier.pebble_and_fiber.summary",
+  "placement": "guide.ashen_frontier.pebble_and_fiber.placement",
+  "steps": [
+    {
+      "hold": "guide.ashen_frontier.pebble_and_fiber.step1.hold",
+      "target": "guide.ashen_frontier.pebble_and_fiber.step1.target",
+      "action": "guide.ashen_frontier.pebble_and_fiber.step1.action",
+      "result": "guide.ashen_frontier.pebble_and_fiber.step1.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.pebble_and_fiber.step2.hold",
+      "target": "guide.ashen_frontier.pebble_and_fiber.step2.target",
+      "action": "guide.ashen_frontier.pebble_and_fiber.step2.action",
+      "result": "guide.ashen_frontier.pebble_and_fiber.step2.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.pebble_and_fiber.step3.hold",
+      "target": "guide.ashen_frontier.pebble_and_fiber.step3.target",
+      "action": "guide.ashen_frontier.pebble_and_fiber.step3.action",
+      "result": "guide.ashen_frontier.pebble_and_fiber.step3.result"
+    }
+  ],
+  "troubleshooting": [
+    "guide.ashen_frontier.pebble_and_fiber.trouble1"
+  ]
+}

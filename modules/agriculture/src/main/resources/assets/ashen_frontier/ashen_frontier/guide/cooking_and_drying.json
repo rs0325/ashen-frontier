@@ -1,0 +1,58 @@
+{
+  "category": "agriculture",
+  "order": 40,
+  "icon": "ashen_frontier:cooked_staple",
+  "items": [
+    "ashen_frontier:barley_grain",
+    "ashen_frontier:soybean",
+    "ashen_frontier:leafy_greens",
+    "ashen_frontier:oyster_mushroom",
+    "ashen_frontier:grain_meal",
+    "ashen_frontier:cooked_staple",
+    "ashen_frontier:cooked_soy",
+    "ashen_frontier:vegetable_soup",
+    "ashen_frontier:dried_vegetables",
+    "ashen_frontier:dried_mushrooms",
+    "ashen_frontier:fuelwood"
+  ],
+  "research": "ashen_frontier:t0/cooking_storage",
+  "title": "guide.ashen_frontier.cooking_and_drying.title",
+  "summary": "guide.ashen_frontier.cooking_and_drying.summary",
+  "placement": "guide.ashen_frontier.cooking_and_drying.placement",
+  "steps": [
+    {
+      "hold": "guide.ashen_frontier.cooking_and_drying.step1.hold",
+      "target": "guide.ashen_frontier.cooking_and_drying.step1.target",
+      "action": "guide.ashen_frontier.cooking_and_drying.step1.action",
+      "result": "guide.ashen_frontier.cooking_and_drying.step1.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.cooking_and_drying.step2.hold",
+      "target": "guide.ashen_frontier.cooking_and_drying.step2.target",
+      "action": "guide.ashen_frontier.cooking_and_drying.step2.action",
+      "result": "guide.ashen_frontier.cooking_and_drying.step2.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.cooking_and_drying.step3.hold",
+      "target": "guide.ashen_frontier.cooking_and_drying.step3.target",
+      "action": "guide.ashen_frontier.cooking_and_drying.step3.action",
+      "result": "guide.ashen_frontier.cooking_and_drying.step3.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.cooking_and_drying.step4.hold",
+      "target": "guide.ashen_frontier.cooking_and_drying.step4.target",
+      "action": "guide.ashen_frontier.cooking_and_drying.step4.action",
+      "result": "guide.ashen_frontier.cooking_and_drying.step4.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.cooking_and_drying.step5.hold",
+      "target": "guide.ashen_frontier.cooking_and_drying.step5.target",
+      "action": "guide.ashen_frontier.cooking_and_drying.step5.action",
+      "result": "guide.ashen_frontier.cooking_and_drying.step5.result"
+    }
+  ],
+  "troubleshooting": [
+    "guide.ashen_frontier.cooking_and_drying.trouble1",
+    "guide.ashen_frontier.cooking_and_drying.trouble2"
+  ]
+}

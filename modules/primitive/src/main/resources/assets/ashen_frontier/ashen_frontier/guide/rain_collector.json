@@ -1,0 +1,36 @@
+{
+  "category": "water",
+  "order": 30,
+  "icon": "ashen_frontier:rain_collector",
+  "items": [
+    "ashen_frontier:rain_collector"
+  ],
+  "research": "ashen_frontier:t0/water_supply",
+  "title": "guide.ashen_frontier.rain_collector.title",
+  "summary": "guide.ashen_frontier.rain_collector.summary",
+  "placement": "guide.ashen_frontier.rain_collector.placement",
+  "steps": [
+    {
+      "hold": "guide.ashen_frontier.rain_collector.step1.hold",
+      "target": "guide.ashen_frontier.rain_collector.step1.target",
+      "action": "guide.ashen_frontier.rain_collector.step1.action",
+      "result": "guide.ashen_frontier.rain_collector.step1.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.rain_collector.step2.hold",
+      "target": "guide.ashen_frontier.rain_collector.step2.target",
+      "action": "guide.ashen_frontier.rain_collector.step2.action",
+      "result": "guide.ashen_frontier.rain_collector.step2.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.rain_collector.step3.hold",
+      "target": "guide.ashen_frontier.rain_collector.step3.target",
+      "action": "guide.ashen_frontier.rain_collector.step3.action",
+      "result": "guide.ashen_frontier.rain_collector.step3.result"
+    }
+  ],
+  "troubleshooting": [
+    "guide.ashen_frontier.rain_collector.trouble1",
+    "guide.ashen_frontier.rain_collector.trouble2"
+  ]
+}

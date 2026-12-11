@@ -1,0 +1,48 @@
+{
+  "category": "water",
+  "order": 10,
+  "icon": "ashen_frontier:water_filter",
+  "items": [
+    "ashen_frontier:water_filter"
+  ],
+  "research": "ashen_frontier:t0/drinking_water",
+  "title": "guide.ashen_frontier.water_filter.title",
+  "summary": "guide.ashen_frontier.water_filter.summary",
+  "placement": "guide.ashen_frontier.water_filter.placement",
+  "steps": [
+    {
+      "hold": "guide.ashen_frontier.water_filter.step1.hold",
+      "target": "guide.ashen_frontier.water_filter.step1.target",
+      "action": "guide.ashen_frontier.water_filter.step1.action",
+      "result": "guide.ashen_frontier.water_filter.step1.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.water_filter.step2.hold",
+      "target": "guide.ashen_frontier.water_filter.step2.target",
+      "action": "guide.ashen_frontier.water_filter.step2.action",
+      "result": "guide.ashen_frontier.water_filter.step2.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.water_filter.step3.hold",
+      "target": "guide.ashen_frontier.water_filter.step3.target",
+      "action": "guide.ashen_frontier.water_filter.step3.action",
+      "result": "guide.ashen_frontier.water_filter.step3.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.water_filter.step4.hold",
+      "target": "guide.ashen_frontier.water_filter.step4.target",
+      "action": "guide.ashen_frontier.water_filter.step4.action",
+      "result": "guide.ashen_frontier.water_filter.step4.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.water_filter.step5.hold",
+      "target": "guide.ashen_frontier.water_filter.step5.target",
+      "action": "guide.ashen_frontier.water_filter.step5.action",
+      "result": "guide.ashen_frontier.water_filter.step5.result"
+    }
+  ],
+  "troubleshooting": [
+    "guide.ashen_frontier.water_filter.trouble1",
+    "guide.ashen_frontier.water_filter.trouble2"
+  ]
+}
