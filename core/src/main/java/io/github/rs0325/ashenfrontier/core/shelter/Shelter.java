@@ -5,7 +5,6 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SignBlock;
-import io.github.rs0325.ashenfrontier.core.catalog.RelicProperties;
 import java.util.Set;
 import io.github.rs0325.ashenfrontier.core.AshenFrontierCore;
 import io.github.rs0325.ashenfrontier.core.research.ResearchManager;
@@ -129,29 +128,6 @@ public final class Shelter {
         for (var entry : StarterPackage.data().items()) if (entry.document() != null)
             ResearchManager.reportKnowledge(player, AshenFrontierCore.id(entry.document()));
         player.sendSystemMessage(Component.translatable("shelter.ashen_frontier.instructions"));
-    }
-
-    /** 資料だけを救済する。初回の未受領資料を渡した場合も、同じ受領履歴へ確定する。 */
-    public static int reissueDocuments(ServerPlayer player) {
-        var place=location(player.server.overworld());
-        if(place==null)return 0;
-        read(player);
-        var data=StarterPackage.data();var ledger=StarterLedger.get(player.server);int accepted=0;
-        for(var entry:data.items())if(entry.document()!=null) {
-            var id=AshenFrontierCore.id(entry.document());
-            boolean held=false;
-            for(int i=0;i<player.getInventory().getContainerSize();i++)held|=id.equals(player.getInventory().getItem(i).get(RelicProperties.DOCUMENT));
-            if(held)continue;
-            var stack=StarterPackage.issue(entry,place,player.getUUID(),player.level().getGameTime());
-            player.getInventory().add(stack);
-            if(stack.isEmpty()) {
-                accepted++;
-                if(ledger.received(player.getUUID(),data.version(),entry.key())<entry.count())
-                    ledger.receive(player.getUUID(),data.version(),entry.key(),1);
-            }
-        }
-        player.inventoryMenu.broadcastChanges();
-        return accepted;
     }
 
     /** サーバースレッド上で実際に収納できた数だけ受領確定する。slot=-1は全枠。 */

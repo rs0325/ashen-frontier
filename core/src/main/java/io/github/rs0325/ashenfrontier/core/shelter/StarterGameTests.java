@@ -251,19 +251,72 @@ public final class StarterGameTests {
             level.setBlock(feet.below(),net.minecraft.world.level.block.Blocks.SMOOTH_STONE_SLAB.defaultBlockState(),3);
             helper.assertTrue(!Shelter.teleport(p),"半段上に0.5B浮く救済位置を受け入れました");
             level.setBlock(feet.below(),net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(),3);
-            int moved=p.server.getCommands().getDispatcher().execute("ashenfrontier rescue shelter @s",p.createCommandSourceStack().withPermission(2));
-            helper.assertTrue(moved==1,"既存の救済コマンドからシェルターへ移動できません");
-            p.getInventory().clearContent();
-            int docsResult=p.server.getCommands().getDispatcher().execute("ashenfrontier rescue documents @s",p.createCommandSourceStack().withPermission(2));
-            helper.assertTrue(docsResult==1&&p.getInventory().items.stream().filter(s->s.has(RelicProperties.DOCUMENT)).count()==2,"資料の救済で物品を再発行できません");
-            helper.assertTrue(StarterLedger.get(p.server).received(p.getUUID(),1,"manual")==1,"資料救済で初回未受領分が保留に残りました");
-            var log=java.nio.file.Files.readString(p.server.getServerDirectory().resolve("ashen-frontier-rescue.log"));
-            helper.assertTrue(log.contains("target=starter-menu action=shelter")&&log.contains("target=starter-menu action=documents"),"救済の実行ログがありません");
+            helper.assertTrue(Shelter.teleport(p),"安全な地下床へ移動できません");
             level.setBlock(chest,net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(),3);
             var wall=new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock(p,InteractionHand.MAIN_HAND,chest,
                     new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(chest),net.minecraft.core.Direction.NORTH,chest,false));
             NeoForge.EVENT_BUS.post(wall);
             helper.assertTrue(!wall.isCanceled(),"受取箱のない普通の壁で操作を消費しました");
+        } finally {Shelter.locations(l->null);}
+        helper.succeed();
+    }
+
+    @GameTest(template="empty",templateNamespace=AshenFrontierCore.MOD_ID)
+    public static void rescueCommandReturnsPlayerToBedOrShelter(GameTestHelper helper) throws Exception {
+        var level=helper.getLevel();
+        var shelterPos=helper.absolutePos(new BlockPos(2,2,2));
+        var bedPos=helper.absolutePos(new BlockPos(6,2,6));
+        var awayPos=helper.absolutePos(new BlockPos(12,6,12));
+        level.setBlock(shelterPos.below(),net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(),3);
+        level.setBlock(shelterPos,net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),3);
+        level.setBlock(shelterPos.above(),net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),3);
+        for(int dx=-1;dx<=2;dx++)for(int dz=-1;dz<=1;dz++) {
+            var pos=bedPos.offset(dx,0,dz);
+            level.setBlock(pos.below(),net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(),3);
+            level.setBlock(pos,net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),3);
+            level.setBlock(pos.above(),net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),3);
+        }
+        var place=new Shelter.Location("earth_002","rescue-test",shelterPos,shelterPos.east(),shelterPos.west());
+        Shelter.locations(l->l==level?place:null);
+        try {
+            var p=player(helper,"rescue-player",UUID.randomUUID());
+            var dispatcher=p.server.getCommands().getDispatcher();
+
+            // 1) ベッドなし（権限0） -> 既定復活地点のシェルター床へ戻る
+            p.setRespawnPosition(level.dimension(),null,0,false,false);
+            p.setPos(awayPos.getX()+.5,awayPos.getY(),awayPos.getZ()+.5);
+            int noBed=dispatcher.execute("rescue",p.createCommandSourceStack().withPermission(0));
+            helper.assertTrue(noBed==1,"権限0で/rescueを実行できません");
+            helper.assertTrue(p.position().distanceTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(shelterPos))<.01,
+                    "ベッドなしの/rescueでシェルター床へ戻りません: "+p.position());
+
+            // 2) 有効なベッドあり（権限0） -> ベッドの安全な復活位置へ戻る
+            level.setBlock(bedPos,net.minecraft.world.level.block.Blocks.RED_BED.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.BedBlock.FACING,net.minecraft.core.Direction.EAST)
+                    .setValue(net.minecraft.world.level.block.BedBlock.PART,net.minecraft.world.level.block.state.properties.BedPart.FOOT),3);
+            level.setBlock(bedPos.east(),net.minecraft.world.level.block.Blocks.RED_BED.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.BedBlock.FACING,net.minecraft.core.Direction.EAST)
+                    .setValue(net.minecraft.world.level.block.BedBlock.PART,net.minecraft.world.level.block.state.properties.BedPart.HEAD),3);
+            p.setRespawnPosition(level.dimension(),bedPos,0,false,false);
+            p.setPos(awayPos.getX()+.5,awayPos.getY(),awayPos.getZ()+.5);
+            int withBed=dispatcher.execute("rescue",p.createCommandSourceStack().withPermission(0));
+            helper.assertTrue(withBed==1,"ベッドありで/rescueを実行できません");
+            helper.assertTrue(p.position().distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(bedPos))<2.5
+                    &&p.position().distanceTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(shelterPos))>2.0,
+                    "ベッドありの/rescueでベッド付近へ戻りません: "+p.position());
+
+            // 3) ベッド破壊後（権限0） -> シェルター床へフォールバックする
+            level.setBlock(bedPos,net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),3);
+            level.setBlock(bedPos.east(),net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),3);
+            p.setPos(awayPos.getX()+.5,awayPos.getY(),awayPos.getZ()+.5);
+            int brokenBed=dispatcher.execute("rescue",p.createCommandSourceStack().withPermission(0));
+            helper.assertTrue(brokenBed==1,"ベッド破壊後の/rescueを実行できません");
+            helper.assertTrue(p.position().distanceTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(shelterPos))<.01,
+                    "ベッド破壊後の/rescueでシェルター床へ戻りません: "+p.position());
+
+            // 4) 旧/ashenfrontier rescue サブコマンドは削除されている
+            var root=dispatcher.getRoot().getChild("ashenfrontier");
+            helper.assertTrue(root==null||root.getChild("rescue")==null,"旧/ashenfrontier rescueコマンドが残っています");
         } finally {Shelter.locations(l->null);}
         helper.succeed();
     }
