@@ -318,7 +318,10 @@ public final class WaterPlacementGameTests {
                 net.minecraft.world.level.storage.PrimaryLevelData.SpecialWorldProperty.NONE,com.mojang.serialization.Lifecycle.stable());
         clock.setGameTime(0);
         var access=net.minecraft.world.level.storage.LevelStorageSource.createDefault(tempDir).createAccess("dynamic");
-        var iso=new ServerLevel(server,net.minecraft.Util.backgroundExecutor(),access,clock,net.minecraft.world.level.Level.OVERWORLD,
+        // WaterSources.dataFileはserverのROOT+dimension()を参照するため、メインOVERWORLDの保存ファイルと衝突しない独立ディメンションキーを使う。
+        var isolatedDim=net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
+                AshenFrontierCore.id("dynamic_water_test_"+UUID.randomUUID().toString().replace("-","")));
+        var iso=new ServerLevel(server,net.minecraft.Util.backgroundExecutor(),access,clock,isolatedDim,
                 new net.minecraft.world.level.dimension.LevelStem(type,generator),
                 net.minecraft.server.level.progress.LoggerChunkProgressListener.createCompleted(),false,47,List.of(),false,null);
         try {
