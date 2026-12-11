@@ -7,8 +7,10 @@ import io.github.rs0325.ashenfrontier.core.MaterialData;
 import io.github.rs0325.ashenfrontier.core.catalog.NatureProperties;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicProperties;
 import io.github.rs0325.ashenfrontier.core.environment.EnvironmentSample;
+import io.github.rs0325.ashenfrontier.core.food.CultivationRules;
 import io.github.rs0325.ashenfrontier.core.food.FoodOrigin;
 import io.github.rs0325.ashenfrontier.core.food.FoodProperties;
+import io.github.rs0325.ashenfrontier.core.food.FoodStorage;
 import io.github.rs0325.ashenfrontier.core.food.NutritionData;
 import io.github.rs0325.ashenfrontier.core.food.FoodInheritance;
 import io.github.rs0325.ashenfrontier.core.research.ResearchManager;
@@ -79,6 +81,37 @@ public final class ProcessingStation {
         WaterTank.requireServer(player);
         cancel(player);
         tool = stack.copy();
+    }
+
+    /** 設備内保管・加工中の腐敗履歴確定結果をスロットへ反映する。加工中の照合用入力も同期する。 */
+    public void updateInputRot(ServerLevel level, int slot, ItemProperties.Rot rot) {
+        if (!level.getServer().isSameThread()) throw new IllegalStateException("加工スロットの更新はサーバースレッド専用です");
+        if (slot < 0 || slot >= inputs.size() || inputs.get(slot).isEmpty()) return;
+        inputs.get(slot).set(ItemProperties.ROT, rot);
+        if (slot < expectedInputs.size() && !expectedInputs.get(slot).isEmpty()) {
+            expectedInputs.get(slot).set(ItemProperties.ROT, rot);
+        }
+    }
+
+    /** 設備出力スロットに保持中の食品の腐敗履歴確定結果を反映する。 */
+    public void updateOutputRot(ServerLevel level, int slot, ItemProperties.Rot rot) {
+        if (!level.getServer().isSameThread()) throw new IllegalStateException("加工スロットの更新はサーバースレッド専用です");
+        if (slot < 0 || slot >= outputs.size() || outputs.get(slot).isEmpty()) return;
+        outputs.get(slot).set(ItemProperties.ROT, rot);
+    }
+
+    public int outputSlots() { return outputs.size(); }
+
+    /** 破壊・回収時にプレイヤーなしで指定入力スロットを空にする（サーバースレッド専用）。 */
+    public void clearInput(ServerLevel level, int slot) {
+        if (!level.getServer().isSameThread()) throw new IllegalStateException("加工スロットの更新はサーバースレッド専用です");
+        if (slot >= 0 && slot < inputs.size()) inputs.set(slot, ItemStack.EMPTY);
+    }
+
+    /** 破壊・回収時にプレイヤーなしで指定出力スロットを空にする（サーバースレッド専用）。 */
+    public void clearOutput(ServerLevel level, int slot) {
+        if (!level.getServer().isSameThread()) throw new IllegalStateException("加工スロットの更新はサーバースレッド専用です");
+        if (slot >= 0 && slot < outputs.size()) outputs.set(slot, ItemStack.EMPTY);
     }
 
     /** 所有設備の出力を取り出す。呼出し元は返った物だけを受取先へ移す。 */
@@ -219,10 +252,27 @@ public final class ProcessingStation {
             moistureKg = Math.max(0.0, moistureKg - recipe.processing().lossKg());
         }
         inheritMoisture(moistureKg, products);
-        if (recipe.processing().water().isPresent() && tankWaterOrigin.isPresent()
-                && tankWaterOrigin.get().state() == FoodOrigin.State.CONFIRMED) {
+        if (recipe.processing().water().isPresent()) {
+            var requiredWater = recipe.processing().water().get().quality();
             for (var product : products) {
-                product.set(FoodProperties.WATER_ORIGIN, tankWaterOrigin.get());
+                if (tankWaterOrigin.isPresent() && tankWaterOrigin.get().state() == FoodOrigin.State.CONFIRMED) {
+                    product.set(FoodProperties.WATER_ORIGIN, tankWaterOrigin.get());
+                }
+                var productEvidence = product.get(FoodProperties.EVIDENCE);
+                if (productEvidence != null) {
+                    boolean waterConfirmed = tankWaterOrigin.isPresent()
+                            && CultivationRules.waterOrigin(
+                                    productEvidence.origin().mapVersion(),
+                                    productEvidence.origin().manifest(),
+                                    requiredWater.getPath(),
+                                    tankWaterOrigin.get().mapVersion(),
+                                    tankWaterOrigin.get().manifest(),
+                                    tankWaterOrigin.get().profile(),
+                                    tankWaterOrigin.get().state().name()).accepted();
+                    if (!waterConfirmed) {
+                        product.remove(FoodProperties.EVIDENCE);
+                    }
+                }
             }
         }
         if (processTemperatureK.isPresent()) {
@@ -239,7 +289,13 @@ public final class ProcessingStation {
         }
         for (int ingredient = 0; ingredient < slots.length; ingredient++) {
             var rule = recipe.processing().input(ingredient);
-            if (!rule.retained()) inputs.get(slots[ingredient]).shrink(rule.count());
+            if (!rule.retained()) {
+                var source = inputs.get(slots[ingredient]);
+                if (source.has(FoodProperties.STORAGE)) {
+                    FoodStorage.consume(player.serverLevel(), source, rule.count());
+                }
+                source.shrink(rule.count());
+            }
         }
         recipe.processing().water().ifPresent(v -> water.consume(v.quality(), v.massKg()));
         for (int slot = 0; slot < outputs.size(); slot++) outputs.set(slot, plannedOutputs.get(slot));
@@ -286,6 +342,14 @@ public final class ProcessingStation {
     private boolean available(CommonRecipe recipe) {
         var slots = recipe.ingredientSlots(recipeInput());
         if (slots.isEmpty()) return false;
+        if (recipe.typeId().equals(AshenFrontierCore.id("food_soaking"))) {
+            var prepType = BuiltInRegistries.DATA_COMPONENT_TYPE.get(AshenFrontierCore.id("food_prep"));
+            if (prepType != null) {
+                for (int slot : slots.get()) {
+                    if (inputs.get(slot).has(prepType)) return false;
+                }
+            }
+        }
         var sources = new java.util.HashSet<Integer>();
         for (var entry : recipe.processing().inheritance()) {
             var source = inputs.get(slots.get()[entry.ingredient()]);

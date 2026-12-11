@@ -12,6 +12,7 @@ import io.github.rs0325.ashenfrontier.core.environment.EnvironmentQuery;
 import io.github.rs0325.ashenfrontier.core.food.CultivationQuery;
 import io.github.rs0325.ashenfrontier.core.food.FoodOrigin;
 import io.github.rs0325.ashenfrontier.core.food.FoodProperties;
+import io.github.rs0325.ashenfrontier.core.food.FoodStorage;
 import io.github.rs0325.ashenfrontier.core.food.SoilBedQuery;
 import io.github.rs0325.ashenfrontier.core.recipe.WaterMass;
 import io.github.rs0325.ashenfrontier.core.research.ResearchManager;
@@ -491,6 +492,9 @@ public final class CropController {
         } else {
             var harvest = new ItemStack(NatureContent.item(species.harvestItemId), species.yieldCount);
             AgricultureOriginHelper.attachHarvestEvidence(harvest, liveConfirmedOrigin, species, freshRot);
+            if (harvest.has(ItemProperties.ROT) && harvest.has(FoodProperties.EVIDENCE)) {
+                FoodStorage.observe(level, player.getUUID(), player.blockPosition(), harvest);
+            }
             giveOrDrop(player, harvest);
         }
 
@@ -622,8 +626,11 @@ public final class CropController {
 
     private static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
         var stack = event.getItemStack();
-        var key = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
-        if (key.equals("barley_grain") || key.equals("soybean") || key.equals("leafy_greens") || key.equals("oyster_mushroom")) {
+        var itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        if (!AshenFrontierCore.NAMESPACE.equals(itemId.getNamespace())) return;
+        var key = itemId.getPath();
+        if (key.equals("barley_grain") || key.equals("soybean") || key.equals("leafy_greens")
+                || key.equals("oyster_mushroom") || key.equals("grain_meal")) {
             if (event.getEntity() instanceof ServerPlayer player) {
                 player.displayClientMessage(Component.translatable("agriculture.ashen_frontier.raw_refused." + key), true);
             }
@@ -634,10 +641,19 @@ public final class CropController {
 
     private static void onTooltip(ItemTooltipEvent event) {
         var stack = event.getItemStack();
-        var key = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+        var itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        if (!AshenFrontierCore.NAMESPACE.equals(itemId.getNamespace())) return;
+        var key = itemId.getPath();
         switch (key) {
-            case "barley_grain", "soybean", "leafy_greens", "oyster_mushroom" ->
+            case "barley_grain", "leafy_greens", "oyster_mushroom", "grain_meal" ->
                     event.getToolTip().add(Component.translatable("agriculture.ashen_frontier.raw_refused." + key));
+            case "soybean" -> {
+                if ("soaked".equals(stack.get(AgricultureContent.FOOD_PREP.get()))) {
+                    event.getToolTip().add(Component.translatable("agriculture.ashen_frontier.tooltip.soaked_soybean"));
+                } else {
+                    event.getToolTip().add(Component.translatable("agriculture.ashen_frontier.raw_refused.soybean"));
+                }
+            }
             case "crop_residue" -> {
                 if ("heated".equals(stack.get(AgricultureContent.SUBSTRATE_STATE.get()))) {
                     event.getToolTip().add(Component.translatable("agriculture.ashen_frontier.tooltip.heated_substrate"));

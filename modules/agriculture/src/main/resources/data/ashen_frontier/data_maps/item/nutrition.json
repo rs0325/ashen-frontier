@@ -1,0 +1,56 @@
+{
+  "values": {
+    "ashen_frontier:grain_meal": {
+      "energy_joules": 3500000,
+      "protein_kg": 0.025,
+      "fat_kg": 0.005,
+      "water_kg": 0.025,
+      "vitamin_groups": []
+    },
+    "ashen_frontier:cooked_staple": {
+      "energy_joules": 3500000,
+      "protein_kg": 0.025,
+      "fat_kg": 0.005,
+      "water_kg": 0.400,
+      "vitamin_groups": []
+    },
+    "ashen_frontier:cooked_soy": {
+      "energy_joules": 1750000,
+      "protein_kg": 0.035,
+      "fat_kg": 0.019,
+      "water_kg": 0.200,
+      "vitamin_groups": [
+        "fat_soluble"
+      ]
+    },
+    "ashen_frontier:vegetable_soup": {
+      "energy_joules": 300000,
+      "protein_kg": 0.005,
+      "fat_kg": 0.002,
+      "water_kg": 0.600,
+      "vitamin_groups": [
+        "c",
+        "fat_soluble"
+      ]
+    },
+    "ashen_frontier:dried_vegetables": {
+      "energy_joules": 300000,
+      "protein_kg": 0.005,
+      "fat_kg": 0.002,
+      "water_kg": 0.010,
+      "vitamin_groups": [
+        "c",
+        "fat_soluble"
+      ]
+    },
+    "ashen_frontier:dried_mushrooms": {
+      "energy_joules": 350000,
+      "protein_kg": 0.008,
+      "fat_kg": 0.001,
+      "water_kg": 0.005,
+      "vitamin_groups": [
+        "fat_soluble"
+      ]
+    }
+  }
+}

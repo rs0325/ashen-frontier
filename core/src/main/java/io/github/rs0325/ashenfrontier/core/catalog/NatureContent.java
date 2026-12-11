@@ -1,6 +1,7 @@
 package io.github.rs0325.ashenfrontier.core.catalog;
 
 import io.github.rs0325.ashenfrontier.core.AshenFrontierCore;
+import io.github.rs0325.ashenfrontier.core.food.IntakeItem;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -79,6 +80,8 @@ public final class NatureContent {
                 });
                 BLOCK_ENTRIES.put(id, block);
                 ITEM_ENTRIES.put(id, ITEMS.register(id, () -> new BlockItem(block.get(), itemProperties(entry))));
+            } else if (id.equals("barley_grain") || id.equals("soybean") || id.equals("leafy_greens") || id.equals("oyster_mushroom")) {
+                ITEM_ENTRIES.put(id, ITEMS.register(id, () -> new IntakeItem(itemProperties(entry), false)));
             } else {
                 ITEM_ENTRIES.put(id, ITEMS.register(id, () -> new Item(itemProperties(entry))));
             }

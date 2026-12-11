@@ -3,6 +3,7 @@ package io.github.rs0325.ashenfrontier.agriculture;
 import com.mojang.serialization.Codec;
 import io.github.rs0325.ashenfrontier.core.AshenFrontierCore;
 import io.github.rs0325.ashenfrontier.core.catalog.CoreCreativeTab;
+import io.github.rs0325.ashenfrontier.core.food.IntakeItem;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -36,6 +37,13 @@ public final class AgricultureContent {
             COMPONENTS.registerComponentType("substrate_state",
                     b -> b.persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8));
 
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> FOOD_PREP =
+            COMPONENTS.registerComponentType("food_prep",
+                    b -> b.persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8));
+
+    public static final List<String> FOOD_IDS = List.of(
+            "grain_meal", "cooked_staple", "cooked_soy", "vegetable_soup", "dried_vegetables", "dried_mushrooms");
+
     public static final DeferredHolder<Block, CompostBinBlock> COMPOST_BIN = BLOCKS.register("compost_bin",
             () -> new CompostBinBlock(BlockBehaviour.Properties.of().strength(0.8f).noOcclusion().pushReaction(PushReaction.BLOCK)));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CompostBinEntity>> COMPOST_BIN_ENTITY =
@@ -52,6 +60,9 @@ public final class AgricultureContent {
         ENTRIES.put("crop_residue", ITEMS.register("crop_residue", () -> new Item(new Item.Properties())));
         ENTRIES.put("fuelwood", ITEMS.register("fuelwood", () -> new Item(new Item.Properties())));
         ENTRIES.put("compost", ITEMS.register("compost", () -> new Item(new Item.Properties())));
+        for (String foodId : FOOD_IDS) {
+            ENTRIES.put(foodId, ITEMS.register(foodId, () -> new IntakeItem(new Item.Properties(), false)));
+        }
         ENTRIES.put("compost_bin", ITEMS.register("compost_bin", () -> new BlockItem(COMPOST_BIN.get(), new Item.Properties().stacksTo(1))));
         ENTRIES.put("mushroom_bed", ITEMS.register("mushroom_bed", () -> new BlockItem(MUSHROOM_BED.get(), new Item.Properties().stacksTo(1))));
         COMPONENTS.register(bus);
@@ -85,6 +96,9 @@ public final class AgricultureContent {
             }
         } else if (event.getTabKey().equals(CoreCreativeTab.MATERIALS.getKey())) {
             for (String id : List.of("crop_residue", "fuelwood", "compost")) {
+                event.accept(item(id));
+            }
+            for (String id : FOOD_IDS) {
                 event.accept(item(id));
             }
         }

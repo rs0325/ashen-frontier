@@ -33,6 +33,17 @@ final class IntakeRulesTest {
         assertEquals(IntakeRules.Status.INELIGIBLE,food(0,Map.of("lead",1e-4,"unknown",0.0),"",0,true).status());
         assertFalse(IntakeRules.check("undefined","",1,0,Set.of(),Map.of(),"",0,true,0).accepted());
         assertFalse(IntakeRules.check("canned_food","",1,0,Set.of("unknown"),Map.of(),"",0,true,0).accepted());
+        for (String raw : Set.of("barley_grain", "soybean", "leafy_greens", "oyster_mushroom", "grain_meal")) {
+            assertEquals(0.0, IntakeRules.lifetime(raw));
+            assertEquals(20 * 86400.0, IntakeRules.processingLifetime(raw));
+            var res = IntakeRules.check(raw, "", 0.25, 0.0, Set.of(), Map.of(), "", 0, true, 0);
+            assertEquals(IntakeRules.Status.INELIGIBLE, res.status(), raw);
+            assertEquals("raw_food", res.reason(), raw);
+            double toCooked = IntakeRules.inheritedRot(432000.0, raw, "cooked_staple");
+            assertEquals(432000.0, toCooked, 1e-9);
+            double toDried = IntakeRules.inheritedRot(432000.0, raw, "dried_vegetables");
+            assertEquals(4320000.0, toDried, 1e-9);
+        }
     }
     @Test void drinkingQualitiesAndConcentrations() {
         for(String quality:Set.of("clean_water","pure_water","ultrapure_water")) {

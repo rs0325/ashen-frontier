@@ -16,6 +16,7 @@ public final class AshenFrontierAgriculture {
     public AshenFrontierAgriculture(IEventBus bus) {
         RecipeTypeRegistry.register(bus, AshenFrontierCore.id("food_preparation"), TimeBasis.REAL);
         RecipeTypeRegistry.register(bus, AshenFrontierCore.id("food_drying"), TimeBasis.GAME);
+        RecipeTypeRegistry.register(bus, AshenFrontierCore.id("food_soaking"), TimeBasis.GAME);
         ResearchManager.registerConditionType(AshenFrontierCore.id("agriculture_event"), (player, id) -> true);
         AgricultureContent.register(bus);
         ReseedRecipe.register(bus);

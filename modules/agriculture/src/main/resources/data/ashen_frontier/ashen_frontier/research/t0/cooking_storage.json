@@ -1,0 +1,20 @@
+{
+  "name": "research.ashen_frontier.t0.cooking_storage",
+  "description": "research.ashen_frontier.t0.cooking_storage.description",
+  "prerequisites": [
+    "ashen_frontier:t0/fire",
+    "ashen_frontier:t0/cultivation"
+  ],
+  "conditions": [
+    {
+      "type": "ashen_frontier:agriculture_event",
+      "id": "cooked_staple"
+    }
+  ],
+  "unlocks": [
+    "ashen_frontier:agriculture/soak_soybean",
+    "ashen_frontier:agriculture/cooked_soy",
+    "ashen_frontier:agriculture/dried_vegetables",
+    "ashen_frontier:agriculture/dried_mushrooms"
+  ]
+}

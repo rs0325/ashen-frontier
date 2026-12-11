@@ -16,7 +16,10 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AgricultureTextureStyleTest {
-    private static final List<String> ITEMS = List.of("crop_residue", "fuelwood", "compost");
+    private static final List<String> ITEMS = List.of(
+            "crop_residue", "fuelwood", "compost",
+            "grain_meal", "cooked_staple", "cooked_soy",
+            "vegetable_soup", "dried_vegetables", "dried_mushrooms");
 
     @Test
     void allAgricultureItemTexturesFollow16x16StyleRules() throws Exception {

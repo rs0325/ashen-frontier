@@ -3,6 +3,7 @@ package io.github.rs0325.ashenfrontier.primitive;
 import io.github.rs0325.ashenfrontier.core.AshenFrontierCore;
 import io.github.rs0325.ashenfrontier.core.ItemProperties;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicContent;
+import io.github.rs0325.ashenfrontier.core.environment.EnvironmentRetention;
 import io.github.rs0325.ashenfrontier.core.recipe.CommonRecipe;
 import io.github.rs0325.ashenfrontier.core.recipe.ProcessingStation;
 import io.github.rs0325.ashenfrontier.core.recipe.WaterTank;
@@ -16,6 +17,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
@@ -38,8 +40,13 @@ import java.util.UUID;
 public final class KnappingSurfaceEntity extends BlockEntity implements WaterTankOwner {
     private static final ResourceLocation FACILITY = AshenFrontierCore.id("knapping_surface");
     private ProcessingStation station = new ProcessingStation(4, 2, 4);
+    private final StationFoodAging foodAging = new StationFoodAging(4, 2);
     private ResourceLocation selected = AshenFrontierCore.id("primitive/chopper");
     private UUID worker;
+    private UUID foodOwner = UUID.randomUUID();
+    private long foodLeaseGen, foodLeaseFrom;
+    private boolean foodLeaseActive;
+    private BlockPos foodLeasePos;
 
     public KnappingSurfaceEntity(BlockPos pos, BlockState state) { super(PrimitiveContent.SURFACE_ENTITY.get(), pos, state); }
 
@@ -80,21 +87,48 @@ public final class KnappingSurfaceEntity extends BlockEntity implements WaterTan
                 if (!moved.has(ItemProperties.WEAR)) moved.set(ItemProperties.WEAR, ItemProperties.Wear.of(0, 64));
                 station.setTool(player, moved);
             } else {
+                long now = level.getGameTime();
+                var prepared = foodAging.prepareIncoming(player, held, now);
+                if (prepared.isEmpty()) {
+                    setChanged();
+                    return;
+                }
+                ItemStack incoming = prepared.get();
                 for (int slot = 0; slot < station.inputSlots(); slot++) {
+                    var pending = foodAging.finalizeInput((ServerLevel) level, station, worldPosition, slot, now);
+                    if (pending.isPresent()) {
+                        handleFoodPending(player, pending.get());
+                        setChanged();
+                        return;
+                    }
                     ItemStack input = station.input(slot);
-                    if (!input.isEmpty() && !ItemStack.isSameItemSameComponents(input, held)) continue;
-                    int count = Math.min(player.isShiftKeyDown() ? held.getCount() : 1, held.getMaxStackSize() - input.getCount());
+                    if (!input.isEmpty() && !ItemStack.isSameItemSameComponents(input, incoming)) continue;
+                    int count = Math.min(player.isShiftKeyDown() ? held.getCount() : 1, incoming.getMaxStackSize() - input.getCount());
                     if (count <= 0) continue;
-                    if (input.isEmpty()) input = held.copyWithCount(count); else input.grow(count);
+                    if (input.isEmpty()) input = incoming.copyWithCount(count); else input.grow(count);
                     station.setInput(player, slot, input);
+                    foodAging.onInsertedInput(player, held, count, slot, input);
                     if (!player.isCreative()) held.shrink(count);
+                    if (foodAging.hasAny()) retainFoodEnvironment((ServerLevel) level, now);
                     break;
                 }
             }
             describe(player);
         } else if (held.isEmpty()) {
             if (!station.output(0).isEmpty() || !station.output(1).isEmpty()) {
-                for (int i = 0; i < 2; i++) give(player, station.takeOutput(player, i, 64));
+                long now = level.getGameTime();
+                for (int i = 0; i < 2; i++) {
+                    if (station.output(i).isEmpty()) continue;
+                    var pending = foodAging.finalizeOutput((ServerLevel) level, station, worldPosition, i, now);
+                    if (pending.isPresent()) {
+                        handleFoodPending(player, pending.get());
+                        continue;
+                    }
+                    ItemStack taken = station.takeOutput(player, i, 64);
+                    if (station.output(i).isEmpty()) foodAging.clearOutput(i);
+                    StationFoodAging.giveToPlayer(player, taken);
+                }
+                if (!foodAging.hasAny()) releaseFoodEnvironment((ServerLevel) level, now);
             } else if (station.active() || station.start(player, selected, FACILITY, Optional.empty())) {
                 if (worker == null) {
                     station.advance(player, FACILITY, Optional.empty(), 0);
@@ -107,9 +141,28 @@ public final class KnappingSurfaceEntity extends BlockEntity implements WaterTan
         setChanged();
     }
 
+    private void handleFoodPending(ServerPlayer player, String reason) {
+        player.displayClientMessage(Component.translatable(reason), true);
+        if (StationFoodAging.PENDING_KEY.equals(reason) && level != null) {
+            level.scheduleTick(worldPosition, getBlockState().getBlock(), 1);
+        }
+    }
+
     /** 稼働中のscheduled tickから呼ぶ。離脱・退出時は未評価区間を進めず、再操作待ちにする。 */
     public void work() {
-        if (!station.active() || worker == null) return;
+        if (!(level instanceof ServerLevel serverLevel)) return;
+        long now = serverLevel.getGameTime();
+        if (!station.active() || worker == null) {
+            if (foodAging.hasAny()) {
+                var pending = foodAging.workAll(serverLevel, worldPosition, now);
+                commitFoodEnvironment(serverLevel, Math.min(now, foodAging.earliestThrough()));
+                if (pending.filter(StationFoodAging.PENDING_KEY::equals).isPresent()) {
+                    level.scheduleTick(worldPosition, getBlockState().getBlock(), 1);
+                }
+                setChanged();
+            }
+            return;
+        }
         var player = level.getPlayerByUUID(worker);
         if (!(player instanceof ServerPlayer serverPlayer) || !player.isAlive()
                 || player.distanceToSqr(worldPosition.getCenter()) > 16) {
@@ -117,13 +170,22 @@ public final class KnappingSurfaceEntity extends BlockEntity implements WaterTan
             worker = null;
         } else {
             station.advance(serverPlayer, FACILITY, Optional.empty(), 0);
-            if (station.finish(serverPlayer, FACILITY, Optional.empty())) {
+            var foodPending = foodAging.hasAny() ? foodAging.finalizeAll(serverLevel, station, worldPosition, now) : Optional.<String>empty();
+            if (foodPending.isEmpty() && station.finish(serverPlayer, FACILITY, Optional.empty())) {
+                foodAging.onFinished(station);
+                if (foodAging.hasAny()) {
+                    retainFoodEnvironment(serverLevel, now);
+                    commitFoodEnvironment(serverLevel, Math.min(now, foodAging.earliestThrough()));
+                } else {
+                    releaseFoodEnvironment(serverLevel, now);
+                }
                 String output = BuiltInRegistries.ITEM.getKey(station.output(0).getItem()).getPath();
                 ResearchManager.report(serverPlayer, AshenFrontierCore.id("primitive_crafting"), output);
                 worker = null;
                 serverPlayer.sendSystemMessage(Component.translatable("primitive.ashen_frontier.finished"));
             } else if (station.active()) {
-                level.scheduleTick(worldPosition, getBlockState().getBlock(), 20);
+                level.scheduleTick(worldPosition, getBlockState().getBlock(),
+                        foodPending.filter(StationFoodAging.PENDING_KEY::equals).isPresent() ? 1 : 20);
             } else {
                 worker = null;
             }
@@ -134,7 +196,9 @@ public final class KnappingSurfaceEntity extends BlockEntity implements WaterTan
     private List<RecipeHolder<CommonRecipe>> recipes() {
         return level.getRecipeManager().getRecipes().stream()
                 .filter(h -> h.value() instanceof CommonRecipe r && r.conditions().facility().filter(FACILITY::equals).isPresent()
-                        && (r.typeId().equals(AshenFrontierCore.id("knapping")) || r.typeId().equals(AshenFrontierCore.id("fiberworking"))))
+                        && (r.typeId().equals(AshenFrontierCore.id("knapping"))
+                                || r.typeId().equals(AshenFrontierCore.id("fiberworking"))
+                                || r.typeId().equals(AshenFrontierCore.id("food_preparation"))))
                 .map(h -> new RecipeHolder<>(h.id(), (CommonRecipe) h.value())).sorted(Comparator.comparing(h -> h.id().toString())).toList();
     }
 
@@ -159,13 +223,26 @@ public final class KnappingSurfaceEntity extends BlockEntity implements WaterTan
     }
 
     private void withdraw(ServerPlayer player) {
+        long now = level.getGameTime();
+        var pending = foodAging.finalizeAll((ServerLevel) level, station, worldPosition, now);
+        if (pending.isPresent()) {
+            handleFoodPending(player, pending.get());
+            return;
+        }
         for (int i = 0; i < station.inputSlots(); i++) {
-            give(player, station.input(i));
+            ItemStack in = station.input(i);
+            StationFoodAging.giveToPlayer(player, in);
             station.setInput(player, i, ItemStack.EMPTY);
+            foodAging.clearInput(i);
         }
         give(player, station.tool());
         station.setTool(player, ItemStack.EMPTY);
-        for (int i = 0; i < 2; i++) give(player, station.takeOutput(player, i, 64));
+        for (int i = 0; i < 2; i++) {
+            ItemStack out = station.takeOutput(player, i, 64);
+            if (station.output(i).isEmpty()) foodAging.clearOutput(i);
+            StationFoodAging.giveToPlayer(player, out);
+        }
+        if (!foodAging.hasAny()) releaseFoodEnvironment((ServerLevel) level, now);
     }
 
     private static void give(ServerPlayer player, ItemStack stack) {
@@ -175,7 +252,33 @@ public final class KnappingSurfaceEntity extends BlockEntity implements WaterTan
     /** 破壊時だけ所有物をドロップする。設備自体の回収は通常のlootへ委ねる。 */
     public void dropContents() {
         if (level.isClientSide) return;
+        ServerLevel serverLevel = (ServerLevel) level;
+        long now = serverLevel.getGameTime();
+        for (int i = 0; i < 64 && foodAging.hasAny(); i++) {
+            var pending = foodAging.finalizeAll(serverLevel, station, worldPosition, now);
+            if (pending.isEmpty() || !StationFoodAging.PENDING_KEY.equals(pending.get())) break;
+        }
         if (storesWater()) {
+            // 水入り台石アイテム化時は食品だけを確定ドロップして C06 保持を解放し、再設置時のリーク・別座標RETAINを防ぐ
+            if (foodAging.hasAny()) {
+                for (int i = 0; i < station.inputSlots(); i++) {
+                    ItemStack in = station.input(i);
+                    if (in.has(ItemProperties.ROT)) {
+                        Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, in);
+                        station.clearInput(serverLevel, i);
+                        foodAging.clearInput(i);
+                    }
+                }
+                for (int i = 0; i < station.outputSlots(); i++) {
+                    ItemStack out = station.output(i);
+                    if (out.has(ItemProperties.ROT)) {
+                        Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, out);
+                        station.clearOutput(serverLevel, i);
+                        foodAging.clearOutput(i);
+                    }
+                }
+                releaseFoodEnvironment(serverLevel, now);
+            }
             var stack = new ItemStack(getBlockState().getBlock());
             saveToItem(stack, level.registryAccess());
             Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, stack);
@@ -187,20 +290,71 @@ public final class KnappingSurfaceEntity extends BlockEntity implements WaterTan
         for (ItemStack stack : contents) {
             Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, stack);
         }
+        releaseFoodEnvironment(serverLevel, now);
+    }
+
+    private void retainFoodEnvironment(ServerLevel server, long now) {
+        if (foodLeaseActive) return;
+        foodLeaseGen++;
+        foodLeaseFrom = now;
+        foodLeasePos = worldPosition.immutable();
+        foodLeaseActive = true;
+        EnvironmentRetention.request(server, foodOwner, foodLeaseGen, foodLeasePos.above(),
+                foodLeaseFrom, now, 0, EnvironmentRetention.Action.RETAIN);
+    }
+
+    private void commitFoodEnvironment(ServerLevel server, long through) {
+        if (!foodLeaseActive || foodLeasePos == null) return;
+        EnvironmentRetention.request(server, foodOwner, foodLeaseGen, foodLeasePos.above(),
+                foodLeaseFrom, through, 0, EnvironmentRetention.Action.COMMIT);
+    }
+
+    private void releaseFoodEnvironment(ServerLevel server, long until) {
+        if (!foodLeaseActive || foodLeasePos == null) return;
+        EnvironmentRetention.request(server, foodOwner, foodLeaseGen, foodLeasePos.above(),
+                foodLeaseFrom, until, 0, EnvironmentRetention.Action.END);
+        EnvironmentRetention.request(server, foodOwner, foodLeaseGen, foodLeasePos.above(),
+                foodLeaseFrom, until, 0, EnvironmentRetention.Action.COMMIT);
+        EnvironmentRetention.request(server, foodOwner, foodLeaseGen, foodLeasePos.above(),
+                foodLeaseFrom, until, 0, EnvironmentRetention.Action.RELEASE);
+        foodLeaseActive = false;
+        foodLeasePos = null;
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level instanceof ServerLevel server && foodLeaseActive && foodAging.hasAny()
+                && foodLeasePos != null && foodLeasePos.equals(worldPosition)) {
+            EnvironmentRetention.request(server, foodOwner, foodLeaseGen, foodLeasePos.above(),
+                    foodLeaseFrom, server.getGameTime(), 0, EnvironmentRetention.Action.RETAIN);
+        }
     }
 
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.put("processing", station.save(registries));
+        tag.put("food_aging", foodAging.save());
         tag.putString("selected", selected.toString());
+        tag.putUUID("food_owner", foodOwner);
+        tag.putLong("food_lease_gen", foodLeaseGen);
+        tag.putLong("food_lease_from", foodLeaseFrom);
+        tag.putBoolean("food_lease_active", foodLeaseActive);
+        if (foodLeasePos != null) tag.putLong("food_lease_pos", foodLeasePos.asLong());
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         if (tag.contains("processing")) station = ProcessingStation.load(tag.getCompound("processing"), registries);
+        if (tag.contains("food_aging")) foodAging.load(tag.getCompound("food_aging"));
         if (tag.contains("selected")) selected = ResourceLocation.parse(tag.getString("selected"));
+        if (tag.hasUUID("food_owner")) foodOwner = tag.getUUID("food_owner");
+        foodLeaseGen = tag.getLong("food_lease_gen");
+        foodLeaseFrom = tag.getLong("food_lease_from");
+        foodLeaseActive = tag.getBoolean("food_lease_active");
+        foodLeasePos = tag.contains("food_lease_pos") ? BlockPos.of(tag.getLong("food_lease_pos")) : worldPosition.immutable();
         worker = null;
     }
 }

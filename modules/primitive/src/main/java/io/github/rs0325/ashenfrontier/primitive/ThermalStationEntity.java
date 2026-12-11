@@ -20,11 +20,14 @@ import io.github.rs0325.ashenfrontier.core.environment.EnvironmentQuery;
 import io.github.rs0325.ashenfrontier.core.environment.EnvironmentSample;
 import io.github.rs0325.ashenfrontier.core.recipe.CommonRecipe;
 import io.github.rs0325.ashenfrontier.core.recipe.ProcessingStation;
+import io.github.rs0325.ashenfrontier.core.recipe.RecipeTypeRegistry;
+import io.github.rs0325.ashenfrontier.core.recipe.TimeBasis;
 import io.github.rs0325.ashenfrontier.core.research.ResearchManager;
 import io.github.rs0325.ashenfrontier.core.time.GameTime;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
@@ -116,6 +119,7 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
     private boolean restored,discardClosed;
     private long evaporatedMg;
     private FoodOrigin tankWaterOrigin;
+    private final StationFoodAging foodAging = new StationFoodAging(1, 2);
 
     public ThermalStationEntity(BlockPos pos, BlockState state) {
         super(PrimitiveContent.THERMAL_ENTITY.get(), pos, state);
@@ -132,8 +136,57 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
     boolean lit() { return lit; }
     private boolean hearth() { return getBlockState().is(PrimitiveContent.HEARTH.get()); }
     private ResourceLocation facility() { return AshenFrontierCore.id(hearth() ? "hearth" : "drying_rack"); }
-    private int interval() { return hearth() ? 20 : 200; }
+    private int interval() { return hearth() && !passiveHearthRecipe() ? 20 : 200; }
     private static boolean dry(ItemStack stack) { return stack.getOrDefault(NatureProperties.MOISTURE.get(), 0.0) == 0; }
+
+    private Optional<CommonRecipe> selectedRecipe() {
+        if (level == null) return Optional.empty();
+        return level.getRecipeManager().byKey(selected)
+                .filter(h -> h.value() instanceof CommonRecipe)
+                .map(h -> (CommonRecipe) h.value());
+    }
+
+    /** 炉で無燃焼のまま進める GAME 時計レシピ（大豆の半日浸漬）。 */
+    private boolean passiveHearthRecipe() {
+        return hearth() && selectedRecipe()
+                .filter(r -> r.typeId().equals(AshenFrontierCore.id("food_soaking")))
+                .isPresent();
+    }
+
+    /** 炉で 373.15 K 以上で進める加熱調理レシピ。 */
+    private boolean cookingRecipe() {
+        return hearth() && selectedRecipe()
+                .filter(r -> r.typeId().equals(AshenFrontierCore.id("food_preparation")))
+                .isPresent();
+    }
+
+    private boolean foodDryingRecipe() {
+        return !hearth() && selectedRecipe()
+                .filter(r -> r.typeId().equals(AshenFrontierCore.id("food_drying")))
+                .isPresent();
+    }
+
+    /** 乾燥棚が水平隣接する炉の熱を受けている場合の局所乾燥温度K。必ず隣接炉の冷却を確定してから参照する。 */
+    private double rackEffectiveTempK(ServerLevel serverLevel, long now, double ambientK) {
+        double best = ambientK;
+        for (var dir : Direction.Plane.HORIZONTAL) {
+            if (serverLevel.getBlockEntity(worldPosition.relative(dir)) instanceof ThermalStationEntity other && other.hearth()) {
+                if (!other.coolTo(serverLevel, now)) continue;
+                double hearthK = other.heat.temperatureK();
+                double candidate = HearthHeat.hearthSideRackTempK(ambientK, hearthK);
+                if (candidate > best) best = candidate;
+            }
+        }
+        return best;
+    }
+
+    private static boolean isCleanWaterContainer(ItemStack held) {
+        var cont = held.get(ItemProperties.CONTAMINATION);
+        if (cont != null && cont.amounts().values().stream().anyMatch(v -> v > 0)) return false;
+        if (held.has(ItemProperties.RADIOACTIVITY)) return false;
+        var ev = held.get(FoodProperties.EVIDENCE);
+        return ev == null || ev.cleanBaseline();
+    }
 
     public void interact(ServerPlayer player, InteractionHand hand, Direction face) {
         if (worker != null && !worker.equals(player.getUUID()) && (station.active() || igniting)) {
@@ -161,7 +214,7 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
                 || held.getOrDefault(RelicProperties.CONTENT_MASS.get(), 0.0) > 0 || player.isShiftKeyDown())) {
             boolean emptying = player.isShiftKeyDown();
             boolean wasEmpty = waterTank().contents().massKg() == 0;
-            FoodOrigin incomingOrigin = held.get(FoodProperties.ORIGIN);
+            FoodOrigin incomingOrigin = isCleanWaterContainer(held) ? held.get(FoodProperties.ORIGIN) : null;
             var result = emptying
                     ? WaterTransfers.tankToContainer(player, hand, this, 4)
                     : WaterTransfers.containerToTank(player, hand, this, 4);
@@ -199,8 +252,17 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
                 for (int i = 0; i < choices.size(); i++) if (choices.get(i).id().equals(selected)) current = i;
                 if (!choices.isEmpty()) selected = choices.get((current + 1) % choices.size()).id();
             } else {
-                give(player, station.input(0));
+                long now = level.getGameTime();
+                var pending = foodAging.finalizeAll((ServerLevel) level, station, reference(), now);
+                if (pending.isPresent()) {
+                    handleFoodPending(player, pending.get());
+                    setChanged();
+                    return;
+                }
+                ItemStack in = station.input(0);
+                StationFoodAging.giveToPlayer(player, in);
                 station.setInput(player, 0, ItemStack.EMPTY);
+                foodAging.clearInput(0);
                 give(player, fuel); fuel = ItemStack.EMPTY;
                 give(player, tinder); tinder = ItemStack.EMPTY;
                 collect(player);
@@ -222,7 +284,34 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
                 if (dry(held)) fuel = insert(player, held, fuel);
                 else player.sendSystemMessage(Component.translatable("primitive.ashen_frontier.fire_requirements"));
             } else if (!station.active()) {
-                station.setInput(player, 0, insert(player, held, station.input(0)));
+                long now = level.getGameTime();
+                var pending = foodAging.finalizeInput((ServerLevel) level, station, reference(), 0, now);
+                if (pending.isPresent()) {
+                    handleFoodPending(player, pending.get());
+                    setChanged();
+                    return;
+                }
+                var prepared = foodAging.prepareIncoming(player, held, now);
+                if (prepared.isEmpty()) {
+                    setChanged();
+                    return;
+                }
+                ItemStack storedBefore = station.input(0);
+                int beforeCount = storedBefore.getCount();
+                ItemStack incoming = prepared.get();
+                if (!storedBefore.isEmpty() && !ItemStack.isSameItemSameComponents(incoming, storedBefore)) {
+                    describe(player);
+                    setChanged();
+                    return;
+                }
+                int moved = Math.min(player.isShiftKeyDown() ? held.getCount() : 1, incoming.getMaxStackSize() - beforeCount);
+                if (moved > 0) {
+                    ItemStack next = storedBefore.isEmpty() ? incoming.copyWithCount(moved) : storedBefore.copy();
+                    if (!storedBefore.isEmpty()) next.grow(moved);
+                    station.setInput(player, 0, next);
+                    foodAging.onInsertedInput(player, held, moved, 0, next);
+                    if (!player.isCreative()) held.shrink(moved);
+                }
             }
         } else if (held.isEmpty()) {
             if (!station.output(0).isEmpty() || !station.output(1).isEmpty()) collect(player);
@@ -230,7 +319,12 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
                 long now = level.getGameTime();
                 var environment = EnvironmentQuery.sample((ServerLevel) level, worldPosition, now, now);
                 boolean continuing=station.active();
-                if (continuing || suitable(environment) && (station.start(player, selected, facility(), environment, temperature()) || lit))
+                OptionalDouble startTemp = passiveHearthRecipe()
+                        ? OptionalDouble.empty()
+                        : foodDryingRecipe() && environment.isPresent()
+                                ? OptionalDouble.of(rackEffectiveTempK((ServerLevel) level, now, environment.get().temperatureK()))
+                                : temperature();
+                if (continuing || suitable(environment) && (station.start(player, selected, facility(), environment, startTemp) || lit))
                     resume(player,continuing);
                 else player.sendSystemMessage(Component.translatable("primitive.ashen_frontier.environment_missing"));
             }
@@ -354,7 +448,18 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
                     worldPosition.above(),handoffTick,now,notificationSequence,
                     EnvironmentRetention.Action.RETAIN);
         }
-        if(!hearth()&&handoffTick>=0) { lastTick=handoffTick;handoff(server); }
+        if(!hearth()&&handoffTick>=0&&!foodAging.hasAny()) { lastTick=handoffTick;handoff(server); }
+    }
+
+    private long commitThrough(long candidate) {
+        return foodAging.hasAny() ? Math.min(candidate, foodAging.earliestThrough()) : candidate;
+    }
+
+    private void handleFoodPending(ServerPlayer player, String reason) {
+        player.displayClientMessage(Component.translatable(reason), true);
+        if (StationFoodAging.PENDING_KEY.equals(reason) && level != null) {
+            level.scheduleTick(worldPosition, getBlockState().getBlock(), 1);
+        }
     }
 
     private void commitEnvironment(ServerLevel server,long through) {
@@ -400,7 +505,10 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
     }
 
     public void work() { work(System.nanoTime()+300_000); }
-    private long frontier() { return worker==null?lastTick:hearth()?Math.min(lastTick,workTick):workTick; }
+    private long frontier() {
+        long base = worker==null?lastTick:hearth()?Math.min(lastTick,workTick):workTick;
+        return foodAging.hasAny() ? Math.min(base, foodAging.earliestThrough()) : base;
+    }
     void scheduledWork() {
         if(!(level instanceof ServerLevel server))return;
         long available=EnvironmentBudget.remaining(server);
@@ -437,9 +545,9 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
         if (worker == null) {
             boolean complete=false;
             for(int count=0;count<128;count++) {
-                long before=lastTick;
+                long before=frontier();
                 complete=coolTo(serverLevel,level.getGameTime());
-                if(complete||before==lastTick||System.nanoTime()>=deadline)break;
+                if(complete||before==frontier()||System.nanoTime()>=deadline)break;
             }
             if(!complete)level.scheduleTick(worldPosition,getBlockState().getBlock(),1);
             return;
@@ -507,7 +615,8 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
                 fuel.shrink(1);
             }
             var step = heat.advance(newlyLit ? 0 : seconds, GameTime.gameSeconds(Math.max(0, now - from), sample.ticksPerDay()),
-                    sample.temperatureK(), !newlyLit && lit && suitable(environment), station.active());
+                    sample.temperatureK(), !newlyLit && lit && suitable(environment), station.active(),
+                    cookingRecipe() ? 373.15 : 973.0);
             lastTick = now;
             evaluatedHeat = step;
             processJ = step.processJoules();
@@ -521,12 +630,21 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
         if (!station.active() || !boiling()) {
             waterCoolingJ = coolWater(serverLevel, sample, gameSeconds);
         }
+        OptionalDouble foodDryTemp = foodDryingRecipe() && station.active()
+                ? OptionalDouble.of(rackEffectiveTempK(serverLevel, sample.endTick(), sample.temperatureK()))
+                : OptionalDouble.empty();
+        foodAging.advanceSample(serverLevel, reference(), sample, foodDryTemp);
         if (station.active()) {
-            if (suitable(environment) && (!hearth() || activeSeconds > 0)) {
-                OptionalDouble processTemperature = temperature();
-                double processSeconds = hearth() ? activeSeconds : Double.MAX_VALUE;
-                double recipeJ = processJ;
-                double retainedJ = processJ;
+            boolean passive = passiveHearthRecipe();
+            if (suitable(environment) && (!hearth() || (!passive && activeSeconds > 0) || (passive && !lit && sample.temperatureK() > 273.15))) {
+                OptionalDouble processTemperature = passive
+                        ? OptionalDouble.empty()
+                        : foodDryingRecipe()
+                                ? OptionalDouble.of(rackEffectiveTempK(serverLevel, sample.endTick(), sample.temperatureK()))
+                                : temperature();
+                double processSeconds = hearth() && !passive ? activeSeconds : Double.MAX_VALUE;
+                double recipeJ = passive ? 0 : processJ;
+                double retainedJ = passive ? 0 : processJ;
                 if (boiling()) {
                     var step = boilingHeat.advance(activeSeconds, poweredGameSeconds,
                             sample.temperatureK(), sample.pressurePa(), processJ);
@@ -538,7 +656,10 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
                 }
                 boolean advanced = station.advanceInterval(serverPlayer, facility(), sample, recipeJ, processTemperature, processSeconds);
                 if (boiling() || advanced) suppliedProcessJ = retainedJ;
-                if (station.finish(serverPlayer, facility(), environment, processTemperature, Optional.ofNullable(tankWaterOrigin))) {
+                int stapleBefore = countOutputByPath("cooked_staple");
+                if (foodAging.finalizeInput(serverLevel, station, reference(), 0, sample.endTick()).isEmpty()
+                        && station.finish(serverPlayer, facility(), environment, processTemperature, Optional.ofNullable(tankWaterOrigin))) {
+                    foodAging.onFinished(station);
                     if (waterTank().contents().massKg() == 0) tankWaterOrigin = null;
                     if (boiling()) {
                         evaporatedMg += 200_000;
@@ -549,28 +670,69 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
                     if (station.output(0).is(PrimitiveContent.item("ceramic_pot"))) {
                         ResearchManager.report(serverPlayer, AshenFrontierCore.id("primitive_event"), "ceramic_pot");
                     }
+                    if (countOutputByPath("cooked_staple") > stapleBefore) {
+                        ResearchManager.report(serverPlayer, AshenFrontierCore.id("agriculture_event"), "cooked_staple");
+                    }
                     serverPlayer.sendSystemMessage(Component.translatable("primitive.ashen_frontier.finished"));
                 }
             } else {
                 if (boiling()) waterCoolingJ = coolWater(serverLevel, sample, gameSeconds);
-                station.advanceInterval(serverPlayer, facility(), sample, 0, temperature(), 0);
+                station.advanceInterval(serverPlayer, facility(), sample, 0, passive ? OptionalDouble.empty() : temperature(), 0);
             }
         }
         if (heatingWater) waterCoolingJ += coolWater(serverLevel, sample, gameSeconds - poweredGameSeconds);
         if (!station.active()) waterCoolingJ += boilingHeat.releaseVapor();
         if (evaluatedHeat != null)notifyHeat(serverLevel,from,now,evaluatedHeat,suppliedProcessJ+waterCoolingJ);
         if(!hearth())lastTick=now;
-        commitEnvironment(serverLevel,now);
+        commitEnvironment(serverLevel,commitThrough(now));
+    }
+
+    private int countOutputByPath(String path) {
+        int total = 0;
+        for (int i = 0; i < station.outputSlots(); i++) {
+            var stack = station.output(i);
+            if (!stack.isEmpty() && BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath().equals(path)) {
+                total += stack.getCount();
+            }
+        }
+        return total;
     }
 
     /** 作業・燃焼を進めず、未ロード区間も含む余熱だけを遅延評価する。未接続では時刻を進めない。 */
     private boolean coolTo(ServerLevel serverLevel, long now) {
         retainEnvironment(serverLevel);
-        if (!hearth()) return true;
-        if(handoffTick>=0&&lastTick>=handoffTick)handoff(serverLevel);
-        if (lastTick < 0 || !Double.isFinite(heat.temperatureK())) { lastTick = now; return true; }
-        if (now <= lastTick) return true;
-        long end=handoffTick>=0?Math.min(now,handoffTick):now;
+        long end = handoffTick >= 0 ? Math.min(now, handoffTick) : now;
+        boolean foodDone = !foodAging.hasAny()
+                || (foodAging.workAll(serverLevel, reference(), end).isEmpty() && foodAging.earliestThrough() >= end);
+        if (!hearth()) {
+            commitEnvironment(serverLevel, commitThrough(end));
+            if (handoffTick >= 0 && foodDone) {
+                lastTick = handoffTick;
+                handoff(serverLevel);
+                if (foodAging.hasAny() && now > lastTick) {
+                    foodDone = foodAging.workAll(serverLevel, reference(), now).isEmpty() && foodAging.earliestThrough() >= now;
+                    commitEnvironment(serverLevel, commitThrough(now));
+                }
+            }
+            if (foodDone) lastTick = Math.max(lastTick, end);
+            return foodDone && (!foodAging.hasAny() || foodAging.earliestThrough() >= now);
+        }
+        if (handoffTick >= 0 && lastTick >= handoffTick && foodDone) {
+            handoff(serverLevel);
+            end = now;
+            if (foodAging.hasAny()) {
+                foodDone = foodAging.workAll(serverLevel, reference(), end).isEmpty() && foodAging.earliestThrough() >= end;
+            }
+        }
+        if (lastTick < 0 || !Double.isFinite(heat.temperatureK())) {
+            lastTick = now;
+            commitEnvironment(serverLevel, commitThrough(lastTick));
+            return foodDone;
+        }
+        if (now <= lastTick) {
+            commitEnvironment(serverLevel, commitThrough(lastTick));
+            return foodDone;
+        }
         if(coolingTarget<0)coolingTarget=Math.min(end,lastTick+600);
         var environment=EnvironmentQuery.queryFirst(serverLevel,reference(),lastTick,coolingTarget).values();
         if(environment.isEmpty())return false;
@@ -584,11 +746,11 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
             notifyHeat(serverLevel, sample.startTick(), sample.endTick(), step, waterJ);
             lastTick = sample.endTick();
         }
-        commitEnvironment(serverLevel,lastTick);
+        commitEnvironment(serverLevel,commitThrough(lastTick));
         coolingTarget=-1;
-        if(handoffTick>=0&&lastTick>=handoffTick)handoff(serverLevel);
+        if(handoffTick>=0&&lastTick>=handoffTick&&foodDone)handoff(serverLevel);
         setChanged();
-        return lastTick>=now;
+        return lastTick>=now && foodDone;
     }
 
     private double coolWater(ServerLevel level, EnvironmentSample sample, double gameSeconds) {
@@ -658,7 +820,18 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
     }
 
     private void collect(ServerPlayer player) {
-        for (int i = 0; i < 2; i++) give(player, station.takeOutput(player, i, 64));
+        long now = level.getGameTime();
+        for (int i = 0; i < 2; i++) {
+            if (station.output(i).isEmpty()) continue;
+            var pending = foodAging.finalizeOutput((ServerLevel) level, station, reference(), i, now);
+            if (pending.isPresent()) {
+                handleFoodPending(player, pending.get());
+                continue;
+            }
+            ItemStack taken = station.takeOutput(player, i, 64);
+            if (station.output(i).isEmpty()) foodAging.clearOutput(i);
+            StationFoodAging.giveToPlayer(player, taken);
+        }
     }
 
     private static void give(ServerPlayer player, ItemStack stack) {
@@ -669,6 +842,7 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
     public void dropStored() {
         if (level.isClientSide) return;
         coolTo((ServerLevel) level, level.getGameTime());
+        foodAging.finalizeAll((ServerLevel) level, station, reference(), level.getGameTime());
         var stack = new ItemStack(getBlockState().getBlock());
         saveToItem(stack, level.registryAccess());
         Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, stack);
@@ -718,6 +892,7 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
         tag.putDouble("water_reserved_j", boilingHeat.reservedJoules());
         tag.putDouble("water_sensible_j", boilingHeat.sensibleJoules());
         if (tankWaterOrigin != null) tag.put("tank_water_origin", FoodOrigin.CODEC.encodeStart(NbtOps.INSTANCE, tankWaterOrigin).getOrThrow());
+        tag.put("food_aging", foodAging.save());
     }
 
     @Override
@@ -751,6 +926,7 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
                 tag.getDouble("water_reserved_j"), tag.getDouble("water_sensible_j"));
         tankWaterOrigin = tag.contains("tank_water_origin")
                 ? FoodOrigin.CODEC.parse(NbtOps.INSTANCE, tag.get("tank_water_origin")).result().orElse(null) : null;
+        if (tag.contains("food_aging")) foodAging.load(tag.getCompound("food_aging"));
         if (level != null && !level.isClientSide) setLit(lit);
         worker = null;
         igniting = false;
