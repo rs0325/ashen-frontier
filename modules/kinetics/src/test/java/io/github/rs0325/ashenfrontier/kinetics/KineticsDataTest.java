@@ -149,6 +149,23 @@ class KineticsDataTest {
         assertTrue(res.invalid().isEmpty(), "無効な研究定義がないこと: " + res.invalid());
         assertTrue(res.order().contains("ashen_frontier:t1/rotary_fundamentals"));
         assertTrue(res.order().contains("ashen_frontier:t1/power_transmission"));
+        assertTrue(res.order().contains("ashen_frontier:t1/rotary_processing"));
+    }
+
+    @Test
+    void soybeanOilPressingRecipeMatches18PercentYieldAndMassBalance() throws IOException {
+        Path root = repoRoot();
+        Map<String, Double> masses = loadAllMasses(root);
+        Path oilRecipe = root.resolve("modules/kinetics/src/main/resources/data/ashen_frontier/recipe/kinetics/millstone_plant_oil.json");
+        JsonObject json = JsonParser.parseString(Files.readString(oilRecipe)).getAsJsonObject();
+        int soyCount = json.getAsJsonObject("processing").getAsJsonArray("inputs").get(0).getAsJsonObject().get("count").getAsInt();
+        double inputKg = masses.get("ashen_frontier:soybean") * soyCount;
+        double oilKg = masses.get("ashen_frontier:plant_oil");
+        double residueKg = masses.get("ashen_frontier:crop_residue");
+        assertEquals(0.60, inputKg, 1e-6);
+        assertEquals(inputKg, oilKg + residueKg, 1e-6);
+        double yield = oilKg / inputKg;
+        assertTrue(yield >= 0.15 && yield <= 0.20, "大豆搾油率が現実の約18%帯に収まること: " + yield);
     }
 
     @Test
@@ -156,7 +173,7 @@ class KineticsDataTest {
         Path root = repoRoot();
         Path texDir = root.resolve("modules/kinetics/src/main/resources/assets/ashen_frontier/textures/item");
         List<String> expected = List.of(
-                "timber_board", "woven_belt", "wooden_mallet",
+                "timber_board", "woven_belt", "millstone_disc", "plant_oil", "flint_saw_blade", "wooden_mallet",
                 "hand_crank", "wooden_shaft", "small_wooden_gear", "large_wooden_gear", "wooden_pulley"
         );
         for (String name : expected) {
@@ -195,5 +212,24 @@ class KineticsDataTest {
         JsonObject en = JsonParser.parseString(Files.readString(langDir.resolve("en_us.json"))).getAsJsonObject();
         JsonObject ja = JsonParser.parseString(Files.readString(langDir.resolve("ja_jp.json"))).getAsJsonObject();
         assertEquals(en.keySet(), ja.keySet(), "en_usとja_jpの翻訳キーが完全一致すること");
+        assertTrue(en.has("recipe_type.ashen_frontier.milling"), "millingレシピ型翻訳が存在すること");
+        assertTrue(en.has("recipe_type.ashen_frontier.sawmilling"), "sawmillingレシピ型翻訳が存在すること");
+    }
+
+    @Test
+    void fuelwoodSawmillRecipesUseRequireDryInputsWithoutMoistureComponentMatch() throws IOException {
+        Path rdir = repoRoot().resolve("modules/kinetics/src/main/resources/data/ashen_frontier/recipe/kinetics");
+        for (String name : List.of(
+                "sawmill_timber_board_fuelwood.json",
+                "sawmill_wooden_shaft_fuelwood.json",
+                "damaged_sawmill_timber_board_fuelwood.json",
+                "damaged_sawmill_wooden_shaft_fuelwood.json")) {
+            JsonObject json = JsonParser.parseString(Files.readString(rdir.resolve(name))).getAsJsonObject();
+            JsonObject input0 = json.getAsJsonArray("inputs").get(0).getAsJsonObject();
+            assertEquals("ashen_frontier:fuelwood", input0.get("item").getAsString(), name + " はitem直接指定");
+            assertFalse(input0.has("type"), name + " はneoforge:componentsを要求しないこと");
+            assertTrue(json.getAsJsonObject("processing").get("require_dry_inputs").getAsBoolean(),
+                    name + " はrequire_dry_inputs=trueであること");
+        }
     }
 }

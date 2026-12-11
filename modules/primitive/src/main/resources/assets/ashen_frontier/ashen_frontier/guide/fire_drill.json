@@ -1,0 +1,37 @@
+{
+  "category": "basics_fire",
+  "order": 40,
+  "icon": "ashen_frontier:fire_drill",
+  "items": [
+    "ashen_frontier:fire_drill",
+    "ashen_frontier:tinder"
+  ],
+  "research": "ashen_frontier:t0/fire",
+  "title": "guide.ashen_frontier.fire_drill.title",
+  "summary": "guide.ashen_frontier.fire_drill.summary",
+  "placement": "guide.ashen_frontier.fire_drill.placement",
+  "steps": [
+    {
+      "hold": "guide.ashen_frontier.fire_drill.step1.hold",
+      "target": "guide.ashen_frontier.fire_drill.step1.target",
+      "action": "guide.ashen_frontier.fire_drill.step1.action",
+      "result": "guide.ashen_frontier.fire_drill.step1.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.fire_drill.step2.hold",
+      "target": "guide.ashen_frontier.fire_drill.step2.target",
+      "action": "guide.ashen_frontier.fire_drill.step2.action",
+      "result": "guide.ashen_frontier.fire_drill.step2.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.fire_drill.step3.hold",
+      "target": "guide.ashen_frontier.fire_drill.step3.target",
+      "action": "guide.ashen_frontier.fire_drill.step3.action",
+      "result": "guide.ashen_frontier.fire_drill.step3.result"
+    }
+  ],
+  "troubleshooting": [
+    "guide.ashen_frontier.fire_drill.trouble1",
+    "guide.ashen_frontier.fire_drill.trouble2"
+  ]
+}

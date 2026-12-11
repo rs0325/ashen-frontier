@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "ashen_frontier:block/mechanical_bellows_side",
+    "north": "ashen_frontier:block/mechanical_bellows_front",
+    "south": "ashen_frontier:block/mechanical_bellows_back",
+    "east": "ashen_frontier:block/mechanical_bellows_side",
+    "west": "ashen_frontier:block/mechanical_bellows_side",
+    "up": "ashen_frontier:block/mechanical_bellows_side",
+    "down": "ashen_frontier:block/mechanical_bellows_side"
+  }
+}

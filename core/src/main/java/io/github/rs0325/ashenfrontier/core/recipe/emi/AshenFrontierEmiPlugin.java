@@ -4,11 +4,15 @@ import dev.emi.emi.api.EmiApi;
 import dev.emi.emi.api.EmiEntrypoint;
 import dev.emi.emi.api.EmiPlugin;
 import dev.emi.emi.api.EmiRegistry;
+import dev.emi.emi.api.recipe.EmiInfoRecipe;
 import dev.emi.emi.api.recipe.EmiRecipe;
 import dev.emi.emi.api.recipe.EmiRecipeCategory;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.api.widget.WidgetHolder;
+import io.github.rs0325.ashenfrontier.core.guide.GuideEntry;
+import io.github.rs0325.ashenfrontier.core.guide.GuideFormatter;
+import io.github.rs0325.ashenfrontier.core.guide.GuideRegistry;
 import io.github.rs0325.ashenfrontier.core.recipe.CommonRecipe;
 import io.github.rs0325.ashenfrontier.core.recipe.RecipeTypeRegistry;
 import io.github.rs0325.ashenfrontier.core.recipe.RecipeViewerBridge;
@@ -19,9 +23,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeHolder;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @EmiEntrypoint
@@ -54,6 +60,23 @@ public final class AshenFrontierEmiPlugin implements EmiPlugin {
                 registry.addRecipe(new CommonEmiRecipe(category, holder));
             }
         });
+        for (GuideEntry entry : GuideRegistry.all()) {
+            List<EmiIngredient> ingredients = new ArrayList<>();
+            for (String itemId : entry.items()) {
+                ResourceLocation loc = ResourceLocation.tryParse(itemId);
+                if (loc == null || !BuiltInRegistries.ITEM.containsKey(loc)) continue;
+                Item item = BuiltInRegistries.ITEM.get(loc);
+                if (item != Items.AIR) ingredients.add(EmiStack.of(item));
+            }
+            if (ingredients.isEmpty()) continue;
+            List<Component> info = GuideFormatter.buildRecipeViewerInfo(entry);
+            ResourceLocation parsed = ResourceLocation.tryParse(entry.id());
+            if (!info.isEmpty() && parsed != null) {
+                ResourceLocation recipeId = ResourceLocation.fromNamespaceAndPath(
+                        parsed.getNamespace(), "/guide/" + parsed.getPath());
+                registry.addRecipe(new EmiInfoRecipe(ingredients, info, recipeId));
+            }
+        }
     }
 
     private record CommonEmiRecipe(EmiRecipeCategory category, RecipeHolder<CommonRecipe> holder)

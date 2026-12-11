@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BGB",
+    "HS ",
+    " T "
+  ],
+  "key": {
+    "H": {
+      "item": "ashen_frontier:hand_pump"
+    },
+    "S": {
+      "item": "ashen_frontier:wooden_shaft"
+    },
+    "G": {
+      "item": "ashen_frontier:small_wooden_gear"
+    },
+    "B": {
+      "item": "ashen_frontier:timber_board"
+    },
+    "T": {
+      "item": "ashen_frontier:ceramic_tube"
+    }
+  },
+  "result": {
+    "id": "ashen_frontier:mechanical_pump",
+    "count": 1
+  }
+}

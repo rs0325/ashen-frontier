@@ -38,6 +38,27 @@
     },
     "ashen_frontier:wooden_clutch": {
       "mass_kg": 2.1
+    },
+    "ashen_frontier:millstone_disc": {
+      "mass_kg": 3.5
+    },
+    "ashen_frontier:plant_oil": {
+      "mass_kg": 0.1
+    },
+    "ashen_frontier:flint_saw_blade": {
+      "mass_kg": 1.2
+    },
+    "ashen_frontier:millstone": {
+      "mass_kg": 8.3
+    },
+    "ashen_frontier:sawmill": {
+      "mass_kg": 5.0
+    },
+    "ashen_frontier:mechanical_bellows": {
+      "mass_kg": 3.5
+    },
+    "ashen_frontier:mechanical_pump": {
+      "mass_kg": 4.7
     }
   }
 }

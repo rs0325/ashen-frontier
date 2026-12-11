@@ -1,0 +1,44 @@
+{
+  "category": "basics_fire",
+  "order": 30,
+  "icon": "ashen_frontier:hafted_axe",
+  "items": [
+    "ashen_frontier:chopper",
+    "ashen_frontier:biface",
+    "ashen_frontier:stone_flake",
+    "ashen_frontier:stone_hammer",
+    "ashen_frontier:tool_handle",
+    "ashen_frontier:cordage",
+    "ashen_frontier:fiber_cloth",
+    "ashen_frontier:hafted_axe",
+    "ashen_frontier:stone_adze",
+    "ashen_frontier:digging_stick"
+  ],
+  "research": "ashen_frontier:t0/stoneworking",
+  "title": "guide.ashen_frontier.primitive_tools.title",
+  "summary": "guide.ashen_frontier.primitive_tools.summary",
+  "placement": "guide.ashen_frontier.primitive_tools.placement",
+  "steps": [
+    {
+      "hold": "guide.ashen_frontier.primitive_tools.step1.hold",
+      "target": "guide.ashen_frontier.primitive_tools.step1.target",
+      "action": "guide.ashen_frontier.primitive_tools.step1.action",
+      "result": "guide.ashen_frontier.primitive_tools.step1.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.primitive_tools.step2.hold",
+      "target": "guide.ashen_frontier.primitive_tools.step2.target",
+      "action": "guide.ashen_frontier.primitive_tools.step2.action",
+      "result": "guide.ashen_frontier.primitive_tools.step2.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.primitive_tools.step3.hold",
+      "target": "guide.ashen_frontier.primitive_tools.step3.target",
+      "action": "guide.ashen_frontier.primitive_tools.step3.action",
+      "result": "guide.ashen_frontier.primitive_tools.step3.result"
+    }
+  ],
+  "troubleshooting": [
+    "guide.ashen_frontier.primitive_tools.trouble1"
+  ]
+}

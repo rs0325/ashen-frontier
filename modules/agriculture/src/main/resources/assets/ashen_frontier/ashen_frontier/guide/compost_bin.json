@@ -1,0 +1,44 @@
+{
+  "category": "agriculture",
+  "order": 20,
+  "icon": "ashen_frontier:compost_bin",
+  "items": [
+    "ashen_frontier:compost_bin",
+    "ashen_frontier:compost",
+    "ashen_frontier:crop_residue"
+  ],
+  "research": "ashen_frontier:t0/cultivation",
+  "title": "guide.ashen_frontier.compost_bin.title",
+  "summary": "guide.ashen_frontier.compost_bin.summary",
+  "placement": "guide.ashen_frontier.compost_bin.placement",
+  "steps": [
+    {
+      "hold": "guide.ashen_frontier.compost_bin.step1.hold",
+      "target": "guide.ashen_frontier.compost_bin.step1.target",
+      "action": "guide.ashen_frontier.compost_bin.step1.action",
+      "result": "guide.ashen_frontier.compost_bin.step1.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.compost_bin.step2.hold",
+      "target": "guide.ashen_frontier.compost_bin.step2.target",
+      "action": "guide.ashen_frontier.compost_bin.step2.action",
+      "result": "guide.ashen_frontier.compost_bin.step2.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.compost_bin.step3.hold",
+      "target": "guide.ashen_frontier.compost_bin.step3.target",
+      "action": "guide.ashen_frontier.compost_bin.step3.action",
+      "result": "guide.ashen_frontier.compost_bin.step3.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.compost_bin.step4.hold",
+      "target": "guide.ashen_frontier.compost_bin.step4.target",
+      "action": "guide.ashen_frontier.compost_bin.step4.action",
+      "result": "guide.ashen_frontier.compost_bin.step4.result"
+    }
+  ],
+  "troubleshooting": [
+    "guide.ashen_frontier.compost_bin.trouble1",
+    "guide.ashen_frontier.compost_bin.trouble2"
+  ]
+}

@@ -175,6 +175,9 @@ public final class KineticBlockEntity extends BlockEntity implements KineticNode
         KineticNetworkManager.get(level).flushNow();
         if (state.status() == KineticStatus.RUNNING && Math.abs(state.omegaRadS()) > 0.0) {
             ResearchManager.report(player, AshenFrontierCore.id("kinetics_event"), "network_operated");
+            if (state.sourcePowerW() > 0.0) {
+                ResearchManager.report(player, AshenFrontierCore.id("kinetics_event"), "rotary_processing_ready");
+            }
         }
         describe(player);
     }

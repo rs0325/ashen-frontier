@@ -1,0 +1,47 @@
+{
+  "category": "system",
+  "order": 10,
+  "icon": "ashen_frontier:archive_document",
+  "items": [
+    "ashen_frontier:archive_document"
+  ],
+  "title": "guide.ashen_frontier.system_basics.title",
+  "summary": "guide.ashen_frontier.system_basics.summary",
+  "placement": "guide.ashen_frontier.system_basics.placement",
+  "steps": [
+    {
+      "hold": "guide.ashen_frontier.system_basics.step1.hold",
+      "target": "guide.ashen_frontier.system_basics.step1.target",
+      "action": "guide.ashen_frontier.system_basics.step1.action",
+      "result": "guide.ashen_frontier.system_basics.step1.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.system_basics.step2.hold",
+      "target": "guide.ashen_frontier.system_basics.step2.target",
+      "action": "guide.ashen_frontier.system_basics.step2.action",
+      "result": "guide.ashen_frontier.system_basics.step2.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.system_basics.step3.hold",
+      "target": "guide.ashen_frontier.system_basics.step3.target",
+      "action": "guide.ashen_frontier.system_basics.step3.action",
+      "result": "guide.ashen_frontier.system_basics.step3.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.system_basics.step4.hold",
+      "target": "guide.ashen_frontier.system_basics.step4.target",
+      "action": "guide.ashen_frontier.system_basics.step4.action",
+      "result": "guide.ashen_frontier.system_basics.step4.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.system_basics.step5.hold",
+      "target": "guide.ashen_frontier.system_basics.step5.target",
+      "action": "guide.ashen_frontier.system_basics.step5.action",
+      "result": "guide.ashen_frontier.system_basics.step5.result"
+    }
+  ],
+  "troubleshooting": [
+    "guide.ashen_frontier.system_basics.trouble1",
+    "guide.ashen_frontier.system_basics.trouble2"
+  ]
+}

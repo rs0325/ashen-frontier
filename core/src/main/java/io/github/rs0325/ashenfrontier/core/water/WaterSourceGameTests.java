@@ -5,10 +5,18 @@ import net.minecraft.core.component.DataComponents;
 import com.google.gson.JsonParser;
 
 import com.mojang.serialization.JsonOps;
-
+import com.mojang.serialization.Lifecycle;
+import net.minecraft.Util;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.RegistryOps;
-
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.progress.LoggerChunkProgressListener;
 import net.minecraft.world.item.AdventureModePredicate;
+import net.minecraft.world.level.dimension.LevelStem;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.storage.LevelStorageSource;
+import net.minecraft.world.level.storage.PrimaryLevelData;
 
 import java.nio.file.StandardCopyOption;
 
@@ -50,6 +58,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.*;
 
 @GameTestHolder(AshenFrontierCore.MOD_ID)
@@ -110,52 +119,88 @@ public final class WaterSourceGameTests {
         return stack;
     }
 
-    @GameTest(batch = "water_sources", template = "empty", templateNamespace = AshenFrontierCore.MOD_ID)
-    public static void allQualitiesTransferPartiallyAndSerializeWithoutDuplication(GameTestHelper h) {
-        var level = h.getLevel();
-        bind(level);
-        var pos = h.absolutePos(new BlockPos(1, 2, 1));
-        var first = FakePlayerFactory.get(level, new GameProfile(UUID.randomUUID(), "water-first"));
-        var second = FakePlayerFactory.get(level, new GameProfile(UUID.randomUUID(), "water-second"));
-        first.setPos(pos.getX(), pos.getY(), pos.getZ());
-        second.setPos(pos.getX(), pos.getY(), pos.getZ());
-        for (String q : QUALITIES) {
-            source(level, pos, q, q, false);
-            first.setItemInHand(InteractionHand.MAIN_HAND, bowl(0, "clean_water"));
-            var transfer = WaterTransfers.sourceToContainer(first, pos, InteractionHand.MAIN_HAND, 4);
-            h.assertTrue(transfer.movedMg() == 4_000_000 && first.getMainHandItem().get(NatureProperties.QUALITY).equals(AshenFrontierCore.id(q)), "4kgと品質を移送");
-            second.setItemInHand(InteractionHand.MAIN_HAND, bowl(0, "clean_water"));
-            h.assertTrue(WaterTransfers.sourceToContainer(second, pos, InteractionHand.MAIN_HAND, 4).movedMg() == 1_000_000, "2人目は残量だけ受取");
-            h.assertTrue(WaterTransfers.sourceToContainer(second, pos, InteractionHand.MAIN_HAND, 1).status() == WaterTransfers.Status.DEPLETED, "0の水源は再利用不可");
-            var saved = ItemStack.parse(level.registryAccess(), first.getMainHandItem().save(level.registryAccess())).orElseThrow();
-            h.assertTrue(WaterMass.fromKg(saved.get(RelicProperties.CONTENT_MASS)) == 4_000_000, "容器保存で量を維持");
-            bind(level);
-            h.assertTrue(WaterTransfers.inspect(level, pos, WaterSourceKey.Kind.SURFACE).remainingMg().orElseThrow() == 0, "再接続で復活しない");
-        }
-        source(level, pos, "large", "raw_water", false);
-        first.setItemInHand(InteractionHand.MAIN_HAND, bowl(0, "raw_water"));
-        WaterTransfers.sourceToContainer(first, pos, InteractionHand.MAIN_HAND, 4);
-        h.assertTrue(WaterTransfers.inspect(level, pos, WaterSourceKey.Kind.SURFACE).remainingMg().orElseThrow() == 1_999_999_996_000_000L, "大水域から4kgを正確に引く");
-        var times = new long[1000];
-        long transferred = 0;
-        for (int n = 0; n < 1100; n++) {
-            first.setItemInHand(InteractionHand.MAIN_HAND, bowl(0, "raw_water"));
-            long start = System.nanoTime();
-            var transferResult = WaterTransfers.sourceToContainer(first, pos, InteractionHand.MAIN_HAND, .025);
-            long elapsed = System.nanoTime() - start;
-            h.assertTrue(transferResult.movedMg() == 25_000, "実移送ベンチマーク");
-            transferred += transferResult.movedMg();
-            if (n >= 100) times[n - 100] = elapsed;
-        }
-        Arrays.sort(times);
-        AshenFrontierCore.LOGGER.info("WATER_TRANSFER_BENCH count=1000 warmup=100 p50_us={} p95_us={} max_us={}",
-                times[500] / 1e3, times[950] / 1e3, times[999] / 1e3);
-        long from = WaterSources.rechargeThroughTick(level, key("large"));
-        long to = Math.max(level.getGameTime(), from + 1);
-        level.getServer().getWorldData().overworldData().setGameTime(to);
-        WaterSources.applyRecharge(level, key("large"), AshenFrontierCore.id("raw_water"), from, to, transferred);
+    @FunctionalInterface
+    private interface IsolatedAction {
+        void run(ServerLevel iso, PrimaryLevelData clock, Path storageDir) throws Exception;
+    }
 
-        level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+    private static void withIsolatedLevel(MinecraftServer server, ServerLevel template, IsolatedAction action) throws Exception {
+        var tempDir = Files.createTempDirectory(Path.of("."), "water-source-test-");
+        var clock = new PrimaryLevelData(server.getWorldData().getLevelSettings(),
+                new WorldOptions(0, false, false),
+                PrimaryLevelData.SpecialWorldProperty.NONE, Lifecycle.stable());
+        clock.setGameTime(0);
+        var access = LevelStorageSource.createDefault(tempDir).createAccess("isolated");
+        // WaterSourcesの保存ファイルと台帳状態が他テストやOVERWORLDと衝突しないよう独立ディメンションを使う。
+        var isolatedDim = ResourceKey.create(Registries.DIMENSION,
+                AshenFrontierCore.id("water_source_test_" + UUID.randomUUID().toString().replace("-", "")));
+        var stem = new LevelStem(template.dimensionTypeRegistration(), template.getChunkSource().getGenerator());
+        var iso = new ServerLevel(server, Util.backgroundExecutor(), access, clock, isolatedDim,
+                stem, LoggerChunkProgressListener.createCompleted(), false, 0, List.of(), false, null);
+        try {
+            action.run(iso, clock, access.getDimensionPath(isolatedDim));
+        } finally {
+            iso.close();
+            access.close();
+            IOUtilities.waitUntilIOWorkerComplete();
+            try (var walk = Files.walk(tempDir)) {
+                walk.sorted(Comparator.reverseOrder()).forEach(path -> {
+                    try { Files.deleteIfExists(path); } catch (Exception ignored) {}
+                });
+            }
+        }
+    }
+
+    @GameTest(batch = "water_sources", template = "empty", templateNamespace = AshenFrontierCore.MOD_ID)
+    public static void allQualitiesTransferPartiallyAndSerializeWithoutDuplication(GameTestHelper h) throws Exception {
+        var templateLevel = h.getLevel();
+        withIsolatedLevel(templateLevel.getServer(), templateLevel, (level, clock, storageDir) -> {
+            var accessMap = new HashMap<BlockPos, WaterSourceAccessProvider.Access>();
+            WaterSourceAccessProvider provider = (l, p, k) -> Optional.ofNullable(accessMap.get(p));
+            WaterSources.initializeNewWorld(level, MAP, catalogue(), provider);
+            var pos = new BlockPos(1, 70, 1);
+            var first = FakePlayerFactory.get(level, new GameProfile(UUID.randomUUID(), "water-first"));
+            var second = FakePlayerFactory.get(level, new GameProfile(UUID.randomUUID(), "water-second"));
+            first.setPos(pos.getX(), pos.getY(), pos.getZ());
+            second.setPos(pos.getX(), pos.getY(), pos.getZ());
+            for (String q : QUALITIES) {
+                level.setBlock(pos, NatureContent.block(q).defaultBlockState(), Block.UPDATE_CLIENTS);
+                accessMap.put(pos, new WaterSourceAccessProvider.Access(key(q), false));
+                first.setItemInHand(InteractionHand.MAIN_HAND, bowl(0, "clean_water"));
+                var transfer = WaterTransfers.sourceToContainer(first, pos, InteractionHand.MAIN_HAND, 4);
+                h.assertTrue(transfer.movedMg() == 4_000_000 && first.getMainHandItem().get(NatureProperties.QUALITY).equals(AshenFrontierCore.id(q)), "4kgと品質を移送");
+                second.setItemInHand(InteractionHand.MAIN_HAND, bowl(0, "clean_water"));
+                h.assertTrue(WaterTransfers.sourceToContainer(second, pos, InteractionHand.MAIN_HAND, 4).movedMg() == 1_000_000, "2人目は残量だけ受取");
+                h.assertTrue(WaterTransfers.sourceToContainer(second, pos, InteractionHand.MAIN_HAND, 1).status() == WaterTransfers.Status.DEPLETED, "0の水源は再利用不可");
+                var saved = ItemStack.parse(level.registryAccess(), first.getMainHandItem().save(level.registryAccess())).orElseThrow();
+                h.assertTrue(WaterMass.fromKg(saved.get(RelicProperties.CONTENT_MASS)) == 4_000_000, "容器保存で量を維持");
+                WaterSources.bindDefinitions(level, MAP, catalogue(), provider);
+                h.assertTrue(WaterTransfers.inspect(level, pos, WaterSourceKey.Kind.SURFACE).remainingMg().orElseThrow() == 0, "再接続で復活しない");
+            }
+            level.setBlock(pos, NatureContent.block("raw_water").defaultBlockState(), Block.UPDATE_CLIENTS);
+            accessMap.put(pos, new WaterSourceAccessProvider.Access(key("large"), false));
+            first.setItemInHand(InteractionHand.MAIN_HAND, bowl(0, "raw_water"));
+            WaterTransfers.sourceToContainer(first, pos, InteractionHand.MAIN_HAND, 4);
+            h.assertTrue(WaterTransfers.inspect(level, pos, WaterSourceKey.Kind.SURFACE).remainingMg().orElseThrow() == 1_999_999_996_000_000L, "大水域から4kgを正確に引く");
+            var times = new long[1000];
+            long transferred = 0;
+            for (int n = 0; n < 1100; n++) {
+                first.setItemInHand(InteractionHand.MAIN_HAND, bowl(0, "raw_water"));
+                long start = System.nanoTime();
+                var transferResult = WaterTransfers.sourceToContainer(first, pos, InteractionHand.MAIN_HAND, .025);
+                long elapsed = System.nanoTime() - start;
+                h.assertTrue(transferResult.movedMg() == 25_000, "実移送ベンチマーク");
+                transferred += transferResult.movedMg();
+                if (n >= 100) times[n - 100] = elapsed;
+            }
+            Arrays.sort(times);
+            AshenFrontierCore.LOGGER.info("WATER_TRANSFER_BENCH count=1000 warmup=100 p50_us={} p95_us={} max_us={}",
+                    times[500] / 1e3, times[950] / 1e3, times[999] / 1e3);
+            long from = WaterSources.rechargeThroughTick(level, key("large"));
+            long to = Math.max(level.getGameTime(), from + 1);
+            clock.setGameTime(to);
+            WaterSources.applyRecharge(level, key("large"), AshenFrontierCore.id("raw_water"), from, to, transferred);
+        });
         h.succeed();
     }
 
@@ -187,16 +232,21 @@ public final class WaterSourceGameTests {
     }
 
     @GameTest(batch = "water_sources", template = "empty", templateNamespace = AshenFrontierCore.MOD_ID, timeoutTicks = 100)
-    public static void savedLedgerRestoresZeroAndRechargeReceiptFromDisk(GameTestHelper h) {
-        var level = h.getLevel(); bind(level);
-        var pos = h.absolutePos(new BlockPos(1, 2, 1));
-        source(level, pos, "reload", "raw_water", false);
-        var player = FakePlayerFactory.get(level, new GameProfile(UUID.randomUUID(), "water-save"));
-        player.setPos(pos.getX(), pos.getY(), pos.getZ());
-        player.setItemInHand(InteractionHand.MAIN_HAND, bowl(0, "raw_water"));
-        long from = WaterSources.get(level).budget(key("reload")).through();
-        h.runAfterDelay(2, () -> {
-            long to = level.getGameTime();
+    public static void savedLedgerRestoresZeroAndRechargeReceiptFromDisk(GameTestHelper h) throws Exception {
+        var templateLevel = h.getLevel();
+        withIsolatedLevel(templateLevel.getServer(), templateLevel, (level, clock, storageDir) -> {
+            var accessMap = new HashMap<BlockPos, WaterSourceAccessProvider.Access>();
+            WaterSourceAccessProvider provider = (l, p, k) -> Optional.ofNullable(accessMap.get(p));
+            WaterSources.initializeNewWorld(level, MAP, catalogue(), provider);
+            var pos = new BlockPos(1, 70, 1);
+            level.setBlock(pos, NatureContent.block("raw_water").defaultBlockState(), Block.UPDATE_CLIENTS);
+            accessMap.put(pos, new WaterSourceAccessProvider.Access(key("reload"), false));
+            var player = FakePlayerFactory.get(level, new GameProfile(UUID.randomUUID(), "water-save"));
+            player.setPos(pos.getX(), pos.getY(), pos.getZ());
+            player.setItemInHand(InteractionHand.MAIN_HAND, bowl(0, "raw_water"));
+            long from = WaterSources.get(level).budget(key("reload")).through();
+            long to = from + 2;
+            clock.setGameTime(to);
             var receipt = WaterSources.applyRecharge(level, key("reload"), AshenFrontierCore.id("raw_water"), from, to, 1_000_000);
             h.assertTrue(receipt.acceptedMg() == 1_000_000, "涵養を一度受取");
             h.assertTrue(WaterTransfers.sourceToContainer(player, pos, InteractionHand.MAIN_HAND, 4).movedMg() == 4_000_000, "保存前の4kg採水");
@@ -204,30 +254,27 @@ public final class WaterSourceGameTests {
             h.assertTrue(WaterTransfers.sourceToContainer(player, pos, InteractionHand.MAIN_HAND, 4).movedMg() == 1_000_000, "保存前の残量1kg採水");
             level.getDataStorage().save();
             IOUtilities.waitUntilIOWorkerComplete();
-            try {
-                var folder = WaterSources.dataFile(level).getParent().toFile();
-                var fresh = new DimensionDataStorage(folder, DataFixers.getDataFixer(), level.registryAccess());
-                WaterSources restored = fresh.get(new net.minecraft.world.level.saveddata.SavedData.Factory<>(
-                        () -> { throw new AssertionError("復元は初期化しない"); }, (tag, lookup) -> WaterSources.decode(tag), null), WaterSources.ID);
-                h.assertTrue(restored != null && restored.budget(key("reload")).remaining() == 0, "実ファイルから0を復元");
-                level.getDataStorage().set(WaterSources.ID, restored);
-                bind(level);
-                h.assertTrue(!WaterSources.applyRecharge(level, key("reload"), AshenFrontierCore.id("raw_water"), from, to, 1_000_000).committedNow(), "保存後の再送を二重計上しない");
-                h.assertTrue(WaterTransfers.inspect(level, pos, WaterSourceKey.Kind.SURFACE).status() == WaterTransfers.Status.DEPLETED, "再送で0は回復しない");
-                var tag = restored.save(new CompoundTag(), level.registryAccess());
-                tag.putInt("water_schema_version", 2);
-                boolean rejected = false;
-                try { WaterSources.decode(tag); } catch (RuntimeException expected) { rejected = true; }
-                h.assertTrue(rejected, "未知形式を満水初期化しない");
-                var wrong = new WaterSourceKey.MapRef("other", 1, "a".repeat(64));
-                rejected = false;
-                try { WaterSources.bindDefinitions(level, wrong, catalogue(), (l, p, k) -> Optional.empty()); }
-                catch (RuntimeException expected) { rejected = true; }
-                h.assertTrue(rejected, "版の取り違えを拒否");
-            } catch (Exception e) { throw new RuntimeException(e); }
-            level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-            h.succeed();
+            var folder = storageDir.resolve("data").toFile();
+            var fresh = new DimensionDataStorage(folder, DataFixers.getDataFixer(), level.registryAccess());
+            WaterSources restored = fresh.get(new net.minecraft.world.level.saveddata.SavedData.Factory<>(
+                    () -> { throw new AssertionError("復元は初期化しない"); }, (tag, lookup) -> WaterSources.decode(tag), null), WaterSources.ID);
+            h.assertTrue(restored != null && restored.budget(key("reload")).remaining() == 0, "実ファイルから0を復元");
+            level.getDataStorage().set(WaterSources.ID, restored);
+            WaterSources.bindDefinitions(level, MAP, catalogue(), provider);
+            h.assertTrue(!WaterSources.applyRecharge(level, key("reload"), AshenFrontierCore.id("raw_water"), from, to, 1_000_000).committedNow(), "保存後の再送を二重計上しない");
+            h.assertTrue(WaterTransfers.inspect(level, pos, WaterSourceKey.Kind.SURFACE).status() == WaterTransfers.Status.DEPLETED, "再送で0は回復しない");
+            var tag = restored.save(new CompoundTag(), level.registryAccess());
+            tag.putInt("water_schema_version", 2);
+            boolean rejected = false;
+            try { WaterSources.decode(tag); } catch (RuntimeException expected) { rejected = true; }
+            h.assertTrue(rejected, "未知形式を満水初期化しない");
+            var wrong = new WaterSourceKey.MapRef("other", 1, "a".repeat(64));
+            rejected = false;
+            try { WaterSources.bindDefinitions(level, wrong, catalogue(), (l, p, k) -> Optional.empty()); }
+            catch (RuntimeException expected) { rejected = true; }
+            h.assertTrue(rejected, "版の取り違えを拒否");
         });
+        h.succeed();
     }
     @GameTest(batch = "water_sources", template = "nature_buckets", templateNamespace = AshenFrontierCore.MOD_ID)
     public static void bottlesDispensersWaterloggingAndSpongesDoNotConvertNaturalWater(GameTestHelper h) {
@@ -330,19 +377,22 @@ public final class WaterSourceGameTests {
     }
 
     @GameTest(batch = "water_sources", template = "empty", templateNamespace = AshenFrontierCore.MOD_ID)
-    public static void dimensionsWithTheSameSourceKeyDoNotShareBalances(GameTestHelper h) {
-        var level = h.getLevel(); bind(level);
-        var other = level.getServer().getLevel(Level.NETHER);
-        connectFixture(other, (l, p, k) -> Optional.empty());
-        var first = WaterSources.get(level).budget(key("large"));
-        var second = WaterSources.get(other).budget(key("large"));
-        long before = second.remaining();
-        first.take(1);
-        h.assertTrue(second.remaining() == before && first != second, "同じ版・キーでもdimensionごとに残高が独立");
-        long from = WaterSources.rechargeThroughTick(level, key("large"));
-        long to = Math.max(level.getGameTime(), from + 1);
-        level.getServer().getWorldData().overworldData().setGameTime(to);
-        WaterSources.applyRecharge(level, key("large"), AshenFrontierCore.id("raw_water"), from, to, 1);
+    public static void dimensionsWithTheSameSourceKeyDoNotShareBalances(GameTestHelper h) throws Exception {
+        var templateLevel = h.getLevel();
+        withIsolatedLevel(templateLevel.getServer(), templateLevel, (level, clockA, dirA) ->
+                withIsolatedLevel(templateLevel.getServer(), templateLevel, (other, clockB, dirB) -> {
+                    WaterSources.initializeNewWorld(level, MAP, catalogue(), (l, p, k) -> Optional.empty());
+                    WaterSources.initializeNewWorld(other, MAP, catalogue(), (l, p, k) -> Optional.empty());
+                    var first = WaterSources.get(level).budget(key("large"));
+                    var second = WaterSources.get(other).budget(key("large"));
+                    long before = second.remaining();
+                    first.take(1);
+                    h.assertTrue(second.remaining() == before && first != second, "同じ版・キーでもdimensionごとに残高が独立");
+                    long from = WaterSources.rechargeThroughTick(level, key("large"));
+                    long to = Math.max(level.getGameTime(), from + 1);
+                    clockA.setGameTime(to);
+                    WaterSources.applyRecharge(level, key("large"), AshenFrontierCore.id("raw_water"), from, to, 1);
+                }));
         h.succeed();
     }
 
@@ -478,23 +528,25 @@ public final class WaterSourceGameTests {
     }
 
     @GameTest(batch = "water_sources", template = "empty", templateNamespace = AshenFrontierCore.MOD_ID)
-    public static void sourceToMachineTankDebitsLedgerAtomically(GameTestHelper h) {
-        var level = h.getLevel(); bind(level);
-        var intake = h.absolutePos(new BlockPos(2, 2, 2));
-        var tankPos = h.absolutePos(new BlockPos(3, 2, 2));
-        source(level, intake, "large", "raw_water", false);
-        long before = WaterTransfers.inspect(level, intake, WaterSourceKey.Kind.SURFACE).remainingMg().orElseThrow();
+    public static void sourceToMachineTankDebitsLedgerAtomically(GameTestHelper h) throws Exception {
+        var templateLevel = h.getLevel();
+        withIsolatedLevel(templateLevel.getServer(), templateLevel, (level, clock, storageDir) -> {
+            var accessMap = new HashMap<BlockPos, WaterSourceAccessProvider.Access>();
+            WaterSources.initializeNewWorld(level, MAP, catalogue(), (l, p, k) -> Optional.ofNullable(accessMap.get(p)));
+            var intake = new BlockPos(2, 70, 2);
+            var tankPos = new BlockPos(3, 70, 2);
+            level.setBlock(intake, NatureContent.block("raw_water").defaultBlockState(), Block.UPDATE_CLIENTS);
+            accessMap.put(intake, new WaterSourceAccessProvider.Access(key("large"), false));
+            long before = WaterTransfers.inspect(level, intake, WaterSourceKey.Kind.SURFACE).remainingMg().orElseThrow();
 
-        level.setBlock(tankPos, RelicContent.block("damaged_hand_pump").defaultBlockState(), Block.UPDATE_ALL);
-        var machine = (RelicEquipmentEntity) level.getBlockEntity(tankPos);
-        var res = WaterTransfers.sourceToMachineTank(level, intake, WaterSourceKey.Kind.SURFACE, machine, 2.0);
-        long after = WaterTransfers.inspect(level, intake, WaterSourceKey.Kind.SURFACE).remainingMg().orElseThrow();
-        h.assertTrue(res.status() == WaterTransfers.Status.SUCCESS && res.movedMg() == 2_000_000L, "無人機械採水が成功: " + res.status());
-        h.assertTrue(before - after == 2_000_000L, "台帳残量が原子的に減算");
-        h.assertTrue(Math.abs(machine.waterTank().contents().massKg() - 2.0) < 1e-6, "機械槽へ2kg格納");
-
-        level.setBlock(intake, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-        level.setBlock(tankPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            level.setBlock(tankPos, RelicContent.block("damaged_hand_pump").defaultBlockState(), Block.UPDATE_ALL);
+            var machine = (RelicEquipmentEntity) level.getBlockEntity(tankPos);
+            var res = WaterTransfers.sourceToMachineTank(level, intake, WaterSourceKey.Kind.SURFACE, machine, 2.0);
+            long after = WaterTransfers.inspect(level, intake, WaterSourceKey.Kind.SURFACE).remainingMg().orElseThrow();
+            h.assertTrue(res.status() == WaterTransfers.Status.SUCCESS && res.movedMg() == 2_000_000L, "無人機械採水が成功: " + res.status());
+            h.assertTrue(before - after == 2_000_000L, "台帳残量が原子的に減算");
+            h.assertTrue(Math.abs(machine.waterTank().contents().massKg() - 2.0) < 1e-6, "機械槽へ2kg格納");
+        });
         h.succeed();
     }
 

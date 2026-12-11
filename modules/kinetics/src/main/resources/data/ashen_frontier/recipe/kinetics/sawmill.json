@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BSB",
+    "PGP",
+    "BCB"
+  ],
+  "key": {
+    "B": {
+      "item": "ashen_frontier:timber_board"
+    },
+    "S": {
+      "item": "ashen_frontier:wooden_shaft"
+    },
+    "G": {
+      "item": "ashen_frontier:small_wooden_gear"
+    },
+    "P": {
+      "item": "ashen_frontier:pebble"
+    },
+    "C": {
+      "item": "ashen_frontier:cordage"
+    }
+  },
+  "result": {
+    "id": "ashen_frontier:sawmill",
+    "count": 1
+  }
+}

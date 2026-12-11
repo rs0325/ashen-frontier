@@ -1,0 +1,39 @@
+{
+  "type": "ashen_frontier:knapping",
+  "inputs": [
+    {
+      "item": "ashen_frontier:pebble"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "ashen_frontier:millstone_disc",
+      "count": 1
+    },
+    {
+      "id": "ashen_frontier:stone_flake",
+      "count": 2
+    }
+  ],
+  "conditions": {
+    "facility": "ashen_frontier:knapping_surface",
+    "duration_seconds": 40,
+    "catalyst": {
+      "id": "ashen_frontier:stone_hammer",
+      "components": {
+        "!ashen_frontier_core:wear": {}
+      }
+    },
+    "research": "ashen_frontier:t1/rotary_processing"
+  },
+  "processing": {
+    "inputs": [
+      {
+        "ingredient": 0,
+        "count": 4
+      }
+    ],
+    "loss_kg": 0.3,
+    "tool_wear": 2
+  }
+}

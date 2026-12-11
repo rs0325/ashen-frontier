@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BBB",
+    "FST",
+    "BC "
+  ],
+  "key": {
+    "B": {
+      "item": "ashen_frontier:timber_board"
+    },
+    "S": {
+      "item": "ashen_frontier:wooden_shaft"
+    },
+    "F": {
+      "item": "ashen_frontier:fiber_cloth"
+    },
+    "T": {
+      "item": "ashen_frontier:ceramic_tube"
+    },
+    "C": {
+      "item": "ashen_frontier:cordage"
+    }
+  },
+  "result": {
+    "id": "ashen_frontier:mechanical_bellows",
+    "count": 1
+  }
+}

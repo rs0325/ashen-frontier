@@ -1,5 +1,7 @@
 package io.github.rs0325.ashenfrontier.core.terminal;
 
+import io.github.rs0325.ashenfrontier.core.guide.GuideEntry;
+import io.github.rs0325.ashenfrontier.core.guide.GuideRegistry;
 import io.github.rs0325.ashenfrontier.core.research.ResearchUiMetrics;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -53,9 +55,18 @@ public final class TerminalScreen extends Screen {
                 () -> Component.translatable("terminal.ashen_frontier.tab.research"),
                 ResearchTabView::new));
         TerminalTabs.registerIfAbsent(new TerminalTabs.TabRegistration(
+                TerminalTabs.GUIDE, 20,
+                () -> Component.translatable("terminal.ashen_frontier.tab.guide"),
+                GuideTabView::new));
+        TerminalTabs.registerIfAbsent(new TerminalTabs.TabRegistration(
                 TerminalTabs.MODULES, 40,
                 () -> Component.translatable("terminal.ashen_frontier.tab.modules"),
                 ModulesTabView::new));
+        TerminalTabs.setGuideOpener((screen, stack) -> {
+            GuideEntry entry = GuideRegistry.findByStack(stack);
+            if (entry == null) return false;
+            return screen.openGuideEntry(entry.id());
+        });
     }
 
     /** 指定タブへ切り替えて再描画する。外部タブ連携（手引き・装備等）からも呼べる。 */
@@ -64,6 +75,32 @@ public final class TerminalScreen extends Screen {
         this.activeTabId = tabId;
         lastSelectedTabId = tabId;
         rebuildCurrentTab();
+    }
+
+    /** 手引きタブへ切り替えて指定エントリを選択する。 */
+    public boolean openGuideEntry(String entryId) {
+        if (entryId == null || GuideRegistry.findById(entryId) == null) return false;
+        this.activeTabId = TerminalTabs.GUIDE;
+        lastSelectedTabId = TerminalTabs.GUIDE;
+        rebuildCurrentTab();
+        if (activeView instanceof GuideTabView guideView) {
+            guideView.selectEntry(entryId);
+            return true;
+        }
+        return false;
+    }
+
+    /** 研究タブへ切り替えて指定研究ノードへフォーカス移動する。 */
+    public boolean openResearch(String researchId) {
+        if (researchId == null || researchId.isBlank()) return false;
+        this.activeTabId = TerminalTabs.RESEARCH;
+        lastSelectedTabId = TerminalTabs.RESEARCH;
+        rebuildCurrentTab();
+        if (activeView instanceof ResearchTabView researchView) {
+            researchView.focusResearch(researchId);
+            return true;
+        }
+        return false;
     }
 
     /** 現在表示中のタブのウィジェットを再構築する。 */
@@ -144,6 +181,9 @@ public final class TerminalScreen extends Screen {
                 panel.innerX() + panel.innerWidth() - hintW, headerY, COLOR_TEXT_HINT, false);
         graphics.hLine(panel.innerX(), panel.innerX() + panel.innerWidth(),
                 panelTop + ResearchUiMetrics.OUTER_PADDING + ResearchUiMetrics.HEADER_HEIGHT - 3, COLOR_HEADER_LINE);
+        if (activeView != null) {
+            activeView.renderBackground(graphics, mouseX, mouseY, partialTick);
+        }
     }
 
     @Override
@@ -157,6 +197,7 @@ public final class TerminalScreen extends Screen {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (super.mouseClicked(mouseX, mouseY, button)) return true;
+        setFocused(null);
         return activeView != null && activeView.mouseClicked(mouseX, mouseY, button);
     }
 
