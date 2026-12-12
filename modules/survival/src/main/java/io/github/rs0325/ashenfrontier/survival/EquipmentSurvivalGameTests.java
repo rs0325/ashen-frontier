@@ -372,7 +372,11 @@ public final class EquipmentSurvivalGameTests {
                 }
                 h.assertTrue(has, "回収後に装備を所持している: " + id);
             }
-            // 気絶リスポーン・回収後に HandEquipmentAction で手袋を再装着し防護サマリが一致することを確認
+            // 気絶リスポーン・回収後に HandEquipmentAction で手袋を再装着し、SurvivalRuntime キャッシュと SPAN 分割が一致することを確認
+            SurvivalRuntime respawnedRuntime = AshenFrontierSurvival.ACTIVE.get(respawned);
+            h.assertTrue(respawnedRuntime != null, "気絶リスポーン後にSurvivalRuntimeが登録されている");
+            h.assertTrue(respawnedRuntime.protection().equals(EquipmentProtection.NONE),
+                    "再装着前のSurvivalRuntimeキャッシュはNONE");
             int gloveSlot = -1;
             for (int i = 0; i < respawned.getInventory().items.size(); i++) {
                 if (respawned.getInventory().items.get(i).is(item("protective_gloves"))) {
@@ -385,8 +389,19 @@ public final class EquipmentSurvivalGameTests {
                     "気絶リスポーン後にHandEquipmentActionで手袋を再装着できる");
             h.assertTrue(HandEquipment.get(respawned).is(item("protective_gloves")),
                     "再装着後にHANDS枠が保護手袋と一致する");
-            h.assertTrue(Math.abs(EquipmentProtection.fromPlayer(respawned).handContactReduction() - 0.90) < 1e-6,
-                    "気絶リスポーン後の防護サマリが再装着した手袋を反映する");
+            h.assertTrue(Math.abs(respawnedRuntime.protection().handContactReduction() - 0.90) < 1e-6,
+                    "HandEquipmentChangedEvent経由でSurvivalRuntime.protection()キャッシュが即座に更新される");
+
+            // 時間経過後に取り外すと保護手袋区間のSPANが分割記録され、キャッシュがNONEへ戻る
+            SurvivalGameTests.time(level, level.getGameTime() + 40);
+            h.assertTrue(HandEquipmentAction.apply(respawned, HandEquipmentAction.UNEQUIP_SLOT) == HandEquipmentAction.ActionResult.UNEQUIPPED,
+                    "再装着した手袋を取り外せる");
+            h.assertTrue(respawnedRuntime.protection().equals(EquipmentProtection.NONE),
+                    "取り外し後にSurvivalRuntime.protection()キャッシュがNONEへ戻る");
+            boolean hasGloveSpan = respawnedRuntime.data.frames.stream()
+                    .anyMatch(f -> f.kind == PhysiologyData.Kind.SPAN
+                            && Math.abs(f.protection.handContactReduction() - 0.90) < 1e-6);
+            h.assertTrue(hasGloveSpan, "HandEquipmentActionによる着脱境界でSPANが正しく分割される");
         } finally {
             if (respawned != null) {
                 NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedOutEvent(respawned));

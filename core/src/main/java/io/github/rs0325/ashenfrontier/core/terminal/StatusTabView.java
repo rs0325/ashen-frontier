@@ -32,8 +32,6 @@ final class StatusTabView implements TerminalTabs.TabView {
     private static final int COLOR_WORSE = 0xFFEA8A3C;
     private static final int COLOR_DANGER = 0xFFE05252;
     private static final int COLOR_INFO = 0xFF6FA8DC;
-    private static final int COLOR_SCROLLBAR_TRACK = 0xFF18202C;
-    private static final int COLOR_SCROLLBAR_THUMB = 0xFF4A607D;
 
     private static final int ROW_HEIGHT = 20;
     private static final int ROW_GAP = 3;
@@ -500,12 +498,7 @@ final class StatusTabView implements TerminalTabs.TabView {
 
     private static void drawScrollbar(GuiGraphics graphics, int trackX, int trackY, int visibleH,
                                       int contentH, double scroll) {
-        if (contentH <= visibleH) return;
-        graphics.fill(trackX, trackY, trackX + 3, trackY + visibleH, COLOR_SCROLLBAR_TRACK);
-        int thumbH = Math.max(14, (int) ((double) visibleH * visibleH / contentH));
-        int maxThumbOffset = Math.max(1, visibleH - thumbH);
-        int thumbY = trackY + (int) Math.round(scroll / Math.max(1, contentH - visibleH) * maxThumbOffset);
-        graphics.fill(trackX, thumbY, trackX + 3, thumbY + thumbH, COLOR_SCROLLBAR_THUMB);
+        TerminalUiHelper.drawScrollbar(graphics, trackX, trackY, visibleH, contentH, scroll);
     }
 
     @Override

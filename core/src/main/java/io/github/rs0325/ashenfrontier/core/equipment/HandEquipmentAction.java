@@ -52,7 +52,8 @@ public record HandEquipmentAction(int inventorySlot) implements CustomPacketPayl
 
     /** サーバー側でHANDSスロットの装着・交換・取り外しを検証・適用する。 */
     public static ActionResult apply(ServerPlayer player, int inventorySlot) {
-        if (player.isRemoved() || !player.isAlive()) {
+        if (player.isRemoved() || !player.isAlive() || player.isSpectator()
+                || player.containerMenu != player.inventoryMenu) {
             return ActionResult.REJECTED_INVALID;
         }
         Inventory inventory = player.getInventory();
@@ -63,12 +64,13 @@ public record HandEquipmentAction(int inventorySlot) implements CustomPacketPayl
             }
             int freeSlot = inventory.getFreeSlot();
             if (freeSlot < 0) {
-                player.displayClientMessage(Component.translatable("terminal.ashen_frontier.equipment.hand_full"), true);
+                player.displayClientMessage(Component.translatable("terminal.ashen_frontier.equipment.hand_full"), false);
                 return ActionResult.REJECTED_FULL;
             }
             inventory.setItem(freeSlot, worn);
+            inventory.setChanged();
             HandEquipment.clear(player);
-            player.containerMenu.broadcastChanges();
+            player.inventoryMenu.broadcastChanges();
             playEquipSound(player);
             return ActionResult.UNEQUIPPED;
         }
@@ -85,7 +87,7 @@ public record HandEquipmentAction(int inventorySlot) implements CustomPacketPayl
         if (candidate.getCount() > 1 && !previous.isEmpty()) {
             freeSlot = inventory.getFreeSlot();
             if (freeSlot < 0) {
-                player.displayClientMessage(Component.translatable("terminal.ashen_frontier.equipment.hand_full"), true);
+                player.displayClientMessage(Component.translatable("terminal.ashen_frontier.equipment.hand_full"), false);
                 return ActionResult.REJECTED_FULL;
             }
         }
@@ -98,8 +100,9 @@ public record HandEquipmentAction(int inventorySlot) implements CustomPacketPayl
                 inventory.setItem(freeSlot, previous);
             }
         }
+        inventory.setChanged();
         HandEquipment.set(player, toEquip);
-        player.containerMenu.broadcastChanges();
+        player.inventoryMenu.broadcastChanges();
         playEquipSound(player);
         return previous.isEmpty() ? ActionResult.EQUIPPED : ActionResult.SWAPPED;
     }

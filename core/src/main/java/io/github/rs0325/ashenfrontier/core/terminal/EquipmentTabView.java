@@ -43,12 +43,11 @@ final class EquipmentTabView implements TerminalTabs.TabView {
     private static final int COLOR_WORSE = 0xFFEA8A3C;
     private static final int COLOR_DANGER = 0xFFE05252;
     private static final int COLOR_INFO = 0xFF6FA8DC;
-    private static final int COLOR_SCROLLBAR_TRACK = 0xFF18202C;
-    private static final int COLOR_SCROLLBAR_THUMB = 0xFF4A607D;
 
     private static final int CARD_HEIGHT = 28;
     private static final int CARD_GAP = 3;
     private static final int HAND_PANEL_HEIGHT = 44;
+    private static final int FEEDBACK_DURATION_TICKS = 80;
 
     private static final EquipmentProfile.Slot[] ORDERED_SLOTS = {
             EquipmentProfile.Slot.HEAD,
@@ -80,6 +79,8 @@ final class EquipmentTabView implements TerminalTabs.TabView {
     private int selectedCandidateIndex;
     private List<HandCandidate> candidates = List.of();
     private String lastFingerprint = "";
+    private Component handFeedback;
+    private int handFeedbackTicks;
 
     EquipmentTabView(TerminalScreen screen) {
         this.screen = screen;
@@ -88,8 +89,9 @@ final class EquipmentTabView implements TerminalTabs.TabView {
     @Override
     public void init(int x, int y, int width, int height, Consumer<AbstractWidget> addWidget) {
         int gap = 6;
-        this.leftW = Math.max(150, (int) ((width - gap) * 0.54));
-        this.rightW = Math.max(110, width - gap - leftW);
+        int usableW = Math.max(0, width - gap);
+        this.leftW = Math.max(1, (int) Math.round(usableW * 0.54));
+        this.rightW = Math.max(0, usableW - this.leftW);
         this.leftX = x;
         this.leftY = y;
         this.leftH = Math.max(80, height);
@@ -130,13 +132,14 @@ final class EquipmentTabView implements TerminalTabs.TabView {
             HandCandidate selected = candidates.get(selectedCandidateIndex);
             addWidget.accept(Button.builder(
                     Component.translatable("terminal.ashen_frontier.equipment.hand.swap"),
-                    btn -> PacketDistributor.sendToServer(new HandEquipmentAction(selected.inventorySlot())))
+                    btn -> sendEquipOrSwap(player, selected))
                     .bounds(cursorX, btnY, swapW, btnH).build());
             cursorX += swapW + 3;
 
             if (multi) {
                 addWidget.accept(Button.builder(Component.literal(">"), btn -> {
                     selectedCandidateIndex = (selectedCandidateIndex + 1) % candidates.size();
+                    clearFeedback();
                     screen.rebuildCurrentTab();
                 }).bounds(cursorX, btnY, cycleW, btnH).build());
                 cursorX += cycleW + 3;
@@ -144,7 +147,7 @@ final class EquipmentTabView implements TerminalTabs.TabView {
 
             addWidget.accept(Button.builder(
                     Component.translatable("terminal.ashen_frontier.equipment.hand.unequip"),
-                    btn -> PacketDistributor.sendToServer(new HandEquipmentAction(HandEquipmentAction.UNEQUIP_SLOT)))
+                    btn -> sendUnequip(player))
                     .bounds(cursorX, btnY, unequipW, btnH).build());
         } else if (hasCandidate) {
             boolean multi = candidates.size() > 1;
@@ -153,29 +156,66 @@ final class EquipmentTabView implements TerminalTabs.TabView {
             HandCandidate selected = candidates.get(selectedCandidateIndex);
             addWidget.accept(Button.builder(
                     Component.translatable("terminal.ashen_frontier.equipment.hand.equip"),
-                    btn -> PacketDistributor.sendToServer(new HandEquipmentAction(selected.inventorySlot())))
+                    btn -> sendEquipOrSwap(player, selected))
                     .bounds(cursorX, btnY, equipW, btnH).build());
             if (multi) {
                 addWidget.accept(Button.builder(Component.literal(">"), btn -> {
                     selectedCandidateIndex = (selectedCandidateIndex + 1) % candidates.size();
+                    clearFeedback();
                     screen.rebuildCurrentTab();
                 }).bounds(cursorX + equipW + 3, btnY, cycleW, btnH).build());
             }
         } else if (hasWorn) {
             addWidget.accept(Button.builder(
                     Component.translatable("terminal.ashen_frontier.equipment.hand.unequip"),
-                    btn -> PacketDistributor.sendToServer(new HandEquipmentAction(HandEquipmentAction.UNEQUIP_SLOT)))
+                    btn -> sendUnequip(player))
                     .bounds(cursorX, btnY, availW, btnH).build());
         }
     }
 
+    private void sendEquipOrSwap(Player player, HandCandidate selected) {
+        if (selected.stack().getCount() > 1 && !HandEquipment.get(player).isEmpty()
+                && player.getInventory().getFreeSlot() < 0) {
+            showFullFeedback();
+        } else {
+            clearFeedback();
+        }
+        PacketDistributor.sendToServer(new HandEquipmentAction(selected.inventorySlot()));
+    }
+
+    private void sendUnequip(Player player) {
+        if (player.getInventory().getFreeSlot() < 0) {
+            showFullFeedback();
+        } else {
+            clearFeedback();
+        }
+        PacketDistributor.sendToServer(new HandEquipmentAction(HandEquipmentAction.UNEQUIP_SLOT));
+    }
+
+    private void showFullFeedback() {
+        this.handFeedback = Component.translatable("terminal.ashen_frontier.equipment.hand_full");
+        this.handFeedbackTicks = FEEDBACK_DURATION_TICKS;
+    }
+
+    private void clearFeedback() {
+        this.handFeedback = null;
+        this.handFeedbackTicks = 0;
+    }
+
     @Override
     public void onTick() {
+        if (handFeedbackTicks > 0) {
+            handFeedbackTicks--;
+            if (handFeedbackTicks == 0) {
+                handFeedback = null;
+            }
+        }
         Player player = screen.getMinecraft().player;
         if (player == null) return;
         List<HandCandidate> currentCandidates = collectHandCandidates(player);
         String fingerprint = buildFingerprint(player, currentCandidates);
         if (!fingerprint.equals(lastFingerprint)) {
+            clearFeedback();
             screen.rebuildCurrentTab();
         }
     }
@@ -269,7 +309,7 @@ final class EquipmentTabView implements TerminalTabs.TabView {
 
         leftContentHeight = Math.max(0, cy - (clipTop - (int) leftScroll) + 2);
         graphics.disableScissor();
-        drawScrollbar(graphics, leftX + leftW - 5, clipTop, visibleH, leftContentHeight, leftScroll);
+        TerminalUiHelper.drawScrollbar(graphics, leftX + leftW - 5, clipTop, visibleH, leftContentHeight, leftScroll);
         return hoveredStack;
     }
 
@@ -277,11 +317,14 @@ final class EquipmentTabView implements TerminalTabs.TabView {
         int tx = leftX + 5;
         int tw = leftW - 10;
         int ty = handPanelY + 5;
-        if (!candidates.isEmpty()) {
+        if (handFeedback != null) {
+            graphics.drawString(font, TerminalUiHelper.ellipsize(font, handFeedback.getString(), tw),
+                    tx, ty, COLOR_DANGER, false);
+        } else if (!candidates.isEmpty()) {
             HandCandidate selected = candidates.get(Math.floorMod(selectedCandidateIndex, candidates.size()));
             Component header = candidates.size() > 1
                     ? Component.translatable("terminal.ashen_frontier.equipment.hand.candidate_multi",
-                            selected.stack().getHoverName(), selectedCandidateIndex + 1, candidates.size())
+                            selectedCandidateIndex + 1, candidates.size(), selected.stack().getHoverName())
                     : Component.translatable("terminal.ashen_frontier.equipment.hand.candidate",
                             selected.stack().getHoverName());
             graphics.drawString(font, TerminalUiHelper.ellipsize(font, header.getString(), tw),
@@ -416,7 +459,7 @@ final class EquipmentTabView implements TerminalTabs.TabView {
 
         rightContentHeight = Math.max(0, cy - (clipTop - (int) rightScroll) + 4);
         graphics.disableScissor();
-        drawScrollbar(graphics, rightX + rightW - 5, clipTop, visibleH, rightContentHeight, rightScroll);
+        TerminalUiHelper.drawScrollbar(graphics, rightX + rightW - 5, clipTop, visibleH, rightContentHeight, rightScroll);
     }
 
     private static int drawStatLine(GuiGraphics graphics, Font font, int x, int y, int width,
@@ -484,43 +527,29 @@ final class EquipmentTabView implements TerminalTabs.TabView {
         return found;
     }
 
+    /** ボタン構成に影響するHANDS装着状態とインベントリ手袋候補のみを比較し、他部位摩耗での不要再構築を防ぐ。 */
     private static String buildFingerprint(Player player, List<HandCandidate> candidates) {
-        StringBuilder sb = new StringBuilder(128);
-        for (EquipmentProfile.Slot slot : ORDERED_SLOTS) {
-            appendStackSignature(sb, stackForSlot(player, slot));
-            sb.append('|');
-        }
+        StringBuilder sb = new StringBuilder(64);
+        appendItemId(sb, HandEquipment.get(player));
+        sb.append('|');
         for (HandCandidate candidate : candidates) {
             sb.append(candidate.inventorySlot()).append(':');
-            appendStackSignature(sb, candidate.stack());
-            sb.append(',');
+            appendItemId(sb, candidate.stack());
+            sb.append('x').append(candidate.stack().getCount()).append(',');
         }
         return sb.toString();
     }
 
-    private static void appendStackSignature(StringBuilder sb, ItemStack stack) {
+    private static void appendItemId(StringBuilder sb, ItemStack stack) {
         if (stack.isEmpty()) {
             sb.append('-');
             return;
         }
         sb.append(stack.getItem().builtInRegistryHolder().key().location());
-        ItemProperties.Wear wear = stack.get(ItemProperties.WEAR);
-        if (wear != null) {
-            sb.append('@').append((int) Math.round(wear.value())).append('/').append((int) Math.round(wear.maximum()));
-        }
     }
 
     private static int percent(double fraction) {
         return (int) Math.round(fraction * 100.0);
-    }
-
-    private static void drawScrollbar(GuiGraphics graphics, int x, int y, int visibleH, int contentH, double scroll) {
-        if (contentH <= visibleH) return;
-        graphics.fill(x, y, x + 3, y + visibleH, COLOR_SCROLLBAR_TRACK);
-        int thumbH = Math.max(16, (int) Math.round((double) visibleH * visibleH / contentH));
-        int maxScroll = Math.max(1, contentH - visibleH);
-        int thumbY = y + (int) Math.round((visibleH - thumbH) * (scroll / maxScroll));
-        graphics.fill(x, thumbY, x + 3, thumbY + thumbH, COLOR_SCROLLBAR_THUMB);
     }
 
     @Override

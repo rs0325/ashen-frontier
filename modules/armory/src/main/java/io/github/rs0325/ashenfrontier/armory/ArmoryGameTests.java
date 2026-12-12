@@ -32,6 +32,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.CreativeModeTab;
@@ -596,6 +597,49 @@ public class ArmoryGameTests {
         EquipmentProtection afterUnequip = EquipmentProtection.fromPlayer(player);
         check(Math.abs(afterUnequip.totalClo(false) - 1.00) < 1e-6 && afterUnequip.handContactReduction() == 0.0,
                 "取り外し後は常着1.00 clo・手接触軽減0%へ戻る");
+
+        // 6. オフハンド（SLOT_OFFHAND=40）からの装着および交換
+        int offhandSlot = Inventory.SLOT_OFFHAND;
+        player.getInventory().setItem(offhandSlot, ArmoryContent.item("fiber_gloves").getDefaultInstance());
+        check(HandEquipmentAction.apply(player, offhandSlot) == HandEquipmentAction.ActionResult.EQUIPPED,
+                "オフハンドの手袋装着が成功する");
+        check(HandEquipment.get(player).is(ArmoryContent.item("fiber_gloves"))
+                && player.getInventory().getItem(offhandSlot).isEmpty(),
+                "オフハンド装着後はHANDS枠に入りオフハンドは空になる");
+
+        player.getInventory().setItem(offhandSlot, RelicContent.item("protective_gloves").getDefaultInstance());
+        check(HandEquipmentAction.apply(player, offhandSlot) == HandEquipmentAction.ActionResult.SWAPPED,
+                "オフハンドの手袋との交換が成功する");
+        check(HandEquipment.get(player).is(RelicContent.item("protective_gloves"))
+                && player.getInventory().getItem(offhandSlot).is(ArmoryContent.item("fiber_gloves")),
+                "オフハンド交換後に元の手袋がオフハンドへ戻る");
+
+        // 7. 複数スタック手袋（コマンド等）装着時は1個だけ消費して残りを維持
+        HandEquipment.clear(player);
+        ItemStack stackedGloves = ArmoryContent.item("fiber_gloves").getDefaultInstance();
+        stackedGloves.setCount(2);
+        player.getInventory().setItem(3, stackedGloves);
+        check(HandEquipmentAction.apply(player, 3) == HandEquipmentAction.ActionResult.EQUIPPED,
+                "複数スタック手袋の装着が成功する");
+        check(HandEquipment.get(player).is(ArmoryContent.item("fiber_gloves"))
+                && player.getInventory().getItem(3).getCount() == 1,
+                "複数スタック手袋は1個だけ装着され残り1個が維持される");
+
+        // 8. スペクテイター・死亡中はサーバー側で拒否される
+        player.setGameMode(GameType.SPECTATOR);
+        check(HandEquipmentAction.apply(player, HandEquipmentAction.UNEQUIP_SLOT) == HandEquipmentAction.ActionResult.REJECTED_INVALID,
+                "スペクテイター中の取り外し要求は拒否される");
+        check(HandEquipmentAction.apply(player, 3) == HandEquipmentAction.ActionResult.REJECTED_INVALID,
+                "スペクテイター中の交換要求は拒否される");
+        player.setGameMode(GameType.SURVIVAL);
+
+        player.setHealth(0.0f);
+        check(HandEquipmentAction.apply(player, HandEquipmentAction.UNEQUIP_SLOT) == HandEquipmentAction.ActionResult.REJECTED_INVALID,
+                "死亡中（!isAlive）の取り外し要求は拒否される");
+        check(HandEquipmentAction.apply(player, 3) == HandEquipmentAction.ActionResult.REJECTED_INVALID,
+                "死亡中（!isAlive）の交換要求は拒否される");
+        check(HandEquipment.get(player).is(ArmoryContent.item("fiber_gloves")),
+                "拒否後もHANDS枠の手袋が保持される");
 
         helper.succeed();
     }
