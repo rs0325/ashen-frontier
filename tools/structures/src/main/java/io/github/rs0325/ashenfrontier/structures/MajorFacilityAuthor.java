@@ -663,6 +663,14 @@ public final class MajorFacilityAuthor {
         for(var p:backup)shelterTread(site,(int)p[0],(int)p[1],p[2]);
         for(var p:backup)if(p[1]>=-8212)for(int dx=0;dx<2;dx++)for(int dz=0;dz<2;dz++)
             site.put((int)p[0]+dx,(int)Math.ceil(p[2]+3.5),(int)p[1]+dz,"reinforced_concrete_floor");
+        for(var doorEntry:controls.getAsJsonArray("d5_airlock_doors_xyz")) {
+            var dp=doorEntry.getAsJsonArray();
+            int dx=dp.get(0).getAsInt(),dy=dp.get(1).getAsInt(),dz=dp.get(2).getAsInt();
+            String hinge=dx==-6689?"left":"right";
+            site.put(dx,dy,dz,"corroded_steel_door[facing=north,half=lower,hinge="+hinge+",open=false,powered=false]");
+            site.put(dx,dy+1,dz,"corroded_steel_door[facing=north,half=upper,hinge="+hinge+",open=false,powered=false]");
+            site.put(dx,dy+2,dz,"reinforced_concrete_wall");
+        }
         for(var p:stairs)for(int dx=0;dx<2;dx++)for(int dz=0;dz<2;dz++)
             site.put((int)p[0]+dx,(int)Math.ceil(p[2]+3.5),(int)p[1]+dz,"reinforced_concrete_floor");
         var passage=new HashSet<BlockPos>();

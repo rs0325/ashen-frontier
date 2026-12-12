@@ -167,8 +167,13 @@ def generate():
             "loose_", "fallen_", "fiber_",
             "clay", "sand", "gravel",
             "medical_cabinet", "control_panel",
+            "corroded_steel_door",
         )):
             protected_exact.add(pos)
+    for dx, dy, dz in shelter.get("d5_airlock_doors_xyz", []):
+        protected_exact.add((dx, dy, dz))
+        protected_exact.add((dx, dy + 1, dz))
+        protected_exact.add((dx, dy + 2, dz))
 
     cells = dict(orig_cells)
 
@@ -287,7 +292,7 @@ def generate():
 
     interior_air = {
         pos for pos, st in cells.items()
-        if st == "minecraft:air" and in_allowed_volume(*pos)
+        if (st == "minecraft:air" or block_id(st).endswith("_door")) and in_allowed_volume(*pos)
         and not (pos[1] >= 90 and pos[0] >= -6684)
     }
 
