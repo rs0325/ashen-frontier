@@ -6,6 +6,7 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -15,6 +16,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.BlockDropsEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
+import net.neoforged.neoforge.event.level.ExplosionEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -22,6 +24,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.function.IntToDoubleFunction;
 
 /**
  * 季節積雪（#178 S1）のサーバーサービス。
@@ -61,7 +64,9 @@ public final class SeasonalSnowService {
         NeoForge.EVENT_BUS.addListener(SeasonalSnowService::onChunkUnload);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, SeasonalSnowService::onBlockBreak);
         NeoForge.EVENT_BUS.addListener(SeasonalSnowService::onBlockDrops);
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, SeasonalSnowService::onBlockPlace);
+        NeoForge.EVENT_BUS.addListener(SeasonalSnowService::onBlockPlace);
+        NeoForge.EVENT_BUS.addListener(SeasonalSnowService::onExplosionDetonate);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, SeasonalSnowService::onNeighborNotify);
         NeoForge.EVENT_BUS.addListener((LevelEvent.Unload event) -> {
             if (event.getLevel() instanceof ServerLevel level) detach(level);
         });
@@ -161,16 +166,62 @@ public final class SeasonalSnowService {
     private static void onBlockPlace(BlockEvent.EntityPlaceEvent event) {
         if (event.isCanceled()) return;
         if (!(event.getLevel() instanceof ServerLevel level)) return;
+        if (event instanceof BlockEvent.EntityMultiPlaceEvent multi) {
+            for (var snap : multi.getReplacedBlockSnapshots()) {
+                BlockPos snapPos = snap.getPos();
+                if (!SeasonalSnowChunk.isSeasonal(level, snapPos)) continue;
+                if (level.getBlockState(snapPos).is(Blocks.SNOW)) {
+                    event.setCanceled(true);
+                    return;
+                }
+                int layers = snap.getState().is(Blocks.SNOW)
+                        ? snap.getState().getValue(SnowLayerBlock.LAYERS)
+                        : SeasonalSnowChunk.layers(level, snapPos);
+                handleSeasonalBreak(level, snapPos, layers, false);
+            }
+            return;
+        }
         BlockPos pos = event.getPos();
-        if (event.getPlacedBlock().is(Blocks.SNOW)) return;
         if (!SeasonalSnowChunk.isSeasonal(level, pos)) return;
-        // 1層季節雪を他ブロック設置で置換した場合も追跡解除とSWE減算を行う。
-        handleSeasonalBreak(level, pos, 1, false);
+        if (event.getPlacedBlock().is(Blocks.SNOW)) {
+            // 季節雪へのプレイヤー雪層重ね置きは分離破綻・増殖を防ぐため拒否する（アイテムも消費させない）。
+            event.setCanceled(true);
+            return;
+        }
+        int layers = event.getBlockSnapshot().getState().is(Blocks.SNOW)
+                ? event.getBlockSnapshot().getState().getValue(SnowLayerBlock.LAYERS)
+                : SeasonalSnowChunk.layers(level, pos);
+        handleSeasonalBreak(level, pos, layers, false);
+    }
+
+    private static void onExplosionDetonate(ExplosionEvent.Detonate event) {
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        for (var pos : event.getAffectedBlocks()) {
+            var blockState = level.getBlockState(pos);
+            if (!blockState.is(Blocks.SNOW)) continue;
+            if (!SeasonalSnowChunk.isSeasonal(level, pos)) continue;
+            int layers = blockState.getValue(SnowLayerBlock.LAYERS);
+            handleSeasonalBreak(level, pos, layers, false);
+            // onExplosionHitでの雪玉ドロップを抑止するため、爆発破壊前に空気へ置換する。
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        }
+    }
+
+    private static void onNeighborNotify(BlockEvent.NeighborNotifyEvent event) {
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        if (event.getState().is(Blocks.SNOW)) return;
+        BlockPos pos = event.getPos();
+        int layers = SeasonalSnowChunk.layers(level, pos);
+        if (layers <= 0) return;
+        // 溶岩流・落下ブロック着地等の非プレイヤー置換を捕捉し、追跡解除とSWE減算を行う。
+        handleSeasonalBreak(level, pos, layers, false);
     }
 
     private static void handleSeasonalBreak(ServerLevel level, BlockPos pos, int layers, boolean recordRecent) {
-        SeasonalSnowChunk.unmark(level, pos);
-        double deduct = SeasonalSnowModel.breakDeductionKgM2(layers);
+        int removedLayers = SeasonalSnowChunk.unmark(level, pos);
+        int effectiveLayers = layers > 0 ? layers : removedLayers;
+        if (effectiveLayers <= 0) return;
+        double deduct = SeasonalSnowModel.breakDeductionKgM2(effectiveLayers);
         SeasonalSnowStore.get(level).deductColumnBreak(pos.getX(), pos.getZ(), deduct);
         if (recordRecent) {
             state(level).recentlyBroken.add(pos.asLong());
@@ -204,8 +255,10 @@ public final class SeasonalSnowService {
             }
 
             int columnBudget = AshenFrontierClimate.SEASONAL_SNOW_COLUMNS_PER_TICK.get();
-            if (columnBudget > 0 && st.surface.hasPendingWork() && System.nanoTime() < deadline) {
-                return st.surface.processQueue(level, store, columnBudget, deadline);
+            // 後続のHydrologyService・室内更新を飢餓させないよう、地表反映は残余予算の半分（上限300µs）までに制限する。
+            long surfaceDeadline = Math.min(deadline, budgetStart + Math.min(remaining / 2L, 300_000L));
+            if (columnBudget > 0 && st.surface.hasPendingWork() && System.nanoTime() < surfaceDeadline) {
+                return st.surface.processQueue(level, store, columnBudget, surfaceDeadline);
             }
             return 0;
         } finally {
@@ -310,6 +363,21 @@ public final class SeasonalSnowService {
         double days = weather.time.seconds(frame.tick()) / 86400.0;
         double seasonal = -Math.cos(2.0 * Math.PI * (days / 24.0 - 0.04));
         double dailyPhase = -Math.cos(2.0 * Math.PI * (days + 0.125));
+        commitWeatherStep(st, store, frame, fromTick, toTick, deltaGameSeconds,
+                cell -> weather.model.temperatureWithPhase(cell, seasonal, dailyPhase) + frame.get(cell, WeatherFrame.T));
+    }
+
+    /** テスト・結合検証用：明示的な気温と気象フレームで1区間を適用する。 */
+    static void applyFrameForTest(ServerLevel level, WeatherFrame frame, long fromTick, long toTick,
+                                  double deltaGameSeconds, double temperatureK) {
+        attach(level);
+        commitWeatherStep(state(level), SeasonalSnowStore.get(level), frame, fromTick, toTick,
+                deltaGameSeconds, cell -> temperatureK);
+    }
+
+    private static void commitWeatherStep(LevelState st, SeasonalSnowStore store, WeatherFrame frame,
+                                          long fromTick, long toTick, double deltaGameSeconds,
+                                          IntToDoubleFunction temperatureByCell) {
         double[] nextRaw = st.scratchRaw;
         double[] nextCont = st.scratchCont;
         int[] meltCells = st.scratchMeltCells;
@@ -320,11 +388,12 @@ public final class SeasonalSnowService {
         for (int cell = 0; cell < WeatherFrame.CELLS; cell++) {
             double oldRaw = store.rawSwe(cell);
             double oldCont = store.contaminatedSwe(cell);
+            double oldTotal = oldRaw + oldCont;
             double snowRate = frame.get(cell, WeatherFrame.SNOW);
             boolean contaminated = WeatherState.isContaminatedRain(
                     (int) frame.get(cell, WeatherFrame.EVENTS),
                     frame.get(cell, WeatherFrame.POLLUTION));
-            double tempK = weather.model.temperatureWithPhase(cell, seasonal, dailyPhase) + frame.get(cell, WeatherFrame.T);
+            double tempK = temperatureByCell.applyAsDouble(cell);
             var step = SeasonalSnowModel.step(oldRaw, oldCont, snowRate, contaminated, tempK, deltaGameSeconds);
             nextRaw[cell] = step.rawSweKgM2();
             nextCont[cell] = step.contaminatedSweKgM2();
@@ -334,47 +403,8 @@ public final class SeasonalSnowService {
                 contMelts[meltCount] = step.contaminatedMeltKgM2();
                 meltCount++;
             }
-            if (SeasonalSnowModel.layersForSwe(oldRaw + oldCont) != SeasonalSnowModel.layersForSwe(step.totalSweKgM2())) {
-                st.surface.enqueueCell(cell);
-            }
-        }
-        SeasonalSnowStore.MeltRecord record = meltCount == 0 ? null : new SeasonalSnowStore.MeltRecord(
-                fromTick, toTick,
-                java.util.Arrays.copyOf(meltCells, meltCount),
-                java.util.Arrays.copyOf(rawMelts, meltCount),
-                java.util.Arrays.copyOf(contMelts, meltCount));
-        store.commitInterval(fromTick, toTick, nextRaw, nextCont, record);
-    }
-
-    /** テスト・結合検証用：明示的な気温と気象フレームで1区間を適用する。 */
-    static void applyFrameForTest(ServerLevel level, WeatherFrame frame, long fromTick, long toTick,
-                                  double deltaGameSeconds, double temperatureK) {
-        attach(level);
-        var st = state(level);
-        var store = SeasonalSnowStore.get(level);
-        double[] nextRaw = new double[WeatherFrame.CELLS];
-        double[] nextCont = new double[WeatherFrame.CELLS];
-        int[] meltCells = new int[WeatherFrame.CELLS];
-        double[] rawMelts = new double[WeatherFrame.CELLS];
-        double[] contMelts = new double[WeatherFrame.CELLS];
-        int meltCount = 0;
-        for (int cell = 0; cell < WeatherFrame.CELLS; cell++) {
-            double oldRaw = store.rawSwe(cell);
-            double oldCont = store.contaminatedSwe(cell);
-            double snowRate = frame.get(cell, WeatherFrame.SNOW);
-            boolean contaminated = WeatherState.isContaminatedRain(
-                    (int) frame.get(cell, WeatherFrame.EVENTS),
-                    frame.get(cell, WeatherFrame.POLLUTION));
-            var step = SeasonalSnowModel.step(oldRaw, oldCont, snowRate, contaminated, temperatureK, deltaGameSeconds);
-            nextRaw[cell] = step.rawSweKgM2();
-            nextCont[cell] = step.contaminatedSweKgM2();
-            if (step.rawMeltKgM2() > 0.0 || step.contaminatedMeltKgM2() > 0.0) {
-                meltCells[meltCount] = cell;
-                rawMelts[meltCount] = step.rawMeltKgM2();
-                contMelts[meltCount] = step.contaminatedMeltKgM2();
-                meltCount++;
-            }
-            if (SeasonalSnowModel.layersForSwe(oldRaw + oldCont) != SeasonalSnowModel.layersForSwe(step.totalSweKgM2())) {
+            if (SeasonalSnowModel.layersForSwe(oldTotal) != SeasonalSnowModel.layersForSwe(step.totalSweKgM2())
+                    || (store.hasClearedInCell(cell) && Math.abs(step.totalSweKgM2() - oldTotal) > 1e-9)) {
                 st.surface.enqueueCell(cell);
             }
         }
@@ -398,7 +428,7 @@ public final class SeasonalSnowService {
     static long estimatedMemoryBytes(ServerLevel level) {
         long bytes = SeasonalSnowStore.get(level).estimatedMemoryBytes();
         var st = STATES.get(level);
-        if (st != null) bytes += st.surface.estimatedMemoryBytes();
+        if (st != null) bytes += st.surface.estimatedMemoryBytes(level);
         return bytes;
     }
 

@@ -1,10 +1,13 @@
 package io.github.rs0325.ashenfrontier.climate;
 
 import io.github.rs0325.ashenfrontier.climate.room.RoomAir;
+import io.github.rs0325.ashenfrontier.core.catalog.NatureContent;
 import io.github.rs0325.ashenfrontier.world.BlockWaterIce;
 import io.github.rs0325.ashenfrontier.world.FixedMapData;
 import io.github.rs0325.ashenfrontier.world.MapCoordinates;
+import io.github.rs0325.ashenfrontier.world.MapVersion;
 import io.github.rs0325.ashenfrontier.world.SeasonalSnowZones;
+import io.github.rs0325.ashenfrontier.world.ShelterSoil;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -20,6 +23,7 @@ import net.minecraft.world.level.block.FarmBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.SnowLayerBlock;
+import net.minecraft.world.level.block.SnowyDirtBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -92,14 +96,19 @@ final class SeasonalSnowSurface {
         return activeChunk != NO_CHUNK || !dirtyChunks.isEmpty();
     }
 
-    int pendingChunkCount() {
-        return dirtyChunks.size() + (activeChunk != NO_CHUNK ? 1 : 0);
-    }
-
-    long estimatedMemoryBytes() {
+    long estimatedMemoryBytes(ServerLevel level) {
         long bytes = 128L + dirtyChunks.size() * 16L;
         for (var set : loadedByCell.values()) {
             bytes += 64L + set.size() * 16L;
+            var it = set.iterator();
+            while (it.hasNext()) {
+                long key = it.nextLong();
+                int cx = ChunkPos.getX(key);
+                int cz = ChunkPos.getZ(key);
+                if (level.hasChunk(cx, cz)) {
+                    bytes += SeasonalSnowChunk.estimatedBytes(level.getChunk(cx, cz));
+                }
+            }
         }
         return bytes;
     }
@@ -107,9 +116,11 @@ final class SeasonalSnowSurface {
     /** 最大maxColumns列・deadlineNanos以内でロード中チャンクの地表雪層を更新する。 */
     int processQueue(ServerLevel level, SeasonalSnowStore store, int maxColumns, long deadlineNanos) {
         if (maxColumns <= 0 || !hasPendingWork()) return 0;
-        var mapData = ClimateQuery.mapVersion(level).map(FixedMapData::require).orElse(null);
+        var version = ClimateQuery.mapVersion(level).orElse(null);
+        var mapData = version == null ? null : FixedMapData.require(version);
         var shelterEntrance = SeasonalSnowZones.surfaceEntrance(level);
         var rooms = RoomAir.get(level);
+        var fertileSoil = NatureContent.block("fertile_soil");
         var mutableSnow = new BlockPos.MutableBlockPos();
         var mutableSupport = new BlockPos.MutableBlockPos();
         var scratch = new BlockPos.MutableBlockPos();
@@ -131,17 +142,16 @@ final class SeasonalSnowSurface {
             LevelChunk chunk = level.getChunk(chunkX, chunkZ);
             int minX = chunk.getPos().getMinBlockX();
             int minZ = chunk.getPos().getMinBlockZ();
-            while (columnCursor < 256 && processed < maxColumns) {
-                if ((processed & 7) == 0 && System.nanoTime() >= deadlineNanos) break;
+            while (columnCursor < 256 && processed < maxColumns && System.nanoTime() < deadlineNanos) {
                 int lx = columnCursor & 15;
                 int lz = (columnCursor >> 4) & 15;
                 columnCursor++;
                 processed++;
-                updateColumn(level, chunk, store, mapData, shelterEntrance, rooms,
+                updateColumn(level, chunk, store, version, mapData, shelterEntrance, rooms, fertileSoil,
                         minX + lx, minZ + lz, lx, lz, mutableSnow, mutableSupport, scratch);
             }
             if (columnCursor >= 256) {
-                cleanupStaleTracked(level, chunk, store);
+                cleanupStaleTracked(level, chunk, store, scratch);
                 activeChunk = NO_CHUNK;
                 columnCursor = 0;
             }
@@ -150,7 +160,8 @@ final class SeasonalSnowSurface {
     }
 
     private static void updateColumn(ServerLevel level, LevelChunk chunk, SeasonalSnowStore store,
-                                     FixedMapData mapData, BlockPos shelterEntrance, RoomAir rooms,
+                                     MapVersion version, FixedMapData mapData, BlockPos shelterEntrance,
+                                     RoomAir rooms, Block fertileSoil,
                                      int x, int z, int lx, int lz,
                                      BlockPos.MutableBlockPos snowPos, BlockPos.MutableBlockPos supportPos,
                                      BlockPos.MutableBlockPos scratch) {
@@ -191,66 +202,92 @@ final class SeasonalSnowSurface {
             if (SeasonalSnowChunk.isSeasonal(chunk, snowPos)) {
                 SeasonalSnowChunk.unmark(chunk, snowPos);
                 if (snowState.is(Blocks.SNOW)) {
-                    level.setBlock(snowPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                    setSnowBlock(level, snowPos, supportPos, Blocks.AIR.defaultBlockState(), supportState);
                 }
             }
             return;
         }
 
-        if (!isEligibleColumn(level, chunk, mapData, shelterEntrance, rooms,
+        if (!isEligibleColumn(level, chunk, version, mapData, shelterEntrance, rooms, fertileSoil,
                 x, z, snowPos, supportPos, snowState, supportState, scratch)) {
             if (SeasonalSnowChunk.isSeasonal(chunk, snowPos)) {
                 SeasonalSnowChunk.unmark(chunk, snowPos);
                 if (snowState.is(Blocks.SNOW)) {
-                    level.setBlock(snowPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                    setSnowBlock(level, snowPos, supportPos, Blocks.AIR.defaultBlockState(), supportState);
                 }
             }
             return;
         }
 
         if (snowState.is(Blocks.SNOW) && snowState.getValue(SnowLayerBlock.LAYERS) == targetLayers) {
-            SeasonalSnowChunk.mark(chunk, snowPos);
+            SeasonalSnowChunk.mark(chunk, snowPos, targetLayers);
             return;
         }
-        SeasonalSnowChunk.mark(chunk, snowPos);
-        level.setBlock(snowPos, Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, targetLayers),
-                Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        SeasonalSnowChunk.mark(chunk, snowPos, targetLayers);
+        setSnowBlock(level, snowPos, supportPos,
+                Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, targetLayers), supportState);
+    }
+
+    /** 隣接未ロードチャンクの同期生成を避けつつ、直下の草/ポドゾル/菌糸のSNOWY状態を直接更新する。 */
+    private static void setSnowBlock(ServerLevel level, BlockPos snowPos, BlockPos supportPos,
+                                     BlockState newSnowState, BlockState supportState) {
+        level.setBlock(snowPos, newSnowState, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        if (supportState.hasProperty(SnowyDirtBlock.SNOWY)) {
+            boolean snowy = newSnowState.is(Blocks.SNOW);
+            if (supportState.getValue(SnowyDirtBlock.SNOWY) != snowy) {
+                level.setBlock(supportPos, supportState.setValue(SnowyDirtBlock.SNOWY, snowy),
+                        Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            }
+        }
     }
 
     /** 屋根が後から増設された等で旧S1雪層が屋内化・消失した場合の残留追跡を回収する。 */
-    private static void cleanupStaleTracked(ServerLevel level, LevelChunk chunk, SeasonalSnowStore store) {
+    private static void cleanupStaleTracked(ServerLevel level, LevelChunk chunk, SeasonalSnowStore store,
+                                            BlockPos.MutableBlockPos scratch) {
         if (!SeasonalSnowChunk.hasAny(chunk)) return;
-        for (var pos : SeasonalSnowChunk.snapshot(chunk)) {
-            BlockState state = chunk.getBlockState(pos);
-            if (!state.is(Blocks.SNOW)) {
-                SeasonalSnowChunk.unmark(chunk, pos);
+        int minY = level.getMinBuildHeight();
+        for (long packed : SeasonalSnowChunk.keysArray(chunk)) {
+            int x = BlockPos.getX(packed);
+            int y = BlockPos.getY(packed);
+            int z = BlockPos.getZ(packed);
+            int topY = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15);
+            int targetLayers = SeasonalSnowModel.layersForSwe(store.effectiveColumnSwe(x, z));
+            if (y >= topY && targetLayers > 0) {
+                if (chunk.getBlockState(scratch.set(x, y, z)).is(Blocks.SNOW)) continue;
+                SeasonalSnowChunk.unmark(chunk, scratch);
                 continue;
             }
-            int targetLayers = SeasonalSnowModel.layersForSwe(store.effectiveColumnSwe(pos.getX(), pos.getZ()));
-            int topY = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, pos.getX() & 15, pos.getZ() & 15);
-            if (targetLayers == 0 || pos.getY() < topY) {
-                SeasonalSnowChunk.unmark(chunk, pos);
-                level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            scratch.set(x, y, z);
+            BlockState state = chunk.getBlockState(scratch);
+            SeasonalSnowChunk.unmark(chunk, scratch);
+            if (state.is(Blocks.SNOW)) {
+                BlockPos snowPos = scratch.immutable();
+                BlockPos below = snowPos.below();
+                BlockState belowState = below.getY() >= minY
+                        ? chunk.getBlockState(below)
+                        : Blocks.AIR.defaultBlockState();
+                setSnowBlock(level, snowPos, below, Blocks.AIR.defaultBlockState(), belowState);
             }
         }
     }
 
-    static boolean isEligibleColumn(ServerLevel level, LevelChunk chunk, FixedMapData mapData,
-                                    BlockPos shelterEntrance, RoomAir rooms,
+    static boolean isEligibleColumn(ServerLevel level, LevelChunk chunk, MapVersion version, FixedMapData mapData,
+                                    BlockPos shelterEntrance, RoomAir rooms, Block fertileSoil,
                                     int x, int z, BlockPos snowPos, BlockPos supportPos,
                                     BlockState snowState, BlockState supportState,
                                     BlockPos.MutableBlockPos scratch) {
         if (!snowState.isAir() && !snowState.is(Blocks.SNOW)) return false;
         if (!snowState.getFluidState().isEmpty() || !supportState.getFluidState().isEmpty()) return false;
         if (isPermanentSnowOrIce(supportState)) return false;
-        if (supportState.getBlock() instanceof FarmBlock || supportState.is(Blocks.FARMLAND)) return false;
-        if (supportState.is(Blocks.DIRT_PATH)) return false;
+        if (supportState.getBlock() instanceof FarmBlock || supportState.is(fertileSoil)) return false;
+        if (supportState.is(Blocks.DIRT_PATH) || supportState.getBlock() instanceof TrapDoorBlock) return false;
         if (chunk.getBlockEntity(supportPos) != null) return false;
+        if (ShelterSoil.origin(level, supportPos) != null) return false;
         if (!Blocks.SNOW.defaultBlockState().canSurvive(level, snowPos)) return false;
         if (level.getBrightness(LightLayer.BLOCK, snowPos) >= 12) return false;
 
         if (mapData != null) {
-            if (SeasonalSnowZones.isSnowExcluded(mapData, x, z)) return false;
+            if (SeasonalSnowZones.isSnowExcluded(version, mapData, x, snowPos.getY(), z)) return false;
             if (mapData.waterSurface(x, z) != Integer.MIN_VALUE) return false;
             if (mapData.waterSurface(x + 1, z) != Integer.MIN_VALUE
                     || mapData.waterSurface(x - 1, z) != Integer.MIN_VALUE

@@ -47,6 +47,7 @@ final class SeasonalSnowStore extends SavedData {
     private final double[] contaminatedSwe = new double[WeatherFrame.CELLS];
     private final NavigableMap<Long, MeltRecord> meltRecords = new TreeMap<>();
     private final Long2DoubleOpenHashMap clearedColumns = new Long2DoubleOpenHashMap();
+    private final int[] clearedCountByCell = new int[WeatherFrame.CELLS];
 
     SeasonalSnowStore() {
         clearedColumns.defaultReturnValue(0.0);
@@ -73,8 +74,8 @@ final class SeasonalSnowStore extends SavedData {
         return rawSwe[cell] + contaminatedSwe[cell];
     }
 
-    double clearedDelta(int blockX, int blockZ) {
-        return clearedColumns.get(SeasonalSnowModel.columnKey(blockX, blockZ));
+    boolean hasClearedInCell(int cell) {
+        return clearedCountByCell[cell] > 0;
     }
 
     double effectiveColumnSwe(int blockX, int blockZ) {
@@ -114,6 +115,7 @@ final class SeasonalSnowStore extends SavedData {
                 double cellTotal = rawSwe[cell] + contaminatedSwe[cell];
                 if (cellTotal <= 0.0) {
                     it.remove();
+                    clearedCountByCell[cell] = Math.max(0, clearedCountByCell[cell] - 1);
                 } else if (entry.getDoubleValue() > cellTotal) {
                     entry.setValue(cellTotal);
                 }
@@ -133,15 +135,25 @@ final class SeasonalSnowStore extends SavedData {
         double cellTotal = rawSwe[cell] + contaminatedSwe[cell];
         long key = SeasonalSnowModel.columnKey(blockX, blockZ);
         if (cellTotal <= 0.0) {
-            clearedColumns.remove(key);
+            if (clearedColumns.remove(key) > 0.0) {
+                clearedCountByCell[cell] = Math.max(0, clearedCountByCell[cell] - 1);
+            }
         } else {
             double nextCleared = Math.min(cellTotal, clearedColumns.get(key) + columnDeductKgM2);
-            if (!clearedColumns.containsKey(key) && clearedColumns.size() >= MAX_CLEARED_COLUMNS) {
+            boolean isNew = !clearedColumns.containsKey(key);
+            if (isNew && clearedColumns.size() >= MAX_CLEARED_COLUMNS) {
                 // 上限時は先頭1件を解放してメモリ予算を厳守する。
                 var first = clearedColumns.keySet().longIterator();
-                if (first.hasNext()) clearedColumns.remove(first.nextLong());
+                if (first.hasNext()) {
+                    long evicted = first.nextLong();
+                    clearedColumns.remove(evicted);
+                    int evictedCell = SeasonalSnowModel.cellIndex(
+                            SeasonalSnowModel.columnX(evicted), SeasonalSnowModel.columnZ(evicted));
+                    clearedCountByCell[evictedCell] = Math.max(0, clearedCountByCell[evictedCell] - 1);
+                }
             }
             clearedColumns.put(key, nextCleared);
+            if (isNew) clearedCountByCell[cell]++;
         }
         setDirty();
     }
@@ -196,7 +208,7 @@ final class SeasonalSnowStore extends SavedData {
         return sum;
     }
 
-    /** テスト用：指定セルのSWEとthroughTickを設定する。 */
+    /** テスト用：指定セルのSWEを設定する。 */
     void setCellSwe(int cell, double rawKgM2, double contaminatedKgM2) {
         if (!Double.isFinite(rawKgM2) || rawKgM2 < 0 || !Double.isFinite(contaminatedKgM2) || contaminatedKgM2 < 0) {
             throw new IllegalArgumentException("SWE値が不正です");
@@ -206,14 +218,8 @@ final class SeasonalSnowStore extends SavedData {
         setDirty();
     }
 
-    void setThroughTickForTest(long tick) {
-        if (tick < 0) throw new IllegalArgumentException("throughTickは非負が必要です");
-        this.throughTick = tick;
-        setDirty();
-    }
-
     long estimatedMemoryBytes() {
-        long bytes = WeatherFrame.CELLS * 8L * 2L + 256L; // rawSwe + contaminatedSwe
+        long bytes = WeatherFrame.CELLS * 8L * 2L + WeatherFrame.CELLS * 4L + 256L; // rawSwe + contaminatedSwe + clearedCountByCell
         for (var rec : meltRecords.values()) {
             bytes += rec.estimatedBytes();
         }
@@ -284,18 +290,29 @@ final class SeasonalSnowStore extends SavedData {
             store.meltRecords.put(from, new MeltRecord(from, to, cells, rVals, cVals));
             prevEnd = to;
         }
-        if (tag.contains("cleared_keys")) {
+        boolean hasKeys = tag.contains("cleared_keys");
+        boolean hasVals = tag.contains("cleared_vals");
+        if (hasKeys != hasVals) {
+            throw new IllegalStateException("季節積雪のcleared_keys/cleared_vals片側欠落です");
+        }
+        if (hasKeys) {
             long[] keys = tag.getLongArray("cleared_keys");
             long[] vals = tag.getLongArray("cleared_vals");
             if (keys.length != vals.length || keys.length > MAX_CLEARED_COLUMNS) {
                 throw new IllegalStateException("季節積雪のcleared_columns形式が不正です");
             }
             for (int i = 0; i < keys.length; i++) {
+                if (store.clearedColumns.containsKey(keys[i])) {
+                    throw new IllegalStateException("季節積雪のcleared_keysが重複しています: " + keys[i]);
+                }
                 double v = Double.longBitsToDouble(vals[i]);
                 if (!Double.isFinite(v) || v <= 0.0) {
                     throw new IllegalStateException("季節積雪のcleared値が不正です");
                 }
                 store.clearedColumns.put(keys[i], v);
+                int cell = SeasonalSnowModel.cellIndex(
+                        SeasonalSnowModel.columnX(keys[i]), SeasonalSnowModel.columnZ(keys[i]));
+                store.clearedCountByCell[cell]++;
             }
         }
         return store;

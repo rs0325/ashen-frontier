@@ -56,6 +56,7 @@ public final class SeasonalSnowModel {
     /**
      * 1区間（Δt_GAME秒）の降雪保留とDegree-Day融雪を計算する。
      * 降雪は通常雪/汚染雪へ全量保留し、T > 273.15 Kで M_melt = min(SWE, k_m * (T - 273.15) * Δt_GAME) を差し引く。
+     * 同時降雪＋融雪のみぞれ帯でも区間分割に不変となるよう、異品質混在時は連続ODEの解析解を用いる。
      */
     public static StepResult step(double rawSweKgM2, double contaminatedSweKgM2,
                                   double snowRateKgM2GameSecond, boolean contaminatedSnow,
@@ -65,20 +66,57 @@ public final class SeasonalSnowModel {
                 || !Double.isFinite(temperatureK)) {
             throw new IllegalArgumentException("季節積雪のステップ入力が不正です");
         }
-        double raw = rawSweKgM2;
-        double contaminated = contaminatedSweKgM2;
-        if (snowRateKgM2GameSecond > 0.0 && deltaGameSeconds > 0.0) {
-            double added = snowRateKgM2GameSecond * deltaGameSeconds;
-            if (contaminatedSnow) contaminated += added;
-            else raw += added;
+        if (deltaGameSeconds == 0.0) {
+            return new StepResult(rawSweKgM2, contaminatedSweKgM2, 0.0, 0.0);
         }
-        if (temperatureK > MELT_THRESHOLD_K && deltaGameSeconds > 0.0 && (raw > 0.0 || contaminated > 0.0)) {
-            double potentialMelt = MELT_COEFF_PER_GAME_SECOND * (temperatureK - MELT_THRESHOLD_K) * deltaGameSeconds;
-            var deducted = deduct(raw, contaminated, potentialMelt);
+        double meltRate = temperatureK > MELT_THRESHOLD_K
+                ? MELT_COEFF_PER_GAME_SECOND * (temperatureK - MELT_THRESHOLD_K)
+                : 0.0;
+        double snowAdded = snowRateKgM2GameSecond * deltaGameSeconds;
+        if (meltRate == 0.0) {
+            double nextRaw = contaminatedSnow ? rawSweKgM2 : rawSweKgM2 + snowAdded;
+            double nextCont = contaminatedSnow ? contaminatedSweKgM2 + snowAdded : contaminatedSweKgM2;
+            return new StepResult(nextRaw, nextCont, 0.0, 0.0);
+        }
+        double potentialMelt = meltRate * deltaGameSeconds;
+        if (snowRateKgM2GameSecond == 0.0) {
+            var deducted = deduct(rawSweKgM2, contaminatedSweKgM2, potentialMelt);
             return new StepResult(deducted.rawSweKgM2(), deducted.contaminatedSweKgM2(),
                     deducted.rawDeductedKgM2(), deducted.contaminatedDeductedKgM2());
         }
-        return new StepResult(raw, contaminated, 0.0, 0.0);
+        // 同時降雪＋融雪（みぞれ帯）
+        double total0 = rawSweKgM2 + contaminatedSweKgM2;
+        double totalEnd = total0 + snowAdded - potentialMelt;
+        if (totalEnd <= 0.0) {
+            double rawMelt = contaminatedSnow ? rawSweKgM2 : rawSweKgM2 + snowAdded;
+            double contMelt = contaminatedSnow ? contaminatedSweKgM2 + snowAdded : contaminatedSweKgM2;
+            return new StepResult(0.0, 0.0, rawMelt, contMelt);
+        }
+        double other0 = contaminatedSnow ? rawSweKgM2 : contaminatedSweKgM2;
+        if (other0 <= 0.0) {
+            // 単一品質のみ存在：全融雪がその品質から生じる
+            double nextRaw = contaminatedSnow ? 0.0 : totalEnd;
+            double nextCont = contaminatedSnow ? totalEnd : 0.0;
+            double rawMelt = contaminatedSnow ? 0.0 : potentialMelt;
+            double contMelt = contaminatedSnow ? potentialMelt : 0.0;
+            return new StepResult(nextRaw, nextCont, rawMelt, contMelt);
+        }
+        // 異品質混在の連続ODE解析解: dO/dt = -(M / W(t)) * O(t), W(t) = W0 + (S - M) * t
+        double netRate = snowRateKgM2GameSecond - meltRate;
+        double otherEnd;
+        if (Math.abs(netRate) < 1e-15) {
+            otherEnd = other0 * Math.exp(-potentialMelt / total0);
+        } else {
+            otherEnd = other0 * Math.pow(totalEnd / total0, -meltRate / netRate);
+        }
+        otherEnd = Math.clamp(otherEnd, 0.0, totalEnd);
+        double otherMelt = Math.max(0.0, other0 - otherEnd);
+        double incomingEnd = Math.max(0.0, totalEnd - otherEnd);
+        double incomingMelt = Math.max(0.0, potentialMelt - otherMelt);
+        if (contaminatedSnow) {
+            return new StepResult(otherEnd, incomingEnd, otherMelt, incomingMelt);
+        }
+        return new StepResult(incomingEnd, otherEnd, incomingMelt, otherMelt);
     }
 
     /** 品質比率を保ちながらSWEから非負量だけ差し引く。残量は0未満にならない。 */

@@ -75,6 +75,26 @@ final class SeasonalSnowModelTest {
             assertEquals(wholeMelt.rawMeltKgM2(), sumRawMelt, 1e-11, "splits=" + splits);
             assertEquals(wholeMelt.contaminatedMeltKgM2(), sumContMelt, 1e-11, "splits=" + splits);
         }
+
+        // 3) みぞれ帯(273.65 K)で既存通常雪＋汚染降雪＋融雪が同時発生する区間の分割一致
+        var wholeSleet = SeasonalSnowModel.step(5.0, 0.0, 1.5e-4, true, 273.65, totalDt);
+        for (int splits : new int[]{2, 3, 5, 10}) {
+            raw = 5.0;
+            cont = 0.0;
+            sumRawMelt = 0.0;
+            sumContMelt = 0.0;
+            for (int i = 0; i < splits; i++) {
+                var part = SeasonalSnowModel.step(raw, cont, 1.5e-4, true, 273.65, totalDt / splits);
+                raw = part.rawSweKgM2();
+                cont = part.contaminatedSweKgM2();
+                sumRawMelt += part.rawMeltKgM2();
+                sumContMelt += part.contaminatedMeltKgM2();
+            }
+            assertEquals(wholeSleet.rawSweKgM2(), raw, 1e-10, "sleet splits=" + splits);
+            assertEquals(wholeSleet.contaminatedSweKgM2(), cont, 1e-10, "sleet splits=" + splits);
+            assertEquals(wholeSleet.rawMeltKgM2(), sumRawMelt, 1e-10, "sleet splits=" + splits);
+            assertEquals(wholeSleet.contaminatedMeltKgM2(), sumContMelt, 1e-10, "sleet splits=" + splits);
+        }
     }
 
     @Test
