@@ -391,6 +391,14 @@ public final class KineticBlockEntity extends BlockEntity implements KineticNode
                 KineticNetworkManager.get(level).markTopologyDirty(worldPosition);
             }
             setChanged();
+        } else if (type == KineticPartType.WOODEN_PULLEY && beltPartner != null && Math.abs(current.omegaRadS()) > 1e-4) {
+            // 設計正本 2.4: 織布ベルトの平常定格内摩耗（緩やかに進行し、上限到達で停止・現地修理可能）
+            wearRatio = Math.min(1.0, wearRatio + dtSeconds * (1.0 / 10800.0));
+            if (wearRatio >= 1.0) {
+                wornOut = true;
+                KineticNetworkManager.get(level).markTopologyDirty(worldPosition);
+            }
+            setChanged();
         }
     }
 

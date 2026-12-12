@@ -175,29 +175,31 @@ public final class M5PerformanceGameTests {
                         .setValue(KineticBlock.AXIS, Direction.Axis.Z));
                 totalKineticNodes += 2;
 
-                // 3. 主軸列 (x=1, z=2..17 の 16本 + x=0, z=2..3 の 2本 = 18本)
+                // 3. 主軸列 (x=1, z=2..17 の16本 + z=2の歯車箱から東へ分岐する2本 = 18ノード)
                 for (int dz = 2; dz <= 17; dz++) {
-                    setTracked(level, placedBlocks, netOrigin.offset(1, 0, dz),
-                            KineticsContent.WOODEN_SHAFT.get().defaultBlockState()
-                                    .setValue(KineticBlock.AXIS, Direction.Axis.Z));
+                    BlockState shaftOrBox = dz == 2
+                            ? KineticsContent.WOODEN_GEARBOX.get().defaultBlockState()
+                            : KineticsContent.WOODEN_SHAFT.get().defaultBlockState().setValue(KineticBlock.AXIS, Direction.Axis.Z);
+                    setTracked(level, placedBlocks, netOrigin.offset(1, 0, dz), shaftOrBox);
                     totalKineticNodes++;
                 }
-                for (int dz = 2; dz <= 3; dz++) {
-                    setTracked(level, placedBlocks, netOrigin.offset(0, 0, dz),
-                            KineticsContent.WOODEN_SHAFT.get().defaultBlockState()
-                                    .setValue(KineticBlock.AXIS, Direction.Axis.Z));
-                    totalKineticNodes++;
-                }
+                setTracked(level, placedBlocks, netOrigin.offset(2, 0, 2),
+                        KineticsContent.WOODEN_SHAFT.get().defaultBlockState()
+                                .setValue(KineticBlock.AXIS, Direction.Axis.X));
+                setTracked(level, placedBlocks, netOrigin.offset(3, 0, 2),
+                        KineticsContent.WOODEN_SHAFT.get().defaultBlockState()
+                                .setValue(KineticBlock.AXIS, Direction.Axis.X));
+                totalKineticNodes += 2;
 
                 // 4. 稼働機械2台:
-                //    - millstone (x=0, z=4, FACING=SOUTH → 背面 NORTH=(0,0,3) の軸へ接続)
-                //    - sawmill   (x=1, z=18, FACING=SOUTH → 背面 NORTH=(1,0,17) の軸へ接続)
-                BlockPos millPos = netOrigin.offset(0, 0, 4);
+                //    - millstone (x=4, z=2, FACING=EAST → 背面 WEST=(3,0,2) の1:2増速軸へ接続)
+                //    - sawmill   (x=1, z=18, FACING=SOUTH → 背面 NORTH=(1,0,17) の1:2増速軸へ接続)
+                BlockPos millPos = netOrigin.offset(4, 0, 2);
                 setTracked(level, placedBlocks, millPos, KineticsContent.MILLSTONE.get().defaultBlockState()
-                        .setValue(RotaryProcessorBlock.FACING, Direction.SOUTH));
+                        .setValue(RotaryProcessorBlock.FACING, Direction.EAST));
                 var millBe = (RotaryProcessorBlockEntity) level.getBlockEntity(millPos);
                 millBe.recordOperator(player);
-                millBe.insert(level, Direction.UP, new ItemStack(M5IntegrationGameTests.coreItem("pebble"), 64), false);
+                millBe.insert(level, Direction.UP, new ItemStack(M5IntegrationGameTests.coreItem("barley_grain"), 64), false);
                 machines.add(millBe);
                 totalKineticNodes++;
 
@@ -213,16 +215,7 @@ public final class M5PerformanceGameTests {
                 machines.add(sawBe);
                 totalKineticNodes++;
 
-                // 5. 稼働搬送4スパン/網:
-                //    (a) beltスパン1 (x=2..5, y=0, z=6, FACING=EAST, 4B): x=2,z=6 の北面(2,0,5)?
-                //        いや、主軸列は x=1, z=2..17 (AXIS=Z) なので、belt の進行方向を EAST (側面=NORTH/SOUTH) ではなく
-                //        主軸(AXIS=Z)へ直接側面接続するには belt FACING=EAST かつ側面 NORTH=(1,0,z) に軸...
-                //        x=1 の軸は AXIS=Z なので、NORTH/SOUTH 面が同軸ポート！
-                //        よって belt を x=1, y=0, z=19 に置けないので、主軸列 x=1, z=6 と z=12 に
-                //        wooden_gearbox ではなく、x=2, z=6 に belt(FACING=SOUTH, 側面 WEST=(1,0,6)?) は AXIS=X が必要。
-                //        一番確実: x=1, z=6 と x=1, z=12 の2本の軸を wooden_gearbox に置き換え（ノード数は同じ18のまま！）、
-                //        その東隣 x=2, z=6 と x=2, z=12 に belt(FACING=SOUTH, 4B) を配置すれば、
-                //        belt の側面 WEST が gearbox の EAST ポート(AXIS=X)へ直結する！
+                // 5. 稼働搬送4スパン/網: 主軸上の歯車箱2箇所から4Bコンベア2スパンを側面駆動し、製材機下へシュート＋仕分け器を接続
                 for (int b = 0; b < 2; b++) {
                     int bz = (b == 0) ? 6 : 12;
                     BlockPos gbPos = netOrigin.offset(1, 0, bz);
@@ -272,6 +265,10 @@ public final class M5PerformanceGameTests {
             var kmgr = KineticNetworkManager.get(level);
             kmgr.flushNow();
 
+            helper.assertTrue(kmgr.networkCount() >= NETWORK_COUNT && kmgr.totalNodeCount() >= 200,
+                    "KineticNetworkManager 上で8動力網・200ノード以上が実管理されていること: nets="
+                            + kmgr.networkCount() + " nodes=" + kmgr.totalNodeCount());
+
             for (var m : machines) {
                 helper.assertTrue(Math.abs(m.omegaRadS()) >= 1.0,
                         "全16機械が回転稼働状態であること: pos=" + m.getBlockPos() + " omega=" + m.omegaRadS());
@@ -280,6 +277,9 @@ public final class M5PerformanceGameTests {
             long[] wallNanos = new long[MEASURE_TICKS];
             long[] cpuNanos = new long[MEASURE_TICKS];
             int totalTicks = PREP_TICKS + MEASURE_TICKS;
+            int beltRecycled = 0;
+            int millOutputsExtracted = 0;
+            int crateExtracted = 0;
 
             for (int tick = 1; tick <= totalTicks; tick++) {
                 M5IntegrationGameTests.advanceGameTime(level, 1);
@@ -318,38 +318,50 @@ public final class M5PerformanceGameTests {
                         BlockPos headPos = belt.getBlockPos().south(3);
                         if (level.getBlockEntity(headPos) instanceof BeltConveyorBlockEntity head && !head.item().isEmpty()) {
                             ItemStack taken = head.extract(level, Direction.SOUTH, 64, false);
-                            if (!taken.isEmpty()) belt.insert(level, Direction.UP, taken, false);
+                            if (!taken.isEmpty()) {
+                                beltRecycled += taken.getCount();
+                                belt.insert(level, Direction.UP, taken, false);
+                            }
                         }
                     }
                     for (var crate : sinkCrates) {
                         if (crate.inventory().totalMassKg() > 24.0) {
-                            crate.extract(level, Direction.DOWN, 64, false);
+                            ItemStack taken = crate.extract(level, Direction.DOWN, 64, false);
+                            crateExtracted += taken.getCount();
                         }
                     }
                     for (var m : machines) {
                         if (m.station().input(0).getCount() < 16) {
                             ItemStack refill = m.kind() == RotaryProcessorBlock.Kind.MILLSTONE
-                                    ? new ItemStack(M5IntegrationGameTests.coreItem("pebble"), 32)
+                                    ? new ItemStack(M5IntegrationGameTests.coreItem("barley_grain"), 32)
                                     : new ItemStack(Items.OAK_LOG, 32);
                             m.insert(level, Direction.UP, refill, false);
                         }
                         if (m.kind() == RotaryProcessorBlock.Kind.MILLSTONE && !m.station().output(0).isEmpty()) {
-                            m.extract(level, Direction.DOWN, 64, false);
+                            ItemStack taken = m.extract(level, Direction.DOWN, 64, false);
+                            millOutputsExtracted += taken.getCount();
                         }
                     }
                 }
             }
 
-            // 機能検証: 全搬送スパンと全機械が実際に仕事をしたこと
+            // 機能検証: 全搬送スパンと全機械が実際に加工・移送を完了したこと
+            int sinkCrateStored = 0;
+            for (var crate : sinkCrates) {
+                for (ItemStack s : crate.inventory().rawItems()) {
+                    if (!s.isEmpty()) sinkCrateStored += s.getCount();
+                }
+            }
             for (var belt : beltControllers) {
-                helper.assertTrue(belt.executedTickCount() > 0, "コンベアスパンが実稼働していること");
+                helper.assertTrue(belt.executedTickCount() > 0 && belt.wearRatio() > 0.0,
+                        "コンベアスパンが実稼働し織布ベルト平常摩耗も進行していること");
             }
-            for (var chute : chutes) {
-                helper.assertTrue(chute.executedTickCount() > 0, "シュートが実稼働していること");
-            }
-            for (var sorter : sorters) {
-                helper.assertTrue(sorter.executedTickCount() > 0, "仕分け器が実稼働していること");
-            }
+            helper.assertTrue(beltRecycled >= 16,
+                    "16コンベアスパンで実際に荷物が終端まで移送・循環したこと: recycled=" + beltRecycled);
+            helper.assertTrue(millOutputsExtracted >= 8,
+                    "8台の石臼が実際に加工出力を生成したこと: millOutputs=" + millOutputsExtracted);
+            helper.assertTrue(sinkCrateStored + crateExtracted >= 16,
+                    "8台の製材機→シュート→仕分け器→収納箱で実製品が回収されたこと: total=" + (sinkCrateStored + crateExtracted));
 
             Arrays.sort(wallNanos);
             Arrays.sort(cpuNanos);

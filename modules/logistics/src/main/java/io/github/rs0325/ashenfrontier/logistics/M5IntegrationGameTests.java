@@ -36,6 +36,7 @@ import io.github.rs0325.ashenfrontier.kinetics.WindmillBlockEntity;
 import io.github.rs0325.ashenfrontier.kinetics.network.KineticNetworkManager;
 import io.github.rs0325.ashenfrontier.kinetics.network.KineticStatus;
 import io.github.rs0325.ashenfrontier.primitive.FuelStillEntity;
+import io.github.rs0325.ashenfrontier.primitive.PotteryProperties;
 import io.github.rs0325.ashenfrontier.primitive.PrimitiveContent;
 import io.github.rs0325.ashenfrontier.primitive.ThermalStationEntity;
 import net.minecraft.core.BlockPos;
@@ -66,6 +67,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -119,7 +121,7 @@ public final class M5IntegrationGameTests {
         var team = TeamData.get(level.getServer()).ensurePersonalTeam(player);
         var progress = ResearchProgress.get(level.getServer());
         for (String id : List.of(
-                "t0/stoneworking", "t0/fiberworking", "t0/pottery", "t0/cultivation",
+                "t0/stoneworking", "t0/fiberworking", "t0/fire", "t0/pottery", "t0/water_supply", "t0/water_treatment", "t0/cultivation",
                 "t1/rotary_fundamentals", "t1/power_transmission", "t1/rotary_processing",
                 "t1/natural_prime_movers", "t1/automated_logistics")) {
             progress.unlock(team.id(), AshenFrontierCore.id(id).toString());
@@ -165,7 +167,7 @@ public final class M5IntegrationGameTests {
         return MaterialData.get(stack.getItem()).map(MaterialData::massKg).orElse(0.0) * stack.getCount();
     }
 
-    @GameTest(template = "empty", templateNamespace = AshenFrontierLogistics.MOD_ID, batch = "m5_integration")
+    @GameTest(template = "empty", templateNamespace = AshenFrontierLogistics.MOD_ID, batch = "m5_stations")
     public static void allSevenStationsRespectSideRoutingAndProtectUnprocessedItems(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos base = helper.absolutePos(new BlockPos(2, 2, 2));
@@ -183,16 +185,18 @@ public final class M5IntegrationGameTests {
             BlockPos rackPos = base.east(2);
             BlockPos stillPos = base.east(4);
             BlockPos compostPos = base.east(6);
-            BlockPos millPos = base.south(2);
-            BlockPos sawPos = base.south(2).east(2);
-            BlockPos relicSawPos = base.south(2).east(4);
+            BlockPos millPos = base.offset(0, 8, 8);
+            BlockPos sawPos = base.offset(7, 8, 8);
+            BlockPos relicSawPos = base.offset(14, 8, 8);
 
             level.setBlock(hearthPos, PrimitiveContent.HEARTH.get().defaultBlockState(), Block.UPDATE_ALL);
             level.setBlock(rackPos, PrimitiveContent.DRYING_RACK.get().defaultBlockState(), Block.UPDATE_ALL);
             level.setBlock(stillPos, PrimitiveContent.FUEL_STILL.get().defaultBlockState(), Block.UPDATE_ALL);
             level.setBlock(compostPos, coreBlock("compost_bin").defaultBlockState(), Block.UPDATE_ALL);
-            level.setBlock(millPos, KineticsContent.MILLSTONE.get().defaultBlockState(), Block.UPDATE_ALL);
-            level.setBlock(sawPos, KineticsContent.SAWMILL.get().defaultBlockState(), Block.UPDATE_ALL);
+            level.setBlock(millPos, KineticsContent.MILLSTONE.get().defaultBlockState()
+                    .setValue(RotaryProcessorBlock.FACING, Direction.SOUTH), Block.UPDATE_ALL);
+            level.setBlock(sawPos, KineticsContent.SAWMILL.get().defaultBlockState()
+                    .setValue(RotaryProcessorBlock.FACING, Direction.SOUTH), Block.UPDATE_ALL);
             level.setBlock(relicSawPos, RelicContent.block("damaged_sawmill").defaultBlockState()
                     .setValue(RelicEquipmentBlock.FACING, Direction.SOUTH), Block.UPDATE_ALL);
 
@@ -212,7 +216,9 @@ public final class M5IntegrationGameTests {
                     "hearth 側面は湿った燃料を拒否すること");
             helper.assertTrue(hearthEp.insert(level, Direction.NORTH, new ItemStack(PrimitiveContent.item("tinder"), 3), false).isEmpty(),
                     "hearth 側面は乾燥した tinder を燃料スロットへ受け入れること");
-            helper.assertTrue(hearthEp.insert(level, Direction.UP, new ItemStack(PrimitiveContent.item("dried_pot"), 1), false).isEmpty(),
+            ItemStack driedPot = new ItemStack(PrimitiveContent.item("dried_pot"), 1);
+            driedPot.set(PotteryProperties.FORM.get(), "pot");
+            helper.assertTrue(hearthEp.insert(level, Direction.UP, driedPot, false).isEmpty(),
                     "hearth 上面は加工原料を受け入れること");
             helper.assertTrue(hearthEp.insert(level, Direction.DOWN, new ItemStack(PrimitiveContent.item("dried_pot"), 1), false).getCount() == 1,
                     "hearth 下面からの搬入は拒否されること");
@@ -236,14 +242,16 @@ public final class M5IntegrationGameTests {
 
             // 4. drying_rack: 上面/側面=原料、下面=完成品抽出のみ
             var rackEp = LogisticsEndpoint.Registry.find(level, rackPos, Direction.UP).orElseThrow();
-            helper.assertTrue(rackEp.insert(level, Direction.WEST, new ItemStack(PrimitiveContent.item("green_pot"), 1), false).isEmpty(),
+            ItemStack greenPot = new ItemStack(PrimitiveContent.item("green_pot"), 1);
+            greenPot.set(PotteryProperties.FORM.get(), "pot");
+            helper.assertTrue(rackEp.insert(level, Direction.WEST, greenPot, false).isEmpty(),
                     "drying_rack 側面は原料を受け入れること");
             helper.assertTrue(rackEp.insert(level, Direction.DOWN, new ItemStack(PrimitiveContent.item("green_pot"), 1), false).getCount() == 1,
                     "drying_rack 下面からの搬入は拒否されること");
             helper.assertTrue(rackEp.extract(level, Direction.DOWN, 64, false).isEmpty(),
                     "drying_rack 下面は未乾燥原料を抜き取らないこと");
 
-            // 5. compost_bin: 残渣2個投入＋給水→熟成→完成堆肥のみ下面抽出
+            // 5. compost_bin: 残渣2個投入＋給水→熟成→完成堆肥のextract(UP)拒否＆extract(DOWN)成功
             var compostEp = LogisticsEndpoint.Registry.find(level, compostPos, Direction.UP).orElseThrow();
             helper.assertTrue(compostEp.insert(level, Direction.UP, new ItemStack(Items.OAK_LOG, 1), false).getCount() == 1,
                     "compost_bin は作物残渣以外を拒否すること");
@@ -255,11 +263,63 @@ public final class M5IntegrationGameTests {
             compostBe.waterTank().fill(player, AshenFrontierCore.id("clean_water"), 0.5);
             advanceGameTime(level, 24000L * 5);
             compostBe.getClass().getMethod("work").invoke(compostBe);
+            helper.assertTrue(compostEp.extract(level, Direction.UP, 64, false).isEmpty(),
+                    "compost_bin 完成品があっても上面 extract は拒否されること");
             ItemStack compostOut = compostEp.extract(level, Direction.DOWN, 64, false);
             helper.assertTrue(compostOut.is(coreItem("compost")) && compostOut.getCount() == 1,
                     "compost_bin 熟成完了後に下面から完成堆肥を抽出できること");
 
-            // 6. millstone / sawmill: 触媒鋸刃の誤搬入・誤抜取り防止と実右クリック装着
+            // 5b. hearth / drying_rack / fuel_still で完成品があるときの extract(UP) 拒否＆extract(DOWN) 成功
+            var hearthBe = (ThermalStationEntity) level.getBlockEntity(hearthPos);
+            var hearthTag = hearthBe.saveWithFullMetadata(level.registryAccess());
+            hearthTag.putBoolean("lit", true);
+            hearthTag.putDouble("temperature_k", 1050.0);
+            hearthTag.putDouble("fuel_j", 120_000_000.0);
+            hearthTag.putString("fuel_profile", "ashen_frontier:dry_wood");
+            hearthTag.putDouble("heating_value", 16_000_000.0);
+            hearthTag.putLong("last_tick", level.getGameTime());
+            hearthBe.loadWithComponents(hearthTag, level.registryAccess());
+            level.addNewPlayer(player);
+            rightClick(level, player, hearthPos, Direction.UP, ItemStack.EMPTY, false);
+            rightClick(level, player, rackPos, Direction.UP, ItemStack.EMPTY, false);
+            var stillBe = (FuelStillEntity) level.getBlockEntity(stillPos);
+            stillBe.waterTank().fill(player, AshenFrontierCore.id("contaminated_water"), 4.0);
+            var stillTag = stillBe.saveWithFullMetadata(level.registryAccess());
+            stillTag.putBoolean("lit", true);
+            stillTag.putDouble("fuel_j", 120_000_000.0);
+            stillTag.putString("fuel_profile", "ashen_frontier:dry_wood");
+            stillTag.putDouble("heating_value", 16_000_000.0);
+            stillTag.putLong("last_tick", level.getGameTime());
+            stillBe.loadWithComponents(stillTag, level.registryAccess());
+            rightClick(level, player, stillPos, Direction.UP, ItemStack.EMPTY, false);
+
+            for (int step = 0; step < 45; step++) {
+                advanceGameTime(level, 600);
+                hearthBe.work();
+                ((ThermalStationEntity) level.getBlockEntity(rackPos)).work();
+                stillBe.work();
+            }
+            // fuel_still は約9,753実秒（195,060 tick）を要するため追加で蒸留完了まで進める
+            for (int step = 0; step < 32; step++) {
+                advanceGameTime(level, 6000);
+                stillBe.work();
+            }
+            helper.assertTrue(hearthEp.extract(level, Direction.UP, 64, false).isEmpty(),
+                    "hearth 完成品があっても上面 extract は拒否されること");
+            helper.assertTrue(hearthEp.extract(level, Direction.DOWN, 64, false).is(PrimitiveContent.item("ceramic_pot")),
+                    "hearth 焼成完了後に下面から完成品 ceramic_pot を抽出できること");
+            helper.assertTrue(rackEp.extract(level, Direction.UP, 64, false).isEmpty(),
+                    "drying_rack 完成品があっても上面 extract は拒否されること");
+            helper.assertTrue(rackEp.extract(level, Direction.DOWN, 64, false).is(PrimitiveContent.item("dried_pot")),
+                    "drying_rack 乾燥完了後に下面から完成品 dried_pot を抽出できること");
+            helper.assertTrue(stillEp.extract(level, Direction.UP, 64, false).isEmpty(),
+                    "fuel_still 完成品があっても上面 extract は拒否されること");
+            helper.assertTrue(stillEp.extract(level, Direction.DOWN, 64, false).is(PrimitiveContent.item("ceramic_pot")),
+                    "fuel_still 蒸留完了後に下面から完成品 ceramic_pot を抽出できること");
+
+            // 6. millstone / sawmill: 触媒鋸刃の誤搬入・誤抜取り防止、実右クリック装着、完成品抽出＆UP拒否
+            var millBe = (RotaryProcessorBlockEntity) level.getBlockEntity(millPos);
+            millBe.recordOperator(player);
             var millEp = LogisticsEndpoint.Registry.find(level, millPos, Direction.UP).orElseThrow();
             helper.assertTrue(millEp.insert(level, Direction.UP, new ItemStack(coreItem("barley_grain"), 10), false).isEmpty(),
                     "millstone 上面は原料を受け入れること");
@@ -280,7 +340,7 @@ public final class M5IntegrationGameTests {
             helper.assertTrue(sawEp.extract(level, Direction.DOWN, 64, false).isEmpty(),
                     "sawmill 下面は未加工原木も触媒鋸刃も抜き取らないこと");
 
-            // 7. damaged_sawmill: 実右クリック修復後にのみ LogisticsEndpoint が開き原料投入・誤抜取り防止が効く
+            // 7. damaged_sawmill: 実右クリック修復、Shift+右クリック隣接設置素通し、非プレイヤー撤去後始末
             helper.assertTrue(LogisticsEndpoint.Registry.find(level, relicSawPos, Direction.UP).isEmpty(),
                     "未修復 damaged_sawmill には搬送窓口が開かないこと");
             var relicEntity = (RelicEquipmentEntity) level.getBlockEntity(relicSawPos);
@@ -301,6 +361,16 @@ public final class M5IntegrationGameTests {
             DamagedSawmillHandler.interact(level, relicEntity, player, InteractionHand.MAIN_HAND, Direction.UP);
             helper.assertTrue(DamagedSawmillHandler.isRepaired(relicEntity), "damaged_sawmill の修復が完了すること");
 
+            // Shift+右クリックでブロックアイテム（軸等）を隣接設置できること（イベントをキャンセルしない）
+            player.setShiftKeyDown(true);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(KineticsContent.item("wooden_shaft"), 1));
+            var placeEvent = new PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, relicSawPos,
+                    new BlockHitResult(Vec3.atCenterOf(relicSawPos), Direction.NORTH, relicSawPos, false));
+            NeoForge.EVENT_BUS.post(placeEvent);
+            player.setShiftKeyDown(false);
+            helper.assertTrue(!placeEvent.isCanceled(),
+                    "damaged_sawmill への Shift+右クリックで軸などのブロック隣接設置が阻害されないこと");
+
             var relicEp = LogisticsEndpoint.Registry.find(level, relicSawPos, Direction.UP).orElseThrow();
             helper.assertTrue(relicEp.insert(level, Direction.UP, new ItemStack(Items.OAK_LOG, 1), false).isEmpty(),
                     "修復済み damaged_sawmill 上面は原木を受け入れること");
@@ -308,6 +378,56 @@ public final class M5IntegrationGameTests {
                     "修復済み damaged_sawmill 下面からの搬入は拒否されること");
             helper.assertTrue(relicEp.extract(level, Direction.DOWN, 64, false).isEmpty(),
                     "修復済み damaged_sawmill 下面は未加工原木を抜き取らないこと");
+
+            // millstone / sawmill / damaged_sawmill に風車で実加工させて完成品の extract(UP) 拒否＆extract(DOWN) 成功を確認
+            for (BlockPos mPos : List.of(millPos, sawPos, relicSawPos)) {
+                BlockPos windPos = mPos.north(2);
+                BlockPos sPos = mPos.north();
+                level.setBlock(sPos, KineticsContent.WOODEN_SHAFT.get().defaultBlockState()
+                        .setValue(KineticBlock.AXIS, Direction.Axis.Z), Block.UPDATE_ALL);
+                level.setBlock(windPos, KineticsContent.WINDMILL.get().defaultBlockState()
+                        .setValue(WindmillBlock.FACING, Direction.NORTH), Block.UPDATE_ALL);
+            }
+            // 風あり環境で一括駆動
+            Consumer<EnvironmentQuery> windEnv = q -> {
+                if (q.level() == level) {
+                    q.provide(new EnvironmentSample(q.startTick(), q.endTick(), 24000L, 298.15,
+                            101_325.0, 0.45, 0.0, 0.0, Optional.empty(), false, true, 0.0, 7.0));
+                }
+            };
+            NeoForge.EVENT_BUS.unregister(env);
+            NeoForge.EVENT_BUS.addListener(windEnv);
+            try {
+                for (BlockPos mPos : List.of(millPos, sawPos, relicSawPos)) {
+                    ((WindmillBlockEntity) level.getBlockEntity(mPos.north(2))).evaluateNow(level);
+                }
+                KineticNetworkManager.get(level).flushNow();
+                for (int t = 1; t <= 1600; t++) {
+                    advanceGameTime(level, 1);
+                    NeoForge.EVENT_BUS.post(new LevelTickEvent.Post(() -> true, level));
+                }
+                helper.assertTrue(millEp.extract(level, Direction.UP, 64, false).isEmpty(),
+                        "millstone 完成品があっても上面 extract は拒否されること");
+                helper.assertTrue(millEp.extract(level, Direction.DOWN, 64, false).is(coreItem("grain_meal")),
+                        "millstone 製粉完了後に下面から grain_meal を抽出できること");
+                helper.assertTrue(sawEp.extract(level, Direction.UP, 64, false).isEmpty(),
+                        "sawmill 完成品があっても上面 extract は拒否されること");
+                helper.assertTrue(sawEp.extract(level, Direction.DOWN, 64, false).is(KineticsContent.item("timber_board")),
+                        "sawmill 製材完了後に下面から timber_board を抽出できること");
+                helper.assertTrue(relicEp.extract(level, Direction.UP, 64, false).isEmpty(),
+                        "damaged_sawmill 完成品があっても上面 extract は拒否されること");
+                helper.assertTrue(relicEp.extract(level, Direction.DOWN, 64, false).is(KineticsContent.item("timber_board")),
+                        "damaged_sawmill 製材完了後に下面から timber_board を抽出できること");
+
+                // 非プレイヤー撤去（爆発・setBlock相当）で残存収納物がドロップし動力網負荷も後始末されること
+                relicEp.insert(level, Direction.UP, new ItemStack(Items.OAK_LOG, 1), false);
+                level.setBlock(relicSawPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                var dropped = level.getEntitiesOfClass(ItemEntity.class, new AABB(relicSawPos).inflate(1.5));
+                helper.assertTrue(dropped.stream().anyMatch(e -> e.getItem().is(Items.OAK_LOG)),
+                        "修復済み damaged_sawmill の非プレイヤー撤去時に収納原木がドロップすること");
+            } finally {
+                NeoForge.EVENT_BUS.unregister(windEnv);
+            }
 
             helper.succeed();
         } catch (ReflectiveOperationException e) {
@@ -444,7 +564,6 @@ public final class M5IntegrationGameTests {
             var inputChute = (WoodenChuteBlockEntity) level.getBlockEntity(inputChutePos);
             var outChute = (WoodenChuteBlockEntity) level.getBlockEntity(outChutePos);
             var belt0 = (BeltConveyorBlockEntity) level.getBlockEntity(belt0Pos);
-            var kmgr = KineticNetworkManager.get(level);
 
             for (int t = 1; t <= 3200; t++) {
                 advanceGameTime(level, 1);
@@ -544,16 +663,24 @@ public final class M5IntegrationGameTests {
             helper.assertTrue(Math.abs(millBe.omegaRadS()) >= 1.0,
                     "帆布風車で石臼が稼働角速度へ達すること: omega=" + millBe.omegaRadS());
 
-            var kmgr = KineticNetworkManager.get(level);
             var outChute = (WoodenChuteBlockEntity) level.getBlockEntity(outChutePos);
             var sorterBe = (MechanicalSorterBlockEntity) level.getBlockEntity(sorterPos);
             var compostOutChute = (WoodenChuteBlockEntity) level.getBlockEntity(compostOutChutePos);
             var productCrate = (WoodenCrateBlockEntity) level.getBlockEntity(productCratePos);
 
-            // --- Part A: 大麦 → 石臼製粉 → grain_meal 自動搬出時の StationFoodAging 整合 ---
+            // --- Part A: 大麦 → 石臼製粉 → grain_meal 自動搬出時の StationFoodAging 整合 & simulate一致検証 ---
             long t0 = level.getGameTime();
+            ItemStack staleBarley = new ItemStack(coreItem("barley_grain"), 1);
+            staleBarley.set(ItemProperties.ROT, new ItemProperties.Rot(Math.max(0L, t0 - 200), Math.max(0L, t0 - 100), 0.0));
+            if (t0 >= 100) {
+                helper.assertTrue(millBe.insert(level, Direction.UP, staleBarley, true).getCount() == 1
+                                && millBe.insert(level, Direction.UP, staleBarley, false).getCount() == 1,
+                        "未確定の古い ROT 食品は simulate=true/false の両方で拒否されること");
+            }
             ItemStack barley = new ItemStack(coreItem("barley_grain"), 10);
             barley.set(ItemProperties.ROT, new ItemProperties.Rot(t0, t0, 0.0));
+            helper.assertTrue(millBe.insert(level, Direction.UP, barley, true).isEmpty(),
+                    "現在時刻確定済み大麦は simulate=true で受入可と判定されること");
             helper.assertTrue(millBe.insert(level, Direction.UP, barley, false).isEmpty(),
                     "ROT付き大麦を石臼へ自動搬入できること");
 
@@ -570,18 +697,31 @@ public final class M5IntegrationGameTests {
             helper.assertTrue(meal.is(coreItem("grain_meal")),
                     "大麦から製粉された grain_meal が本線箱へ自動搬出されること: actual=" + meal);
             var rot1 = meal.get(ItemProperties.ROT);
-            helper.assertTrue(rot1 != null && rot1.referenceSeconds() > 0.0 && rot1.lastCalculatedAt() > t0,
-                    "搬出された grain_meal の腐敗進行が巻き戻らず進行していること: rot=" + rot1);
+            helper.assertTrue(rot1 != null && rot1.referenceSeconds() > 0.0 && rot1.lastCalculatedAt() == level.getGameTime(),
+                    "搬出された grain_meal の腐敗進行が巻き戻らず現在時刻で確定していること: rot=" + rot1);
 
-            // さらに別設備（drying_rack）へ搬入→時間経過→搬出で非減少・二重加算なしを確認
+            // さらに別設備（drying_rack）へ搬入→時間経過→実回収で非減少・二重加算なしを確認
             var rackBe = (ThermalStationEntity) level.getBlockEntity(rackPos);
+            helper.assertTrue(rackBe.insert(level, Direction.UP, meal, true).isEmpty(),
+                    "grain_meal の乾燥棚 simulate=true 搬入判定が通ること");
             helper.assertTrue(rackBe.insert(level, Direction.UP, meal, false).isEmpty(),
                     "grain_meal を乾燥棚へ搬入できること");
             advanceGameTime(level, 400);
-            long tBeforeTake = level.getGameTime();
-            // 乾燥棚の入力スロットから未加工品が抜き取られないことも同時に確認
             helper.assertTrue(rackBe.extract(level, Direction.DOWN, 1, false).isEmpty(),
                     "乾燥棚の未完了入力スロットは extract で抜き取られないこと");
+            // プレイヤーが Shift+側面右クリックで回収したとき、腐敗進行が rot1 より非減少で現在時刻に確定すること
+            player.getInventory().clearContent();
+            rightClick(level, player, rackPos, Direction.NORTH, ItemStack.EMPTY, true);
+            ItemStack recoveredMeal = ItemStack.EMPTY;
+            for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+                ItemStack s = player.getInventory().getItem(i);
+                if (s.is(coreItem("grain_meal"))) { recoveredMeal = s; break; }
+            }
+            helper.assertTrue(!recoveredMeal.isEmpty(), "乾燥棚から grain_meal を回収できること");
+            var rot2 = recoveredMeal.get(ItemProperties.ROT);
+            helper.assertTrue(rot2 != null && rot2.referenceSeconds() >= rot1.referenceSeconds()
+                            && rot2.lastCalculatedAt() == level.getGameTime(),
+                    "乾燥棚滞在後の腐敗進行 ρ が非減少かつ現在時刻に確定していること: rot1=" + rot1 + " rot2=" + rot2);
 
             // --- Part B: 大豆48個（2バッチ） → 石臼搾油 → plant_oil と crop_residue 自動分離 → compost_bin 投入＆熟成＆搬出 ---
             helper.assertTrue(millBe.insert(level, Direction.UP, new ItemStack(coreItem("soybean"), 48), false).isEmpty(),
@@ -671,21 +811,33 @@ public final class M5IntegrationGameTests {
             beltBe.insert(level, Direction.UP, new ItemStack(PrimitiveContent.item("tinder"), 4), false);
             hearthBe.insert(level, Direction.NORTH, new ItemStack(PrimitiveContent.item("tinder"), 5), false);
             hearthBe.waterTank().fill(player, AshenFrontierCore.id("clean_water"), 2.0);
-            pumpBe.waterTank().fill(player, AshenFrontierCore.id("raw_water"), 4.0);
 
             wheelBe.evaluateNow(level);
             KineticNetworkManager.get(level).flushNow();
+            // 動力ポンプを実際に稼働させて WaterSources 台帳から採水する
+            long riverBeforePump = WaterSources.remainingMg(level, RIVER).orElseThrow();
+            for (int t = 1; t <= 120; t++) {
+                advanceGameTime(level, 1);
+                NeoForge.EVENT_BUS.post(new LevelTickEvent.Post(() -> true, level));
+            }
+            long pumpedMg = WaterMass.fromKg(pumpBe.waterTank().contents().massKg());
+            long riverAfterPump = WaterSources.remainingMg(level, RIVER).orElseThrow();
+            helper.assertTrue(pumpedMg > 0 && riverAfterPump == riverBeforePump - pumpedMg,
+                    "動力ポンプが WaterSources 台帳から原子的に採水していること: pumped=" + pumpedMg);
+
             double omegaBefore = wheelBe.omegaRadS();
             helper.assertTrue(Math.abs(omegaBefore) > 0.5, "保存前に水車動力網が回転していること");
 
             double massBefore = crateBe.inventory().totalMassKg()
                     + itemMassKg(beltBe.item())
-                    + 5 * 0.1; // hearth 燃料 tinder 5個
+                    + itemMassKg(hearthBe.fuel());
             long waterMgBefore = WaterMass.fromKg(hearthBe.waterTank().contents().massKg())
-                    + WaterMass.fromKg(pumpBe.waterTank().contents().massKg());
+                    + WaterMass.fromKg(pumpBe.waterTank().contents().massKg())
+                    + riverAfterPump;
 
-            // NBT 保存 + チャンクアンロード/リロード相当の復元
+            // NBT 保存 + チャンクアンロード/リロード相当の実BE復元（水車含む全BEを新規loadStaticで復元）
             var reg = level.registryAccess();
+            CompoundTag wheelTag = wheelBe.saveWithFullMetadata(reg);
             CompoundTag crateTag = crateBe.saveWithFullMetadata(reg);
             CompoundTag beltTag = beltBe.saveWithFullMetadata(reg);
             CompoundTag hearthTag = hearthBe.saveWithFullMetadata(reg);
@@ -695,27 +847,40 @@ public final class M5IntegrationGameTests {
             var chunk = level.getChunk(chunkPos.x, chunkPos.z);
             NeoForge.EVENT_BUS.post(new ChunkEvent.Unload(chunk));
 
+            var wheelLoaded = (WaterwheelBlockEntity) BlockEntity.loadStatic(wheelPos, wheelBe.getBlockState(), wheelTag, reg);
             var crateLoaded = (WoodenCrateBlockEntity) BlockEntity.loadStatic(cratePos, crateBe.getBlockState(), crateTag, reg);
             var beltLoaded = (BeltConveyorBlockEntity) BlockEntity.loadStatic(beltPos, beltBe.getBlockState(), beltTag, reg);
             var hearthLoaded = (ThermalStationEntity) BlockEntity.loadStatic(hearthPos, hearthBe.getBlockState(), hearthTag, reg);
             var pumpLoaded = (MechanicalPumpBlockEntity) BlockEntity.loadStatic(pumpPos, pumpBe.getBlockState(), pumpTag, reg);
+            level.setBlockEntity(wheelLoaded);
+            level.setBlockEntity(crateLoaded);
+            level.setBlockEntity(beltLoaded);
+            level.setBlockEntity(hearthLoaded);
+            level.setBlockEntity(pumpLoaded);
+            wheelLoaded.onLoad();
+            crateLoaded.onLoad();
+            beltLoaded.onLoad();
+            hearthLoaded.onLoad();
+            pumpLoaded.onLoad();
 
             NeoForge.EVENT_BUS.post(new ChunkEvent.Load(chunk, false));
-            wheelBe.evaluateNow(level);
+            wheelLoaded.evaluateNow(level);
             KineticNetworkManager.get(level).flushNow();
 
             double massAfter = crateLoaded.inventory().totalMassKg()
                     + itemMassKg(beltLoaded.item())
-                    + 5 * 0.1;
+                    + itemMassKg(hearthLoaded.fuel());
+            long riverAfterReload = WaterSources.remainingMg(level, RIVER).orElseThrow();
             long waterMgAfter = WaterMass.fromKg(hearthLoaded.waterTank().contents().massKg())
-                    + WaterMass.fromKg(pumpLoaded.waterTank().contents().massKg());
+                    + WaterMass.fromKg(pumpLoaded.waterTank().contents().massKg())
+                    + riverAfterReload;
 
             helper.assertTrue(Math.abs(massBefore - massAfter) < 1e-9,
-                    "保存・再読込前後で総質量が完全一致すること: before=" + massBefore + " after=" + massAfter);
+                    "保存・再読込前後で総質量（炉燃料実スタック含む）が完全一致すること: before=" + massBefore + " after=" + massAfter);
             helper.assertTrue(waterMgBefore == waterMgAfter,
-                    "保存・再読込前後で総水量が完全一致すること: before=" + waterMgBefore + " after=" + waterMgAfter);
-            helper.assertTrue(Math.abs(wheelBe.omegaRadS() - omegaBefore) < 1e-6,
-                    "チャンク再読込後に動力網の角速度が完全復元されること: before=" + omegaBefore + " after=" + wheelBe.omegaRadS());
+                    "保存・再読込前後で水槽＋水源台帳の総水量が完全一致すること: before=" + waterMgBefore + " after=" + waterMgAfter);
+            helper.assertTrue(Math.abs(wheelLoaded.omegaRadS() - omegaBefore) < 1e-6,
+                    "チャンク再読込・BE復元後に動力網の角速度が完全復元されること: before=" + omegaBefore + " after=" + wheelLoaded.omegaRadS());
 
             helper.succeed();
         } finally {

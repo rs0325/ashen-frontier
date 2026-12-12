@@ -1,6 +1,8 @@
 package io.github.rs0325.ashenfrontier.logistics;
 
+import io.github.rs0325.ashenfrontier.core.ItemProperties;
 import io.github.rs0325.ashenfrontier.core.logistics.LogisticsEndpoint;
+import io.github.rs0325.ashenfrontier.primitive.StationFoodAging;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -60,7 +62,18 @@ public final class WoodenCrateBlockEntity extends BlockEntity implements Logisti
 
     @Override
     public ItemStack extract(ServerLevel level, Direction side, int maxCount, boolean simulate) {
-        return inventory.extract(maxCount, simulate);
+        ItemStack preview = inventory.extract(maxCount, true);
+        if (preview.isEmpty()) return ItemStack.EMPTY;
+        if (!preview.has(ItemProperties.ROT)) {
+            return simulate ? preview : inventory.extract(maxCount, false);
+        }
+        var finalized = StationFoodAging.finalizeTransferStack(level, worldPosition, preview, level.getGameTime());
+        if (finalized.isEmpty()) return ItemStack.EMPTY;
+        if (simulate) return finalized.get();
+        ItemStack actual = inventory.extract(maxCount, false);
+        if (actual.isEmpty()) return ItemStack.EMPTY;
+        var out = StationFoodAging.finalizeTransferStack(level, worldPosition, actual, level.getGameTime());
+        return out.orElse(actual);
     }
 
     @Override

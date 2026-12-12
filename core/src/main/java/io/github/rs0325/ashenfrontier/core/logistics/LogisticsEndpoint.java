@@ -33,24 +33,17 @@ public interface LogisticsEndpoint {
     /** 対象ブロック自身のside面での接続可否。既定は全面許可。 */
     default boolean acceptsSide(Direction side) { return true; }
 
-    /** 加工設備の面別搬入先スロット区分。 */
-    enum InsertSlot { INPUT, FUEL, REJECT }
-
     /**
      * 加工設備の面別搬入割当規則。
      * 燃料スロットを持つ設備（hearth/fuel_still）は側面を乾燥燃料・上面を加工原料とし、
      * それ以外の加工設備は上面・側面を加工原料とする。下面（排出口）からの搬入は常に拒否する。
      */
-    static InsertSlot stationInsertSlot(boolean hasFuelSlot, Direction side) {
-        if (side == null) return InsertSlot.REJECT;
+    static StationPortRules.InsertSlot stationInsertSlot(boolean hasFuelSlot, Direction side) {
+        if (side == null) return StationPortRules.InsertSlot.REJECT;
         StationPortRules.FaceKind face = side == Direction.UP ? StationPortRules.FaceKind.UP
                 : side == Direction.DOWN ? StationPortRules.FaceKind.DOWN
                 : StationPortRules.FaceKind.HORIZONTAL;
-        return switch (StationPortRules.insertSlot(hasFuelSlot, face)) {
-            case INPUT -> InsertSlot.INPUT;
-            case FUEL -> InsertSlot.FUEL;
-            case REJECT -> InsertSlot.REJECT;
-        };
+        return StationPortRules.insertSlot(hasFuelSlot, face);
     }
 
     /** 加工設備の排出口規則。上面（搬入口）からの抜取りを拒否し、下面・側面のみ完成品抽出を許可する。 */

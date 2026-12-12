@@ -8,6 +8,7 @@ import io.github.rs0325.ashenfrontier.core.catalog.RelicProperties;
 import io.github.rs0325.ashenfrontier.core.food.FoodOrigin;
 import io.github.rs0325.ashenfrontier.core.food.FoodProperties;
 import io.github.rs0325.ashenfrontier.core.logistics.LogisticsEndpoint;
+import io.github.rs0325.ashenfrontier.core.logistics.StationPortRules;
 import io.github.rs0325.ashenfrontier.core.recipe.WaterTank;
 import io.github.rs0325.ashenfrontier.core.recipe.WaterMass;
 import io.github.rs0325.ashenfrontier.core.water.WaterTankOwner;
@@ -131,6 +132,7 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
 
     ProcessingStation station() { return station; }
     HearthHeat heat() { return heat; }
+    public ItemStack fuel() { return fuel.copy(); }
     @Override
     public WaterTank waterTank() { return station.water(); }
     private boolean boiling() { return selected.getPath().startsWith("primitive/boil_"); }
@@ -272,6 +274,7 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
                 give(player, fuel); fuel = ItemStack.EMPTY;
                 give(player, tinder); tinder = ItemStack.EMPTY;
                 collect(player);
+                LogisticsEndpoint.Registry.notifyChanged(player.serverLevel(), worldPosition);
             }
         } else if (hearth() && held.is(PrimitiveContent.item("fire_drill")) && hand == InteractionHand.MAIN_HAND && !lit) {
             var environment = EnvironmentQuery.sample(player.serverLevel(), worldPosition, level.getGameTime(), level.getGameTime());
@@ -849,6 +852,7 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
             ItemStack taken = station.takeOutput(player, i, 64);
             if (station.output(i).isEmpty()) foodAging.clearOutput(i);
             StationFoodAging.giveToPlayer(player, taken);
+            if (!taken.isEmpty()) LogisticsEndpoint.Registry.notifyChanged(player.serverLevel(), worldPosition);
         }
     }
 
@@ -859,23 +863,38 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
     @Override
     public ItemStack insert(ServerLevel level, Direction side, ItemStack stack, boolean simulate) {
         if (stack.isEmpty()) return stack.copy();
-        InsertSlot target = LogisticsEndpoint.stationInsertSlot(hearth(), side);
-        if (target == InsertSlot.FUEL) {
+        StationPortRules.InsertSlot target = LogisticsEndpoint.stationInsertSlot(hearth(), side);
+        if (target == StationPortRules.InsertSlot.FUEL) {
             return insertDryFuel(level, stack, simulate);
         }
-        if (target == InsertSlot.INPUT) {
+        if (target == StationPortRules.InsertSlot.INPUT) {
             long now = level.getGameTime();
             ItemStack sanitized = stack.copy();
             sanitized.remove(FoodProperties.STORAGE);
             var incomingRot = sanitized.get(ItemProperties.ROT);
-            if (incomingRot != null && incomingRot.lastCalculatedAt() > now) {
+            if (incomingRot != null && incomingRot.lastCalculatedAt() != now) {
                 return stack.copy();
             }
-            if (!simulate && foodAging.finalizeInput(level, station, reference(), 0, now).isPresent()) {
+            if (simulate) {
+                var previewed = foodAging.previewInput(level, station, reference(), 0, now);
+                if (previewed.isEmpty()) return stack.copy();
+                ItemStack cur = previewed.get();
+                if (cur.isEmpty()) {
+                    if (station.active()) return stack.copy();
+                    int accept = Math.min(sanitized.getCount(), sanitized.getMaxStackSize());
+                    return sanitized.getCount() > accept ? sanitized.copyWithCount(sanitized.getCount() - accept) : ItemStack.EMPTY;
+                }
+                if (!ItemStack.isSameItemSameComponents(cur, sanitized)) return stack.copy();
+                int space = cur.getMaxStackSize() - cur.getCount();
+                if (space <= 0) return stack.copy();
+                int accept = Math.min(sanitized.getCount(), space);
+                return sanitized.getCount() > accept ? sanitized.copyWithCount(sanitized.getCount() - accept) : ItemStack.EMPTY;
+            }
+            if (foodAging.finalizeInput(level, station, reference(), 0, now).isPresent()) {
                 return stack.copy();
             }
-            ItemStack remainder = station.addInput(level, 0, sanitized, simulate);
-            if (!simulate && remainder.getCount() != stack.getCount()) {
+            ItemStack remainder = station.addInput(level, 0, sanitized, false);
+            if (remainder.getCount() != stack.getCount()) {
                 foodAging.trackInput(0, station.input(0));
                 setChanged();
                 LogisticsEndpoint.Registry.notifyChanged(level, worldPosition);
@@ -886,18 +905,40 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
     }
 
     private ItemStack insertDryFuel(ServerLevel level, ItemStack stack, boolean simulate) {
-        if (!dry(stack) || fuelData(stack).isEmpty()) return stack.copy();
-        if (!fuel.isEmpty() && !ItemStack.isSameItemSameComponents(fuel, stack)) return stack.copy();
-        int space = (fuel.isEmpty() ? stack.getMaxStackSize() : fuel.getMaxStackSize()) - fuel.getCount();
-        if (space <= 0) return stack.copy();
-        int accept = Math.min(space, stack.getCount());
-        if (!simulate) {
-            if (fuel.isEmpty()) fuel = stack.copyWithCount(accept);
-            else fuel.grow(accept);
+        var res = insertDryFuelSlot(fuel, stack, simulate);
+        if (!simulate && res.remainder().getCount() != stack.getCount()) {
+            fuel = res.updatedSlot();
             setChanged();
             LogisticsEndpoint.Registry.notifyChanged(level, worldPosition);
         }
-        return accept >= stack.getCount() ? ItemStack.EMPTY : stack.copyWithCount(stack.getCount() - accept);
+        return res.remainder();
+    }
+
+    record FuelInsertResult(ItemStack updatedSlot, ItemStack remainder) {}
+
+    /** hearth・fuel_still 共通の乾燥燃料スロット自動搬入ヘルパー。 */
+    static FuelInsertResult insertDryFuelSlot(ItemStack currentFuel, ItemStack incoming, boolean simulate) {
+        if (!dry(incoming) || fuelData(incoming).isEmpty()) {
+            return new FuelInsertResult(currentFuel, incoming.copy());
+        }
+        if (!currentFuel.isEmpty() && !ItemStack.isSameItemSameComponents(currentFuel, incoming)) {
+            return new FuelInsertResult(currentFuel, incoming.copy());
+        }
+        int space = (currentFuel.isEmpty() ? incoming.getMaxStackSize() : currentFuel.getMaxStackSize()) - currentFuel.getCount();
+        if (space <= 0) {
+            return new FuelInsertResult(currentFuel, incoming.copy());
+        }
+        int accept = Math.min(space, incoming.getCount());
+        ItemStack nextSlot = currentFuel;
+        if (!simulate) {
+            if (currentFuel.isEmpty()) nextSlot = incoming.copyWithCount(accept);
+            else {
+                currentFuel.grow(accept);
+                nextSlot = currentFuel;
+            }
+        }
+        ItemStack rem = accept >= incoming.getCount() ? ItemStack.EMPTY : incoming.copyWithCount(incoming.getCount() - accept);
+        return new FuelInsertResult(nextSlot, rem);
     }
 
     @Override

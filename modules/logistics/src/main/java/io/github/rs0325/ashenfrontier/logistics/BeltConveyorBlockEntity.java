@@ -6,6 +6,7 @@ import io.github.rs0325.ashenfrontier.kinetics.network.KineticNode;
 import io.github.rs0325.ashenfrontier.kinetics.network.KineticSolver;
 import io.github.rs0325.ashenfrontier.kinetics.network.KineticStatus;
 import io.github.rs0325.ashenfrontier.kinetics.network.Rational;
+import io.github.rs0325.ashenfrontier.primitive.StationFoodAging;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -37,6 +38,7 @@ import java.util.Set;
  */
 public final class BeltConveyorBlockEntity extends BlockEntity implements LogisticsEndpoint {
     private static final int MAX_LINE_SCAN = 256;
+    private static final double OVERLOAD_GRACE_SECONDS = 60.0;
     private static final Map<ServerLevel, Set<BlockPos>> LOADED_BELTS = new IdentityHashMap<>();
 
     private ItemStack item = ItemStack.EMPTY;
@@ -44,6 +46,9 @@ public final class BeltConveyorBlockEntity extends BlockEntity implements Logist
     private long lastSyncGameTime;
     private KineticStatus kineticStatus = KineticStatus.IDLE;
     private double omegaRadS;
+    private double overloadSeconds;
+    private double wearRatio;
+    private boolean wornOut;
     private boolean scheduled;
     private boolean ticking;
     private int executedTickCount;
@@ -78,6 +83,26 @@ public final class BeltConveyorBlockEntity extends BlockEntity implements Logist
 
     public int executedTickCount() {
         return executedTickCount;
+    }
+
+    public double wearRatio() {
+        return wearRatio;
+    }
+
+    public boolean isWornOut() {
+        return wornOut;
+    }
+
+    /** 摩耗停止したコンベアスパンを現地修理する。 */
+    public void repairSpan(ServerLevel level) {
+        SpanInfo span = resolveSpan(level, worldPosition);
+        if (level.getBlockEntity(span.controller()) instanceof BeltConveyorBlockEntity ctrl) {
+            ctrl.overloadSeconds = 0.0;
+            ctrl.wearRatio = 0.0;
+            ctrl.wornOut = false;
+            ctrl.syncClient(level);
+            ctrl.wakeSpan(level);
+        }
     }
 
     /** 同一向き直線連結の最大16 Bスパン情報。 */
@@ -463,6 +488,44 @@ public final class BeltConveyorBlockEntity extends BlockEntity implements Logist
                 SpanInfo span = resolveSpan(srv, selfPos);
                 propagateKineticState(srv, span, nodeState);
             }
+
+            @Override
+            public void onKineticWearTick(ServerLevel srv, NodeState current, double dtSeconds) {
+                if (current.status() != KineticStatus.RUNNING) return;
+                SpanInfo span = resolveSpan(srv, selfPos);
+                List<BlockPos> attachments = findAttachmentBlocks(srv, span, null);
+                boolean isPrimary = attachments.isEmpty() || selfPos.equals(attachments.getFirst());
+                if (!isPrimary) return;
+                if (!(srv.getBlockEntity(span.controller()) instanceof BeltConveyorBlockEntity ctrl) || ctrl.wornOut) {
+                    return;
+                }
+                boolean exceeded = Math.abs(current.torqueNm()) > LogisticsMath.BELT_RATED_TORQUE_NM + 1e-6
+                        || Math.abs(current.omegaRadS()) > LogisticsMath.BELT_RATED_OMEGA_RAD_S + 1e-6;
+                if (exceeded) {
+                    ctrl.overloadSeconds += dtSeconds;
+                    if (ctrl.overloadSeconds >= OVERLOAD_GRACE_SECONDS) {
+                        ctrl.wearRatio = Math.min(1.0, ctrl.wearRatio + dtSeconds * 0.05);
+                        if (ctrl.wearRatio >= 1.0) {
+                            ctrl.wornOut = true;
+                            ctrl.syncClient(srv);
+                        }
+                    }
+                    ctrl.setChanged();
+                } else {
+                    if (ctrl.overloadSeconds > 0.0) {
+                        ctrl.overloadSeconds = 0.0;
+                    }
+                    if (Math.abs(current.omegaRadS()) >= LogisticsMath.BELT_MIN_OMEGA_RAD_S) {
+                        // 設計正本 2.4: 織布ベルトの平常定格内摩耗
+                        ctrl.wearRatio = Math.min(1.0, ctrl.wearRatio + dtSeconds * (1.0 / 10800.0));
+                        if (ctrl.wearRatio >= 1.0) {
+                            ctrl.wornOut = true;
+                            ctrl.syncClient(srv);
+                        }
+                    }
+                    ctrl.setChanged();
+                }
+            }
         };
     }
 
@@ -493,7 +556,7 @@ public final class BeltConveyorBlockEntity extends BlockEntity implements Logist
             }
             return;
         }
-        if (kineticStatus != KineticStatus.RUNNING || Math.abs(omegaRadS) < LogisticsMath.BELT_MIN_OMEGA_RAD_S) {
+        if (wornOut || kineticStatus != KineticStatus.RUNNING || Math.abs(omegaRadS) < LogisticsMath.BELT_MIN_OMEGA_RAD_S) {
             return;
         }
 
@@ -520,15 +583,18 @@ public final class BeltConveyorBlockEntity extends BlockEntity implements Logist
                     if (nextProg >= 1.0) {
                         Optional<EndpointWithSide> down = resolveExitEndpoint(level, posI, span.facing());
                         if (down.isPresent()) {
-                            ItemStack leftover = down.get().endpoint().insert(level, down.get().side(), beltI.item.copy(), false);
-                            if (leftover.getCount() != beltI.item.getCount()) {
-                                beltI.item = leftover;
-                                beltI.progress = leftover.isEmpty() ? 0.0 : 1.0;
-                                beltI.syncClient(level);
-                                anyChanged = true;
-                                if (i == 0 && leftover.isEmpty()) tailFreed = true;
-                                LogisticsWakeup.wakeAdjacent(level, posI);
-                                continue;
+                            var finalized = StationFoodAging.finalizeTransferStack(level, posI, beltI.item, level.getGameTime());
+                            if (finalized.isPresent()) {
+                                ItemStack leftover = down.get().endpoint().insert(level, down.get().side(), finalized.get(), false);
+                                if (leftover.getCount() != beltI.item.getCount()) {
+                                    beltI.item = leftover;
+                                    beltI.progress = leftover.isEmpty() ? 0.0 : 1.0;
+                                    beltI.syncClient(level);
+                                    anyChanged = true;
+                                    if (i == 0 && leftover.isEmpty()) tailFreed = true;
+                                    LogisticsWakeup.wakeAdjacent(level, posI);
+                                    continue;
+                                }
                             }
                         }
                         // 下流満杯・未接続時はベルト終端で整列停止（変化時のみ同期）
@@ -585,7 +651,7 @@ public final class BeltConveyorBlockEntity extends BlockEntity implements Logist
     }
 
     private boolean canSpanAdvance(ServerLevel level, SpanInfo span) {
-        if (kineticStatus != KineticStatus.RUNNING || Math.abs(omegaRadS) < LogisticsMath.BELT_MIN_OMEGA_RAD_S) {
+        if (wornOut || kineticStatus != KineticStatus.RUNNING || Math.abs(omegaRadS) < LogisticsMath.BELT_MIN_OMEGA_RAD_S) {
             return false;
         }
         int len = span.length();
@@ -602,7 +668,9 @@ public final class BeltConveyorBlockEntity extends BlockEntity implements Logist
                 if (down.isPresent()) {
                     ItemStack probe = beltI.item.copy();
                     probe.setCount(1);
-                    if (down.get().endpoint().insert(level, down.get().side(), probe, true).isEmpty()) {
+                    var finalizedProbe = StationFoodAging.finalizeTransferStack(level, posI, probe, level.getGameTime());
+                    if (finalizedProbe.isPresent()
+                            && down.get().endpoint().insert(level, down.get().side(), finalizedProbe.get(), true).isEmpty()) {
                         return true;
                     }
                 }
@@ -704,6 +772,8 @@ public final class BeltConveyorBlockEntity extends BlockEntity implements Logist
         int take = Math.min(maxCount, item.getCount());
         ItemStack out = item.copy();
         out.setCount(take);
+        var finalized = StationFoodAging.finalizeTransferStack(level, worldPosition, out, level.getGameTime());
+        if (finalized.isEmpty()) return ItemStack.EMPTY;
         if (!simulate) {
             item.shrink(take);
             if (item.isEmpty()) {
@@ -713,7 +783,7 @@ public final class BeltConveyorBlockEntity extends BlockEntity implements Logist
             syncClient(level);
             wakeSpan(level);
         }
-        return out;
+        return finalized.get();
     }
 
     @Override
@@ -742,6 +812,9 @@ public final class BeltConveyorBlockEntity extends BlockEntity implements Logist
         tag.putLong("sync_tick", lastSyncGameTime);
         tag.putString("kinetic_status", kineticStatus.name());
         tag.putDouble("omega", omegaRadS);
+        if (overloadSeconds > 0.0) tag.putDouble("overload_seconds", overloadSeconds);
+        if (wearRatio > 0.0) tag.putDouble("wear_ratio", wearRatio);
+        if (wornOut) tag.putBoolean("worn_out", true);
     }
 
     @Override
@@ -756,6 +829,9 @@ public final class BeltConveyorBlockEntity extends BlockEntity implements Logist
             kineticStatus = KineticStatus.IDLE;
         }
         omegaRadS = tag.getDouble("omega");
+        overloadSeconds = tag.getDouble("overload_seconds");
+        wearRatio = tag.getDouble("wear_ratio");
+        wornOut = tag.getBoolean("worn_out");
     }
 
     @Override

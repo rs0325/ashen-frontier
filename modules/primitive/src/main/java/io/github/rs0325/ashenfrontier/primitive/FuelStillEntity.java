@@ -14,6 +14,7 @@ import io.github.rs0325.ashenfrontier.core.environment.EnvironmentQuery;
 import io.github.rs0325.ashenfrontier.core.environment.EnvironmentRetention;
 import io.github.rs0325.ashenfrontier.core.environment.EnvironmentSample;
 import io.github.rs0325.ashenfrontier.core.logistics.LogisticsEndpoint;
+import io.github.rs0325.ashenfrontier.core.logistics.StationPortRules;
 import io.github.rs0325.ashenfrontier.core.recipe.CommonRecipe;
 import io.github.rs0325.ashenfrontier.core.recipe.ProcessingStation;
 import io.github.rs0325.ashenfrontier.core.recipe.WaterMass;
@@ -101,6 +102,7 @@ public final class FuelStillEntity extends BlockEntity implements WaterTankOwner
             if (held.isEmpty() && !player.isShiftKeyDown() && !station.output(0).isEmpty()) {
                 give(player, station.takeOutput(player, 0, 1));
                 setChanged();
+                LogisticsEndpoint.Registry.notifyChanged(player.serverLevel(), worldPosition);
                 return;
             }
             player.sendSystemMessage(Component.translatable("primitive.ashen_frontier.environment_missing"));
@@ -135,6 +137,7 @@ public final class FuelStillEntity extends BlockEntity implements WaterTankOwner
                 give(player, tinder);
                 tinder = ItemStack.EMPTY;
                 give(player, station.takeOutput(player, 0, 1));
+                LogisticsEndpoint.Registry.notifyChanged(player.serverLevel(), worldPosition);
             }
         } else if (residueMg > 0 && player.isShiftKeyDown() && held.is(PrimitiveContent.item("ceramic_pot"))
                 && held.getCount() == 1) {
@@ -181,6 +184,7 @@ public final class FuelStillEntity extends BlockEntity implements WaterTankOwner
         } else if (held.isEmpty()) {
             if (!station.output(0).isEmpty()) {
                 give(player, station.takeOutput(player, 0, 1));
+                LogisticsEndpoint.Registry.notifyChanged(player.serverLevel(), worldPosition);
             } else if (residueMg > 0) {
                 player.sendSystemMessage(Component.translatable("primitive.ashen_frontier.residue_blocking"));
             } else {
@@ -585,22 +589,17 @@ public final class FuelStillEntity extends BlockEntity implements WaterTankOwner
     @Override
     public ItemStack insert(ServerLevel level, Direction side, ItemStack stack, boolean simulate) {
         if (stack.isEmpty()) return stack.copy();
-        InsertSlot target = LogisticsEndpoint.stationInsertSlot(true, side);
-        if (target == InsertSlot.FUEL) {
-            if (!dry(stack) || fuelData(stack).isEmpty()) return stack.copy();
-            if (!fuel.isEmpty() && !ItemStack.isSameItemSameComponents(fuel, stack)) return stack.copy();
-            int space = (fuel.isEmpty() ? stack.getMaxStackSize() : fuel.getMaxStackSize()) - fuel.getCount();
-            if (space <= 0) return stack.copy();
-            int accept = Math.min(space, stack.getCount());
-            if (!simulate) {
-                if (fuel.isEmpty()) fuel = stack.copyWithCount(accept);
-                else fuel.grow(accept);
+        StationPortRules.InsertSlot target = LogisticsEndpoint.stationInsertSlot(true, side);
+        if (target == StationPortRules.InsertSlot.FUEL) {
+            var res = ThermalStationEntity.insertDryFuelSlot(fuel, stack, simulate);
+            if (!simulate && res.remainder().getCount() != stack.getCount()) {
+                fuel = res.updatedSlot();
                 setChanged();
                 LogisticsEndpoint.Registry.notifyChanged(level, worldPosition);
             }
-            return accept >= stack.getCount() ? ItemStack.EMPTY : stack.copyWithCount(stack.getCount() - accept);
+            return res.remainder();
         }
-        if (target == InsertSlot.INPUT) {
+        if (target == StationPortRules.InsertSlot.INPUT) {
             if (station.active() || !station.input(0).isEmpty()) return stack.copy();
             if (!stack.is(PrimitiveContent.item("ceramic_pot"))
                     || stack.getOrDefault(RelicProperties.CONTENT_MASS.get(), 0.0) != 0

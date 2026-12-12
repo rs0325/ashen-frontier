@@ -6,6 +6,7 @@ import io.github.rs0325.ashenfrontier.core.environment.EnvironmentQuery;
 import io.github.rs0325.ashenfrontier.core.food.FoodOrigin;
 import io.github.rs0325.ashenfrontier.core.food.FoodProperties;
 import io.github.rs0325.ashenfrontier.core.logistics.LogisticsEndpoint;
+import io.github.rs0325.ashenfrontier.core.logistics.StationPortRules;
 import io.github.rs0325.ashenfrontier.core.recipe.WaterMass;
 import io.github.rs0325.ashenfrontier.core.recipe.WaterTank;
 import io.github.rs0325.ashenfrontier.core.research.ResearchManager;
@@ -165,6 +166,7 @@ public final class CompostBinEntity extends BlockEntity implements WaterTankOwne
             progressSeconds = 0.0;
             stopReason = "need_residue";
             setChanged();
+            LogisticsEndpoint.Registry.notifyChanged(player.serverLevel(), worldPosition);
             player.displayClientMessage(Component.translatable("agriculture.ashen_frontier.compost_collected"), true);
             return;
         }
@@ -186,6 +188,7 @@ public final class CompostBinEntity extends BlockEntity implements WaterTankOwne
                 stopReason = "dry";
             }
             setChanged();
+            LogisticsEndpoint.Registry.notifyChanged(player.serverLevel(), worldPosition);
             player.displayClientMessage(Component.translatable("agriculture.ashen_frontier.compost_residue_added",
                     residueCount, CultivationModel.COMPOST_REQUIRED_RESIDUE), true);
             return;
@@ -278,7 +281,7 @@ public final class CompostBinEntity extends BlockEntity implements WaterTankOwne
 
     @Override
     public ItemStack insert(ServerLevel level, Direction side, ItemStack stack, boolean simulate) {
-        if (stack.isEmpty() || LogisticsEndpoint.stationInsertSlot(false, side) != InsertSlot.INPUT || outputReady) {
+        if (stack.isEmpty() || LogisticsEndpoint.stationInsertSlot(false, side) != StationPortRules.InsertSlot.INPUT || outputReady) {
             return stack.copy();
         }
         if (!stack.is(AgricultureContent.item("crop_residue"))) return stack.copy();
