@@ -98,6 +98,8 @@ final class WeatherStore extends SavedData {
     }
     WeatherReplay replay(int x,int z,long from,long to) {
         var checkpoint=checkpoints.floorEntry(from).getValue();
+        var recent=recentFrames.floorEntry(from);
+        if(recent!=null&&recent.getValue().tick()>checkpoint.tick())checkpoint=recent.getValue();
         if(current.tick()<=from&&current.tick()>checkpoint.tick())checkpoint=current;
         return new WeatherReplay(model,new WeatherTimeline(timeline.changes()),time,GRACE_END,checkpoint,x,z,from,to);
     }

@@ -1,0 +1,28 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "ashen_frontier_primitive"
+    }
+  ],
+  "type": "ashen_frontier:filter_assembly",
+  "ingredients": [
+    {
+      "type": "neoforge:components",
+      "items": "ashen_frontier:ceramic_pot",
+      "components": {
+        "ashen_frontier:content_mass_kg": 0.0
+      },
+      "strict": false
+    },
+    {
+      "item": "ashen_frontier:ceramic_tube"
+    },
+    {
+      "item": "ashen_frontier:cordage"
+    }
+  ],
+  "result": {
+    "id": "ashen_frontier:rain_gauge"
+  }
+}
