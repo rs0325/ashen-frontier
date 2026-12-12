@@ -199,15 +199,15 @@ public final class KineticsGameTests {
         helper.assertTrue(eastBe.status() == KineticStatus.RUNNING && Math.abs(eastBe.omegaRadS()) > 0.5,
                 "歯車箱で90度方向転換して直交軸へ伝動すること");
 
-        // 2. 異変速比並列短絡（前段 1:2 小-大、後段 1:1 小-小の同軸並列接続）による実ワールドJAMMED停止
+        // 2. 異変速比並列短絡（小→大と大→小の同軸並列ループ）による実ワールドJAMMED停止
         BlockPos g00 = helper.absolutePos(new BlockPos(6, 2, 2));
         BlockPos g10 = g00.east();
-        BlockPos g01 = g00.north();
-        BlockPos g11 = g10.north();
+        BlockPos g00b = g00.north();
+        BlockPos g10b = g10.north();
         level.setBlock(g00, KineticsContent.SMALL_WOODEN_GEAR.get().defaultBlockState().setValue(KineticBlock.AXIS, Direction.Axis.Z), Block.UPDATE_ALL);
         level.setBlock(g10, KineticsContent.LARGE_WOODEN_GEAR.get().defaultBlockState().setValue(KineticBlock.AXIS, Direction.Axis.Z), Block.UPDATE_ALL);
-        level.setBlock(g01, KineticsContent.SMALL_WOODEN_GEAR.get().defaultBlockState().setValue(KineticBlock.AXIS, Direction.Axis.Z), Block.UPDATE_ALL);
-        level.setBlock(g11, KineticsContent.SMALL_WOODEN_GEAR.get().defaultBlockState().setValue(KineticBlock.AXIS, Direction.Axis.Z), Block.UPDATE_ALL);
+        level.setBlock(g00b, KineticsContent.LARGE_WOODEN_GEAR.get().defaultBlockState().setValue(KineticBlock.AXIS, Direction.Axis.Z), Block.UPDATE_ALL);
+        level.setBlock(g10b, KineticsContent.SMALL_WOODEN_GEAR.get().defaultBlockState().setValue(KineticBlock.AXIS, Direction.Axis.Z), Block.UPDATE_ALL);
         KineticNetworkManager.get(level).flushNow();
         var g00Be = (KineticBlockEntity) level.getBlockEntity(g00);
         helper.assertTrue(g00Be.status() == KineticStatus.JAMMED && g00Be.omegaRadS() == 0.0,
@@ -294,7 +294,8 @@ public final class KineticsGameTests {
         helper.assertTrue(materials.contains(KineticsContent.item("timber_board")), "timber_boardが素材タブにあること");
         helper.assertTrue(materials.contains(KineticsContent.item("woven_belt")), "woven_beltが素材タブにあること");
         helper.assertTrue(tools.contains(KineticsContent.item("wooden_mallet")), "wooden_malletがツールタブにあること");
-        for (String id : List.of("hand_crank", "wooden_shaft", "wooden_bearing_block", "salvaged_bearing_block",
+        for (String id : List.of("hand_crank", "waterwheel", "windmill",
+                "wooden_shaft", "wooden_bearing_block", "salvaged_bearing_block",
                 "small_wooden_gear", "large_wooden_gear", "wooden_gearbox", "salvaged_gearbox",
                 "wooden_pulley", "wooden_clutch")) {
             helper.assertTrue(functional.contains(KineticsContent.item(id)), id + "が機能ブロックタブにあること");

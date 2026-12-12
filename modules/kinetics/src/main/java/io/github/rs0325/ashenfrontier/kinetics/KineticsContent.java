@@ -47,6 +47,10 @@ public final class KineticsContent {
             () -> new KineticBlock.PulleyBlock(woodProps(1.2f, false)));
     public static final DeferredHolder<Block, KineticBlock.ClutchBlock> WOODEN_CLUTCH = BLOCKS.register("wooden_clutch",
             () -> new KineticBlock.ClutchBlock(woodProps(1.5f, true)));
+    public static final DeferredHolder<Block, WaterwheelBlock> WATERWHEEL = BLOCKS.register("waterwheel",
+            () -> new WaterwheelBlock(woodProps(1.8f, false)));
+    public static final DeferredHolder<Block, WindmillBlock> WINDMILL = BLOCKS.register("windmill",
+            () -> new WindmillBlock(woodProps(1.8f, false)));
     public static final DeferredHolder<Block, RotaryProcessorBlock> MILLSTONE = BLOCKS.register("millstone",
             () -> new RotaryProcessorBlock(RotaryProcessorBlock.Kind.MILLSTONE, stoneProps(2.5f)));
     public static final DeferredHolder<Block, RotaryProcessorBlock> SAWMILL = BLOCKS.register("sawmill",
@@ -69,6 +73,16 @@ public final class KineticsContent {
                     SALVAGED_GEARBOX.get(),
                     WOODEN_PULLEY.get(),
                     WOODEN_CLUTCH.get()
+            ).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WaterwheelBlockEntity>> WATERWHEEL_ENTITY =
+            ENTITIES.register("waterwheel", () -> BlockEntityType.Builder.of(
+                    WaterwheelBlockEntity::new,
+                    WATERWHEEL.get()
+            ).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WindmillBlockEntity>> WINDMILL_ENTITY =
+            ENTITIES.register("windmill", () -> BlockEntityType.Builder.of(
+                    WindmillBlockEntity::new,
+                    WINDMILL.get()
             ).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RotaryProcessorBlockEntity>> ROTARY_PROCESSOR_ENTITY =
             ENTITIES.register("rotary_processor", () -> BlockEntityType.Builder.of(
@@ -126,6 +140,8 @@ public final class KineticsContent {
                 .component(ItemProperties.WEAR.get(), ItemProperties.Wear.of(0, 96)))));
 
         registerBlockItem("hand_crank", HAND_CRANK, 16);
+        registerBlockItem("waterwheel", WATERWHEEL, 16);
+        registerBlockItem("windmill", WINDMILL, 16);
         registerBlockItem("wooden_shaft", WOODEN_SHAFT, 64);
         registerBlockItem("wooden_bearing_block", WOODEN_BEARING_BLOCK, 64);
         registerBlockItem("salvaged_bearing_block", SALVAGED_BEARING_BLOCK, 64);
@@ -168,7 +184,8 @@ public final class KineticsContent {
             event.accept(item("flint_saw_blade"));
         } else if (event.getTabKey().equals(CoreCreativeTab.FUNCTIONAL_BLOCKS.getKey())) {
             for (String id : List.of(
-                    "hand_crank", "wooden_shaft", "wooden_bearing_block", "salvaged_bearing_block",
+                    "hand_crank", "waterwheel", "windmill",
+                    "wooden_shaft", "wooden_bearing_block", "salvaged_bearing_block",
                     "small_wooden_gear", "large_wooden_gear", "wooden_gearbox", "salvaged_gearbox",
                     "wooden_pulley", "wooden_clutch",
                     "millstone", "sawmill", "mechanical_bellows", "mechanical_pump")) {

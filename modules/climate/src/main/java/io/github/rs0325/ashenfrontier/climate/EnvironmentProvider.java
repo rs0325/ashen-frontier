@@ -42,7 +42,8 @@ public final class EnvironmentProvider {
     private record Range(long from,long to) {}
     private record OutdoorRow(long from,long to,long day,double gameFrom,double reference,
                               RoomPhysics.Air air,double humidity,double rain,double snow,
-                              double transmission,boolean contaminated,double dust,double pollution) {}
+                              double transmission,boolean contaminated,double dust,double pollution,
+                              double windXMps,double windZMps) {}
     private record WeatherPoint(BlockPos position,long tick) {}
     private final LinkedHashMap<WeatherPoint,OutdoorRow> observations=new LinkedHashMap<>(16,.75f,true);
     private record BoundaryKey(BlockPos position,long from,long to) {}
@@ -170,7 +171,8 @@ public final class EnvironmentProvider {
         var key=new WeatherPoint(pos.immutable(),frame.tick());
         var cached=observations.get(key);
         if(cached!=null)return new OutdoorRow(from,to,time.dayLength(from),time.seconds(from),cached.reference,
-                cached.air,cached.humidity,cached.rain,cached.snow,cached.transmission,cached.contaminated,cached.dust,cached.pollution);
+                cached.air,cached.humidity,cached.rain,cached.snow,cached.transmission,cached.contaminated,cached.dust,cached.pollution,
+                cached.windXMps,cached.windZMps);
         var state=WeatherReplay.spatial(frame,pos.getX(),pos.getZ());
         var settings=timeline.at(frame.tick());
         var base=FixedClimate.require(ClimateQuery.mapVersion(level).orElseThrow())
@@ -184,7 +186,8 @@ public final class EnvironmentProvider {
         var result=new OutdoorRow(from,to,time.dayLength(from),time.seconds(from),reference,air,
                 Math.clamp(state.vaporKgM2()/WeatherModel.capacity(temperature),0,1),
                 state.rainKgM2GameSecond(),state.snowKgM2GameSecond(),
-                (1-0.75*state.cloudFraction())*Math.exp(-3e6*state.dustKgM3()),state.contaminatedRain(),state.dustKgM3(),state.pollutionKgM3());
+                (1-0.75*state.cloudFraction())*Math.exp(-3e6*state.dustKgM3()),state.contaminatedRain(),state.dustKgM3(),state.pollutionKgM3(),
+                state.windXMps(),state.windZMps());
         observations.put(key,result);
         if(observations.size()>512)observations.remove(observations.keySet().iterator().next());
         return result;
@@ -370,9 +373,11 @@ public final class EnvironmentProvider {
             double gameA=row.gameFrom+GameTime.gameSeconds(a-row.from,row.day);
             double energy=SolarEnergy.between(MapCoordinates.latitude(pos.getZ()),row.reference,gameA,gameA+seconds)*row.transmission;
             double rain=row.rain*seconds;
+            boolean indoor=local.status()==RoomAir.Status.INDOOR;
             result.add(new EnvironmentSample(a,b,row.day,local.state().get().temperatureK(),row.air.pressurePa(),row.humidity,
                     rain,energy,rain>0?Optional.of(AshenFrontierCore.id(row.contaminated?"contaminated_water":"raw_water")):Optional.empty(),
-                    local.covered(),local.ventilated()));
+                    local.covered(),local.ventilated(),
+                    indoor?0.0:row.windXMps,indoor?0.0:row.windZMps));
         }
         return Optional.of(new Resolved(List.copyOf(result),first,outdoor.get().get(index(outdoor.get(),from))));
     }

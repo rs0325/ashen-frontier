@@ -38,6 +38,12 @@ public final class KineticsTooltips {
             event.getToolTip().add(Component.translatable("kinetics.ashen_frontier.tooltip.rating",
                     String.format(Locale.ROOT, "%.0f", type.ratedTorqueNm()),
                     String.format(Locale.ROOT, "%.0f", type.ratedOmegaRadS())).withStyle(ChatFormatting.GRAY));
+        } else if (stack.getItem() instanceof BlockItem blockItem && blockItem.getBlock() instanceof WaterwheelBlock) {
+            event.getToolTip().add(Component.translatable("kinetics.ashen_frontier.tooltip.waterwheel")
+                    .withStyle(ChatFormatting.GRAY));
+        } else if (stack.getItem() instanceof BlockItem blockItem && blockItem.getBlock() instanceof WindmillBlock) {
+            event.getToolTip().add(Component.translatable("kinetics.ashen_frontier.tooltip.windmill")
+                    .withStyle(ChatFormatting.GRAY));
         } else if (stack.getItem() instanceof BlockItem blockItem && blockItem.getBlock() instanceof RotaryProcessorBlock rb) {
             var k = rb.kind();
             event.getToolTip().add(Component.translatable("kinetics.ashen_frontier.tooltip.machine",
