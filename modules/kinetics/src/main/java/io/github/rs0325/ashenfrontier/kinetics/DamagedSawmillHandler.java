@@ -6,6 +6,7 @@ import io.github.rs0325.ashenfrontier.core.catalog.NatureProperties;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicContent;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicEquipmentBlock;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicEquipmentEntity;
+import io.github.rs0325.ashenfrontier.core.food.FoodProperties;
 import io.github.rs0325.ashenfrontier.core.logistics.LogisticsEndpoint;
 import io.github.rs0325.ashenfrontier.core.recipe.CommonRecipe;
 import io.github.rs0325.ashenfrontier.core.recipe.ProcessingStation;
@@ -507,6 +508,8 @@ public final class DamagedSawmillHandler {
                 rt.localStatus = KineticStatus.RUNNING;
                 rt.station.advance(lvl, teamOpt, FACILITY_ID, Optional.empty(), powerW * dtSeconds);
                 if (rt.station.finish(lvl, teamOpt, FACILITY_ID, Optional.empty())) {
+                    saveStation(lvl, entity, rt);
+                    LogisticsEndpoint.Registry.notifyChanged(lvl, entity.getBlockPos());
                     var next = findStartableRecipe(lvl, entity, rt.station);
                     if (next.isPresent()) {
                         if (!rt.station.start(lvl, teamOpt, next.get().id(), FACILITY_ID, Optional.empty())) {
@@ -528,8 +531,12 @@ public final class DamagedSawmillHandler {
         return new LogisticsEndpoint() {
             @Override
             public ItemStack insert(ServerLevel level, Direction side, ItemStack stack, boolean simulate) {
+                if (stack.isEmpty() || LogisticsEndpoint.stationInsertSlot(false, side) != InsertSlot.INPUT) return stack.copy();
+                if (stack.is(KineticsContent.item("flint_saw_blade"))) return stack.copy();
                 RuntimeState rt = runtime(level, entity);
-                ItemStack remainder = rt.station.addInput(level, 0, stack, simulate);
+                ItemStack sanitized = stack.copy();
+                sanitized.remove(FoodProperties.STORAGE);
+                ItemStack remainder = rt.station.addInput(level, 0, sanitized, simulate);
                 if (!simulate && remainder.getCount() != stack.getCount()) {
                     saveStation(level, entity, rt);
                     KineticNetworkManager.get(level).markPowerDirty(entity.getBlockPos());
@@ -539,7 +546,7 @@ public final class DamagedSawmillHandler {
 
             @Override
             public ItemStack extract(ServerLevel level, Direction side, int maxCount, boolean simulate) {
-                if (maxCount <= 0) return ItemStack.EMPTY;
+                if (maxCount <= 0 || !LogisticsEndpoint.stationAllowsExtract(side)) return ItemStack.EMPTY;
                 RuntimeState rt = runtime(level, entity);
                 for (int i = 0; i < rt.station.outputSlots(); i++) {
                     ItemStack out = rt.station.output(i);

@@ -9,6 +9,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BiConsumer;
 import java.util.function.Function;
 
 /**
@@ -32,6 +33,35 @@ public interface LogisticsEndpoint {
     /** 対象ブロック自身のside面での接続可否。既定は全面許可。 */
     default boolean acceptsSide(Direction side) { return true; }
 
+    /** 加工設備の面別搬入先スロット区分。 */
+    enum InsertSlot { INPUT, FUEL, REJECT }
+
+    /**
+     * 加工設備の面別搬入割当規則。
+     * 燃料スロットを持つ設備（hearth/fuel_still）は側面を乾燥燃料・上面を加工原料とし、
+     * それ以外の加工設備は上面・側面を加工原料とする。下面（排出口）からの搬入は常に拒否する。
+     */
+    static InsertSlot stationInsertSlot(boolean hasFuelSlot, Direction side) {
+        if (side == null) return InsertSlot.REJECT;
+        StationPortRules.FaceKind face = side == Direction.UP ? StationPortRules.FaceKind.UP
+                : side == Direction.DOWN ? StationPortRules.FaceKind.DOWN
+                : StationPortRules.FaceKind.HORIZONTAL;
+        return switch (StationPortRules.insertSlot(hasFuelSlot, face)) {
+            case INPUT -> InsertSlot.INPUT;
+            case FUEL -> InsertSlot.FUEL;
+            case REJECT -> InsertSlot.REJECT;
+        };
+    }
+
+    /** 加工設備の排出口規則。上面（搬入口）からの抜取りを拒否し、下面・側面のみ完成品抽出を許可する。 */
+    static boolean stationAllowsExtract(Direction side) {
+        if (side == null) return false;
+        StationPortRules.FaceKind face = side == Direction.UP ? StationPortRules.FaceKind.UP
+                : side == Direction.DOWN ? StationPortRules.FaceKind.DOWN
+                : StationPortRules.FaceKind.HORIZONTAL;
+        return StationPortRules.allowsExtract(face);
+    }
+
     final class Registry {
         private record Adapter<T extends BlockEntity>(Class<T> type, Function<T, LogisticsEndpoint> factory) {
             Optional<LogisticsEndpoint> wrap(BlockEntity entity) {
@@ -40,8 +70,26 @@ public interface LogisticsEndpoint {
         }
 
         private static final List<Adapter<?>> ADAPTERS = new CopyOnWriteArrayList<>();
+        private static final List<BiConsumer<ServerLevel, BlockPos>> CHANGE_LISTENERS = new CopyOnWriteArrayList<>();
 
         private Registry() {}
+
+        /**
+         * 搬送設備（シュート・コンベア・仕分け器等）が隣接設備の内容変化で起床するためのリスナーを登録する。
+         * 返却ハンドルをcloseすると登録を解除できる。
+         */
+        public static AutoCloseable registerChangeListener(BiConsumer<ServerLevel, BlockPos> listener) {
+            CHANGE_LISTENERS.add(listener);
+            return () -> CHANGE_LISTENERS.remove(listener);
+        }
+
+        /** 加工・保管設備の出力生成やスロット空き変化を隣接搬送設備へ通知する。サーバースレッド専用。 */
+        public static void notifyChanged(ServerLevel level, BlockPos pos) {
+            if (level == null || pos == null || !level.getServer().isSameThread()) return;
+            for (BiConsumer<ServerLevel, BlockPos> listener : CHANGE_LISTENERS) {
+                listener.accept(level, pos);
+            }
+        }
 
         /**
          * バニラチェスト/樽など、LogisticsEndpointを直接実装しないBE向けの内部アダプタを登録する。

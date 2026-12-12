@@ -2,6 +2,7 @@ package io.github.rs0325.ashenfrontier.logistics;
 
 import io.github.rs0325.ashenfrontier.core.AshenFrontierCore;
 import io.github.rs0325.ashenfrontier.core.ItemProperties;
+import io.github.rs0325.ashenfrontier.core.logistics.LogisticsEndpoint;
 import io.github.rs0325.ashenfrontier.core.logistics.PortableItemContents;
 import io.github.rs0325.ashenfrontier.core.research.ResearchManager;
 import io.github.rs0325.ashenfrontier.kinetics.KineticsContent;
@@ -35,6 +36,7 @@ public final class LogisticsActions {
 
         VanillaStorageAdapters.register();
         DamagedStorageCrateActions.register();
+        LogisticsEndpoint.Registry.registerChangeListener(LogisticsWakeup::wakeAdjacent);
 
         // コンベアをKineticNodeアダプタとして登録（軸接続ブロックのみを動力網ノード化）
         KineticNode.Registry.registerAdapter(BeltConveyorBlockEntity.class, BeltConveyorBlockEntity::kineticAdapter);

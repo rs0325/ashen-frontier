@@ -7,6 +7,7 @@ import io.github.rs0325.ashenfrontier.core.catalog.NatureProperties;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicProperties;
 import io.github.rs0325.ashenfrontier.core.food.FoodOrigin;
 import io.github.rs0325.ashenfrontier.core.food.FoodProperties;
+import io.github.rs0325.ashenfrontier.core.logistics.LogisticsEndpoint;
 import io.github.rs0325.ashenfrontier.core.recipe.WaterTank;
 import io.github.rs0325.ashenfrontier.core.recipe.WaterMass;
 import io.github.rs0325.ashenfrontier.core.water.WaterTankOwner;
@@ -59,7 +60,7 @@ import java.util.OptionalDouble;
 import java.util.UUID;
 
 /** 加工の所有は共通基盤、着火操作と燃料・余熱だけを炉が保持する。M3入力なしでは停止する。 */
-public final class ThermalStationEntity extends BlockEntity implements WaterTankOwner {
+public final class ThermalStationEntity extends BlockEntity implements WaterTankOwner, LogisticsEndpoint {
     private static final Map<MinecraftServer, Map<UUID, WeakReference<ThermalStationEntity>>> SOURCES = new WeakHashMap<>();
     private static final Map<ServerLevel, WorkQueue> WORK = new WeakHashMap<>();
     private static final class WorkRequest {
@@ -615,6 +616,7 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
                     ? ForcedDraftQuery.queryAirflow(serverLevel, worldPosition)
                     : 0.0;
             double effectivePowerW = HearthHeat.effectivePowerW(forcedDraft);
+            boolean fuelConsumed = false;
             while (!newlyLit && lit && suitable(environment) && heat.fuelJoules() < effectivePowerW * seconds && !fuel.isEmpty()) {
                 var properties = fuelData(fuel);
                 if (properties.isEmpty() || heat.fuelJoules() > 0
@@ -622,6 +624,10 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
                 fuelProfile = properties.get().profile();
                 heat.addFuel(MaterialData.get(fuel.getItem()).orElseThrow().massKg(), properties.get().heatingValueJKg().orElseThrow());
                 fuel.shrink(1);
+                fuelConsumed = true;
+            }
+            if (fuelConsumed) {
+                LogisticsEndpoint.Registry.notifyChanged(serverLevel, worldPosition);
             }
             var step = heat.advance(newlyLit ? 0 : seconds, GameTime.gameSeconds(Math.max(0, now - from), sample.ticksPerDay()),
                     sample.temperatureK(), !newlyLit && lit && suitable(environment), station.active(),
@@ -684,6 +690,7 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
                     if (countOutputByPath("cooked_staple") > stapleBefore) {
                         ResearchManager.report(serverPlayer, AshenFrontierCore.id("agriculture_event"), "cooked_staple");
                     }
+                    LogisticsEndpoint.Registry.notifyChanged(serverLevel, worldPosition);
                     serverPlayer.sendSystemMessage(Component.translatable("primitive.ashen_frontier.finished"));
                 }
             } else {
@@ -847,6 +854,75 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
 
     private static void give(ServerPlayer player, ItemStack stack) {
         if (!stack.isEmpty() && !player.getInventory().add(stack)) player.drop(stack, false);
+    }
+
+    @Override
+    public ItemStack insert(ServerLevel level, Direction side, ItemStack stack, boolean simulate) {
+        if (stack.isEmpty()) return stack.copy();
+        InsertSlot target = LogisticsEndpoint.stationInsertSlot(hearth(), side);
+        if (target == InsertSlot.FUEL) {
+            return insertDryFuel(level, stack, simulate);
+        }
+        if (target == InsertSlot.INPUT) {
+            long now = level.getGameTime();
+            ItemStack sanitized = stack.copy();
+            sanitized.remove(FoodProperties.STORAGE);
+            var incomingRot = sanitized.get(ItemProperties.ROT);
+            if (incomingRot != null && incomingRot.lastCalculatedAt() > now) {
+                return stack.copy();
+            }
+            if (!simulate && foodAging.finalizeInput(level, station, reference(), 0, now).isPresent()) {
+                return stack.copy();
+            }
+            ItemStack remainder = station.addInput(level, 0, sanitized, simulate);
+            if (!simulate && remainder.getCount() != stack.getCount()) {
+                foodAging.trackInput(0, station.input(0));
+                setChanged();
+                LogisticsEndpoint.Registry.notifyChanged(level, worldPosition);
+            }
+            return remainder;
+        }
+        return stack.copy();
+    }
+
+    private ItemStack insertDryFuel(ServerLevel level, ItemStack stack, boolean simulate) {
+        if (!dry(stack) || fuelData(stack).isEmpty()) return stack.copy();
+        if (!fuel.isEmpty() && !ItemStack.isSameItemSameComponents(fuel, stack)) return stack.copy();
+        int space = (fuel.isEmpty() ? stack.getMaxStackSize() : fuel.getMaxStackSize()) - fuel.getCount();
+        if (space <= 0) return stack.copy();
+        int accept = Math.min(space, stack.getCount());
+        if (!simulate) {
+            if (fuel.isEmpty()) fuel = stack.copyWithCount(accept);
+            else fuel.grow(accept);
+            setChanged();
+            LogisticsEndpoint.Registry.notifyChanged(level, worldPosition);
+        }
+        return accept >= stack.getCount() ? ItemStack.EMPTY : stack.copyWithCount(stack.getCount() - accept);
+    }
+
+    @Override
+    public ItemStack extract(ServerLevel level, Direction side, int maxCount, boolean simulate) {
+        if (maxCount <= 0 || !LogisticsEndpoint.stationAllowsExtract(side)) return ItemStack.EMPTY;
+        long now = level.getGameTime();
+        for (int i = 0; i < station.outputSlots(); i++) {
+            ItemStack out = station.output(i);
+            if (!out.isEmpty()) {
+                if (!simulate && foodAging.finalizeOutput(level, station, reference(), i, now).isPresent()) {
+                    return ItemStack.EMPTY;
+                }
+                out = station.output(i);
+                int take = Math.min(maxCount, out.getCount());
+                if (simulate) return out.copyWithCount(take);
+                ItemStack extracted = station.takeOutput(level, i, take);
+                if (!extracted.isEmpty()) {
+                    if (station.output(i).isEmpty()) foodAging.clearOutput(i);
+                    setChanged();
+                    LogisticsEndpoint.Registry.notifyChanged(level, worldPosition);
+                }
+                return extracted;
+            }
+        }
+        return ItemStack.EMPTY;
     }
 
     /** 通常lootは空。設備アイテム1個だけに入力・出力・燃料・余熱を保存して回収する。 */

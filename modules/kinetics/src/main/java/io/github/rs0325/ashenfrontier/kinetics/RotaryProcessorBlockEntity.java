@@ -380,6 +380,7 @@ public final class RotaryProcessorBlockEntity extends BlockEntity implements Kin
         if (foodAging.finalizeInput(level, station, worldPosition, 0, now).isEmpty()
                 && station.finish(level, teamOpt, facilityId(), Optional.empty())) {
             foodAging.onFinished(station);
+            LogisticsEndpoint.Registry.notifyChanged(level, worldPosition);
             var next = findStartableRecipe(level);
             if (next.isPresent()) {
                 if (!station.start(level, teamOpt, next.get().id(), facilityId(), Optional.empty())) {
@@ -396,13 +397,20 @@ public final class RotaryProcessorBlockEntity extends BlockEntity implements Kin
 
     @Override
     public ItemStack insert(ServerLevel level, Direction side, ItemStack stack, boolean simulate) {
-        if (stack.isEmpty()) return ItemStack.EMPTY;
+        if (stack.isEmpty() || LogisticsEndpoint.stationInsertSlot(false, side) != InsertSlot.INPUT) return stack.copy();
+        if (kind().requiresSawBlade() && stack.is(KineticsContent.item("flint_saw_blade"))) {
+            return stack.copy();
+        }
         long now = level.getGameTime();
+        ItemStack sanitized = stack.copy();
+        sanitized.remove(FoodProperties.STORAGE);
+        var incomingRot = sanitized.get(ItemProperties.ROT);
+        if (incomingRot != null && incomingRot.lastCalculatedAt() > now) {
+            return stack.copy();
+        }
         if (!simulate && foodAging.finalizeInput(level, station, worldPosition, 0, now).isPresent()) {
             return stack.copy();
         }
-        ItemStack sanitized = stack.copy();
-        sanitized.remove(FoodProperties.STORAGE);
         ItemStack remainder = station.addInput(level, 0, sanitized, simulate);
         if (!simulate && remainder.getCount() != stack.getCount()) {
             foodAging.trackInput(0, station.input(0));
@@ -414,7 +422,7 @@ public final class RotaryProcessorBlockEntity extends BlockEntity implements Kin
 
     @Override
     public ItemStack extract(ServerLevel level, Direction side, int maxCount, boolean simulate) {
-        if (maxCount <= 0) return ItemStack.EMPTY;
+        if (maxCount <= 0 || !LogisticsEndpoint.stationAllowsExtract(side)) return ItemStack.EMPTY;
         long now = level.getGameTime();
         for (int i = 0; i < station.outputSlots(); i++) {
             ItemStack out = station.output(i);

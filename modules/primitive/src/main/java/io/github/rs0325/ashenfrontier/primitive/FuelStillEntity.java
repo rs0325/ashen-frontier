@@ -13,6 +13,7 @@ import io.github.rs0325.ashenfrontier.core.environment.EnvironmentBudget;
 import io.github.rs0325.ashenfrontier.core.environment.EnvironmentQuery;
 import io.github.rs0325.ashenfrontier.core.environment.EnvironmentRetention;
 import io.github.rs0325.ashenfrontier.core.environment.EnvironmentSample;
+import io.github.rs0325.ashenfrontier.core.logistics.LogisticsEndpoint;
 import io.github.rs0325.ashenfrontier.core.recipe.CommonRecipe;
 import io.github.rs0325.ashenfrontier.core.recipe.ProcessingStation;
 import io.github.rs0325.ashenfrontier.core.recipe.WaterMass;
@@ -54,7 +55,7 @@ import java.util.WeakHashMap;
  * 燃料式蒸留器の状態。3 kW燃料入力・熱利用20%で4 kg汚染水を2 kg清浄水＋2 kg濃縮残水へ蒸留する。
  * CombustionEvent（sourceId/sequence）とEnvironmentRetention（#135/#137契約）を遵守する。
  */
-public final class FuelStillEntity extends BlockEntity implements WaterTankOwner {
+public final class FuelStillEntity extends BlockEntity implements WaterTankOwner, LogisticsEndpoint {
     private static final ResourceLocation RECIPE = AshenFrontierCore.id("primitive/fuel_distill");
     private static final ResourceLocation FACILITY = AshenFrontierCore.id("fuel_still");
     private static final Map<MinecraftServer, Map<UUID, WeakReference<FuelStillEntity>>> SOURCES = new WeakHashMap<>();
@@ -294,6 +295,7 @@ public final class FuelStillEntity extends BlockEntity implements WaterTankOwner
             }
         }
         boolean envSuitable = suitable(environment);
+        boolean fuelConsumed = false;
         while (!newlyLit && lit && envSuitable && heat.fuelJoules() < FuelStillHeat.FUEL_POWER_W * seconds && !fuel.isEmpty()) {
             var properties = fuelData(fuel);
             if (properties.isEmpty() || heat.fuelJoules() > 0
@@ -302,6 +304,10 @@ public final class FuelStillEntity extends BlockEntity implements WaterTankOwner
             heat.addFuel(MaterialData.get(fuel.getItem()).orElseThrow().massKg(),
                     properties.get().heatingValueJKg().orElseThrow());
             fuel.shrink(1);
+            fuelConsumed = true;
+        }
+        if (fuelConsumed) {
+            LogisticsEndpoint.Registry.notifyChanged(serverLevel, worldPosition);
         }
         var step = heat.advance(newlyLit ? 0 : seconds, gameSeconds, sample.temperatureK(), sample.pressurePa(),
                 !newlyLit && lit && envSuitable, station.active() && envSuitable);
@@ -318,6 +324,7 @@ public final class FuelStillEntity extends BlockEntity implements WaterTankOwner
                 } else if (station.finish(serverPlayer, FACILITY, environment, procTemp)) {
                     residueMg += FuelStillHeat.RESIDUE_MG;
                     heat.completeWater();
+                    LogisticsEndpoint.Registry.notifyChanged(serverLevel, worldPosition);
                     serverPlayer.sendSystemMessage(Component.translatable("primitive.ashen_frontier.distill_finished"));
                 }
             } else {
@@ -573,6 +580,56 @@ public final class FuelStillEntity extends BlockEntity implements WaterTankOwner
 
     private static void give(ServerPlayer player, ItemStack stack) {
         if (!stack.isEmpty() && !player.getInventory().add(stack)) player.drop(stack, false);
+    }
+
+    @Override
+    public ItemStack insert(ServerLevel level, Direction side, ItemStack stack, boolean simulate) {
+        if (stack.isEmpty()) return stack.copy();
+        InsertSlot target = LogisticsEndpoint.stationInsertSlot(true, side);
+        if (target == InsertSlot.FUEL) {
+            if (!dry(stack) || fuelData(stack).isEmpty()) return stack.copy();
+            if (!fuel.isEmpty() && !ItemStack.isSameItemSameComponents(fuel, stack)) return stack.copy();
+            int space = (fuel.isEmpty() ? stack.getMaxStackSize() : fuel.getMaxStackSize()) - fuel.getCount();
+            if (space <= 0) return stack.copy();
+            int accept = Math.min(space, stack.getCount());
+            if (!simulate) {
+                if (fuel.isEmpty()) fuel = stack.copyWithCount(accept);
+                else fuel.grow(accept);
+                setChanged();
+                LogisticsEndpoint.Registry.notifyChanged(level, worldPosition);
+            }
+            return accept >= stack.getCount() ? ItemStack.EMPTY : stack.copyWithCount(stack.getCount() - accept);
+        }
+        if (target == InsertSlot.INPUT) {
+            if (station.active() || !station.input(0).isEmpty()) return stack.copy();
+            if (!stack.is(PrimitiveContent.item("ceramic_pot"))
+                    || stack.getOrDefault(RelicProperties.CONTENT_MASS.get(), 0.0) != 0
+                    || Boolean.TRUE.equals(stack.get(NatureProperties.CONCENTRATED_RESIDUE.get()))) {
+                return stack.copy();
+            }
+            if (!simulate) {
+                station.setInput(level, 0, stack.copyWithCount(1));
+                setChanged();
+                LogisticsEndpoint.Registry.notifyChanged(level, worldPosition);
+            }
+            return stack.getCount() > 1 ? stack.copyWithCount(stack.getCount() - 1) : ItemStack.EMPTY;
+        }
+        return stack.copy();
+    }
+
+    @Override
+    public ItemStack extract(ServerLevel level, Direction side, int maxCount, boolean simulate) {
+        if (maxCount <= 0 || !LogisticsEndpoint.stationAllowsExtract(side)) return ItemStack.EMPTY;
+        ItemStack out = station.output(0);
+        if (out.isEmpty()) return ItemStack.EMPTY;
+        int take = Math.min(maxCount, out.getCount());
+        if (simulate) return out.copyWithCount(take);
+        ItemStack extracted = station.takeOutput(level, 0, take);
+        if (!extracted.isEmpty()) {
+            setChanged();
+            LogisticsEndpoint.Registry.notifyChanged(level, worldPosition);
+        }
+        return extracted;
     }
 
     public void dropStored() {
