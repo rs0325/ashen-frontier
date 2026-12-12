@@ -43,13 +43,17 @@ public record PhysiologyUpdate(int stages,boolean pending,boolean enabled,boolea
     }
     public boolean washed() { return (treatmentFlags&1)!=0; }
     public boolean bandaged() { return (treatmentFlags&2)!=0; }
+    public boolean heavyInjury() { return (treatmentFlags&4)!=0; }
+    public boolean unassessed() { return (exposureFlags&1)!=0; }
+    public boolean approximate() { return (exposureFlags&2)!=0; }
     public static PhysiologyUpdate client() { return client; }
+    public static void clearClient() { client=new PhysiologyUpdate(0,true,true,false,false,0,1,0,0); }
     static PhysiologyUpdate snapshot(Body body,Exposure.State exposure,Infection.State infection,boolean pending,boolean enabled) {
         int stages=0;for(int i=0;i<13;i++)stages|=body.level(i)<<(2*i);
         int subjective=Math.max(exposure.stages[0],exposure.stages[1])|exposure.stages[2]<<2|exposure.stages[3]<<4
                 |Math.max(exposure.stages[4],Math.max(exposure.stages[5],exposure.stages[6]))<<6;
         int inf=infection.stages[0]|(infection.stages[1]<<2)|(infection.stages[2]<<4);
-        int treat=(infection.washed()?1:0)|(infection.bandaged()?2:0);
+        int treat=(infection.washed()?1:0)|(infection.bandaged()?2:0)|(body.injury>=40.0?4:0);
         return new PhysiologyUpdate(stages,pending,enabled,body.exhausted,false,subjective,
                 (exposure.unassessedReasons!=0?1:0)|(exposure.approximate?2:0),inf,treat);
     }

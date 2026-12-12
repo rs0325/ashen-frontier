@@ -1,0 +1,28 @@
+{
+  "category": "water",
+  "order": 35,
+  "icon": "ashen_frontier:rain_gauge",
+  "items": [
+    "ashen_frontier:rain_gauge"
+  ],
+  "title": "guide.ashen_frontier.rain_gauge.title",
+  "summary": "guide.ashen_frontier.rain_gauge.summary",
+  "placement": "guide.ashen_frontier.rain_gauge.placement",
+  "steps": [
+    {
+      "hold": "guide.ashen_frontier.rain_gauge.step1.hold",
+      "target": "guide.ashen_frontier.rain_gauge.step1.target",
+      "action": "guide.ashen_frontier.rain_gauge.step1.action",
+      "result": "guide.ashen_frontier.rain_gauge.step1.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.rain_gauge.step2.hold",
+      "target": "guide.ashen_frontier.rain_gauge.step2.target",
+      "action": "guide.ashen_frontier.rain_gauge.step2.action",
+      "result": "guide.ashen_frontier.rain_gauge.step2.result"
+    }
+  ],
+  "troubleshooting": [
+    "guide.ashen_frontier.rain_gauge.trouble1"
+  ]
+}

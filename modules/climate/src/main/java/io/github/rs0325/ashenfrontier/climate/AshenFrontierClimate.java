@@ -16,6 +16,7 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -49,15 +50,33 @@ public final class AshenFrontierClimate {
 
     public AshenFrontierClimate(IEventBus bus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, SPEC);
+        ClimateClientConfig.register(container);
+        ClimateContent.register(bus);
         RoomAir.install(container);
         EnvironmentProvider.install();
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST,(ServerTickEvent.Pre event)->
                 EnvironmentBudget.beginTick(event.getServer()));
         bus.addListener(WeatherCellsPayload::register);
+        bus.addListener(ClimateClockSyncPayload::register);
         bus.addListener(AshenFrontierClimate::reload);
         NeoForge.EVENT_BUS.addListener(AshenFrontierClimate::beforeStart);
         NeoForge.EVENT_BUS.addListener(AshenFrontierClimate::started);
         NeoForge.EVENT_BUS.addListener(AshenFrontierClimate::tick);
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {
+            if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
+                ClimateClockSyncPayload.send(player);
+            }
+        });
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerRespawnEvent event) -> {
+            if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
+                ClimateClockSyncPayload.send(player);
+            }
+        });
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent event) -> {
+            if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
+                ClimateClockSyncPayload.send(player);
+            }
+        });
         NeoForge.EVENT_BUS.addListener(WeatherService::started);
         NeoForge.EVENT_BUS.addListener(WeatherService::tick);
         HydrologyService.install();
@@ -131,7 +150,11 @@ public final class AshenFrontierClimate {
         long value = PENDING_DAY_LENGTH.get();
         if (value == 0) return;
         var level = event.getServer().overworld();
-        if (ClimateQuery.mapVersion(level).isEmpty()
-                || ClimateClock.get(level).changeDayLength(level.getGameTime(), value)) PENDING_DAY_LENGTH.compareAndSet(value, 0);
+        if (ClimateQuery.mapVersion(level).isEmpty()) {
+            PENDING_DAY_LENGTH.compareAndSet(value, 0);
+        } else if (ClimateClock.get(level).changeDayLength(level.getGameTime(), value)) {
+            PENDING_DAY_LENGTH.compareAndSet(value, 0);
+            ClimateClockSyncPayload.sendAll(level);
+        }
     }
 }
