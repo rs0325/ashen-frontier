@@ -159,6 +159,45 @@ public final class StationFoodAging {
         return pending;
     }
 
+    /**
+     * 搬送・保管設備が食品を移送する直前に、移送元座標の環境履歴で ROT を now まで確定する。
+     * ROT を持たない通常アイテムはそのまま返す。履歴欠落・未完了時は empty を返して移送を保留する。
+     */
+    public static Optional<ItemStack> finalizeTransferStack(ServerLevel level, BlockPos position, ItemStack stack, long now) {
+        if (stack.isEmpty()) return Optional.of(ItemStack.EMPTY);
+        var rot = stack.get(ItemProperties.ROT);
+        if (rot == null) return Optional.of(stack);
+        if (rot.lastCalculatedAt() > now) return Optional.empty();
+        ItemStack copy = stack.copy();
+        copy.remove(FoodProperties.STORAGE);
+        if (rot.lastCalculatedAt() == now) return Optional.of(copy);
+        var aging = new FoodAging(rot);
+        if (aging.work(level, position, now).isPresent() || aging.through() != now) {
+            return Optional.empty();
+        }
+        copy.set(ItemProperties.ROT, aging.finish(now));
+        return Optional.of(copy);
+    }
+
+    /**
+     * simulate=true 向けに状態を変更せず、指定入力スロットが target 時点で持つ見込みのスタックを返す。
+     * 履歴欠落・未完了で実搬入が拒否される場合は empty を返す。
+     */
+    public Optional<ItemStack> previewInput(ServerLevel level, ProcessingStation station, BlockPos position, int slot, long target) {
+        ItemStack current = station.input(slot);
+        if (current.isEmpty() || slot < 0 || slot >= inputs.length) return Optional.of(current);
+        var aging = inputs[slot];
+        if (aging == null) return Optional.of(current);
+        var clone = aging.copy();
+        if (clone.through() < target && clone.work(level, position, target).isPresent()) {
+            return Optional.empty();
+        }
+        if (clone.through() != target) return Optional.empty();
+        ItemStack preview = current.copy();
+        preview.set(ItemProperties.ROT, clone.finish(target));
+        return Optional.of(preview);
+    }
+
     /** 指定入力スロットの腐敗履歴を target まで確定し ProcessingStation へ反映する。empty なら完了。 */
     public Optional<String> finalizeInput(ServerLevel level, ProcessingStation station, BlockPos position, int slot, long target) {
         if (slot < 0 || slot >= inputs.length) return Optional.empty();

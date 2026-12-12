@@ -23,6 +23,13 @@ public final class FoodAging {
             throw new IllegalArgumentException("腐敗履歴が不正です");
     }
     public long through() { return through; }
+
+    /** 状態を変更しない見積もり（simulate=true等）向けに現在の積算状態を複製する。 */
+    public FoodAging copy() {
+        var clone = new FoodAging(new ItemProperties.Rot(created, from, reference));
+        clone.through = this.through;
+        return clone;
+    }
     /**
      * C06で保持済みの固定保管位置を進める。移送前にこの仕事を確定し、移送後の現在位置で過去を補わない。
      * 1回100µs以下の協調期限・最大16区間。emptyは完了、非emptyは提供側の未完了/欠落理由。

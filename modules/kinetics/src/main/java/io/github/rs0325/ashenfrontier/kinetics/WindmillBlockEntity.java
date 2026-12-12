@@ -317,14 +317,6 @@ public final class WindmillBlockEntity extends BlockEntity implements KineticNod
     }
 
     @Override
-    public void onChunkUnloaded() {
-        super.onChunkUnloaded();
-        if (level instanceof ServerLevel serverLevel) {
-            KineticNetworkManager.get(serverLevel).markTopologyDirty(worldPosition);
-        }
-    }
-
-    @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         if (braked) tag.putBoolean("braked", true);

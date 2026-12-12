@@ -5,6 +5,7 @@ import io.github.rs0325.ashenfrontier.core.catalog.NatureProperties;
 import io.github.rs0325.ashenfrontier.core.recipe.CommonRecipe;
 import io.github.rs0325.ashenfrontier.core.recipe.ProcessingStation;
 import io.github.rs0325.ashenfrontier.core.research.ResearchManager;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -12,9 +13,20 @@ import net.minecraft.world.item.ItemStack;
 import java.util.List;
 import java.util.UUID;
 
-/** kinetics ブロック・設備間で共有する修理・木槌摩耗・レシピ開始可否の共通ヘルパー。 */
-final class KineticsHelpers {
+/** kinetics・logistics 間で共有する修理・木槌摩耗・レシピ開始可否の共通ヘルパー。 */
+public final class KineticsHelpers {
     private KineticsHelpers() {}
+
+    /** 木槌のWEAR残量を確認して1摩耗させる（摩耗上限時は拒否してfalse）。 */
+    public static boolean consumeMallet(ServerPlayer player, ItemStack mallet) {
+        var wear = mallet.get(ItemProperties.WEAR);
+        if (wear != null && wear.value() + 1.0 > wear.maximum()) {
+            player.displayClientMessage(Component.translatable("kinetics.ashen_frontier.mallet_worn"), true);
+            return false;
+        }
+        damageMallet(player, mallet);
+        return true;
+    }
 
     static boolean consumeBoard(ServerPlayer player) {
         var board = KineticsContent.item("timber_board");

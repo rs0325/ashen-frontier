@@ -2,6 +2,7 @@ package io.github.rs0325.ashenfrontier.logistics;
 
 import io.github.rs0325.ashenfrontier.core.catalog.NatureProperties;
 import io.github.rs0325.ashenfrontier.core.logistics.LogisticsEndpoint;
+import io.github.rs0325.ashenfrontier.primitive.StationFoodAging;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -140,6 +141,9 @@ public final class MechanicalSorterBlockEntity extends BlockEntity implements Lo
 
         ItemStack slice = buffer.copy();
         slice.setCount(count);
+        var finalized = StationFoodAging.finalizeTransferStack(level, worldPosition, slice, level.getGameTime());
+        if (finalized.isEmpty()) return false;
+        slice = finalized.get();
         boolean matched = matches(slice);
 
         ItemStack remaining = slice;
@@ -197,17 +201,21 @@ public final class MechanicalSorterBlockEntity extends BlockEntity implements Lo
         if (!buffer.isEmpty()) {
             ItemStack probe = buffer.copy();
             probe.setCount(1);
-            if (matches(probe)) {
-                Optional<LogisticsEndpoint> branch = LogisticsEndpoint.Registry.find(
-                        level, worldPosition.relative(branchDir), branchDir.getOpposite());
-                if (branch.isPresent() && branch.get().insert(level, branchDir.getOpposite(), probe, true).isEmpty()) {
+            var finalizedProbe = StationFoodAging.finalizeTransferStack(level, worldPosition, probe, level.getGameTime());
+            if (finalizedProbe.isPresent()) {
+                probe = finalizedProbe.get();
+                if (matches(probe)) {
+                    Optional<LogisticsEndpoint> branch = LogisticsEndpoint.Registry.find(
+                            level, worldPosition.relative(branchDir), branchDir.getOpposite());
+                    if (branch.isPresent() && branch.get().insert(level, branchDir.getOpposite(), probe, true).isEmpty()) {
+                        return true;
+                    }
+                }
+                Optional<LogisticsEndpoint> main = LogisticsEndpoint.Registry.find(
+                        level, worldPosition.relative(mainDir), mainDir.getOpposite());
+                if (main.isPresent() && main.get().insert(level, mainDir.getOpposite(), probe, true).isEmpty()) {
                     return true;
                 }
-            }
-            Optional<LogisticsEndpoint> main = LogisticsEndpoint.Registry.find(
-                    level, worldPosition.relative(mainDir), mainDir.getOpposite());
-            if (main.isPresent() && main.get().insert(level, mainDir.getOpposite(), probe, true).isEmpty()) {
-                return true;
             }
         }
 

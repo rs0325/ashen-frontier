@@ -1,14 +1,14 @@
 package io.github.rs0325.ashenfrontier.logistics;
 
 import io.github.rs0325.ashenfrontier.core.AshenFrontierCore;
-import io.github.rs0325.ashenfrontier.core.ItemProperties;
+import io.github.rs0325.ashenfrontier.core.logistics.LogisticsEndpoint;
 import io.github.rs0325.ashenfrontier.core.logistics.PortableItemContents;
 import io.github.rs0325.ashenfrontier.core.research.ResearchManager;
 import io.github.rs0325.ashenfrontier.kinetics.KineticsContent;
+import io.github.rs0325.ashenfrontier.kinetics.KineticsHelpers;
 import io.github.rs0325.ashenfrontier.kinetics.network.KineticNode;
 import io.github.rs0325.ashenfrontier.primitive.KnappingSurfaceEntity;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -35,6 +35,7 @@ public final class LogisticsActions {
 
         VanillaStorageAdapters.register();
         DamagedStorageCrateActions.register();
+        LogisticsEndpoint.Registry.registerChangeListener(LogisticsWakeup::wakeAdjacent);
 
         // コンベアをKineticNodeアダプタとして登録（軸接続ブロックのみを動力網ノード化）
         KineticNode.Registry.registerAdapter(BeltConveyorBlockEntity.class, BeltConveyorBlockEntity::kineticAdapter);
@@ -82,17 +83,9 @@ public final class LogisticsActions {
         });
     }
 
-    /** 木槌のWEAR残量を確認して1摩耗させる（摩耗上限時は拒否してfalse）。 */
+    /** 木槌のWEAR残量を確認して1摩耗させる（KineticsHelpers へ統一委譲）。 */
     static boolean consumeMallet(ServerPlayer player, ItemStack mallet) {
-        var wear = mallet.get(ItemProperties.WEAR);
-        if (wear != null && wear.value() + 1.0 > wear.maximum()) {
-            player.displayClientMessage(Component.translatable("kinetics.ashen_frontier.mallet_worn"), true);
-            return false;
-        }
-        if (!player.isCreative() && wear != null) {
-            mallet.set(ItemProperties.WEAR, ItemProperties.Wear.of(wear.value() + 1.0, wear.maximum()));
-        }
-        return true;
+        return KineticsHelpers.consumeMallet(player, mallet);
     }
 
     private static void reportCrafted(ServerPlayer player, ItemStack stack) {
