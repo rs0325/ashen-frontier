@@ -6,6 +6,7 @@ import io.github.rs0325.ashenfrontier.kinetics.network.KineticNetworkManager;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 
 /** Tier 1回転動力モジュールのエントリポイント。 */
 @Mod(AshenFrontierKinetics.MOD_ID)
@@ -19,6 +20,7 @@ public final class AshenFrontierKinetics {
         RecipeTypeRegistry.register(bus, AshenFrontierCore.id("milling"));
         RecipeTypeRegistry.register(bus, AshenFrontierCore.id("sawmilling"));
         bus.addListener(KineticsContent::addCreativeTabContents);
+        bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(DamagedSawmillHandler::registerRelicHooks));
         KineticsActions.register();
         KineticNetworkManager.install();
         MechanicalBellowsBlockEntity.installForcedDraftListener();

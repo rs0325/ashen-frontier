@@ -6,7 +6,9 @@ import io.github.rs0325.ashenfrontier.core.catalog.NatureProperties;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicContent;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicEquipmentBlock;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicEquipmentEntity;
+import io.github.rs0325.ashenfrontier.core.food.FoodProperties;
 import io.github.rs0325.ashenfrontier.core.logistics.LogisticsEndpoint;
+import io.github.rs0325.ashenfrontier.core.logistics.StationPortRules;
 import io.github.rs0325.ashenfrontier.core.recipe.CommonRecipe;
 import io.github.rs0325.ashenfrontier.core.recipe.ProcessingStation;
 import io.github.rs0325.ashenfrontier.core.research.ResearchManager;
@@ -26,6 +28,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeInput;
@@ -77,6 +80,51 @@ public final class DamagedSawmillHandler {
         NeoForge.EVENT_BUS.addListener(DamagedSawmillHandler::onBreakBlock);
         NeoForge.EVENT_BUS.addListener(DamagedSawmillHandler::onPlaceBlock);
         NeoForge.EVENT_BUS.addListener(DamagedSawmillHandler::onChunkLoad);
+    }
+
+    /** 爆発・コマンド等の非プレイヤー撤去時も含めて収納物ドロップと動力網後始末を確実に行うフックを登録する。 */
+    public static void registerRelicHooks() {
+        RelicEquipmentBlock.registerRemoveHandler(
+                RelicContent.block("damaged_sawmill"),
+                DamagedSawmillHandler::onRemoveBlock
+        );
+    }
+
+    private static void onRemoveBlock(ServerLevel level, RelicEquipmentEntity entity) {
+        double x = entity.getBlockPos().getX() + 0.5;
+        double y = entity.getBlockPos().getY() + 0.5;
+        double z = entity.getBlockPos().getZ() + 0.5;
+        CompoundTag data = entity.domainData();
+        if (isRepaired(entity)) {
+            RuntimeState rt = runtime(level, entity);
+            for (int i = 0; i < rt.station.inputSlots(); i++) {
+                ItemStack in = rt.station.input(i);
+                if (!in.isEmpty()) {
+                    Containers.dropItemStack(level, x, y, z, in);
+                    rt.station.clearInput(level, i);
+                }
+            }
+            for (int i = 0; i < rt.station.outputSlots(); i++) {
+                ItemStack out = rt.station.output(i);
+                if (!out.isEmpty()) {
+                    Containers.dropItemStack(level, x, y, z, out);
+                    rt.station.clearOutput(level, i);
+                }
+            }
+            data.remove("station");
+        } else {
+            int gear = data.getInt("repair_gear");
+            int boards = data.getInt("repair_boards");
+            int cordage = data.getInt("repair_cordage");
+            if (gear > 0) Containers.dropItemStack(level, x, y, z, new ItemStack(RelicContent.item("gear"), gear));
+            if (boards > 0) Containers.dropItemStack(level, x, y, z, new ItemStack(KineticsContent.item("timber_board"), boards));
+            if (cordage > 0) Containers.dropItemStack(level, x, y, z, new ItemStack(PrimitiveContent.item("cordage"), cordage));
+            data.remove("repair_gear");
+            data.remove("repair_boards");
+            data.remove("repair_cordage");
+        }
+        STATES.remove(entity);
+        KineticNetworkManager.get(level).markTopologyDirty(entity.getBlockPos());
     }
 
     public static boolean isDamagedSawmill(RelicEquipmentEntity entity) {
@@ -146,6 +194,12 @@ public final class DamagedSawmillHandler {
 
     private static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         if (!event.getLevel().getBlockState(event.getPos()).is(RelicContent.block("damaged_sawmill"))) return;
+        // Shift+右クリックで軸・シュート・コンベア等のブロックを隣接設置できるように素通しする
+        if (event.getEntity().isSecondaryUseActive()
+                && !event.getItemStack().isEmpty()
+                && event.getItemStack().getItem() instanceof BlockItem) {
+            return;
+        }
         if (event.getEntity() instanceof ServerPlayer player
                 && event.getLevel() instanceof ServerLevel serverLevel
                 && serverLevel.getBlockEntity(event.getPos()) instanceof RelicEquipmentEntity entity) {
@@ -186,10 +240,18 @@ public final class DamagedSawmillHandler {
             return;
         }
         STATES.remove(entity);
-        if (event.getPlayer().isCreative()) return;
+        if (event.getPlayer().isCreative()) {
+            data.remove("repair_gear");
+            data.remove("repair_boards");
+            data.remove("repair_cordage");
+            return;
+        }
         int gear = data.getInt("repair_gear");
         int boards = data.getInt("repair_boards");
         int cordage = data.getInt("repair_cordage");
+        data.remove("repair_gear");
+        data.remove("repair_boards");
+        data.remove("repair_cordage");
         if (gear > 0) Containers.dropItemStack(level, x, y, z, new ItemStack(RelicContent.item("gear"), gear));
         if (boards > 0) Containers.dropItemStack(level, x, y, z, new ItemStack(KineticsContent.item("timber_board"), boards));
         if (cordage > 0) Containers.dropItemStack(level, x, y, z, new ItemStack(PrimitiveContent.item("cordage"), cordage));
@@ -259,6 +321,7 @@ public final class DamagedSawmillHandler {
                 saveStation(level, entity, rt);
                 KineticNetworkManager.get(level).markPowerDirty(entity.getBlockPos());
                 KineticNetworkManager.get(level).flushNow();
+                LogisticsEndpoint.Registry.notifyChanged(level, entity.getBlockPos());
                 describe(entity, rt, player);
             } else {
                 player.displayClientMessage(Component.translatable("kinetics.ashen_frontier.input_rejected"), true);
@@ -289,6 +352,7 @@ public final class DamagedSawmillHandler {
             saveStation(level, entity, rt);
             KineticNetworkManager.get(level).markPowerDirty(entity.getBlockPos());
             KineticNetworkManager.get(level).flushNow();
+            LogisticsEndpoint.Registry.notifyChanged(level, entity.getBlockPos());
         }
         describe(entity, rt, player);
     }
@@ -507,6 +571,8 @@ public final class DamagedSawmillHandler {
                 rt.localStatus = KineticStatus.RUNNING;
                 rt.station.advance(lvl, teamOpt, FACILITY_ID, Optional.empty(), powerW * dtSeconds);
                 if (rt.station.finish(lvl, teamOpt, FACILITY_ID, Optional.empty())) {
+                    saveStation(lvl, entity, rt);
+                    LogisticsEndpoint.Registry.notifyChanged(lvl, entity.getBlockPos());
                     var next = findStartableRecipe(lvl, entity, rt.station);
                     if (next.isPresent()) {
                         if (!rt.station.start(lvl, teamOpt, next.get().id(), FACILITY_ID, Optional.empty())) {
@@ -528,18 +594,25 @@ public final class DamagedSawmillHandler {
         return new LogisticsEndpoint() {
             @Override
             public ItemStack insert(ServerLevel level, Direction side, ItemStack stack, boolean simulate) {
+                if (stack.isEmpty() || LogisticsEndpoint.stationInsertSlot(false, side) != StationPortRules.InsertSlot.INPUT) {
+                    return stack.copy();
+                }
+                if (stack.is(KineticsContent.item("flint_saw_blade"))) return stack.copy();
                 RuntimeState rt = runtime(level, entity);
-                ItemStack remainder = rt.station.addInput(level, 0, stack, simulate);
+                ItemStack sanitized = stack.copy();
+                sanitized.remove(FoodProperties.STORAGE);
+                ItemStack remainder = rt.station.addInput(level, 0, sanitized, simulate);
                 if (!simulate && remainder.getCount() != stack.getCount()) {
                     saveStation(level, entity, rt);
                     KineticNetworkManager.get(level).markPowerDirty(entity.getBlockPos());
+                    LogisticsEndpoint.Registry.notifyChanged(level, entity.getBlockPos());
                 }
                 return remainder;
             }
 
             @Override
             public ItemStack extract(ServerLevel level, Direction side, int maxCount, boolean simulate) {
-                if (maxCount <= 0) return ItemStack.EMPTY;
+                if (maxCount <= 0 || !LogisticsEndpoint.stationAllowsExtract(side)) return ItemStack.EMPTY;
                 RuntimeState rt = runtime(level, entity);
                 for (int i = 0; i < rt.station.outputSlots(); i++) {
                     ItemStack out = rt.station.output(i);
@@ -550,6 +623,7 @@ public final class DamagedSawmillHandler {
                         if (!extracted.isEmpty()) {
                             saveStation(level, entity, rt);
                             KineticNetworkManager.get(level).markPowerDirty(entity.getBlockPos());
+                            LogisticsEndpoint.Registry.notifyChanged(level, entity.getBlockPos());
                         }
                         return extracted;
                     }

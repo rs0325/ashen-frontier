@@ -5,12 +5,15 @@ import io.github.rs0325.ashenfrontier.core.catalog.NatureProperties;
 import io.github.rs0325.ashenfrontier.core.environment.EnvironmentQuery;
 import io.github.rs0325.ashenfrontier.core.food.FoodOrigin;
 import io.github.rs0325.ashenfrontier.core.food.FoodProperties;
+import io.github.rs0325.ashenfrontier.core.logistics.LogisticsEndpoint;
+import io.github.rs0325.ashenfrontier.core.logistics.StationPortRules;
 import io.github.rs0325.ashenfrontier.core.recipe.WaterMass;
 import io.github.rs0325.ashenfrontier.core.recipe.WaterTank;
 import io.github.rs0325.ashenfrontier.core.research.ResearchManager;
 import io.github.rs0325.ashenfrontier.core.time.GameTime;
 import io.github.rs0325.ashenfrontier.core.water.WaterTankOwner;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -27,7 +30,7 @@ import java.util.Locale;
 import java.util.Optional;
 
 /** 堆肥槽の状態。清浄残渣2束＋水0.5 kgで4 GAME日熟成し、堆肥1個を生成する。未確認水の混入時は由来を昇格させない。 */
-public final class CompostBinEntity extends BlockEntity implements WaterTankOwner {
+public final class CompostBinEntity extends BlockEntity implements WaterTankOwner, LogisticsEndpoint {
     private static final int TICK_INTERVAL = 200;
 
     private WaterTank tank = new WaterTank(2.0);
@@ -138,6 +141,9 @@ public final class CompostBinEntity extends BlockEntity implements WaterTankOwne
         outputReady = true;
         stopReason = "";
         setChanged();
+        if (level instanceof ServerLevel server) {
+            LogisticsEndpoint.Registry.notifyChanged(server, worldPosition);
+        }
     }
 
     public void interact(ServerPlayer player, InteractionHand hand) {
@@ -160,6 +166,7 @@ public final class CompostBinEntity extends BlockEntity implements WaterTankOwne
             progressSeconds = 0.0;
             stopReason = "need_residue";
             setChanged();
+            LogisticsEndpoint.Registry.notifyChanged(player.serverLevel(), worldPosition);
             player.displayClientMessage(Component.translatable("agriculture.ashen_frontier.compost_collected"), true);
             return;
         }
@@ -170,18 +177,7 @@ public final class CompostBinEntity extends BlockEntity implements WaterTankOwne
                 player.displayClientMessage(Component.translatable("agriculture.ashen_frontier.compost_full"), true);
                 return;
             }
-            var origin = held.get(FoodProperties.ORIGIN);
-            boolean validCertified = origin != null && origin.state() == FoodOrigin.State.CONFIRMED
-                    && AgricultureOriginHelper.path(origin.profile()).equals("certified_crop_residue");
-            if (residueCount == 0) {
-                certifiedResidue = validCertified;
-                residueOrigin = validCertified ? origin : null;
-            } else if (!validCertified || residueOrigin == null
-                    || !residueOrigin.mapVersion().equals(origin.mapVersion())
-                    || !residueOrigin.manifest().equals(origin.manifest())) {
-                certifiedResidue = false;
-                residueOrigin = null;
-            }
+            recordResidueOrigin(held);
             held.shrink(1);
             residueCount++;
             lastTick = player.serverLevel().getGameTime();
@@ -192,6 +188,7 @@ public final class CompostBinEntity extends BlockEntity implements WaterTankOwne
                 stopReason = "dry";
             }
             setChanged();
+            LogisticsEndpoint.Registry.notifyChanged(player.serverLevel(), worldPosition);
             player.displayClientMessage(Component.translatable("agriculture.ashen_frontier.compost_residue_added",
                     residueCount, CultivationModel.COMPOST_REQUIRED_RESIDUE), true);
             return;
@@ -265,6 +262,62 @@ public final class CompostBinEntity extends BlockEntity implements WaterTankOwne
             player.displayClientMessage(Component.translatable("agriculture.ashen_frontier.compost_status",
                     pct, residueCount, CultivationModel.COMPOST_REQUIRED_RESIDUE, waterText), true);
         }
+    }
+
+    private void recordResidueOrigin(ItemStack stack) {
+        var origin = stack.get(FoodProperties.ORIGIN);
+        boolean validCertified = origin != null && origin.state() == FoodOrigin.State.CONFIRMED
+                && AgricultureOriginHelper.path(origin.profile()).equals("certified_crop_residue");
+        if (residueCount == 0) {
+            certifiedResidue = validCertified;
+            residueOrigin = validCertified ? origin : null;
+        } else if (!validCertified || residueOrigin == null
+                || !residueOrigin.mapVersion().equals(origin.mapVersion())
+                || !residueOrigin.manifest().equals(origin.manifest())) {
+            certifiedResidue = false;
+            residueOrigin = null;
+        }
+    }
+
+    @Override
+    public ItemStack insert(ServerLevel level, Direction side, ItemStack stack, boolean simulate) {
+        if (stack.isEmpty() || LogisticsEndpoint.stationInsertSlot(false, side) != StationPortRules.InsertSlot.INPUT || outputReady) {
+            return stack.copy();
+        }
+        if (!stack.is(AgricultureContent.item("crop_residue"))) return stack.copy();
+        int space = CultivationModel.COMPOST_REQUIRED_RESIDUE - residueCount;
+        if (space <= 0) return stack.copy();
+        int accept = Math.min(space, stack.getCount());
+        if (!simulate) {
+            recordResidueOrigin(stack);
+            residueCount += accept;
+            lastTick = level.getGameTime();
+            if (isActive()) {
+                stopReason = "";
+                level.scheduleTick(worldPosition, getBlockState().getBlock(), TICK_INTERVAL);
+            } else if (residueCount >= CultivationModel.COMPOST_REQUIRED_RESIDUE) {
+                stopReason = "dry";
+            }
+            setChanged();
+            LogisticsEndpoint.Registry.notifyChanged(level, worldPosition);
+        }
+        return accept >= stack.getCount() ? ItemStack.EMPTY : stack.copyWithCount(stack.getCount() - accept);
+    }
+
+    @Override
+    public ItemStack extract(ServerLevel level, Direction side, int maxCount, boolean simulate) {
+        if (maxCount <= 0 || !LogisticsEndpoint.stationAllowsExtract(side) || !outputReady) return ItemStack.EMPTY;
+        var out = new ItemStack(AgricultureContent.item("compost"));
+        if (outputOrigin != null) out.set(FoodProperties.ORIGIN, outputOrigin);
+        if (!simulate) {
+            outputReady = false;
+            outputOrigin = null;
+            progressSeconds = 0.0;
+            stopReason = "need_residue";
+            setChanged();
+            LogisticsEndpoint.Registry.notifyChanged(level, worldPosition);
+        }
+        return out;
     }
 
     @Override

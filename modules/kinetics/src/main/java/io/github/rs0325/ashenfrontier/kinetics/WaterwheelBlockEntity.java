@@ -259,14 +259,6 @@ public final class WaterwheelBlockEntity extends BlockEntity implements KineticN
     }
 
     @Override
-    public void onChunkUnloaded() {
-        super.onChunkUnloaded();
-        if (level instanceof ServerLevel serverLevel) {
-            KineticNetworkManager.get(serverLevel).markTopologyDirty(worldPosition);
-        }
-    }
-
-    @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putString("eval_status", evaluation.status().name());
