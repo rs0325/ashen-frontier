@@ -69,14 +69,18 @@ public final class ShelterGameTests {
             h.assertTrue(place!=null&&place.spawn().equals(AshenFrontierWorld.initialSpawn((FixedMapChunkGenerator)level.getChunkSource().getGenerator())),"位置の引渡しと固定spawnが不一致です");
             requireStanding(h,level,place.spawn().getX()+.5,place.spawn().getZ()+.5,place.spawn().getY());
             int checked=0;
-            for(var value:data.getAsJsonObject("routes_x_z_support_y").entrySet())for(var row:value.getValue().getAsJsonArray()) {
-                var point=row.getAsJsonArray();double x=point.get(0).getAsDouble(),z=point.get(1).getAsDouble(),y=point.get(2).getAsDouble()+1;
-                for(double dx:new double[]{.3,1,1.7})for(double dz:new double[]{.3,1,1.7}) {
-                    double actual=supportY(level,x+dx,z+dz,y);
-                    boolean supported=Double.isFinite(actual)&&standing(level,x+dx,z+dz,actual);
-                    h.assertTrue(supported,"完成2B幅の支持/頭上/水域が未達: "+value.getKey()+" "+x+","+y+","+z+" offset="+dx+","+dz);
+            var airlock=verifyAirlockDoors(h,level,data);
+            for(var value:data.getAsJsonObject("routes_x_z_support_y").entrySet()) {
+                var routeAirlock=value.getKey().equals("d5_exit")?airlock:AirlockDoors.EMPTY;
+                for(var row:value.getValue().getAsJsonArray()) {
+                    var point=row.getAsJsonArray();double x=point.get(0).getAsDouble(),z=point.get(1).getAsDouble(),y=point.get(2).getAsDouble()+1;
+                    for(double dx:new double[]{.3,1,1.7})for(double dz:new double[]{.3,1,1.7}) {
+                        double actual=supportY(level,x+dx,z+dz,y);
+                        boolean supported=Double.isFinite(actual)&&standingWithHeight(level,x+dx,z+dz,actual,2.0,routeAirlock);
+                        h.assertTrue(supported,"完成2B幅の支持/頭上/水域が未達: "+value.getKey()+" "+x+","+y+","+z+" offset="+dx+","+dz);
+                    }
+                    checked++;
                 }
-                checked++;
             }
             visibility(h,level,data);
             lightingAndSides(h,level,data);
@@ -152,7 +156,7 @@ public final class ShelterGameTests {
                 "minecraft:oak_sign","minecraft:oak_wall_sign",
                 "ashen_frontier:concrete_floor","ashen_frontier:concrete_slab",
                 "ashen_frontier:reinforced_concrete_floor","ashen_frontier:reinforced_concrete_wall",
-                "ashen_frontier:fertile_soil");
+                "ashen_frontier:corroded_steel_door","ashen_frontier:fertile_soil");
         try(var fixture=new Fixture(h)) {
             var level=fixture.level;
             FixedShelter.initialize(level);
@@ -186,16 +190,20 @@ public final class ShelterGameTests {
                     level.setBlock(pos,toState,net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
                 }
             }
-            // 1. 全4経路・端の半段・灯りを含め、支持面から有効頭上3.0B以上を実チャンクで検証
+            // 1. 全4経路・端の半段・灯りを含め、支持面から有効頭上3.0B以上を実チャンクで検証（d5_exit気密扉は素手開閉可能・頭上2.0B例外）
             int checked=0;
-            for(var value:data.getAsJsonObject("routes_x_z_support_y").entrySet())for(var row:value.getValue().getAsJsonArray()) {
-                var point=row.getAsJsonArray();double x=point.get(0).getAsDouble(),z=point.get(1).getAsDouble(),y=point.get(2).getAsDouble()+1;
-                for(double dx:new double[]{.3,1,1.7})for(double dz:new double[]{.3,1,1.7}) {
-                    double actual=supportY(level,x+dx,z+dz,y);
-                    boolean ok=Double.isFinite(actual)&&standingWithHeight(level,x+dx,z+dz,actual,3.0);
-                    h.assertTrue(ok,"003完成2B幅の支持/頭上3Bが未達: "+value.getKey()+" "+x+","+y+","+z+" offset="+dx+","+dz+" sup="+actual);
+            var airlock=verifyAirlockDoors(h,level,data);
+            for(var value:data.getAsJsonObject("routes_x_z_support_y").entrySet()) {
+                var routeAirlock=value.getKey().equals("d5_exit")?airlock:AirlockDoors.EMPTY;
+                for(var row:value.getValue().getAsJsonArray()) {
+                    var point=row.getAsJsonArray();double x=point.get(0).getAsDouble(),z=point.get(1).getAsDouble(),y=point.get(2).getAsDouble()+1;
+                    for(double dx:new double[]{.3,1,1.7})for(double dz:new double[]{.3,1,1.7}) {
+                        double actual=supportY(level,x+dx,z+dz,y);
+                        boolean ok=Double.isFinite(actual)&&standingWithHeight(level,x+dx,z+dz,actual,3.0,routeAirlock);
+                        h.assertTrue(ok,"003完成2B幅の支持/頭上3Bが未達: "+value.getKey()+" "+x+","+y+","+z+" offset="+dx+","+dz+" sup="+actual);
+                    }
+                    checked++;
                 }
-                checked++;
             }
             // 2. 地上入口(幅2B/頭上3B)と外側接続踏面
             var surface=FixedShelter.position(data,"surface_entrance_xyz");
@@ -225,12 +233,14 @@ public final class ShelterGameTests {
                 var pt=row.getAsJsonArray();int rx=pt.get(0).getAsInt(),rz=pt.get(1).getAsInt(),fy=(int)Math.ceil(pt.get(2).getAsDouble());
                 for(int dx=0;dx<2;dx++)for(int dz=0;dz<2;dz++)for(int yy=fy+1;yy<=fy+4;yy++) {
                     var p=new BlockPos(rx+dx,yy,rz+dz);
-                    if(level.getBlockState(p).isAir())interiorAir.add(p);
+                    var st=level.getBlockState(p);
+                    if(st.isAir()||st.getBlock() instanceof net.minecraft.world.level.block.DoorBlock)interiorAir.add(p);
                 }
             }
             for(int x=-6683;x<=-6669;x++)for(int z=-8210;z<=-8192;z++)for(int y=84;y<=87;y++) {
                 var p=new BlockPos(x,y,z);
-                if(level.getBlockState(p).isAir())interiorAir.add(p);
+                var st=level.getBlockState(p);
+                if(st.isAir()||st.getBlock() instanceof net.minecraft.world.level.block.DoorBlock)interiorAir.add(p);
             }
             for(var air:interiorAir)for(var dir:net.minecraft.core.Direction.values()) {
                 var nb=air.relative(dir);
@@ -454,12 +464,85 @@ public final class ShelterGameTests {
             }
         return highest;
     }
+    private record AirlockDoors(java.util.Set<BlockPos> doors,java.util.Set<BlockPos> lintels) {
+        static final AirlockDoors EMPTY=new AirlockDoors(java.util.Set.of(),java.util.Set.of());
+    }
+    private static AirlockDoors verifyAirlockDoors(GameTestHelper h,ServerLevel level,com.google.gson.JsonObject data) {
+        var entries=data.getAsJsonArray("d5_airlock_doors_xyz");
+        h.assertTrue(entries!=null&&entries.size()==4,"d5_exitの気密扉座標が2か所4枚構成ではありません");
+        var doors=new java.util.HashSet<BlockPos>();
+        var lintels=new java.util.HashSet<BlockPos>();
+        var byZ=new java.util.TreeMap<Integer,java.util.List<BlockPos>>();
+        for(var entry:entries) {
+            var p=entry.getAsJsonArray();
+            var pos=new BlockPos(p.get(0).getAsInt(),p.get(1).getAsInt(),p.get(2).getAsInt());
+            byZ.computeIfAbsent(pos.getZ(),k->new java.util.ArrayList<>()).add(pos);
+        }
+        h.assertTrue(byZ.size()==2,"d5_exitの気密扉が2か所エアロック構成ではありません: "+byZ.keySet());
+        for(var group:byZ.values()) {
+            group.sort(java.util.Comparator.comparingInt(BlockPos::getX));
+            h.assertTrue(group.size()==2&&group.get(1).getX()==group.get(0).getX()+1&&group.get(1).getY()==group.get(0).getY(),
+                    "d5_exit気密扉が2B幅の両開き対になっていません: "+group);
+            net.minecraft.core.Direction pairFacing=null;
+            net.minecraft.world.level.block.state.properties.DoorHingeSide firstHinge=null;
+            for(int i=0;i<group.size();i++) {
+                var lowerPos=group.get(i);
+                var upperPos=lowerPos.above();
+                var lintelPos=lowerPos.above(2);
+                level.getChunkAt(lowerPos);
+                var lower=level.getBlockState(lowerPos);
+                var upper=level.getBlockState(upperPos);
+                var lintel=level.getBlockState(lintelPos);
+                h.assertTrue(lower.getBlock() instanceof net.minecraft.world.level.block.DoorBlock door&&door.type().canOpenByHand()
+                        &&net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(lower.getBlock()).toString().equals("ashen_frontier:corroded_steel_door"),
+                        "d5_exit気密扉が素手開閉可能なcorroded_steel_doorではありません: "+lowerPos+" "+lower);
+                h.assertTrue(!lower.getValue(net.minecraft.world.level.block.DoorBlock.OPEN)
+                        &&lower.getValue(net.minecraft.world.level.block.DoorBlock.HALF)==net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER,
+                        "d5_exit気密扉の下段が閉状態ではありません: "+lowerPos+" "+lower);
+                var facing=lower.getValue(net.minecraft.world.level.block.DoorBlock.FACING);
+                h.assertTrue(facing.getAxis()==net.minecraft.core.Direction.Axis.Z,
+                        "d5_exit気密扉の向きが南北通路を塞ぐ方向ではありません: "+lowerPos+" facing="+facing);
+                var hinge=lower.getValue(net.minecraft.world.level.block.DoorBlock.HINGE);
+                if(i==0) { pairFacing=facing;firstHinge=hinge; }
+                else {
+                    h.assertTrue(facing==pairFacing&&hinge!=firstHinge,
+                            "d5_exit気密扉が同一FACINGの対向HINGE(両開き)ではありません: "+group);
+                }
+                h.assertTrue(upper.getBlock()==lower.getBlock()
+                        &&!upper.getValue(net.minecraft.world.level.block.DoorBlock.OPEN)
+                        &&upper.getValue(net.minecraft.world.level.block.DoorBlock.HALF)==net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER
+                        &&upper.getValue(net.minecraft.world.level.block.DoorBlock.FACING)==facing
+                        &&upper.getValue(net.minecraft.world.level.block.DoorBlock.HINGE)==hinge,
+                        "d5_exit気密扉の上段が不一致です: "+upperPos+" "+upper);
+                h.assertTrue(lintel.isCollisionShapeFullBlock(level,lintelPos),
+                        "d5_exit気密扉の上部隙間がフルブロックで閉塞されていません: "+lintelPos+" "+lintel);
+                doors.add(lowerPos);doors.add(upperPos);lintels.add(lintelPos);
+            }
+        }
+        return new AirlockDoors(doors,lintels);
+    }
     private static boolean standing(ServerLevel level,double x,double z,double y) {
-        return standingWithHeight(level,x,z,y,2.0);
+        return standingWithHeight(level,x,z,y,2.0,AirlockDoors.EMPTY);
     }
     private static boolean standingWithHeight(ServerLevel level,double x,double z,double y,double height) {
+        return standingWithHeight(level,x,z,y,height,AirlockDoors.EMPTY);
+    }
+    private static boolean standingWithHeight(ServerLevel level,double x,double z,double y,double height,AirlockDoors airlock) {
         var body=new AABB(x-.2999,y,z-.2999,x+.2999,y+height,z+.2999);
-        if(!level.noCollision(body))return false;
+        if(airlock.doors().isEmpty()&&airlock.lintels().isEmpty()) {
+            if(!level.noCollision(body))return false;
+        } else {
+            for(int bx=(int)Math.floor(body.minX);bx<=Math.floor(body.maxX);bx++)
+                for(int bz=(int)Math.floor(body.minZ);bz<=Math.floor(body.maxZ);bz++)
+                    for(int by=(int)Math.floor(body.minY);by<=Math.floor(body.maxY);by++) {
+                        var bp=new BlockPos(bx,by,bz);
+                        var st=level.getBlockState(bp);
+                        if(airlock.doors().contains(bp)&&st.getBlock() instanceof net.minecraft.world.level.block.DoorBlock door&&door.type().canOpenByHand())continue;
+                        if(airlock.lintels().contains(bp)&&height>2.0&&by>=y+2.0-1e-5)continue;
+                        for(var box:st.getCollisionShape(level,bp).toAabbs())
+                            if(box.move(bx,by,bz).intersects(body))return false;
+                    }
+        }
         boolean support=false;
         for(int bx=(int)Math.floor(body.minX);bx<=Math.floor(body.maxX);bx++)for(int bz=(int)Math.floor(body.minZ);bz<=Math.floor(body.maxZ);bz++) {
             for(int yy=(int)Math.floor(y);yy<Math.ceil(y+height);yy++) {
