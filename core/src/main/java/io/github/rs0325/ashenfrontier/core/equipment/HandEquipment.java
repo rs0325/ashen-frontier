@@ -38,6 +38,7 @@ public final class HandEquipment {
     public static void register(IEventBus modBus) {
         TYPES.register(modBus);
         modBus.addListener(HandEquipmentSync::register);
+        modBus.addListener(HandEquipmentAction::register);
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {
             if (event.getEntity() instanceof ServerPlayer player) sync(player);
         });

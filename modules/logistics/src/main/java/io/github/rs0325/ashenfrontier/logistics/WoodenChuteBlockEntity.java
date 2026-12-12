@@ -1,6 +1,7 @@
 package io.github.rs0325.ashenfrontier.logistics;
 
 import io.github.rs0325.ashenfrontier.core.logistics.LogisticsEndpoint;
+import io.github.rs0325.ashenfrontier.primitive.StationFoodAging;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -99,7 +100,9 @@ public final class WoodenChuteBlockEntity extends BlockEntity implements Logisti
 
         ItemStack slice = buffer.copy();
         slice.setCount(count);
-        ItemStack leftover = target.get().endpoint().insert(level, target.get().side(), slice, false);
+        var finalized = StationFoodAging.finalizeTransferStack(level, worldPosition, slice, level.getGameTime());
+        if (finalized.isEmpty()) return false;
+        ItemStack leftover = target.get().endpoint().insert(level, target.get().side(), finalized.get(), false);
         int transferred = count - leftover.getCount();
         if (transferred > 0) {
             buffer.shrink(transferred);
@@ -145,8 +148,11 @@ public final class WoodenChuteBlockEntity extends BlockEntity implements Logisti
             if (target.isPresent()) {
                 ItemStack probe = buffer.copy();
                 probe.setCount(1);
-                ItemStack leftover = target.get().endpoint().insert(level, target.get().side(), probe, true);
-                if (leftover.isEmpty()) return true;
+                var finalizedProbe = StationFoodAging.finalizeTransferStack(level, worldPosition, probe, level.getGameTime());
+                if (finalizedProbe.isPresent()) {
+                    ItemStack leftover = target.get().endpoint().insert(level, target.get().side(), finalizedProbe.get(), true);
+                    if (leftover.isEmpty()) return true;
+                }
             }
         }
 
@@ -224,13 +230,15 @@ public final class WoodenChuteBlockEntity extends BlockEntity implements Logisti
         int take = Math.min(maxCount, buffer.getCount());
         ItemStack out = buffer.copy();
         out.setCount(take);
+        var finalized = StationFoodAging.finalizeTransferStack(level, worldPosition, out, level.getGameTime());
+        if (finalized.isEmpty()) return ItemStack.EMPTY;
         if (!simulate) {
             buffer.shrink(take);
             if (buffer.isEmpty()) buffer = ItemStack.EMPTY;
             setChanged();
             wakeUp(level);
         }
-        return out;
+        return finalized.get();
     }
 
     @Override

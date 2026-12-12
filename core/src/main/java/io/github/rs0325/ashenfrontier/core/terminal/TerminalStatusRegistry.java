@@ -39,10 +39,11 @@ public final class TerminalStatusRegistry {
             boolean heavyInjury,
             boolean washed,
             boolean bandaged,
+            boolean wet,
             List<SymptomEntry> entries
     ) {
         public static final HealthSummary UNAVAILABLE = new HealthSummary(
-                false, true, false, false, false, false, false, false, false, false, List.of());
+                false, true, false, false, false, false, false, false, false, false, false, List.of());
 
         public HealthSummary {
             entries = List.copyOf(entries);

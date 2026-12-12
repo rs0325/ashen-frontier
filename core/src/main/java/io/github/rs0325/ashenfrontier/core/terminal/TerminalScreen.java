@@ -59,6 +59,10 @@ public final class TerminalScreen extends Screen {
                 () -> Component.translatable("terminal.ashen_frontier.tab.guide"),
                 GuideTabView::new));
         TerminalTabs.registerIfAbsent(new TerminalTabs.TabRegistration(
+                TerminalTabs.EQUIPMENT, 30,
+                () -> Component.translatable("terminal.ashen_frontier.tab.equipment"),
+                EquipmentTabView::new));
+        TerminalTabs.registerIfAbsent(new TerminalTabs.TabRegistration(
                 TerminalTabs.MODULES, 40,
                 () -> Component.translatable("terminal.ashen_frontier.tab.modules"),
                 ModulesTabView::new));

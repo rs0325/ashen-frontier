@@ -85,6 +85,11 @@ public final class KineticNetworkManager {
         return LEVELS.computeIfAbsent(level, KineticNetworkManager::new);
     }
 
+    /** 現在管理中の全回転動力ネットワークの総ノード数を返す。 */
+    public int totalNodeCount() {
+        return posToNetwork.size();
+    }
+
     /** チャンクアンロード時に該当チャンクを含む動力網を解体し、他チャンクの残存ノードを再評価対象へ戻す。 */
     public void onChunkUnload(ChunkPos chunkPos) {
         Set<Long> affected = new HashSet<>();

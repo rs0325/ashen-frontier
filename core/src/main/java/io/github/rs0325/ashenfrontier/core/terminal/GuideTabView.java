@@ -641,9 +641,6 @@ final class GuideTabView implements TerminalTabs.TabView {
 
     private static void drawScrollbar(GuiGraphics graphics, int barX, int trackY, int trackH,
                                       int contentH, double scroll, double maxScroll) {
-        int thumbH = Math.max(14, (int) Math.round((double) trackH * trackH / Math.max(1, contentH)));
-        int thumbY = trackY + (int) Math.round((scroll / maxScroll) * Math.max(0, trackH - thumbH));
-        graphics.fill(barX, trackY, barX + 2, trackY + trackH, 0xFF202A38);
-        graphics.fill(barX, thumbY, barX + 2, thumbY + thumbH, 0xFF6B84A6);
+        TerminalUiHelper.drawScrollbar(graphics, barX, trackY, 2, trackH, contentH, scroll, 0xFF202A38, 0xFF6B84A6);
     }
 }

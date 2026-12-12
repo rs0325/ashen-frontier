@@ -108,6 +108,19 @@ public final class BeltConveyorBlock extends HorizontalDirectionalBlock implemen
         if (stack.isEmpty()) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         if (stack.is(KineticsContent.item("wooden_mallet"))) {
             if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
+                BeltConveyorBlockEntity.SpanInfo curSpan = BeltConveyorBlockEntity.resolveSpan(serverLevel, pos);
+                if (serverLevel.getBlockEntity(curSpan.controller()) instanceof BeltConveyorBlockEntity ctrl && ctrl.isWornOut()) {
+                    if (!serverPlayer.isCreative() && !consumeRepairBeltOrBoard(serverPlayer)) {
+                        serverPlayer.displayClientMessage(Component.translatable("kinetics.ashen_frontier.repair_needs_board"), true);
+                        return ItemInteractionResult.CONSUME;
+                    }
+                    if (!LogisticsActions.consumeMallet(serverPlayer, stack)) {
+                        return ItemInteractionResult.CONSUME;
+                    }
+                    ctrl.repairSpan(serverLevel);
+                    serverPlayer.displayClientMessage(Component.translatable("kinetics.ashen_frontier.repaired"), true);
+                    return ItemInteractionResult.SUCCESS;
+                }
                 if (!LogisticsActions.consumeMallet(serverPlayer, stack)) {
                     return ItemInteractionResult.CONSUME;
                 }
@@ -182,5 +195,18 @@ public final class BeltConveyorBlock extends HorizontalDirectionalBlock implemen
             return;
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
+    }
+
+    private static boolean consumeRepairBeltOrBoard(ServerPlayer player) {
+        var belt = KineticsContent.item("woven_belt");
+        var board = KineticsContent.item("timber_board");
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            ItemStack s = player.getInventory().getItem(i);
+            if (!s.isEmpty() && (s.is(belt) || s.is(board))) {
+                s.shrink(1);
+                return true;
+            }
+        }
+        return false;
     }
 }
