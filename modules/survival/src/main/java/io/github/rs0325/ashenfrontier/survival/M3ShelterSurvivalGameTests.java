@@ -8,17 +8,16 @@ import io.github.rs0325.ashenfrontier.climate.EnvironmentProvider;
 import io.github.rs0325.ashenfrontier.climate.room.RoomAir;
 import io.github.rs0325.ashenfrontier.core.AshenFrontierCore;
 import io.github.rs0325.ashenfrontier.core.ItemProperties;
-import io.github.rs0325.ashenfrontier.core.SoilContamination;
-import io.github.rs0325.ashenfrontier.core.catalog.CultivatedCropBlock;
 import io.github.rs0325.ashenfrontier.core.catalog.CultivatedCropEntity;
 import io.github.rs0325.ashenfrontier.core.catalog.NatureContent;
 import io.github.rs0325.ashenfrontier.core.catalog.NatureProperties;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicContent;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicProperties;
-import io.github.rs0325.ashenfrontier.core.environment.CombustionEvent;
 import io.github.rs0325.ashenfrontier.core.environment.EnvironmentBudget;
 import io.github.rs0325.ashenfrontier.core.environment.EnvironmentQuery;
+import io.github.rs0325.ashenfrontier.core.environment.EnvironmentSample;
 import io.github.rs0325.ashenfrontier.core.equipment.HandEquipment;
+import io.github.rs0325.ashenfrontier.core.food.FoodHistoryQuery;
 import io.github.rs0325.ashenfrontier.core.food.FoodOrigin;
 import io.github.rs0325.ashenfrontier.core.food.FoodProperties;
 import io.github.rs0325.ashenfrontier.core.food.FoodStorage;
@@ -50,6 +49,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.PlayerList;
@@ -63,8 +63,12 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -75,6 +79,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
 
 /**
@@ -86,9 +91,12 @@ import java.util.function.Function;
 @PrefixGameTestTemplate(false)
 public final class M3ShelterSurvivalGameTests {
     private static final Logger LOGGER = LogUtils.getLogger();
+    // 一時回避（別Issue修正後に削除）: 4人同室で6,000 tick一括前進するとRoomAir圧縮のr.checkpoints競合で
+    // replaying停滞が起きるため、時刻短縮の1刻みを2,400 tick以下に制限する。
+    private static final long MAX_CLOCK_STEP_TICKS = 2_400L;
 
     /**
-     * 本番M2（earth_002 FixedShelter・初期個別配布）/ M3（実気象・RoomAir・生理）/ M4（実石囲い炉・栽培）を接続し、
+     * 本番M2（earth_002 FixedShelter・初期個別配布）/ M3（実気象・RoomAir・生理）/ M4（シェルター内実石囲い炉・通常播種灌水栽培）を接続し、
      * 1人および4人で仮5ゲーム日（120,000 tick、全時計系整合の時刻短縮試験）の
      * 睡眠・飲食・探索・帰還・換気燃焼を実行して通常生活で脱水・栄養不足・低体温・感染・CO蓄積が進まないことを検証する。
      */
@@ -125,20 +133,15 @@ public final class M3ShelterSurvivalGameTests {
             var loc = FixedShelter.location(level);
             h.assertTrue(loc != null, "earth_002のFixedShelter位置が取得できる");
             preloadShelterChunks(level, loc.spawn());
-            // M2/M3接続検証: FixedShelterはD5地下連絡路(z=-8228)へ扉なしで開放されており、
-            // そのままではD5側へ空気連結が延びてRoomAirがUNLOADED/LIMITとなる（所有Issue #60/#103へ報告対象）。
-            // 連絡路境界面(z=-8220)を区画封鎖してシェルター本体がRoomAir.INDOORで確定することを確認する。
-            sealD5Passage(level);
-            var roomsCheck = RoomAir.get(level);
-            var shelterAir = roomsCheck.sample(loc.spawn().above(), 0L);
+            sealD5PassageTemporary(level);
+
+            var rooms = RoomAir.get(level);
+            var shelterAir = rooms.sample(loc.spawn().above(), 0L);
             for (int n = 0; n < 200; n++) {
                 if (shelterAir.status() != RoomAir.Status.SCANNING && shelterAir.status() != RoomAir.Status.MISSING_BOUNDARY) break;
-                roomsCheck.work();
+                rooms.work();
                 EnvironmentProvider.get(level).work(Long.MAX_VALUE, 8192);
-                shelterAir = roomsCheck.sample(loc.spawn().above(), 0L);
-            }
-            if (!shelterAir.confirmed()) {
-                logShelterAirDiagnostic(level, loc.spawn().above());
+                shelterAir = rooms.sample(loc.spawn().above(), 0L);
             }
             LOGGER.info("M3-131 shelter_spawn_room_air status={} ventilated={} volume={} flow={}",
                     shelterAir.status(), shelterAir.ventilated(), shelterAir.volumeM3(), shelterAir.flowM3S());
@@ -151,30 +154,19 @@ public final class M3ShelterSurvivalGameTests {
             var sharedChest = (Container) level.getBlockEntity(sharedWaterPos);
             h.assertTrue(sharedChest != null && countWaterKg(sharedChest) == 336.0, "M2共有水336kgが配置されている");
 
-            // シェルター内の実ベッド（HEAD）を走査して取得
             var beds = findShelterBeds(level, loc.spawn());
             h.assertTrue(beds.size() >= playerCount,
                     "FixedShelter内の実ベッド数が不足: found=" + beds.size() + " required=" + playerCount);
 
-            // シェルター内の確認済み初期栽培床(16面の先頭)に実作物を播種し、時計整合を同時に検証
             var shelterSoilPos = new BlockPos(-6680, 83, -8198);
             var shelterCropPos = shelterSoilPos.above();
             var soilCheck = SoilBedQuery.query(level, shelterSoilPos);
             h.assertTrue(soilCheck.origin() != null
                     && soilCheck.origin().state() == FoodOrigin.State.CONFIRMED,
                     "FixedShelter栽培床がSoilBedQueryでCONFIRMEDを返す");
-            level.setBlock(shelterCropPos, NatureContent.block("barley_crop").defaultBlockState(), 3);
-            var cropEntity = (CultivatedCropEntity) level.getBlockEntity(shelterCropPos);
-            cropEntity.domainData().putString("species", "barley");
-            cropEntity.domainData().putDouble("water_kg", 3.0);
-            cropEntity.domainData().putLong("last_tick", 0L);
-            cropEntity.domainData().putString("stop_reason", "");
-            cropEntity.setChanged();
 
-            // 換気付き屋根下厨房（4面開放・実石囲い炉16kW弱火モード）を準備
-            var rooms = RoomAir.get(level);
-            openVentilatedKitchen(level, rooms, fixture.pos);
-            var hearth = placeSimmerHearth(level, rooms, fixture.pos, 0L);
+            // シェルター内の空き床へ実石囲い炉を通常設置（NBT/リフレクション注入なし）
+            var hearthPos = findShelterHearthPos(level, loc.spawn());
 
             boolean oldDaylight = level.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT);
             level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
@@ -191,14 +183,12 @@ public final class M3ShelterSurvivalGameTests {
                 for (int i = 0; i < playerCount; i++) {
                     var person = new SurvivalGameTests.Person(level, loc.spawn(), "m3_131_p" + playerCount + "_" + i);
                     level.addNewPlayer(person.player);
-                    // 本番PlayerLoggedInEvent経由のShelter.loginでM2個別配布が自動受領されていること
                     int receivedTotal = StarterPackage.data().items().stream()
                             .mapToInt(e -> ledger.received(person.player.getUUID(), pkgVer, e.key())).sum();
                     h.assertTrue(receivedTotal == expectedClaimTotal,
                             "M2個別配布(ログイン経路)の受領総数が不一致: " + receivedTotal + "/" + expectedClaimTotal);
                     h.assertTrue(Shelter.claim(person.player, loc, -1) == 0, "受領済みの再claimで二重配布されない");
                     Shelter.read(person.player);
-                    // 実ゲーム初回tickと同様に、ログイン直後(tick=0)に所持食品をFoodStorageへ登録
                     FoodStorageService.remember(person.player);
                     for (var s : person.player.getInventory().items) {
                         if (!s.isEmpty() && s.has(FoodProperties.EVIDENCE)) {
@@ -209,15 +199,10 @@ public final class M3ShelterSurvivalGameTests {
                 }
                 ExposureGameTests.settle(h, fixture.inner, people, 0L);
 
-                // 実石囲い炉の操作者登録（空手右クリック）
-                var hearthWork = hearth.getClass().getMethod("work");
-                var hearthSetLit = hearth.getClass().getDeclaredMethod("setLit", boolean.class);
-                hearthSetLit.setAccessible(true);
-                var prevMain = people.getFirst().player.getMainHandItem();
-                people.getFirst().player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-                hearth.getClass().getMethod("interact", ServerPlayer.class, InteractionHand.class, Direction.class)
-                        .invoke(hearth, people.getFirst().player, InteractionHand.MAIN_HAND, Direction.UP);
-                people.getFirst().player.setItemInHand(InteractionHand.MAIN_HAND, prevMain);
+                // 通常操作（RightClickBlock）で初期栽培床へ播種し、M2共有水チェストから取り出した水で灌水する
+                var lead = people.getFirst();
+                sowAndWaterCrop(h, level, lead.player, shelterSoilPos, sharedChest, 4);
+                placeHearthNormally(level, rooms, hearthPos, lead.player);
 
                 long cursor = 0L;
                 double maxVentCoPpm = 0.0;
@@ -225,70 +210,69 @@ public final class M3ShelterSurvivalGameTests {
 
                 // 仮5ゲーム日（120,000 tick = 5 × 24,000 tick）を全時計系整合で進行
                 for (int day = 0; day < 5; day++) {
-                    // 1) 朝（6,000 tick）: シェルター内で実M2配布の食品・水を摂取
+                    // 1) 朝（6,000 tick）: シェルター内で実M2配布の食品・水を摂取（Day 2に共有水から栽培床へ追加灌水）
+                    if (day == 2) {
+                        waterCropFromContainer(h, level, lead.player, shelterCropPos, sharedChest, 4);
+                    }
                     for (var person : people) {
                         movePlayer(person, loc.spawn());
                         eatStarterFood(h, person);
-                        drinkStarterWater(h, person, 1.0);
+                        drinkShelterWater(h, person, sharedChest, 1.25);
                     }
                     cursor += 6_000L;
-                    advanceAllClocks(h, fixture.inner, people, shelterCropPos, cursor, day < 2);
+                    advanceAllClocks(h, fixture.inner, people, shelterCropPos, cursor);
 
                     // 2) 昼（6,000 tick）: 地上入口へ探索移動して屋外気象に2,400 tick曝露後、シェルターへ帰還
                     for (var person : people) {
                         movePlayer(person, surfacePos);
                     }
                     cursor += 2_400L;
-                    advanceAllClocks(h, fixture.inner, people, shelterCropPos, cursor, day < 2);
+                    advanceAllClocks(h, fixture.inner, people, shelterCropPos, cursor);
 
                     for (var person : people) {
                         movePlayer(person, loc.spawn());
-                        drinkStarterWater(h, person, 1.0);
+                        drinkShelterWater(h, person, sharedChest, 1.25);
                     }
                     cursor += 3_600L;
-                    advanceAllClocks(h, fixture.inner, people, shelterCropPos, cursor, day < 2);
+                    advanceAllClocks(h, fixture.inner, people, shelterCropPos, cursor);
 
-                    // 3) 夕方（6,000 tick）: Day 0に換気厨房で実石囲い炉の弱火燃焼（30実秒=600 tick）を実行し、COが安全域であることを検証
+                    // 3) 夕方（6,000 tick）: Day 0にシェルター内の実石囲い炉へ通常燃料投入・摩擦着火し、換気燃焼でCO安全域を確認
                     if (day == 0) {
-                        for (var person : people) {
-                            movePlayer(person, fixture.pos.offset(1, 0, 0));
-                        }
-                        var hTag = hearth.saveWithFullMetadata(level.registryAccess());
-                        hTag.putLong("last_tick", cursor);
-                        hearth.loadWithComponents(hTag, level.registryAccess());
-                        hearthSetLit.invoke(hearth, true);
+                        cursor = igniteHearthNormally(h, fixture.inner, people, hearthPos, cursor, 2);
+                        h.assertTrue(level.getBlockState(hearthPos).getValue(BlockStateProperties.LIT),
+                                "シェルター内の実石囲い炉が摩擦着火で点火する");
                         for (int sec = 1; sec <= 30; sec++) {
                             cursor += 20L;
                             SurvivalGameTests.time(level, cursor);
-                            for (int attempt = 0; attempt < 1000; attempt++) {
-                                hearthWork.invoke(hearth);
-                                EnvironmentProvider.get(level).work(Long.MAX_VALUE, 8192);
-                                rooms.work();
-                                if (hearth.saveWithFullMetadata(level.registryAccess()).getLong("last_tick") >= cursor) break;
-                                h.assertTrue(attempt < 999, "実炉評価が完了しない tick=" + cursor);
-                            }
+                            EnvironmentBudget.beginTick(level.getServer());
+                            level.getBlockState(hearthPos).tick(level, hearthPos, level.random);
                             ExposureGameTests.settle(h, fixture.inner, people, cursor);
                         }
-                        hearthSetLit.invoke(hearth, false);
-                        fixture.inner.ready(h, cursor, cursor);
-                        double ventCoPpm = rooms.sample(fixture.pos.above(), cursor).state().orElseThrow().co() * 1e6;
+                        for (int n = 0; n < 32 && !rooms.sample(hearthPos.above(), cursor).confirmed(); n++) {
+                            rooms.work();
+                            EnvironmentProvider.get(level).work(Long.MAX_VALUE, 8192);
+                        }
+                        var roomAtHearth = rooms.sample(hearthPos.above(), cursor);
+                        h.assertTrue(roomAtHearth.confirmed() && roomAtHearth.state().isPresent(),
+                                "換気燃焼後のシェルター内RoomAirが確定している");
+                        double ventCoPpm = roomAtHearth.state().orElseThrow().co() * 1e6;
                         maxVentCoPpm = Math.max(maxVentCoPpm, ventCoPpm);
                         h.assertTrue(ventCoPpm < 205.0, "換気燃焼中にCOが急性域を超えた: ppm=" + ventCoPpm);
+                        extinguishHearthNormally(level, lead.player, hearthPos);
 
                         for (var person : people) {
-                            movePlayer(person, loc.spawn());
                             eatStarterFood(h, person);
-                            drinkStarterWater(h, person, 1.0);
+                            drinkShelterWater(h, person, sharedChest, 1.25);
                         }
-                        cursor += 5_400L;
-                        advanceAllClocks(h, fixture.inner, people, shelterCropPos, cursor, day < 2);
+                        cursor = (day + 1) * 24_000L - 6_000L;
+                        advanceAllClocks(h, fixture.inner, people, shelterCropPos, cursor);
                     } else {
                         for (var person : people) {
                             eatStarterFood(h, person);
-                            drinkStarterWater(h, person, 1.0);
+                            drinkShelterWater(h, person, sharedChest, 1.25);
                         }
                         cursor += 6_000L;
-                        advanceAllClocks(h, fixture.inner, people, shelterCropPos, cursor, day < 2);
+                        advanceAllClocks(h, fixture.inner, people, shelterCropPos, cursor);
                     }
 
                     // 4) 夜（6,000 tick）: シェルターの実ベッドで101 tick深睡眠し、起床後に翌日へ
@@ -323,7 +307,7 @@ public final class M3ShelterSurvivalGameTests {
                         movePlayer(person, loc.spawn());
                     }
                     cursor += 5_880L;
-                    advanceAllClocks(h, fixture.inner, people, shelterCropPos, cursor, day < 2);
+                    advanceAllClocks(h, fixture.inner, people, shelterCropPos, cursor);
                 }
 
                 h.assertTrue(cursor == 120_000L, "5ゲーム日(120,000 tick)を正確に消化した: " + cursor);
@@ -343,11 +327,11 @@ public final class M3ShelterSurvivalGameTests {
                     h.assertTrue(inf.severity() == 0 && !inf.hasActiveInfection(), "5日通常生活で感染症が発生");
                 }
 
-                // シェルター確認済み栽培床も同一時計系で生育前進していることを確認
+                // シェルター確認済み栽培床も5日間通して同一時計系で生育前進していることを確認
                 var cropBe = (CultivatedCropEntity) level.getBlockEntity(shelterCropPos);
                 var cropData = cropBe.domainData();
-                h.assertTrue(cropData.getDouble("progress") > 0.0,
-                        "シェルター確認済み栽培床が同一時計で生育前進: progress=" + cropData.getDouble("progress")
+                h.assertTrue(cropData.getDouble("progress") > 0.0 && cropData.getLong("last_tick") >= 100_000L,
+                        "シェルター確認済み栽培床が5日間通して生育前進: progress=" + cropData.getDouble("progress")
                                 + " last=" + cropData.getLong("last_tick")
                                 + " stop=" + cropData.getString("stop_reason"));
 
@@ -362,164 +346,201 @@ public final class M3ShelterSurvivalGameTests {
     }
 
     /**
-     * 悪条件の別シナリオで各症状（脱水・栄養不足・低体温・CO蓄積・創傷/感染）が実際に発生し、
-     * それぞれ対策（清浄水/食事、防寒装備＋屋内、換気/新鮮空気、清浄水洗浄＋Tier 0包帯）が機能することを検証する。
+     * 悪条件の別シナリオで各症状（脱水・栄養不足・低体温・CO蓄積・感染発症）が実際に発生し、
+     * それぞれ対策（清浄水/食事、防寒装備＋実炉加温屋内、換気＋消火、洗浄＋包帯予防/医療品治療）が機能することを検証する。
      */
-    @GameTest(template = "empty", templateNamespace = AshenFrontierSurvival.MOD_ID, batch = "m3_shelter_131_adverse", timeoutTicks = 600)
+    @GameTest(template = "empty", templateNamespace = AshenFrontierSurvival.MOD_ID, batch = "m3_shelter_131_adverse", timeoutTicks = 800)
     public static void adverseConditionsTriggerSymptomsAndCountermeasuresWork(GameTestHelper h) throws Exception {
         try (var fixture = new EnvironmentConnectionGameTests.Fixture(h)) {
             var level = fixture.level;
             var rooms = RoomAir.get(level);
             var coldHighPos = new BlockPos(fixture.pos.getX() + 16, 260, fixture.pos.getZ());
+            var coldPoolPos = coldHighPos.east(2);
             level.setBlock(coldHighPos.below(), Blocks.STONE.defaultBlockState(), 3);
+            level.setBlock(coldPoolPos.below(), Blocks.STONE.defaultBlockState(), 3);
+            for (var d : Direction.Plane.HORIZONTAL) {
+                level.setBlock(coldPoolPos.relative(d), Blocks.STONE.defaultBlockState(), 3);
+            }
             for (int y = coldHighPos.getY(); y < level.getMaxBuildHeight(); y++) {
                 level.setBlock(new BlockPos(coldHighPos.getX(), y, coldHighPos.getZ()), Blocks.AIR.defaultBlockState(), 3);
             }
+            level.setBlock(coldPoolPos, Blocks.WATER.defaultBlockState(), 3);
 
             try (var person = new SurvivalGameTests.Person(level, fixture.pos.offset(1, 0, 0), "m3_131_adverse")) {
                 level.addNewPlayer(person.player);
                 long cursor = 0L;
                 ExposureGameTests.settle(h, fixture, List.of(person), cursor);
 
-                // 1) 脱水・栄養不足の発症 -> 飲食対策で回復
-                person.runtime.data.body.energy = 12_000_000.0;
-                for (int i = 0; i < 6; i++) {
+                // 1) 脱水・栄養不足の発症（生理値の直接上書きなし、無飲食2.5日） -> 飲食対策で回復
+                for (int i = 0; i < 10; i++) {
                     cursor += 6_000L;
                     ExposureGameTests.settle(h, fixture, List.of(person), cursor);
                 }
                 double dehydratedWater = person.runtime.data.body.water;
                 double hungryEnergy = person.runtime.data.body.energy;
-                h.assertTrue(dehydratedWater < 38.5 && hungryEnergy < 2_000_000.0,
-                        "無飲食1.5日で脱水・栄養不足が進行: water=" + dehydratedWater + " energy=" + hungryEnergy);
+                h.assertTrue(dehydratedWater < 38.5 && hungryEnergy < 5_000_000.0,
+                        "無飲食2.5日で脱水・栄養不足が進行: water=" + dehydratedWater + " energy=" + hungryEnergy);
 
-                // 対策: 清浄水飲水＋確認済み調理食
-                var cleanWater = IntakeGameTests.water(4);
-                person.player.setItemInHand(InteractionHand.MAIN_HAND, cleanWater);
-                for (int i = 0; i < 12; i++) {
-                    if (!FoodUse.request(person.player, InteractionHand.MAIN_HAND, FoodUse.Action.START)) break;
-                    h.assertTrue(FoodUse.request(person.player, InteractionHand.MAIN_HAND, FoodUse.Action.FINISH), "清浄水補水");
-                }
-                for (int i = 0; i < 2; i++) {
-                    var meal = Tier0IntegrationGameTests.confirmedCookedFood("cooked_staple", cursor);
-                    person.player.setItemInHand(InteractionHand.MAIN_HAND, meal);
-                    h.assertTrue(FoodUse.request(person.player, InteractionHand.MAIN_HAND, FoodUse.Action.START)
-                            && FoodUse.request(person.player, InteractionHand.MAIN_HAND, FoodUse.Action.FINISH), "食事回復");
-                }
-                ExposureGameTests.settle(h, fixture, List.of(person), cursor);
+                feedAndHydrate(h, fixture, person, cursor, 12, 4);
                 h.assertTrue(person.runtime.data.body.water > dehydratedWater + 2.0
                         && person.runtime.data.body.energy > hungryEnergy + 5_000_000.0,
                         "補水・食事で脱水/栄養不足が回復");
 
-                // 2) 低体温（無装備・濡れ・高所寒冷） -> 防寒装備＋加温屋内復帰で皮膚温・深部体温が回復
+                // 2) 低体温（無装備・実水溜まり浸水・高所寒冷） -> 防寒装備＋実石囲い炉加温屋内で回復
+                movePlayer(person, coldPoolPos);
+                cursor += 60L;
+                ExposureGameTests.settle(h, fixture, List.of(person), cursor);
                 movePlayer(person, coldHighPos);
-                person.runtime.data.body.wet = 1.0;
-                for (int step = 0; step < 30; step++) {
+                for (int step = 0; step < 45; step++) {
                     cursor += 600L;
                     ExposureGameTests.settle(h, fixture, List.of(person), cursor);
                 }
                 double coldCore = person.runtime.data.body.core;
                 double coldSkin = person.runtime.data.body.skin;
                 h.assertTrue(coldCore < 309.8 && coldSkin < 288.15 && person.runtime.data.body.coldDanger > 0,
-                        "無装備・高所寒冷で低体温/寒冷危険症状が発症: core=" + coldCore + " skin=" + coldSkin
+                        "無装備・実浸水・高所寒冷で低体温/寒冷危険症状が発症: core=" + coldCore + " skin=" + coldSkin
                                 + " coldDanger=" + person.runtime.data.body.coldDanger);
 
                 equipStandardClothing(person);
-                person.runtime.data.body.wet = 0.0;
                 movePlayer(person, fixture.pos.offset(1, 0, 0));
-                // 屋内を暖める実燃焼熱（弱火16 kW相当 = 480 kJ / 30実秒、換気あり）を供給し、防寒装備＋暖かい屋内で回復することを検証
-                UUID warmSource = UUID.randomUUID();
-                long warmSeq = 0;
-                for (int step = 0; step < 24; step++) {
-                    long from = cursor;
+                placeHearthNormally(level, rooms, fixture.pos, person.player);
+                cursor = igniteHearthNormally(h, fixture, List.of(person), fixture.pos, cursor, 8);
+                h.assertTrue(level.getBlockState(fixture.pos).getValue(BlockStateProperties.LIT), "加温用の実石囲い炉が点火する");
+                for (int step = 0; step < 48; step++) {
                     cursor += 600L;
                     SurvivalGameTests.time(level, cursor);
-                    NeoForge.EVENT_BUS.post(new CombustionEvent(
-                            level, fixture.pos, from, cursor, AshenFrontierCore.id("dry_wood"),
-                            0.030, 480_000.0, 24_000.0, warmSource, ++warmSeq));
-                    EnvironmentProvider.get(level).work(Long.MAX_VALUE, 8192);
-                    rooms.work();
+                    drainHearth(level, rooms, fixture.pos, cursor);
                     ExposureGameTests.settle(h, fixture, List.of(person), cursor);
                 }
                 h.assertTrue(person.runtime.data.body.skin > coldSkin + 5.0
                         && person.runtime.data.body.core > coldCore
                         && person.runtime.data.body.coldDanger == 0,
-                        "防寒装備＋加温屋内復帰で寒冷危険症状が解消し皮膚温・深部体温が回復: core " + coldCore + "->" + person.runtime.data.body.core
+                        "防寒装備＋実炉加温屋内復帰で寒冷危険症状が解消し皮膚温・深部体温が回復: core " + coldCore + "->" + person.runtime.data.body.core
                                 + " skin " + coldSkin + "->" + person.runtime.data.body.skin);
 
-                // 3) 密閉室CO蓄積 -> 換気・屋外退避で負荷回復
-                var chimney = fixture.pos.offset(1, 3, 1);
-                level.setBlock(chimney, Blocks.STONE.defaultBlockState(), 3);
-                rooms.changed(chimney);
-                fixture.ready(h, cursor, cursor);
-                UUID coSource = UUID.randomUUID();
-                long seq = 0;
-                for (int sec = 1; sec <= 30; sec++) {
-                    long from = cursor;
+                // 3) 狭小・低換気室（27m³・単一煙突）での実炉燃焼によるCO蓄積 -> 消火＋開放換気でCO濃度・曝露負荷回復
+                if (!level.getBlockState(fixture.pos).getValue(BlockStateProperties.LIT)) {
+                    cursor = igniteHearthNormally(h, fixture, List.of(person), fixture.pos, cursor, 4);
+                } else {
+                    addFuelBranches(level, person.player, fixture.pos, 4);
+                }
+                h.assertTrue(level.getBlockState(fixture.pos).getValue(BlockStateProperties.LIT),
+                        "狭小室CO検証用の実石囲い炉が燃焼中である");
+                for (int sec = 1; sec <= 80; sec++) {
                     cursor += 20L;
                     SurvivalGameTests.time(level, cursor);
-                    NeoForge.EVENT_BUS.post(new CombustionEvent(
-                            level, fixture.pos, from, cursor, AshenFrontierCore.id("dry_wood"),
-                            0.002, 32_000.0, 1_600.0, coSource, ++seq));
-                    EnvironmentProvider.get(level).work(Long.MAX_VALUE, 8192);
-                    rooms.work();
+                    drainHearth(level, rooms, fixture.pos, cursor);
                     ExposureGameTests.settle(h, fixture, List.of(person), cursor);
                 }
-                double coLoadAfterSealed = person.runtime.data.exposure.load[0];
-                h.assertTrue(coLoadAfterSealed > 0.05, "密閉燃焼でCO曝露負荷が上昇: load=" + coLoadAfterSealed);
+                double coAfterPoorVent = rooms.sample(fixture.pos.above(), cursor).state().orElseThrow().co();
+                double coLoadAfterPoorVent = person.runtime.data.exposure.load[0];
+                h.assertTrue(coAfterPoorVent > 5e-6 && coLoadAfterPoorVent > 0.0,
+                        "狭小室の実炉燃焼でCO濃度と曝露負荷が上昇: co=" + coAfterPoorVent + " load=" + coLoadAfterPoorVent);
 
-                // 対策: 煙突開放（換気回復）
-                level.setBlock(chimney, Blocks.AIR.defaultBlockState(), 3);
-                rooms.changed(chimney);
+                extinguishHearthNormally(level, person.player, fixture.pos);
+                for (int x = -2; x <= 2; x++) {
+                    for (int z = -2; z <= 2; z++) {
+                        if (Math.abs(x) == 2 || Math.abs(z) == 2) {
+                            for (int y = 0; y <= 2; y++) {
+                                var wallPos = fixture.pos.offset(x, y, z);
+                                level.setBlock(wallPos, Blocks.AIR.defaultBlockState(), 3);
+                                rooms.changed(wallPos);
+                            }
+                        }
+                    }
+                }
+                fixture.ready(h, cursor, cursor);
                 for (int sec = 1; sec <= 60; sec++) {
                     cursor += 20L;
                     ExposureGameTests.settle(h, fixture, List.of(person), cursor);
                 }
-                h.assertTrue(person.runtime.data.exposure.load[0] < coLoadAfterSealed,
-                        "換気回復でCO曝露負荷が減少: before=" + coLoadAfterSealed + " after=" + person.runtime.data.exposure.load[0]);
+                h.assertTrue(person.runtime.data.exposure.load[0] < coLoadAfterPoorVent,
+                        "消火＋開放換気でCO曝露負荷が減少: before=" + coLoadAfterPoorVent + " after=" + person.runtime.data.exposure.load[0]);
 
-                // 4) 創傷/感染 -> 清浄水洗浄＋Tier 0包帯で処置・回復
-                person.runtime.data.body.injury = 45.0;
-                h.assertTrue(InfectionContactEvent.animalBite(person.player, 2.0, 0.0), "動物咬傷接触が受理される");
-                ExposureGameTests.settle(h, fixture, List.of(person), cursor);
+                // 4) 感染の発症と対策比較（未処置 vs 洗浄＋包帯予防、さらに発症後の医療品治療＋実飲食による重傷回復）
+                // 同一初期状態・同一決定論シード（咬傷感染成立かつ洗浄＋包帯予防成立）で処置有無の差を公平に検証
+                try (var treated = new SurvivalGameTests.Person(level, fixture.pos.offset(1, 0, 0), "m3_131_inf_treated");
+                     var untreated = new SurvivalGameTests.Person(level, fixture.pos.offset(1, 0, 1), "m3_131_inf_untreated")) {
+                    level.addNewPlayer(treated.player);
+                    level.addNewPlayer(untreated.player);
+                    ExposureGameTests.settle(h, fixture, List.of(treated, untreated), cursor);
 
-                var washWater = new ItemStack(RelicContent.item("sealed_water_container"), 1);
-                washWater.set(RelicProperties.CONTENT_MASS, 1.0);
-                washWater.set(NatureProperties.QUALITY, AshenFrontierCore.id("clean_water"));
-                person.player.setItemInHand(InteractionHand.MAIN_HAND, washWater);
-                person.player.setShiftKeyDown(true);
-                useItem32Ticks(h, level, person.player);
-                person.player.setShiftKeyDown(false);
-                ExposureGameTests.settle(h, fixture, List.of(person), cursor);
-                h.assertTrue(person.runtime.data.infection.washed(), "清浄水Shift使用で創傷洗浄が適用される");
+                    // 実被弾(hit)で重傷 I >= 40 を付与した後に、両者へ同一決定論シードを設定して動物咬傷接触を発生
+                    treated.runtime.hit(9.0, 0.0, 0.0);
+                    SurvivalGameTests.drain(h, treated.runtime);
+                    h.assertTrue(treated.runtime.data.body.injury >= 40.0, "実被弾で重傷 I >= 40 になる");
+                    long infSeed = findSeedForBiteAndProphylaxis();
+                    treated.runtime.data.infection.rngSeed = infSeed;
+                    treated.runtime.data.infection.rollSequence = 0;
+                    untreated.runtime.data.infection.rngSeed = infSeed;
+                    untreated.runtime.data.infection.rollSequence = 0;
+                    h.assertTrue(InfectionContactEvent.animalBite(treated.player, 2.0, 0.0), "処置側の動物咬傷接触");
+                    h.assertTrue(InfectionContactEvent.animalBite(untreated.player, 2.0, 0.0), "未処置側の動物咬傷接触");
+                    ExposureGameTests.settle(h, fixture, List.of(treated, untreated), cursor);
+                    h.assertTrue(treated.runtime.data.infection.track(Infection.Type.ZOONOTIC).phase == Infection.Phase.INCUBATING
+                            && untreated.runtime.data.infection.track(Infection.Type.ZOONOTIC).phase == Infection.Phase.INCUBATING,
+                            "両者がZOONOTIC潜伏期に入る");
 
-                person.player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(RelicContent.item("bandage"), 1));
-                useItem32Ticks(h, level, person.player);
-                ExposureGameTests.settle(h, fixture, List.of(person), cursor);
-                h.assertTrue(person.runtime.data.infection.bandaged(), "包帯使用で包帯処置が適用される");
+                    // 処置側のみ清浄水Shift洗浄＋Tier 0包帯を実施
+                    var washWater = new ItemStack(RelicContent.item("sealed_water_container"), 1);
+                    washWater.set(RelicProperties.CONTENT_MASS, 1.0);
+                    washWater.set(NatureProperties.QUALITY, AshenFrontierCore.id("clean_water"));
+                    treated.player.setItemInHand(InteractionHand.MAIN_HAND, washWater);
+                    treated.player.setShiftKeyDown(true);
+                    useItem32Ticks(h, level, treated.player);
+                    treated.player.setShiftKeyDown(false);
+                    treated.player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(RelicContent.item("bandage"), 1));
+                    useItem32Ticks(h, level, treated.player);
+                    ExposureGameTests.settle(h, fixture, List.of(treated, untreated), cursor);
+                    h.assertTrue(treated.runtime.data.infection.washedAndBandaged(), "清浄水洗浄＋包帯が適用される");
 
-                double beforeHeal = person.runtime.data.body.injury;
-                for (int i = 0; i < 10; i++) {
-                    cursor += 1_000L;
-                    ExposureGameTests.settle(h, fixture, List.of(person), cursor);
-                    person.runtime.data.body.water = 42.0;
-                    person.runtime.data.body.energy = 18_000_000.0;
-                    person.runtime.data.body.protein = 0.12;
-                    person.runtime.data.body.fat = 0.08;
+                    // 潜伏期間（ZOONOTIC: 64,800 GAME秒 = 18,000 tick）を超えて20,000 tick経過（実飲食で支持療法を維持）
+                    double beforeHeal = treated.runtime.data.body.injury;
+                    for (int i = 0; i < 10; i++) {
+                        feedAndHydrate(h, fixture, treated, cursor, 4, 2);
+                        if (i % 3 == 0) {
+                            feedAndHydrate(h, fixture, untreated, cursor, 8, 2);
+                        }
+                        cursor += 2_000L;
+                        ExposureGameTests.settle(h, fixture, List.of(treated, untreated), cursor);
+                    }
+
+                    // 未処置側は発症（ACTIVE・severity>=1）、処置側は発症せず重傷からも回復
+                    var untreatedTrack = untreated.runtime.data.infection.track(Infection.Type.ZOONOTIC);
+                    h.assertTrue(untreatedTrack.phase == Infection.Phase.ACTIVE
+                            && untreated.runtime.data.infection.hasActiveInfection()
+                            && untreated.runtime.data.infection.severity() >= 1,
+                            "未処置側は潜伏期間後にZOONOTIC感染を発症する: phase=" + untreatedTrack.phase
+                                    + " severity=" + untreated.runtime.data.infection.severity());
+                    h.assertTrue(treated.runtime.data.infection.track(Infection.Type.ZOONOTIC).phase == Infection.Phase.NONE
+                            && !treated.runtime.data.infection.hasActiveInfection()
+                            && treated.runtime.data.infection.severity() == 0,
+                            "洗浄＋包帯予防でZOONOTIC感染の発症が防がれる");
+                    h.assertTrue(treated.runtime.data.body.injury < 40.0 && treated.runtime.data.body.injury < beforeHeal - 5.0,
+                            "洗浄＋包帯＋実飲食で重傷から回復する: before=" + beforeHeal + " after=" + treated.runtime.data.body.injury);
+
+                    // 発症済み未処置側へ遺物医療品を使用すると残り発症期間が75%短縮される
+                    double remainingBeforeMed = untreatedTrack.remainingGameSeconds;
+                    untreated.player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(RelicContent.item("medical_supplies"), 1));
+                    useItem32Ticks(h, level, untreated.player);
+                    ExposureGameTests.settle(h, fixture, List.of(untreated), cursor);
+                    h.assertTrue(untreatedTrack.remainingGameSeconds < remainingBeforeMed * 0.35,
+                            "医療品使用で発症中感染の残り期間が短縮される: " + remainingBeforeMed + " -> " + untreatedTrack.remainingGameSeconds);
                 }
-                h.assertTrue(person.runtime.data.body.injury < 40.0 && person.runtime.data.body.injury < beforeHeal - 5.0,
-                        "洗浄＋包帯で重傷から回復する: before=" + beforeHeal + " after=" + person.runtime.data.body.injury);
             }
         }
         h.succeed();
     }
 
     /**
-     * 気絶・物資全ロスト・後入り・別チーム・再起動（保存往復）からの再開を本番FixedShelter上で検証する。
+     * 気絶復帰・チーム回収権限（Part 1: PlayerList.respawn制約のためserver.overworld()上のモックShelter.Locationで検証）と、
+     * 本番earth_002 FixedShelter上でのDay 2後入り・全ロスト再開・保存往復（Part 2）を検証する。
      */
     @GameTest(template = "empty", templateNamespace = AshenFrontierSurvival.MOD_ID, batch = "m3_shelter_131_recovery", timeoutTicks = 400)
     @SuppressWarnings("unchecked")
-    public static void faintingTotalLossLateJoinTeamTransferAndRestartRecoveryOnRealShelter(GameTestHelper h) throws Exception {
-        // 1) 気絶（実PlayerList.respawn）・遺留品1個・チーム回収権限はserver.overworld()と同一インスタンス上で検証
+    public static void faintingRecoveryPermissionsAndRealShelterRestart(GameTestHelper h) throws Exception {
+        // Part 1: PlayerList.respawnはserver.overworld()へ復帰するため、server.overworld()＋モックShelter.Locationで
+        // 気絶復帰・単一遺留品・端末モジュール保持・別チーム拒否・同チーム回収成功・全ロスト知識回復を検証
         var mainLevel = h.getLevel();
         var shelterPos = h.absolutePos(new BlockPos(4, 2, 4));
         mainLevel.setBlock(shelterPos.below(), Blocks.STONE.defaultBlockState(), 3);
@@ -590,14 +611,19 @@ public final class M3ShelterSurvivalGameTests {
                     && respawned.getData(TerminalAttachments.MODULES).contains(moduleId),
                     "端末モジュールが重複せず保持される");
 
-            // 回収権限: 別チーム拒否 -> 同チーム回収可能
+            // 回収権限: 別チーム拒否 -> 同チーム回収成功
             var bags = mainLevel.getEntitiesOfClass(BelongingsEntity.class, box, b -> first.player.getUUID().equals(b.ownerId()));
             h.assertTrue(bags.size() == 1, "遺留品が1個だけ生成される");
             var bag = bags.getFirst();
             h.assertTrue(bag.claim(outsider.player) == BelongingsEntity.ClaimResult.DENIED, "別チームは遺留品回収を拒否される");
+            teammate.player.getInventory().clearContent();
+            var mateResult = bag.claim(teammate.player);
+            h.assertTrue(mateResult == BelongingsEntity.ClaimResult.CLAIMED_ALL || mateResult == BelongingsEntity.ClaimResult.CLAIMED_PARTIAL,
+                    "同チームは遺留品回収に成功する: result=" + mateResult);
+            int mateItems = teammate.player.getInventory().items.stream().mapToInt(ItemStack::getCount).sum();
+            h.assertTrue(mateItems > 0, "同チーム回収で実際にアイテムを取得した: count=" + mateItems);
 
-            // 物資全ロスト（遺留品喪失・所持品空）でも再配布せず、固定点再閲覧で知識を回復できる
-            bag.discard();
+            // 物資全ロスト（所持品空）でも再配布せず、固定点再閲覧で知識を回復できる
             respawned.getInventory().clearContent();
             h.assertTrue(Shelter.claim(respawned, mainLoc, -1) == 0, "全ロスト後に初期配布が二重発行されない");
             Shelter.read(respawned);
@@ -620,13 +646,14 @@ public final class M3ShelterSurvivalGameTests {
             for (var e : mainLevel.getEntitiesOfClass(BelongingsEntity.class, box)) e.discard();
         }
 
-        // 2) 本番earth_002 FixedShelter上での後入り（Day 2）と再起動（StarterLedger / ShelterSoil / 共有水）
+        // Part 2: 本番earth_002 FixedShelterのloc.spawn()での後入り（Day 2）と再起動（StarterLedger / ShelterSoil / FoodStorageData / 共有水）
         try (var fixture = new ShelterFixture(h)) {
             var level = fixture.level;
             FixedShelter.initialize(level);
             var loc = FixedShelter.location(level);
             h.assertTrue(loc != null, "FixedShelter位置を取得");
             preloadShelterChunks(level, loc.spawn());
+            sealD5PassageTemporary(level);
             var sharedChest = (Container) level.getBlockEntity(FixedShelter.sharedWater());
             h.assertTrue(sharedChest != null && countWaterKg(sharedChest) == 336.0, "共有水在庫が利用可能");
 
@@ -634,17 +661,26 @@ public final class M3ShelterSurvivalGameTests {
             var starterLedger = StarterLedger.get(level.getServer());
             int pkgVer = StarterPackage.data().version();
             SurvivalGameTests.time(level, 48_000L);
-            try (var late2 = new SurvivalGameTests.Person(level, fixture.pos.offset(1, 0, 0), "m3_131_recLate2")) {
+            try (var late2 = new SurvivalGameTests.Person(level, loc.spawn(), "m3_131_recLate2")) {
+                level.addNewPlayer(late2.player);
                 ExposureGameTests.settle(h, fixture.inner, List.of(late2), 48_000L);
                 int lateReceived = StarterPackage.data().items().stream()
                         .mapToInt(e -> starterLedger.received(late2.player.getUUID(), pkgVer, e.key())).sum();
-                h.assertTrue(lateReceived == expectedTotal, "後入りプレイヤーが個別配布を受領: " + lateReceived);
+                h.assertTrue(lateReceived == expectedTotal, "後入りプレイヤーがloc.spawn()で個別配布を受領: " + lateReceived);
                 h.assertTrue(level.getGameTime() == 48_000L
                         && Math.abs(gameSeconds(ClimateQuery.dayLengthHistory(level).orElseThrow(), 48_000L) - 2 * 86_400.0) < 1e-6,
                         "後入りで全球時計・気象を巻き戻さない");
 
-                sharedChest.getItem(0).shrink(1);
+                // 全ロスト後に少し経過して渇きが生じた状態で共有水チェストから1本取り出して実飲水でき、再起動後も再補充されないことを確認
+                ExposureGameTests.settle(h, fixture.inner, List.of(late2), 50_400L);
+                var takenWater = sharedChest.getItem(0).split(1);
                 sharedChest.setChanged();
+                late2.player.getInventory().clearContent();
+                late2.player.setItemInHand(InteractionHand.MAIN_HAND, takenWater);
+                h.assertTrue(FoodUse.request(late2.player, InteractionHand.MAIN_HAND, FoodUse.Action.START)
+                        && FoodUse.request(late2.player, InteractionHand.MAIN_HAND, FoodUse.Action.FINISH),
+                        "全ロスト後に共有水から実飲水できる");
+
                 var ledgerTag = starterLedger.save(new CompoundTag(), level.registryAccess());
                 var restoredLedger = StarterLedger.load(ledgerTag, level.registryAccess());
                 h.assertTrue(restoredLedger.received(late2.player.getUUID(), pkgVer, "water") == 15,
@@ -653,6 +689,12 @@ public final class M3ShelterSurvivalGameTests {
                 var soilTag = ShelterSoil.get(level).save(new CompoundTag(), level.registryAccess());
                 var restoredSoil = ShelterSoil.load(soilTag, level.registryAccess());
                 h.assertTrue(restoredSoil.initialized(), "ShelterSoil保存往復で初期化済み状態を保持");
+
+                var foodTag = FoodStorageData.get(level).save(new CompoundTag(), level.registryAccess());
+                var restoredFood = FoodStorageData.load(level.getServer(), foodTag, level.registryAccess());
+                h.assertTrue(restoredFood.save(new CompoundTag(), level.registryAccess()).getInt("format") == 2,
+                        "FoodStorageData保存往復が正常");
+
                 FixedShelter.initialize(level);
                 h.assertTrue(countWaterKg(sharedChest) == 335.0, "再起動後のFixedShelter.initializeで共有水を再補充しない");
             }
@@ -662,7 +704,7 @@ public final class M3ShelterSurvivalGameTests {
 
     /**
      * 時刻短縮試験の全時計系整合:
-     * /set time 相当（level.setDayTime のみ変更）では気象・日長履歴・生理・食品腐敗・栽培のいずれも積算されないこと、
+     * /set time 相当（level.setDayTime のみ変更）では気象・日長履歴・生理・食品腐敗（FoodStorageData.query経由）・栽培のいずれも積算されないこと、
      * および単調 gameTime を日長変更境界込みで進めたとき全5時計系が整合して進行することを検証する。
      */
     @GameTest(template = "empty", templateNamespace = AshenFrontierSurvival.MOD_ID, batch = "m3_shelter_131_clocks", timeoutTicks = 400)
@@ -672,19 +714,15 @@ public final class M3ShelterSurvivalGameTests {
             FixedShelter.initialize(level);
             var loc = FixedShelter.location(level);
             preloadShelterChunks(level, loc.spawn());
-            sealD5Passage(level);
+            sealD5PassageTemporary(level);
             var soilPos = new BlockPos(-6680, 83, -8198);
             var cropPos = soilPos.above();
-            level.setBlock(cropPos, NatureContent.block("barley_crop").defaultBlockState(), 3);
-            var cropEntity = (CultivatedCropEntity) level.getBlockEntity(cropPos);
-            cropEntity.domainData().putString("species", "barley");
-            cropEntity.domainData().putDouble("water_kg", 3.0);
-            cropEntity.domainData().putLong("last_tick", 0L);
-            cropEntity.domainData().putString("stop_reason", "");
-            cropEntity.setChanged();
 
             try (var person = new SurvivalGameTests.Person(level, loc.spawn(), "m3_131_clock")) {
                 level.addNewPlayer(person.player);
+                sowAndWaterCrop(h, level, person.player, soilPos, null, 4);
+                var cropEntity = (CultivatedCropEntity) level.getBlockEntity(cropPos);
+
                 var trackedFood = Tier0IntegrationGameTests.confirmedCookedFood("cooked_staple", 0L);
                 person.player.setItemInHand(InteractionHand.MAIN_HAND, trackedFood);
                 FoodStorageService.remember(person.player);
@@ -695,14 +733,20 @@ public final class M3ShelterSurvivalGameTests {
                 double energyBefore = person.runtime.data.body.energy;
                 double cropBefore = cropEntity.domainData().getDouble("progress");
                 double gameSecBefore = gameSeconds(ClimateQuery.dayLengthHistory(level).orElseThrow(), 0L);
-                double rotBefore = trackedFood.get(ItemProperties.ROT).referenceSeconds();
+                double rotBefore = queryFoodRotSeconds(h, level, trackedFood, 0L);
+                var weatherBefore = requireWeatherSample(h, level, loc.spawn(), 0L);
 
-                // 1) /set time 相当（dayTimeのみ +48,000 tick = 2日分進める）: 全5時計系が進まないこと
+                // 1) /set time 相当（dayTimeのみ +48,000 tick = 2日分進める）: 全5時計系（気象・日長・生理・食品腐敗・栽培）が進まないこと
                 level.setDayTime(level.getDayTime() + 48_000L);
                 ExposureGameTests.settle(h, fixture.inner, List.of(person), 0L);
                 FoodStorageData.get(level).work();
                 level.getBlockState(cropPos).tick(level, cropPos, level.random);
 
+                var weatherAfterDayTime = requireWeatherSample(h, level, loc.spawn(), 0L);
+                h.assertTrue(Math.abs(weatherAfterDayTime.temperatureK() - weatherBefore.temperatureK()) < 1e-9
+                        && Math.abs(weatherAfterDayTime.pressurePa() - weatherBefore.pressurePa()) < 1e-9
+                        && Math.abs(weatherAfterDayTime.relativeHumidity() - weatherBefore.relativeHumidity()) < 1e-9,
+                        "setDayTimeのみで気象状態が変化した");
                 h.assertTrue(gameSeconds(ClimateQuery.dayLengthHistory(level).orElseThrow(), 0L) == gameSecBefore,
                         "setDayTimeのみで日長履歴GAME秒が進んだ");
                 h.assertTrue(person.runtime.data.body.water == waterBefore
@@ -711,11 +755,16 @@ public final class M3ShelterSurvivalGameTests {
                         "setDayTimeのみで生理が進んだ");
                 h.assertTrue(cropEntity.domainData().getDouble("progress") == cropBefore,
                         "setDayTimeのみで栽培が進んだ");
-                h.assertTrue(trackedFood.get(ItemProperties.ROT).referenceSeconds() == rotBefore,
-                        "setDayTimeのみで食品腐敗が進んだ");
+                double rotAfterDayTime = queryFoodRotSeconds(h, level, trackedFood, 0L);
+                h.assertTrue(rotAfterDayTime == rotBefore,
+                        "setDayTimeのみでFoodStorageData.queryの食品腐敗が進んだ: " + rotBefore + " -> " + rotAfterDayTime);
 
                 // 2) 単調 gameTime を 0 -> 6,000 (dayLength=24000) -> 12,000 (dayLength=12000) へ進める
                 advanceAllClocks(h, fixture.inner, List.of(person), cropPos, 6_000L);
+                double rotAt6000 = queryFoodRotSeconds(h, level, trackedFood, 6_000L);
+                h.assertTrue(rotAt6000 > rotBefore,
+                        "gameTime=6000でFoodStorageData.queryの食品腐敗が進行する: " + rotBefore + " -> " + rotAt6000);
+
                 var getClock = ClimateClock.class.getDeclaredMethod("get", ServerLevel.class);
                 getClock.setAccessible(true);
                 var clockObj = getClock.invoke(null, level);
@@ -734,6 +783,7 @@ public final class M3ShelterSurvivalGameTests {
                 syncClock.invoke(getStore.invoke(null, level), historyM.invoke(clockObj), revM.invoke(clockObj), 6_000L);
 
                 advanceAllClocks(h, fixture.inner, List.of(person), cropPos, 12_000L);
+                double rotAt12000 = queryFoodRotSeconds(h, level, trackedFood, 12_000L);
                 // 期待GAME秒: 6000*(86400/24000) + 6000*(86400/12000) = 21600 + 43200 = 64800 GAME秒
                 double expectedGameSec = 64_800.0;
                 double actualGameSec = gameSeconds(ClimateQuery.dayLengthHistory(level).orElseThrow(), 12_000L);
@@ -746,6 +796,9 @@ public final class M3ShelterSurvivalGameTests {
                                 + " energy=" + person.runtime.data.body.energy);
                 h.assertTrue(cropEntity.domainData().getDouble("progress") > cropBefore,
                         "栽培が同一gameTime・日長境界で整合進行した");
+                h.assertTrue((rotAt12000 - rotAt6000) > (rotAt6000 - rotBefore) * 1.4,
+                        "食品腐敗(FoodStorageData.query)も日長半減(24000->12000)で2倍側へ整合進行した: d1="
+                                + (rotAt6000 - rotBefore) + " d2=" + (rotAt12000 - rotAt6000));
                 var weatherSamples = EnvironmentQuery.samples(level, loc.spawn(), 0L, 12_000L);
                 h.assertTrue(weatherSamples.isPresent()
                         && weatherSamples.get().stream().anyMatch(s -> s.startTick() == 6_000L && s.ticksPerDay() == 12_000L),
@@ -830,8 +883,12 @@ public final class M3ShelterSurvivalGameTests {
         h.succeed();
     }
 
-    /** D5地下連絡路(z=-8220付近)の空気連結を石で区画し、FixedShelter本体を有限室として評価できるようにする。 */
-    private static void sealD5Passage(ServerLevel level) {
+    /**
+     * 一時回避（別Issue修正後に削除）:
+     * 本番earth_002のFixedShelterはD5地下連絡路へ仕切りなしで開放されておりRoomAirがUNLOADED/LIMITとなるため、
+     * 連絡路境界面（z=-8212）を一時封鎖してシェルター本体を有限室として検証する。
+     */
+    private static void sealD5PassageTemporary(ServerLevel level) {
         var rooms = RoomAir.get(level);
         for (int x = -6700; x <= -6665; x++) {
             for (int y = 78; y <= 92; y++) {
@@ -842,25 +899,6 @@ public final class M3ShelterSurvivalGameTests {
                 }
             }
         }
-    }
-
-    private static void logShelterAirDiagnostic(ServerLevel level, BlockPos origin) {
-        var q = new java.util.ArrayDeque<BlockPos>();
-        var seen = new java.util.HashSet<Long>();
-        q.add(origin);
-        int air = 0;
-        BlockPos firstUnloaded = null;
-        while (!q.isEmpty() && air <= 4100) {
-            var p = q.removeFirst();
-            if (!seen.add(p.asLong())) continue;
-            if (!level.hasChunkAt(p)) { firstUnloaded = p; break; }
-            if (!level.getBlockState(p).isAir()) continue;
-            if (p.getY() >= level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, p.getX(), p.getZ())) continue;
-            air++;
-            for (var d : Direction.values()) q.addLast(p.relative(d));
-        }
-        LOGGER.info("M3-131 shelter_bfs origin={} hasChunkAtOrigin={} airCells={} firstUnloaded={}",
-                origin, level.hasChunkAt(origin), air, firstUnloaded);
     }
 
     /** シェルター周囲(9x9チャンク)を事前読込し、階段・D5接続・地上入口境界の未読込によるRoomAir停止を防ぐ。 */
@@ -876,9 +914,9 @@ public final class M3ShelterSurvivalGameTests {
 
     /** 寝台等のPOI登録タスクをlevel.close()前に完了させ、閉鎖後のSectionStorage待機を防ぐ。 */
     private static void drainServerTasks(ServerLevel level) {
-        var drained = new java.util.concurrent.atomic.AtomicBoolean();
+        var drained = new AtomicBoolean();
         var server = level.getServer();
-        server.tell(new net.minecraft.server.TickTask(server.getTickCount(), () -> drained.set(true)));
+        server.tell(new TickTask(server.getTickCount(), () -> drained.set(true)));
         server.managedBlock(drained::get);
     }
 
@@ -897,6 +935,251 @@ public final class M3ShelterSurvivalGameTests {
             }
         }
         return entrance;
+    }
+
+    private static BlockPos findShelterHearthPos(ServerLevel level, BlockPos spawn) {
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                if (dx == 0 && dz == 0) continue;
+                var p = spawn.offset(dx, 0, dz);
+                if (level.getBlockState(p).isAir() && level.getBlockState(p.above()).isAir()
+                        && !level.getBlockState(p.below()).isAir()) {
+                    return p;
+                }
+            }
+        }
+        return spawn.east();
+    }
+
+    private static void placeHearthNormally(ServerLevel level, RoomAir rooms, BlockPos pos, ServerPlayer placer) {
+        var hearthBlock = BuiltInRegistries.BLOCK.get(AshenFrontierCore.id("hearth"));
+        var state = hearthBlock.defaultBlockState();
+        level.setBlock(pos, state, 3);
+        hearthBlock.setPlacedBy(level, pos, state, placer, new ItemStack(hearthBlock));
+        rooms.changed(pos);
+    }
+
+    private static long igniteHearthNormally(GameTestHelper h, EnvironmentConnectionGameTests.Fixture fixture,
+            List<SurvivalGameTests.Person> people, BlockPos hearthPos, long cursor, int branchCount) {
+        var level = fixture.level;
+        var player = people.getFirst().player;
+        var prev = player.getMainHandItem();
+        var hit = new BlockHitResult(Vec3.atCenterOf(hearthPos), Direction.UP, hearthPos, false);
+        try {
+            var tinder = new ItemStack(BuiltInRegistries.ITEM.get(AshenFrontierCore.id("tinder")), 1);
+            player.setItemInHand(InteractionHand.MAIN_HAND, tinder);
+            level.getBlockState(hearthPos).useItemOn(tinder, level, player, InteractionHand.MAIN_HAND, hit);
+
+            for (int i = 0; i < branchCount; i++) {
+                var branch = new ItemStack(NatureContent.item("dry_branch"), 1);
+                player.setItemInHand(InteractionHand.MAIN_HAND, branch);
+                level.getBlockState(hearthPos).useItemOn(branch, level, player, InteractionHand.MAIN_HAND, hit);
+            }
+
+            // 石囲い炉設置に伴うRoomAir再確定を完了させてから摩擦着火を開始する
+            var rooms = RoomAir.get(level);
+            var provider = EnvironmentProvider.get(level);
+            for (int n = 0; n < 200 && EnvironmentQuery.sample(level, hearthPos, cursor, cursor).isEmpty(); n++) {
+                rooms.work();
+                provider.work(Long.MAX_VALUE, 8192);
+            }
+            var envCheck = EnvironmentQuery.sample(level, hearthPos, cursor, cursor);
+            h.assertTrue(envCheck.filter(e -> e.covered() && e.ventilated()).isPresent(),
+                    "着火前の炉環境が屋根下・換気ありで確定する: env=" + envCheck);
+            var drill = new ItemStack(BuiltInRegistries.ITEM.get(AshenFrontierCore.id("fire_drill")), 1);
+            player.setItemInHand(InteractionHand.MAIN_HAND, drill);
+            level.getBlockState(hearthPos).useItemOn(drill, level, player, InteractionHand.MAIN_HAND, hit);
+
+            // 摩擦着火の必要作業時間（30実秒 = 600 tick）を実tick進行で完了させる
+            for (int step = 0; step < 35 && !level.getBlockState(hearthPos).getValue(BlockStateProperties.LIT); step++) {
+                cursor += 20L;
+                SurvivalGameTests.time(level, cursor);
+                for (int attempt = 0; attempt < 4; attempt++) {
+                    EnvironmentBudget.beginTick(level.getServer());
+                    provider.work(Long.MAX_VALUE, 8192);
+                    rooms.work();
+                    level.getBlockState(hearthPos).tick(level, hearthPos, level.random);
+                }
+                ExposureGameTests.settle(h, fixture, people, cursor);
+            }
+        } finally {
+            player.setItemInHand(InteractionHand.MAIN_HAND, prev);
+        }
+        return cursor;
+    }
+
+    private static void drainHearth(ServerLevel level, RoomAir rooms, BlockPos hearthPos, long targetTick) {
+        var provider = EnvironmentProvider.get(level);
+        var be = level.getBlockEntity(hearthPos);
+        for (int attempt = 0; attempt < 64; attempt++) {
+            EnvironmentBudget.beginTick(level.getServer());
+            provider.work(Long.MAX_VALUE, 8192);
+            rooms.work();
+            level.getBlockState(hearthPos).tick(level, hearthPos, level.random);
+            if (be != null && be.saveWithoutMetadata(level.registryAccess()).getLong("last_tick") >= targetTick) {
+                break;
+            }
+        }
+    }
+
+    private static void addFuelBranches(ServerLevel level, ServerPlayer player, BlockPos hearthPos, int count) {
+        var prev = player.getMainHandItem();
+        var hit = new BlockHitResult(Vec3.atCenterOf(hearthPos), Direction.UP, hearthPos, false);
+        try {
+            for (int i = 0; i < count; i++) {
+                var branch = new ItemStack(NatureContent.item("dry_branch"), 1);
+                player.setItemInHand(InteractionHand.MAIN_HAND, branch);
+                level.getBlockState(hearthPos).useItemOn(branch, level, player, InteractionHand.MAIN_HAND, hit);
+            }
+        } finally {
+            player.setItemInHand(InteractionHand.MAIN_HAND, prev);
+        }
+    }
+
+    private static void extinguishHearthNormally(ServerLevel level, ServerPlayer player, BlockPos hearthPos) {
+        var prev = player.getMainHandItem();
+        try {
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            var hit = new BlockHitResult(Vec3.atCenterOf(hearthPos), Direction.DOWN, hearthPos, false);
+            level.getBlockState(hearthPos).useWithoutItem(level, player, hit);
+        } finally {
+            player.setItemInHand(InteractionHand.MAIN_HAND, prev);
+        }
+    }
+
+    private static void sowAndWaterCrop(GameTestHelper h, ServerLevel level, ServerPlayer player,
+            BlockPos soilPos, Container sharedChest, int waterClicks) {
+        var prev = player.getMainHandItem();
+        try {
+            var seed = new ItemStack(NatureContent.item("preserved_seed"), 1);
+            seed.set(FoodProperties.CROP_SPECIES.get(), AshenFrontierCore.id("barley"));
+            player.setItemInHand(InteractionHand.MAIN_HAND, seed);
+            var soilHit = new BlockHitResult(Vec3.atCenterOf(soilPos), Direction.UP, soilPos, false);
+            NeoForge.EVENT_BUS.post(new PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, soilPos, soilHit));
+            h.assertTrue(level.getBlockEntity(soilPos.above()) instanceof CultivatedCropEntity,
+                    "通常播種操作(RightClickBlock)で大麦が播種される");
+        } finally {
+            player.setItemInHand(InteractionHand.MAIN_HAND, prev);
+        }
+        if (sharedChest != null) {
+            waterCropFromContainer(h, level, player, soilPos.above(), sharedChest, waterClicks);
+        } else {
+            waterCropFromInventory(h, level, player, soilPos.above(), waterClicks);
+        }
+    }
+
+    private static void waterCropFromContainer(GameTestHelper h, ServerLevel level, ServerPlayer player,
+            BlockPos cropPos, Container chest, int clicks) {
+        var waterItem = RelicContent.item("sealed_water_container");
+        var hit = new BlockHitResult(Vec3.atCenterOf(cropPos), Direction.UP, cropPos, false);
+        var prev = player.getMainHandItem();
+        int done = 0;
+        try {
+            for (int slot = 0; slot < chest.getContainerSize() && done < clicks; slot++) {
+                var stack = chest.getItem(slot);
+                if (stack.isEmpty() || !stack.is(waterItem)) continue;
+                while (done < clicks && !stack.isEmpty()) {
+                    var bottle = stack.split(1);
+                    chest.setChanged();
+                    player.setItemInHand(InteractionHand.MAIN_HAND, bottle);
+                    while (done < clicks && player.getMainHandItem().getOrDefault(RelicProperties.CONTENT_MASS, 0.0) > 0.0) {
+                        NeoForge.EVENT_BUS.post(new PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, cropPos, hit));
+                        done++;
+                    }
+                }
+            }
+        } finally {
+            player.setItemInHand(InteractionHand.MAIN_HAND, prev);
+        }
+        var entity = (CultivatedCropEntity) level.getBlockEntity(cropPos);
+        h.assertTrue(entity != null && entity.domainData().getDouble("water_kg") > 0.0,
+                "共有水からの通常灌水操作(RightClickBlock)で栽培床に給水される");
+    }
+
+    private static void waterCropFromInventory(GameTestHelper h, ServerLevel level, ServerPlayer player, BlockPos cropPos, int clicks) {
+        var waterItem = RelicContent.item("sealed_water_container");
+        var hit = new BlockHitResult(Vec3.atCenterOf(cropPos), Direction.UP, cropPos, false);
+        int done = 0;
+        for (int i = 0; i < player.getInventory().items.size() && done < clicks; i++) {
+            var stack = player.getInventory().items.get(i);
+            if (stack.isEmpty() || !stack.is(waterItem)) continue;
+            var prev = player.getMainHandItem();
+            if (i != player.getInventory().selected) {
+                player.getInventory().items.set(i, ItemStack.EMPTY);
+                player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+            }
+            while (done < clicks && player.getMainHandItem().getOrDefault(RelicProperties.CONTENT_MASS, 0.0) > 0.0) {
+                NeoForge.EVENT_BUS.post(new PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, cropPos, hit));
+                done++;
+            }
+            if (i != player.getInventory().selected) {
+                var rem = player.getMainHandItem();
+                player.setItemInHand(InteractionHand.MAIN_HAND, prev);
+                if (!rem.isEmpty()) player.getInventory().items.set(i, rem);
+            }
+        }
+        var entity = (CultivatedCropEntity) level.getBlockEntity(cropPos);
+        h.assertTrue(entity != null && entity.domainData().getDouble("water_kg") > 0.0,
+                "通常灌水操作(RightClickBlock)で栽培床に給水される");
+    }
+
+    private static EnvironmentSample requireWeatherSample(
+            GameTestHelper h, ServerLevel level, BlockPos pos, long tick) {
+        var provider = EnvironmentProvider.get(level);
+        var rooms = RoomAir.get(level);
+        for (int n = 0; n < 200; n++) {
+            var res = EnvironmentQuery.samples(level, pos, tick, tick);
+            if (res.isPresent() && !res.get().isEmpty()) return res.get().getFirst();
+            rooms.work();
+            provider.work(Long.MAX_VALUE, 8192);
+        }
+        h.fail("気象サンプルが有限ステップで確定しない tick=" + tick);
+        throw new AssertionError();
+    }
+
+    private static double queryFoodRotSeconds(GameTestHelper h, ServerLevel level, ItemStack stack, long targetTick) {
+        var storage = FoodStorageData.get(level);
+        var provider = EnvironmentProvider.get(level);
+        var rooms = RoomAir.get(level);
+        for (int n = 0; n < 256; n++) {
+            EnvironmentBudget.beginTick(level.getServer());
+            provider.work(Long.MAX_VALUE, 8192);
+            rooms.work();
+            var res = storage.query(stack, targetTick);
+            if (res.isPresent()) {
+                return res.get().get(ItemProperties.ROT).referenceSeconds();
+            }
+        }
+        h.fail("FoodStorageData.queryが有限ステップで確定しない tick=" + targetTick);
+        return -1.0;
+    }
+
+    private static long findSeedForBiteAndProphylaxis() {
+        for (long seed = 1; seed < 100_000; seed++) {
+            var s = new Infection.State(seed);
+            double first = Infection.nextRoll(s);
+            double second = Infection.nextRoll(s);
+            if (first < 0.05 && second < 0.5) return seed;
+        }
+        throw new AssertionError("感染成立かつ予防成立となるテストシードが見つかりません");
+    }
+
+    private static void feedAndHydrate(GameTestHelper h, EnvironmentConnectionGameTests.Fixture fixture,
+            SurvivalGameTests.Person person, long tick, int waterSips, int meals) {
+        var cleanWater = IntakeGameTests.water(Math.max(1, (waterSips + 3) / 4));
+        person.player.setItemInHand(InteractionHand.MAIN_HAND, cleanWater);
+        for (int i = 0; i < waterSips; i++) {
+            if (!FoodUse.request(person.player, InteractionHand.MAIN_HAND, FoodUse.Action.START)) break;
+            h.assertTrue(FoodUse.request(person.player, InteractionHand.MAIN_HAND, FoodUse.Action.FINISH), "清浄水補水");
+        }
+        for (int i = 0; i < meals; i++) {
+            var meal = Tier0IntegrationGameTests.confirmedCookedFood(i % 2 == 0 ? "cooked_staple" : "cooked_soy", tick);
+            person.player.setItemInHand(InteractionHand.MAIN_HAND, meal);
+            if (FoodUse.request(person.player, InteractionHand.MAIN_HAND, FoodUse.Action.START)) {
+                h.assertTrue(FoodUse.request(person.player, InteractionHand.MAIN_HAND, FoodUse.Action.FINISH), "食事回復");
+            }
+        }
+        ExposureGameTests.settle(h, fixture, List.of(person), tick);
     }
 
     private static double gameSeconds(DayLengthHistory history, long to) {
@@ -923,44 +1206,6 @@ public final class M3ShelterSurvivalGameTests {
         return beds;
     }
 
-    private static void openVentilatedKitchen(ServerLevel level, RoomAir rooms, BlockPos center) {
-        for (int x = -2; x <= 2; x++) {
-            for (int z = -2; z <= 2; z++) {
-                if (Math.abs(x) == 2 || Math.abs(z) == 2) {
-                    for (int y = 0; y <= 2; y++) {
-                        var p = center.offset(x, y, z);
-                        level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
-                        rooms.changed(p);
-                    }
-                }
-            }
-        }
-    }
-
-    private static net.minecraft.world.level.block.entity.BlockEntity placeSimmerHearth(
-            ServerLevel level, RoomAir rooms, BlockPos pos, long tick) throws Exception {
-        var hearthBlock = BuiltInRegistries.BLOCK.get(AshenFrontierCore.id("hearth"));
-        level.setBlock(pos, hearthBlock.defaultBlockState(), 3);
-        rooms.changed(pos);
-        var actor = level.getBlockEntity(pos);
-        actor.onLoad();
-        var placed = actor.getClass().getDeclaredMethod("placed");
-        placed.setAccessible(true);
-        placed.invoke(actor);
-        var tag = actor.saveWithFullMetadata(level.registryAccess());
-        tag.putString("selected", "ashen_frontier:agriculture/cooked_staple");
-        tag.putDouble("temperature_k", 400.0);
-        tag.putDouble("fuel_j", 32_000_000.0);
-        tag.putString("fuel_profile", "ashen_frontier:dry_wood");
-        tag.putDouble("heating_value", 16_000_000.0);
-        tag.putLong("last_tick", tick);
-        actor.loadWithComponents(tag, level.registryAccess());
-        var setLit = actor.getClass().getDeclaredMethod("setLit", boolean.class);
-        setLit.setAccessible(true);
-        setLit.invoke(actor, true);
-        return actor;
-    }
-
     private static void movePlayer(SurvivalGameTests.Person person, BlockPos pos) {
         person.player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
         person.runtime.capture();
@@ -969,20 +1214,13 @@ public final class M3ShelterSurvivalGameTests {
 
     private static void advanceAllClocks(GameTestHelper h, EnvironmentConnectionGameTests.Fixture fixture,
             List<SurvivalGameTests.Person> people, BlockPos cropPos, long tick) {
-        advanceAllClocks(h, fixture, people, cropPos, tick, true);
-    }
-
-    private static void advanceAllClocks(GameTestHelper h, EnvironmentConnectionGameTests.Fixture fixture,
-            List<SurvivalGameTests.Person> people, BlockPos cropPos, long tick, boolean tickCrop) {
         var level = fixture.level;
         var storage = FoodStorageData.get(level);
         var provider = EnvironmentProvider.get(level);
         var rooms = RoomAir.get(level);
         long now = level.getGameTime();
-        // 4人同室の呼吸イベントがRoomHistory.LIMIT(1024)を超えてFoodStorage未評価区間より先へ圧縮されないよう、
-        // 時刻短縮でも最大2,400 tick刻みで生理・気象・室内空気・食品保管を同期進行させる。
         while (now < tick) {
-            long step = Math.min(tick, now + 2_400L);
+            long step = Math.min(tick, now + MAX_CLOCK_STEP_TICKS);
             EnvironmentBudget.beginTick(level.getServer());
             ExposureGameTests.settle(h, fixture, people, step);
             for (var person : people) {
@@ -994,9 +1232,6 @@ public final class M3ShelterSurvivalGameTests {
                 rooms.work();
                 storage.work();
             }
-            now = step;
-        }
-        if (tickCrop) {
             var cropState = level.getBlockState(cropPos);
             cropState.tick(level, cropPos, level.random);
             for (int n = 0; n < 8; n++) {
@@ -1004,6 +1239,7 @@ public final class M3ShelterSurvivalGameTests {
                 provider.work(Long.MAX_VALUE, 8192);
             }
             cropState.tick(level, cropPos, level.random);
+            now = step;
         }
     }
 
@@ -1030,7 +1266,7 @@ public final class M3ShelterSurvivalGameTests {
                         RoomAir.get(level).work();
                         FoodStorageData.get(level).work();
                         IntakeService.retry();
-                        var probe = io.github.rs0325.ashenfrontier.core.food.FoodHistoryQuery.request(
+                        var probe = FoodHistoryQuery.request(
                                 person.player, person.player.getMainHandItem(), level.getGameTime());
                         if (probe.reason().isPresent()) {
                             h.fail("M2初期食品の保管履歴エラー: player=" + person.player.getGameProfile().getName()
@@ -1038,40 +1274,9 @@ public final class M3ShelterSurvivalGameTests {
                                     + " reason=" + probe.reason().get());
                         }
                     }
-                    var finalProbe = io.github.rs0325.ashenfrontier.core.food.FoodHistoryQuery.request(
-                            person.player, person.player.getMainHandItem(), level.getGameTime());
-                    var finalCheck = IntakeService.check(person.player, finalProbe.value().orElse(person.player.getMainHandItem()), false);
-                    if (!finished && person.player.getMainHandItem().getCount() == countBefore) {
-                        var dump = FoodStorageData.get(level).save(new CompoundTag(), level.registryAccess());
-                        var holderInfo = new StringBuilder();
-                        for (var hTag : dump.getList("holders", 10)) {
-                            var row = (CompoundTag) hTag;
-                            if (!row.getUUID("id").equals(person.player.getUUID())) continue;
-                            var spans = row.getList("spans", 10);
-                            holderInfo.append("spans=").append(spans.size());
-                            if (!spans.isEmpty()) {
-                                var s = spans.getCompound(0);
-                                var sp = BlockPos.of(s.getLong("position"));
-                                long th = s.getLong("through");
-                                long to = Math.min(s.getLong("to"), th + 600);
-                                var eq = EnvironmentQuery.query(level, sp, th, to);
-                                holderInfo.append(" first=[pos=").append(sp)
-                                        .append(" from=").append(s.getLong("from"))
-                                        .append(" through=").append(th)
-                                        .append(" to=").append(s.getLong("to"))
-                                        .append(" target=").append(s.getLong("target"))
-                                        .append(" closed=").append(s.getBoolean("closed"))
-                                        .append(" eqVals=").append(eq.values().map(List::size).orElse(-1))
-                                        .append(" eqReason=").append(eq.reason()).append("]");
-                            }
-                        }
-                        h.fail("M2初期食品の実摂取確定: player=" + person.player.getGameProfile().getName()
-                                + " tick=" + level.getGameTime() + " item=" + person.player.getMainHandItem().getItem()
-                                + " count=" + person.player.getMainHandItem().getCount() + "/" + countBefore
-                                + " probePresent=" + finalProbe.value().isPresent()
-                                + " check=" + finalCheck.accepted() + ":" + finalCheck.reason()
-                                + " " + holderInfo);
-                    }
+                    h.assertTrue(finished || person.player.getMainHandItem().getCount() < countBefore,
+                            "M2初期食品の実摂取確定: player=" + person.player.getGameProfile().getName()
+                                    + " tick=" + level.getGameTime() + " item=" + person.player.getMainHandItem().getItem());
                     SurvivalGameTests.drain(h, person.runtime);
                     ateAny = true;
                 }
@@ -1086,7 +1291,7 @@ public final class M3ShelterSurvivalGameTests {
         }
     }
 
-    private static void drinkStarterWater(GameTestHelper h, SurvivalGameTests.Person person, double targetKg) {
+    private static void drinkShelterWater(GameTestHelper h, SurvivalGameTests.Person person, Container sharedChest, double targetKg) {
         var waterItem = RelicContent.item("sealed_water_container");
         int sips = (int) Math.ceil(targetKg / 0.25);
         int taken = 0;
@@ -1094,28 +1299,52 @@ public final class M3ShelterSurvivalGameTests {
             var stack = person.player.getInventory().items.get(i);
             if (stack.isEmpty() || !stack.is(waterItem)) continue;
             if (stack.getOrDefault(RelicProperties.CONTENT_MASS, 0.0) <= 0.0) continue;
-            var single = stack.split(1);
             var prev = person.player.getMainHandItem();
-            person.player.setItemInHand(InteractionHand.MAIN_HAND, single);
+            if (i != person.player.getInventory().selected) {
+                person.player.getInventory().items.set(i, ItemStack.EMPTY);
+                person.player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+            }
             while (taken < sips && person.player.getMainHandItem().getOrDefault(RelicProperties.CONTENT_MASS, 0.0) > 0.0) {
                 if (!FoodUse.request(person.player, InteractionHand.MAIN_HAND, FoodUse.Action.START)) break;
-                h.assertTrue(FoodUse.request(person.player, InteractionHand.MAIN_HAND, FoodUse.Action.FINISH),
-                        "M2初期水の飲水確定");
+                h.assertTrue(FoodUse.request(person.player, InteractionHand.MAIN_HAND, FoodUse.Action.FINISH), "M2初期水の飲水確定");
                 taken++;
             }
-            var left = person.player.getMainHandItem();
-            person.player.setItemInHand(InteractionHand.MAIN_HAND, prev);
-            if (!left.isEmpty()) person.player.getInventory().add(left);
+            if (i != person.player.getInventory().selected) {
+                var remaining = person.player.getMainHandItem();
+                person.player.setItemInHand(InteractionHand.MAIN_HAND, prev);
+                if (!remaining.isEmpty()) person.player.getInventory().items.set(i, remaining);
+            }
         }
+        // 個人配布水が尽きた分はFixedShelterの共有水チェスト(336kg)から補給して飲水する
+        if (taken < sips && sharedChest != null) {
+            var prev = person.player.getMainHandItem();
+            try {
+                for (int slot = 0; slot < sharedChest.getContainerSize() && taken < sips; slot++) {
+                    var stack = sharedChest.getItem(slot);
+                    if (stack.isEmpty() || !stack.is(waterItem)) continue;
+                    while (taken < sips && !stack.isEmpty()) {
+                        var bottle = stack.split(1);
+                        sharedChest.setChanged();
+                        person.player.setItemInHand(InteractionHand.MAIN_HAND, bottle);
+                        while (taken < sips && person.player.getMainHandItem().getOrDefault(RelicProperties.CONTENT_MASS, 0.0) > 0.0) {
+                            if (!FoodUse.request(person.player, InteractionHand.MAIN_HAND, FoodUse.Action.START)) break;
+                            h.assertTrue(FoodUse.request(person.player, InteractionHand.MAIN_HAND, FoodUse.Action.FINISH), "M2共有水の飲水確定");
+                            taken++;
+                        }
+                    }
+                }
+            } finally {
+                person.player.setItemInHand(InteractionHand.MAIN_HAND, prev);
+            }
+        }
+        SurvivalGameTests.drain(h, person.runtime);
     }
 
     private static double countWaterKg(Container chest) {
         double sum = 0.0;
         for (int i = 0; i < chest.getContainerSize(); i++) {
             var s = chest.getItem(i);
-            if (!s.isEmpty() && s.has(RelicProperties.CONTENT_MASS)) {
-                sum += s.get(RelicProperties.CONTENT_MASS) * s.getCount();
-            }
+            if (!s.isEmpty()) sum += s.getCount() * s.getOrDefault(RelicProperties.CONTENT_MASS, 0.0);
         }
         return sum;
     }
@@ -1132,21 +1361,23 @@ public final class M3ShelterSurvivalGameTests {
     private static void useItem32Ticks(GameTestHelper h, ServerLevel level, ServerPlayer player) {
         var stack = player.getMainHandItem();
         var res = stack.use(level, player, InteractionHand.MAIN_HAND);
-        h.assertTrue(res.getResult() == InteractionResult.CONSUME, "アイテム使用開始: " + stack.getItem());
-        for (int t = 0; t < 32; t++) player.doTick();
-        h.assertFalse(player.isUsingItem(), "32 tick後に使用完了");
+        h.assertTrue(res.getResult() == InteractionResult.CONSUME, "医療アイテム使用開始: " + stack.getItem());
+        for (int t = 0; t < 32; t++) {
+            player.doTick();
+        }
+        h.assertFalse(player.isUsingItem(), "32 tick後に医療アイテム使用完了");
     }
 
     @SuppressWarnings("unchecked")
     private static void attachPlayer(ServerLevel level, ServerPlayer player) throws Exception {
         var list = level.getServer().getPlayerList();
         level.addNewPlayer(player);
-        var players = PlayerList.class.getDeclaredField("players");
-        players.setAccessible(true);
-        var listPlayers = (List<ServerPlayer>) players.get(list);
+        var playersField = PlayerList.class.getDeclaredField("players");
+        playersField.setAccessible(true);
+        var listPlayers = (List<ServerPlayer>) playersField.get(list);
         if (!listPlayers.contains(player)) listPlayers.add(player);
-        var byId = PlayerList.class.getDeclaredField("playersByUUID");
-        byId.setAccessible(true);
-        ((Map<UUID, ServerPlayer>) byId.get(list)).put(player.getUUID(), player);
+        var byIdField = PlayerList.class.getDeclaredField("playersByUUID");
+        byIdField.setAccessible(true);
+        ((Map<UUID, ServerPlayer>) byIdField.get(list)).put(player.getUUID(), player);
     }
 }

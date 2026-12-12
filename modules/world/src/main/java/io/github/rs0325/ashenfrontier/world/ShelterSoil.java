@@ -22,9 +22,11 @@ public final class ShelterSoil extends SavedData {
     static final String ID="ashen_frontier_shelter";
     private boolean initialized;
     private final Map<Long,FoodOrigin> origins = new HashMap<>();
+    /** 対象ディメンションに紐づく初期栽培床の根由来台帳を取得（未作成なら生成）する。 */
     public static ShelterSoil get(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(new Factory<>(ShelterSoil::new,ShelterSoil::load,null),ID);
     }
+    /** {@link FixedShelter#initialize(ServerLevel)} による初回初期化が完了済みかを返す。 */
     public boolean initialized() { return initialized; }
     void initialize() { initialized=true;setDirty(); }
     void put(BlockPos pos, FoodOrigin origin) {
