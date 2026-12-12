@@ -22,8 +22,8 @@
 | `ashen_frontier:concrete_floor` | 683 | 637 | -46 |
 | `ashen_frontier:concrete_slab` | 0 | 256 | +256 |
 | `ashen_frontier:weathered_concrete_slab` | 256 | 0 | -256 |
-| `ashen_frontier:reinforced_concrete_floor` | 1,342 | 2,525 | +1,183 |
-| **合計** | **2,281** | **3,418** | **+1,137** |
+| `ashen_frontier:reinforced_concrete_floor` | 1,342 | 2,533 | +1,191 |
+| **合計** | **2,281** | **3,426** | **+1,145** |
 
 - 既存`concrete_floor`の減少（-46）は、半段スラブ直下の天井兼支持面62セルを`reinforced_concrete_floor`へ統一したことと、床下内装16セル追加の差による。
 - 全面内装材は通常の採掘・チャンク保存に従い、再訪・再起動で復活しない。

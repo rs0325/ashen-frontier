@@ -195,6 +195,31 @@ class StructureConverterTest {
                 var missingWall = new HashMap<>(rotated);
                 missingWall.remove(new BlockPos(-6695, 86, -8204).subtract(origin));
                 assertFalse(verifyRotatedShelter(missingWall, rotatedOpenings, shelterJson, origin, rotation).isEmpty(), "自然岩露出の負例を拒否しません");
+                // 負例4: 気密扉が開状態(open=true)の場合を拒否
+                var openDoor = new HashMap<>(rotated);
+                var d0 = new BlockPos(-6689, 83, -8217).subtract(origin);
+                openDoor.put(d0, openDoor.get(d0).setValue(DoorBlock.OPEN, true));
+                openDoor.put(d0.above(), openDoor.get(d0.above()).setValue(DoorBlock.OPEN, true));
+                assertFalse(verifyRotatedShelter(openDoor, rotatedOpenings, shelterJson, origin, rotation).isEmpty(), "開状態の気密扉負例を拒否しません");
+                // 負例5: 素手開閉不可の扉(iron_door)の場合を拒否
+                var ironDoor = new HashMap<>(rotated);
+                ironDoor.put(d0, StructureInput.state("minecraft:iron_door[facing=north,half=lower,hinge=left,open=false,powered=false]"));
+                ironDoor.put(d0.above(), StructureInput.state("minecraft:iron_door[facing=north,half=upper,hinge=left,open=false,powered=false]"));
+                assertFalse(verifyRotatedShelter(ironDoor, rotatedOpenings, shelterJson, origin, rotation).isEmpty(), "素手開閉不可の扉負例を拒否しません");
+                // 負例6: 扉上部の隙間が未閉塞(air)の場合を拒否
+                var openLintel = new HashMap<>(rotated);
+                openLintel.put(d0.above(2), StructureInput.state("minecraft:air"));
+                assertFalse(verifyRotatedShelter(openLintel, rotatedOpenings, shelterJson, origin, rotation).isEmpty(), "扉上部未閉塞の負例を拒否しません");
+                // 負例7: d5_exit以外の必須経路(shelter_to_stairs)へ閉状態の扉を混入させた場合を拒否
+                var strayDoor = new HashMap<>(rotated);
+                var s0 = new BlockPos(-6680, 84, -8203).subtract(origin);
+                strayDoor.put(s0, StructureInput.state("ashen_frontier:corroded_steel_door[facing=west,half=lower,hinge=left,open=false,powered=false]"));
+                strayDoor.put(s0.above(), StructureInput.state("ashen_frontier:corroded_steel_door[facing=west,half=upper,hinge=left,open=false,powered=false]"));
+                assertFalse(verifyRotatedShelter(strayDoor, rotatedOpenings, shelterJson, origin, rotation).isEmpty(), "d5_exit以外への扉混入負例を拒否しません");
+                // 負例8: 気密扉の左右枠の内装壁を欠落させた場合を拒否
+                var missingDoorFrame = new HashMap<>(rotated);
+                missingDoorFrame.remove(new BlockPos(-6690, 83, -8217).subtract(origin));
+                assertFalse(verifyRotatedShelter(missingDoorFrame, rotatedOpenings, shelterJson, origin, rotation).isEmpty(), "気密扉枠の自然岩露出負例を拒否しません");
             }
         }
         // 回収可能材量の記録と実セル数の一致を確認
@@ -243,38 +268,63 @@ class StructureConverterTest {
             }
         }
         if (lanterns < 20) return "シェルター照明数不足: " + lanterns;
-        // d5_exit気密扉（閉状態・素手開閉可能・上部閉塞）の回転後検証
+        // d5_exit気密扉（2か所エアロック・閉状態・素手開閉可能・通路遮断FACING・両開き対向HINGE・上部フルブロック閉塞）の回転後検証
         var airlockDoors = new HashSet<BlockPos>();
         var airlockLintels = new HashSet<BlockPos>();
         var doorEntries = shelterJson.getAsJsonArray("d5_airlock_doors_xyz");
-        if (doorEntries == null || doorEntries.size() < 4) return "d5_exit気密扉定義が不足";
+        if (doorEntries == null || doorEntries.size() != 4) return "d5_exit気密扉定義が2か所4枚構成ではない";
+        var byZ = new java.util.TreeMap<Integer, java.util.List<BlockPos>>();
         for (var entry : doorEntries) {
             var p = entry.getAsJsonArray();
-            var worldLower = new BlockPos(p.get(0).getAsInt(), p.get(1).getAsInt(), p.get(2).getAsInt());
-            var lowerPos = net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.transform(
-                    worldLower.subtract(origin), net.minecraft.world.level.block.Mirror.NONE, rotation, BlockPos.ZERO);
-            var upperPos = lowerPos.above();
-            var lintelPos = lowerPos.above(2);
-            var lower = rotated.get(lowerPos);
-            var upper = rotated.get(upperPos);
-            var lintel = rotated.get(lintelPos);
-            if (lower == null || !(lower.getBlock() instanceof DoorBlock door) || !door.type().canOpenByHand()
-                    || lower.getValue(DoorBlock.OPEN) || lower.getValue(DoorBlock.HALF) != DoubleBlockHalf.LOWER) {
-                return "d5_exit気密扉の下段が不正: " + lowerPos + " " + lower;
+            var pos = new BlockPos(p.get(0).getAsInt(), p.get(1).getAsInt(), p.get(2).getAsInt());
+            byZ.computeIfAbsent(pos.getZ(), k -> new java.util.ArrayList<>()).add(pos);
+        }
+        if (byZ.size() != 2) return "d5_exit気密扉が2か所エアロック構成ではない: " + byZ.keySet();
+        var expectedAxis = rotation.rotate(net.minecraft.core.Direction.NORTH).getAxis();
+        for (var group : byZ.values()) {
+            group.sort(java.util.Comparator.comparingInt(BlockPos::getX));
+            if (group.size() != 2 || group.get(1).getX() != group.get(0).getX() + 1 || group.get(1).getY() != group.get(0).getY()) {
+                return "d5_exit気密扉が2B幅の両開き対になっていない: " + group;
             }
-            if (upper == null || upper.getBlock() != lower.getBlock()
-                    || upper.getValue(DoorBlock.OPEN) || upper.getValue(DoorBlock.HALF) != DoubleBlockHalf.UPPER
-                    || upper.getValue(DoorBlock.FACING) != lower.getValue(DoorBlock.FACING)
-                    || upper.getValue(DoorBlock.HINGE) != lower.getValue(DoorBlock.HINGE)) {
-                return "d5_exit気密扉の上段が不正: " + upperPos + " " + upper;
+            net.minecraft.core.Direction pairFacing = null;
+            net.minecraft.world.level.block.state.properties.DoorHingeSide firstHinge = null;
+            for (int i = 0; i < group.size(); i++) {
+                var worldLower = group.get(i);
+                var lowerPos = net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.transform(
+                        worldLower.subtract(origin), net.minecraft.world.level.block.Mirror.NONE, rotation, BlockPos.ZERO);
+                var upperPos = lowerPos.above();
+                var lintelPos = lowerPos.above(2);
+                var lower = rotated.get(lowerPos);
+                var upper = rotated.get(upperPos);
+                var lintel = rotated.get(lintelPos);
+                if (lower == null || !(lower.getBlock() instanceof DoorBlock door) || !door.type().canOpenByHand()
+                        || lower.getValue(DoorBlock.OPEN) || lower.getValue(DoorBlock.HALF) != DoubleBlockHalf.LOWER) {
+                    return "d5_exit気密扉の下段が不正: " + lowerPos + " " + lower;
+                }
+                var facing = lower.getValue(DoorBlock.FACING);
+                if (facing.getAxis() != expectedAxis) {
+                    return "d5_exit気密扉のFACINGが通路を塞ぐ向きではない: " + lowerPos + " facing=" + facing;
+                }
+                var hinge = lower.getValue(DoorBlock.HINGE);
+                if (i == 0) {
+                    pairFacing = facing;
+                    firstHinge = hinge;
+                } else if (facing != pairFacing || hinge == firstHinge) {
+                    return "d5_exit気密扉が同一FACINGの対向HINGE(両開き)ではない: " + group;
+                }
+                if (upper == null || upper.getBlock() != lower.getBlock()
+                        || upper.getValue(DoorBlock.OPEN) || upper.getValue(DoorBlock.HALF) != DoubleBlockHalf.UPPER
+                        || upper.getValue(DoorBlock.FACING) != facing
+                        || upper.getValue(DoorBlock.HINGE) != hinge) {
+                    return "d5_exit気密扉の上段が不正: " + upperPos + " " + upper;
+                }
+                if (lintel == null || !lintel.isCollisionShapeFullBlock(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, lintelPos)) {
+                    return "d5_exit気密扉の上部隙間がフルブロックで閉塞されていない: " + lintelPos + " " + lintel;
+                }
+                airlockDoors.add(lowerPos);
+                airlockDoors.add(upperPos);
+                airlockLintels.add(lintelPos);
             }
-            if (lintel == null || lintel.isAir()
-                    || lintel.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, lintelPos).isEmpty()) {
-                return "d5_exit気密扉の上部隙間が未閉塞: " + lintelPos + " " + lintel;
-            }
-            airlockDoors.add(lowerPos);
-            airlockDoors.add(upperPos);
-            airlockLintels.add(lintelPos);
         }
         // 経路の3B頭上と支持（全4回転、d5_exit気密扉は素手開閉可能・頭上2.0B例外）
         for (var route : shelterJson.getAsJsonObject("routes_x_z_support_y").entrySet()) {
@@ -327,9 +377,9 @@ class StructureConverterTest {
                 }
             }
         }
-        // 全面内装チェック: シェルター内部のairセルの6近傍に未定義（自然岩）がないこと
+        // 全面内装チェック: シェルター内部のair・扉(noOcclusion)セルの6近傍に未定義（自然岩）がないこと
         for (var entry : rotated.entrySet()) {
-            if (!entry.getValue().isAir()) continue;
+            if (!entry.getValue().isAir() && !(entry.getValue().getBlock() instanceof DoorBlock)) continue;
             var local = entry.getKey();
             var origWorld = net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.transform(
                     local, net.minecraft.world.level.block.Mirror.NONE, rotation.getRotated(

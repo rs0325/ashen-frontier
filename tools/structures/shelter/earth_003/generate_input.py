@@ -292,7 +292,7 @@ def generate():
 
     interior_air = {
         pos for pos, st in cells.items()
-        if st == "minecraft:air" and in_allowed_volume(*pos)
+        if (st == "minecraft:air" or block_id(st).endswith("_door")) and in_allowed_volume(*pos)
         and not (pos[1] >= 90 and pos[0] >= -6684)
     }
 

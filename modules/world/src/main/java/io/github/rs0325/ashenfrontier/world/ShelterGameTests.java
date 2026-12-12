@@ -233,12 +233,14 @@ public final class ShelterGameTests {
                 var pt=row.getAsJsonArray();int rx=pt.get(0).getAsInt(),rz=pt.get(1).getAsInt(),fy=(int)Math.ceil(pt.get(2).getAsDouble());
                 for(int dx=0;dx<2;dx++)for(int dz=0;dz<2;dz++)for(int yy=fy+1;yy<=fy+4;yy++) {
                     var p=new BlockPos(rx+dx,yy,rz+dz);
-                    if(level.getBlockState(p).isAir())interiorAir.add(p);
+                    var st=level.getBlockState(p);
+                    if(st.isAir()||st.getBlock() instanceof net.minecraft.world.level.block.DoorBlock)interiorAir.add(p);
                 }
             }
             for(int x=-6683;x<=-6669;x++)for(int z=-8210;z<=-8192;z++)for(int y=84;y<=87;y++) {
                 var p=new BlockPos(x,y,z);
-                if(level.getBlockState(p).isAir())interiorAir.add(p);
+                var st=level.getBlockState(p);
+                if(st.isAir()||st.getBlock() instanceof net.minecraft.world.level.block.DoorBlock)interiorAir.add(p);
             }
             for(var air:interiorAir)for(var dir:net.minecraft.core.Direction.values()) {
                 var nb=air.relative(dir);
@@ -467,32 +469,55 @@ public final class ShelterGameTests {
     }
     private static AirlockDoors verifyAirlockDoors(GameTestHelper h,ServerLevel level,com.google.gson.JsonObject data) {
         var entries=data.getAsJsonArray("d5_airlock_doors_xyz");
-        h.assertTrue(entries!=null&&entries.size()>=4,"d5_exitの気密扉座標が未定義です");
+        h.assertTrue(entries!=null&&entries.size()==4,"d5_exitの気密扉座標が2か所4枚構成ではありません");
         var doors=new java.util.HashSet<BlockPos>();
         var lintels=new java.util.HashSet<BlockPos>();
+        var byZ=new java.util.TreeMap<Integer,java.util.List<BlockPos>>();
         for(var entry:entries) {
             var p=entry.getAsJsonArray();
-            var lowerPos=new BlockPos(p.get(0).getAsInt(),p.get(1).getAsInt(),p.get(2).getAsInt());
-            var upperPos=lowerPos.above();
-            var lintelPos=lowerPos.above(2);
-            level.getChunkAt(lowerPos);
-            var lower=level.getBlockState(lowerPos);
-            var upper=level.getBlockState(upperPos);
-            var lintel=level.getBlockState(lintelPos);
-            h.assertTrue(lower.getBlock() instanceof net.minecraft.world.level.block.DoorBlock door&&door.type().canOpenByHand()
-                    &&net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(lower.getBlock()).toString().equals("ashen_frontier:corroded_steel_door"),
-                    "d5_exit気密扉が素手開閉可能なcorroded_steel_doorではありません: "+lowerPos+" "+lower);
-            h.assertTrue(!lower.getValue(net.minecraft.world.level.block.DoorBlock.OPEN)
-                    &&lower.getValue(net.minecraft.world.level.block.DoorBlock.HALF)==net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER,
-                    "d5_exit気密扉の下段が閉状態ではありません: "+lowerPos+" "+lower);
-            h.assertTrue(upper.getBlock()==lower.getBlock()
-                    &&!upper.getValue(net.minecraft.world.level.block.DoorBlock.OPEN)
-                    &&upper.getValue(net.minecraft.world.level.block.DoorBlock.HALF)==net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER
-                    &&upper.getValue(net.minecraft.world.level.block.DoorBlock.FACING)==lower.getValue(net.minecraft.world.level.block.DoorBlock.FACING)
-                    &&upper.getValue(net.minecraft.world.level.block.DoorBlock.HINGE)==lower.getValue(net.minecraft.world.level.block.DoorBlock.HINGE),
-                    "d5_exit気密扉の上段が不一致です: "+upperPos+" "+upper);
-            h.assertTrue(!lintel.isAir()&&!lintel.getCollisionShape(level,lintelPos).isEmpty(),"d5_exit気密扉の上部隙間が閉塞されていません: "+lintelPos+" "+lintel);
-            doors.add(lowerPos);doors.add(upperPos);lintels.add(lintelPos);
+            var pos=new BlockPos(p.get(0).getAsInt(),p.get(1).getAsInt(),p.get(2).getAsInt());
+            byZ.computeIfAbsent(pos.getZ(),k->new java.util.ArrayList<>()).add(pos);
+        }
+        h.assertTrue(byZ.size()==2,"d5_exitの気密扉が2か所エアロック構成ではありません: "+byZ.keySet());
+        for(var group:byZ.values()) {
+            group.sort(java.util.Comparator.comparingInt(BlockPos::getX));
+            h.assertTrue(group.size()==2&&group.get(1).getX()==group.get(0).getX()+1&&group.get(1).getY()==group.get(0).getY(),
+                    "d5_exit気密扉が2B幅の両開き対になっていません: "+group);
+            net.minecraft.core.Direction pairFacing=null;
+            net.minecraft.world.level.block.state.properties.DoorHingeSide firstHinge=null;
+            for(int i=0;i<group.size();i++) {
+                var lowerPos=group.get(i);
+                var upperPos=lowerPos.above();
+                var lintelPos=lowerPos.above(2);
+                level.getChunkAt(lowerPos);
+                var lower=level.getBlockState(lowerPos);
+                var upper=level.getBlockState(upperPos);
+                var lintel=level.getBlockState(lintelPos);
+                h.assertTrue(lower.getBlock() instanceof net.minecraft.world.level.block.DoorBlock door&&door.type().canOpenByHand()
+                        &&net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(lower.getBlock()).toString().equals("ashen_frontier:corroded_steel_door"),
+                        "d5_exit気密扉が素手開閉可能なcorroded_steel_doorではありません: "+lowerPos+" "+lower);
+                h.assertTrue(!lower.getValue(net.minecraft.world.level.block.DoorBlock.OPEN)
+                        &&lower.getValue(net.minecraft.world.level.block.DoorBlock.HALF)==net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER,
+                        "d5_exit気密扉の下段が閉状態ではありません: "+lowerPos+" "+lower);
+                var facing=lower.getValue(net.minecraft.world.level.block.DoorBlock.FACING);
+                h.assertTrue(facing.getAxis()==net.minecraft.core.Direction.Axis.Z,
+                        "d5_exit気密扉の向きが南北通路を塞ぐ方向ではありません: "+lowerPos+" facing="+facing);
+                var hinge=lower.getValue(net.minecraft.world.level.block.DoorBlock.HINGE);
+                if(i==0) { pairFacing=facing;firstHinge=hinge; }
+                else {
+                    h.assertTrue(facing==pairFacing&&hinge!=firstHinge,
+                            "d5_exit気密扉が同一FACINGの対向HINGE(両開き)ではありません: "+group);
+                }
+                h.assertTrue(upper.getBlock()==lower.getBlock()
+                        &&!upper.getValue(net.minecraft.world.level.block.DoorBlock.OPEN)
+                        &&upper.getValue(net.minecraft.world.level.block.DoorBlock.HALF)==net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER
+                        &&upper.getValue(net.minecraft.world.level.block.DoorBlock.FACING)==facing
+                        &&upper.getValue(net.minecraft.world.level.block.DoorBlock.HINGE)==hinge,
+                        "d5_exit気密扉の上段が不一致です: "+upperPos+" "+upper);
+                h.assertTrue(lintel.isCollisionShapeFullBlock(level,lintelPos),
+                        "d5_exit気密扉の上部隙間がフルブロックで閉塞されていません: "+lintelPos+" "+lintel);
+                doors.add(lowerPos);doors.add(upperPos);lintels.add(lintelPos);
+            }
         }
         return new AirlockDoors(doors,lintels);
     }
