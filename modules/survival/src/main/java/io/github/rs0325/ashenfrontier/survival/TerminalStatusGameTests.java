@@ -33,6 +33,7 @@ public final class TerminalStatusGameTests {
         var level = helper.getLevel();
         Body body = new Body();
         body.injury = 50.0;
+        body.wet = 0.25;
         body.exhausted = true;
         Physiology.refresh(body);
 
@@ -60,6 +61,7 @@ public final class TerminalStatusGameTests {
         helper.assertTrue(decoded.exhausted(), "exhausted 維持");
         helper.assertTrue(decoded.heavyInjury(), "heavyInjury 維持");
         helper.assertTrue(decoded.washed() && decoded.bandaged(), "washed/bandaged 維持");
+        helper.assertTrue(decoded.wet(), "wet 維持");
         helper.assertTrue(decoded.unassessed() && decoded.approximate(), "unassessed/approximate 維持");
         helper.assertTrue(decoded.stage(17) == 0, "潜伏感染は0");
         helper.assertTrue(decoded.stage(18) > 0, "発症感染は非ゼロ");
@@ -69,7 +71,7 @@ public final class TerminalStatusGameTests {
         helper.assertTrue(summary.available(), "HealthSummary available");
         helper.assertTrue(!summary.enabled() && summary.pending(), "OFF/pending フラグ維持");
         helper.assertTrue(summary.unassessed() && summary.approximate(), "unassessed/approximate フラグ維持");
-        helper.assertTrue(summary.heavyInjury() && summary.washed() && summary.bandaged(), "重傷・処置フラグ維持");
+        helper.assertTrue(summary.heavyInjury() && summary.washed() && summary.bandaged() && summary.wet(), "重傷・処置・雨濡れフラグ維持");
         helper.assertTrue(summary.entries().size() == 18, "基本13+曝露4+発症感染1=18件");
         helper.assertTrue(summary.entries().stream().noneMatch(e -> e.id() == 17), "潜伏中の感染は一覧に表示しない");
         helper.assertTrue(summary.entries().stream().anyMatch(e -> e.id() == 18 && e.stage() > 0), "発症中の感染は一覧に表示する");

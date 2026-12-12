@@ -5,7 +5,9 @@ import io.github.rs0325.ashenfrontier.core.AshenFrontierCore;
 import io.github.rs0325.ashenfrontier.core.ItemProperties;
 import io.github.rs0325.ashenfrontier.core.SoilContamination;
 import io.github.rs0325.ashenfrontier.core.equipment.EquipmentProfile;
+import io.github.rs0325.ashenfrontier.core.equipment.EquipmentProtection;
 import io.github.rs0325.ashenfrontier.core.equipment.HandEquipment;
+import io.github.rs0325.ashenfrontier.core.equipment.HandEquipmentAction;
 import io.github.rs0325.ashenfrontier.core.medical.InfectionContactEvent;
 import io.github.rs0325.ashenfrontier.core.recipe.ProcessingCompletedEvent;
 import io.github.rs0325.ashenfrontier.core.time.DayLengthHistory;
@@ -370,6 +372,21 @@ public final class EquipmentSurvivalGameTests {
                 }
                 h.assertTrue(has, "回収後に装備を所持している: " + id);
             }
+            // 気絶リスポーン・回収後に HandEquipmentAction で手袋を再装着し防護サマリが一致することを確認
+            int gloveSlot = -1;
+            for (int i = 0; i < respawned.getInventory().items.size(); i++) {
+                if (respawned.getInventory().items.get(i).is(item("protective_gloves"))) {
+                    gloveSlot = i;
+                    break;
+                }
+            }
+            h.assertTrue(gloveSlot >= 0, "回収した保護手袋がインベントリにある");
+            h.assertTrue(HandEquipmentAction.apply(respawned, gloveSlot) == HandEquipmentAction.ActionResult.EQUIPPED,
+                    "気絶リスポーン後にHandEquipmentActionで手袋を再装着できる");
+            h.assertTrue(HandEquipment.get(respawned).is(item("protective_gloves")),
+                    "再装着後にHANDS枠が保護手袋と一致する");
+            h.assertTrue(Math.abs(EquipmentProtection.fromPlayer(respawned).handContactReduction() - 0.90) < 1e-6,
+                    "気絶リスポーン後の防護サマリが再装着した手袋を反映する");
         } finally {
             if (respawned != null) {
                 NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedOutEvent(respawned));

@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.Dynamic;
 import io.github.rs0325.ashenfrontier.core.NbtLists;
+import io.github.rs0325.ashenfrontier.core.equipment.EquipmentProtection;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.DoubleTag;

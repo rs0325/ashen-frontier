@@ -5,6 +5,7 @@ import io.github.rs0325.ashenfrontier.climate.EnvironmentProvider;
 import io.github.rs0325.ashenfrontier.core.ItemProperties;
 import io.github.rs0325.ashenfrontier.core.environment.EnvironmentRetention;
 import io.github.rs0325.ashenfrontier.core.equipment.EquipmentProfile;
+import io.github.rs0325.ashenfrontier.core.equipment.EquipmentProtection;
 import io.github.rs0325.ashenfrontier.core.equipment.EquipmentWear;
 import io.github.rs0325.ashenfrontier.core.equipment.HandEquipment;
 import io.github.rs0325.ashenfrontier.core.time.DayLengthHistory;

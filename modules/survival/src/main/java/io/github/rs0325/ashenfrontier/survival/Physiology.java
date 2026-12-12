@@ -1,5 +1,7 @@
 package io.github.rs0325.ashenfrontier.survival;
 
+import io.github.rs0325.ashenfrontier.core.equipment.EquipmentProtection;
+
 /** REAL熱・急性とGAME長期を分離した区間計算。乱数・壁時計・Minecraftには依存しない。 */
 public final class Physiology {
     public static final double CORE_CAPACITY=219996, SKIN_CAPACITY=24444, LATENT_HEAT=2448000;
