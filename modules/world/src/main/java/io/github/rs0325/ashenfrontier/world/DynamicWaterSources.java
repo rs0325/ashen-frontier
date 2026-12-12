@@ -84,11 +84,11 @@ public final class DynamicWaterSources implements WaterSourceAccessProvider {
         });
     }
 
-    static void newWorld(ServerLevel level) {
+    public static void newWorld(ServerLevel level) {
         NEW.add(level);
     }
 
-    static void connect(ServerLevel level, FixedMapChunkGenerator generator) {
+    public static void connect(ServerLevel level, FixedMapChunkGenerator generator) {
         if (!generator.mapVersion().isPreview()) return;
         var base = new FixedWaterSources(generator.mapVersion(), generator.terrain());
         var provider = new DynamicWaterSources(generator.mapVersion(), base);

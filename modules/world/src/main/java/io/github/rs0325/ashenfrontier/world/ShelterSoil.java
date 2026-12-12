@@ -22,10 +22,10 @@ public final class ShelterSoil extends SavedData {
     static final String ID="ashen_frontier_shelter";
     private boolean initialized;
     private final Map<Long,FoodOrigin> origins = new HashMap<>();
-    static ShelterSoil get(ServerLevel level) {
+    public static ShelterSoil get(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(new Factory<>(ShelterSoil::new,ShelterSoil::load,null),ID);
     }
-    boolean initialized() { return initialized; }
+    public boolean initialized() { return initialized; }
     void initialize() { initialized=true;setDirty(); }
     void put(BlockPos pos, FoodOrigin origin) {
         if(Objects.equals(origin,origins.get(pos.asLong())))return;

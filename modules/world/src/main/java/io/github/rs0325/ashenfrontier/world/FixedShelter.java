@@ -62,7 +62,10 @@ public final class FixedShelter {
         return dx * dx + dz * dz <= radius * radius;
     }
 
-    static void initialize(ServerLevel level) {
+    public static BlockPos surfaceEntrance() { return position(data(), "surface_entrance_xyz"); }
+    public static BlockPos sharedWater() { return position(data(), "shared_water_xyz"); }
+
+    public static void initialize(ServerLevel level) {
         var location = location(level);
         if (location == null) return;
         var saved = ShelterSoil.get(level);

@@ -231,13 +231,16 @@ final class FoodStorageData extends SavedData {
                 if(request.reason().orElse("").contains("history_missing"))fail(holder);else queue(holder);
                 continue;
             }
-            var sample=request.values().orElseThrow().getFirst();long start=System.nanoTime();
-            for(var key:holder.foods) {
-                var food=foods.get(key);if(food.failed||food.through>sample.startTick())continue;
-                food.reference=ItemPropertyMath.rotProgress(food.reference,GameTime.gameSeconds(sample.endTick()-sample.startTick(),sample.ticksPerDay()),
-                        sample.temperatureK(),ItemProperties.ROT_REFERENCE_K,ItemProperties.ROT_Q10);food.through=sample.endTick();
+            var samples=request.values().orElseThrow();long start=System.nanoTime();
+            for(var sample:samples) {
+                for(var key:holder.foods) {
+                    var food=foods.get(key);if(food.failed||food.through>sample.startTick())continue;
+                    food.reference=ItemPropertyMath.rotProgress(food.reference,GameTime.gameSeconds(sample.endTick()-sample.startTick(),sample.ticksPerDay()),
+                            sample.temperatureK(),ItemProperties.ROT_REFERENCE_K,ItemProperties.ROT_Q10);food.through=sample.endTick();
+                }
+                span.through=sample.endTick();
             }
-            span.through=sample.endTick();if(span.through==span.target)span.target=-1;
+            if(span.through==span.target)span.target=-1;
             setDirty();EnvironmentBudget.charge(level,System.nanoTime()-start);queue(holder);
         }
     }
