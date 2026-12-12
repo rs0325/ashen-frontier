@@ -12,7 +12,7 @@
     "redistribution": true,
     "modification": true,
     "attribution": "同梱META-INF/licenses/major-facilitiesの著作権/許諾文/個別出典を保持。分棟/縮尺/建材/欠損/入口/屋根/基礎を改変。",
-    "inputSha256": "b6367e135ed3794257a4dc7a4dffbe210f5e29ed3a8d8d8fe819f44b4962faa9",
+    "inputSha256": "cb0ef957eca72bffd840964f0978caec2b4fba43a72c5edb50b2a2d8828fa461",
     "inputVersion": "nbt:1.21.1/3955"
   },
   "mapping": {},
@@ -21,6 +21,7 @@
     "ashen_frontier:concrete_floor",
     "ashen_frontier:concrete_slab",
     "ashen_frontier:concrete_wall",
+    "ashen_frontier:corroded_steel_door",
     "ashen_frontier:damaged_control_panel",
     "ashen_frontier:damaged_medical_cabinet",
     "ashen_frontier:fallen_branch",

@@ -628,9 +628,9 @@ FEATURESはチャンク交差断片だけ取得し、全棟を地形列ごとに
 
 ## #60 初期シェルター・個別配布【確定】
 
-`structures/earth_002/shelter.json`は`tools/structures/shelter/controls.json`とMajorFacilityAuthorから制作する。`spawn_xyz`・`supplies_xyz`・`documents_xyz`・`shared_water_xyz`は整数の[X,Y,Z]、`routes_x_z_support_y`の各点は[X,Z,支持の基準Y]。足位置は原則Y+1、半段床はceil(Y)+0.5。F1の予約を変えず、P1北側通路を隣室の共有壁まで確保する。D5の端点・踏面、P1の16面、P2/A1、材料56セルと採取物67セルは保持する。既存の予約/引継ぎの内側へ収め、#157の保護余裕を外へ拡張しない。
+`structures/earth_002/shelter.json`は`tools/structures/shelter/controls.json`とMajorFacilityAuthorから制作する。`spawn_xyz`・`supplies_xyz`・`documents_xyz`・`shared_water_xyz`は整数の[X,Y,Z]、`d5_airlock_doors_xyz`は`d5_exit`気密扉（エアロック2か所、初期閉・素手開閉可能な`ashen_frontier:corroded_steel_door`、上部`y+2`を`reinforced_concrete_wall`で閉塞、確定・ユーザー承認 2026-12-13）の下段[X,Y,Z]配列、`routes_x_z_support_y`の各点は[X,Z,支持の基準Y]。足位置は原則Y+1、半段床はceil(Y)+0.5。F1の予約を変えず、P1北側通路を隣室の共有壁まで確保する。D5の端点・踏面、P1の16面、P2/A1、材料56セルと採取物67セルは保持する。既存の予約/引継ぎの内側へ収め、#157の保護余裕を外へ拡張しない。
 
-003のシェルターは対応する版別入力/位置を使い、常設階段・踊り場の有効頭上3B、内部全面コンクリート内装、入口幅2B/頭上2B以上とする。既存shelter_initial/F1/P1/受渡し/D5/地下の保護体積内だけで施工し、はみ出す場合は再承認する。初期の60＋7採取セル、材料56セルとUUID配布/救済は維持する。木材7セルは横向きminecraft:oak_log、自然劣化木2種はこの7セルを除外した1対1置換。版切替で台帳を新規初期化しない。
+003のシェルターは対応する版別入力/位置を使い、常設階段・踊り場の有効頭上3B、内部全面コンクリート内装、入口幅2B/頭上2B以上とする。`d5_exit`の閉状態素手開閉気密扉（`d5_airlock_doors_xyz`）は必須経路上の例外として維持し、扉位置は開状態相当で通行可能・扉上部閉塞は頭上2B以上として検査する（確定・ユーザー承認 2026-12-13）。既存shelter_initial/F1/P1/受渡し/D5/地下の保護体積内だけで施工し、はみ出す場合は再承認する。初期の60＋7採取セル、材料56セルとUUID配布/救済は維持する。木材7セルは横向きminecraft:oak_log、自然劣化木2種はこの7セルを除外した1対1置換。版切替で台帳を新規初期化しない。
 
 worldのFixedShelterが`Shelter.locations(Function<ServerLevel, Location>)`へ対応する生成器の位置だけを渡す。非対応dimension/版はnull。coreはworldへ依存しない。位置に加えてmapVersion/manifestを根由来へ引き渡す。初回と既定復活の床・体の空間、救済移動を同じ位置で照合する。有効な個人ベッドは優先し、破壊された床へ無条件に転送しない。
 

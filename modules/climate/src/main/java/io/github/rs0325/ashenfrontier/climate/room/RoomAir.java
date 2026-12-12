@@ -16,11 +16,15 @@ import net.minecraft.nbt.LongArrayTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.VanillaGameEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
@@ -284,6 +288,19 @@ public final class RoomAir extends SavedData {
         });
         NeoForge.EVENT_BUS.addListener((BlockEvent.NeighborNotifyEvent e) -> {
             if (e.getLevel() instanceof ServerLevel server) get(server).changed(e.getPos());
+        });
+        NeoForge.EVENT_BUS.addListener((VanillaGameEvent e) -> {
+            if (!(e.getLevel() instanceof ServerLevel server)) return;
+            if (!e.getVanillaEvent().is(GameEvent.BLOCK_OPEN) && !e.getVanillaEvent().is(GameEvent.BLOCK_CLOSE)) return;
+            var pos = BlockPos.containing(e.getEventPosition());
+            var rooms = get(server);
+            rooms.changed(pos);
+            if (server.hasChunkAt(pos)) {
+                var state = server.getBlockState(pos);
+                if (state.getBlock() instanceof DoorBlock) {
+                    rooms.changed(state.getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER ? pos.above() : pos.below());
+                }
+            }
         });
         NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post e) -> {
             if (e.getLevel() instanceof ServerLevel server) {
