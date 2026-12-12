@@ -82,4 +82,43 @@ class HearthHeatTest {
         assertEquals(powered.processJoules() + cooling.processJoules(), one.processJoules(), 1e-9);
         assertEquals(split.temperatureK(), whole.temperatureK(), 1e-9);
     }
+
+    @Test
+    void burnModesSeparateFiringBoilingAndSimmerWhilePreservingForcedDraftAndPartitionEquivalence() {
+        assertEquals(120_000.0, HearthHeat.effectivePowerW(HearthHeat.BurnMode.FIRING, 0.0), 1e-6);
+        assertEquals(240_000.0, HearthHeat.effectivePowerW(HearthHeat.BurnMode.FIRING, HearthHeat.MAX_FORCED_DRAFT_M3_S), 1e-6);
+        assertEquals(240_000.0, HearthHeat.effectivePowerW(HearthHeat.BurnMode.SIMMER, HearthHeat.MAX_FORCED_DRAFT_M3_S), 1e-6);
+        assertEquals(72_000.0, HearthHeat.effectivePowerW(HearthHeat.BurnMode.BOILING, 0.0), 1e-6);
+        assertEquals(16_000.0, HearthHeat.effectivePowerW(HearthHeat.BurnMode.SIMMER, 0.0), 1e-6);
+
+        // 煮沸モード(72 kW * 25% = 18 kW)は鍋供給18 kWを維持しつつ燃料消費を60%に抑える
+        var boil = new HearthHeat();
+        boil.restore(16_000_000, 16_000_000, 500.0);
+        var boilStep = boil.advance(10, 720, 293.15, true, true, 373.15, 0.0, HearthHeat.BurnMode.BOILING);
+        assertEquals(720_000.0, boilStep.chemicalJoules(), 1e-6);
+        assertEquals(180_000.0, boilStep.processJoules(), 1e-6);
+        assertEquals(0.045, boilStep.burnedKg(), 1e-9);
+
+        // 弱火モード(16 kW * 15%)は343.15 K / 373.15 Kで進行し、区間分割と同値
+        var whole = new HearthHeat();
+        var split = new HearthHeat();
+        whole.restore(16_000_000, 16_000_000, 400.0);
+        split.restore(16_000_000, 16_000_000, 400.0);
+        var wStep = whole.advance(120, 120 * 72, 293.15, true, true, 373.15, 0.0, HearthHeat.BurnMode.SIMMER);
+        double splitBurned = 0;
+        double splitProcessJ = 0;
+        for (int i = 0; i < 120; i++) {
+            var pStep = split.advance(1, 72, 293.15, true, true, 373.15, 0.0, HearthHeat.BurnMode.SIMMER);
+            splitBurned += pStep.burnedKg();
+            splitProcessJ += pStep.processJoules();
+        }
+        assertEquals(0.120, wStep.burnedKg(), 1e-9);
+        assertEquals(wStep.burnedKg(), splitBurned, 1e-9);
+        assertEquals(wStep.processJoules(), splitProcessJ, 1e-6);
+        assertEquals(whole.temperatureK(), split.temperatureK(), 1e-8);
+
+        // 炉脇乾燥棚の有効炉温境界(423.15 K)
+        assertTrue(HearthHeat.hearthSideRackTempK(293.15, 423.15) >= 323.15);
+        assertTrue(HearthHeat.hearthSideRackTempK(293.15, 420.0) < 323.15);
+    }
 }

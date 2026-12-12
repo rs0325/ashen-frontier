@@ -5,7 +5,7 @@ import java.util.Optional;
 /** Tier 0 栽培対象の5植物＋ヒラタケの確定仕様。作期・収量・灌水は設計13の集約栽培モデル。 */
 public enum CropSpecies {
     BARLEY("barley", true, "barley_crop", "barley_grain", 4.0, 16, 0.025, 1, 1, 278.15, 305.15, 0.15, false, false),
-    SOYBEAN("soybean", true, "soybean_crop", "soybean", 4.0, 8, 0.025, 1, 1, 283.15, 308.15, 0.15, false, false),
+    SOYBEAN("soybean", true, "soybean_crop", "soybean", 4.0, 10, 0.025, 1, 1, 283.15, 308.15, 0.15, false, false),
     LEAFY_GREENS("leafy_greens", true, "leafy_crop", "leafy_greens", 2.0, 1, 0.25, 0, 1, 278.15, 301.15, 0.15, true, false),
     FLAX("flax", false, "flax_crop", "plant_fiber", 4.0, 1, 1.0, 0, 1, 278.15, 305.15, 0.10, false, false),
     COPPICE_WILLOW("coppice_willow", false, "coppice_willow", "fuelwood", 6.0, 2, 1.0, 0, 0, 275.15, 308.15, 0.10, true, true),

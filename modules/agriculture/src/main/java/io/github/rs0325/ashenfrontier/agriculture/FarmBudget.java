@@ -73,7 +73,7 @@ public final class FarmBudget {
         double leafySeedsNeeded = leafyFoodPerDay + leafySeedPerDay;
         boolean reseedOk = leafySeedsProduced >= leafySeedsNeeded - 1e-9
                 && CropSpecies.BARLEY.reseedMassKg() >= 0.025 - 1e-9
-                && Math.abs(CropSpecies.SOYBEAN.reseedMassKg() / CropSpecies.SOYBEAN.grossYieldKg() - 0.125) < 1e-9;
+                && Math.abs(CropSpecies.SOYBEAN.reseedMassKg() / CropSpecies.SOYBEAN.grossYieldKg() - 0.1) < 1e-9;
 
         boolean residueOk = certifiedResidueProduced >= residueConsumed - 1e-9;
 

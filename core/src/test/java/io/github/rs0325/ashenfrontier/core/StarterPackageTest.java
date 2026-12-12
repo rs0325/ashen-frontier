@@ -24,6 +24,8 @@ class StarterPackageTest {
         assertEquals(15,values.get("water"));
         assertTrue(1.45*values.get("cans")+4.5*values.get("rations")>=50,"Q8の食品量");
         assertEquals(16,values.get("barley")+values.get("soybean")+values.get("greens"));
+        assertEquals(4,values.get("flax"));
+        assertEquals(6,values.get("willow"));
         assertEquals(1,values.get("fungus"));
         for(var lang:java.util.List.of("ja_jp","en_us"))try(var input=getClass().getResourceAsStream("/assets/ashen_frontier/lang/"+lang+".json")) {
             var text=JsonParser.parseReader(new InputStreamReader(input,StandardCharsets.UTF_8)).getAsJsonObject();

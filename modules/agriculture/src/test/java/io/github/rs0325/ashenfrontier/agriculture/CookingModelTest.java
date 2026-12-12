@@ -93,6 +93,17 @@ class CookingModelTest {
             assertEquals(inMass, outMass, 1e-9, "JSON mass balance failed for " + name);
         }
 
+        String stapleJson = readText("/data/ashen_frontier/recipe/agriculture/cooked_staple.json");
+        assertEquals(120.0, extractDouble(stapleJson, "duration_seconds"), 1e-9);
+        assertEquals(2.0, extractDouble(stapleJson.substring(stapleJson.indexOf("\"outputs\"")), "count"), 1e-9);
+
+        String soyJson = readText("/data/ashen_frontier/recipe/agriculture/cooked_soy.json");
+        assertEquals(180.0, extractDouble(soyJson, "duration_seconds"), 1e-9);
+        assertEquals(2.0, extractDouble(soyJson.substring(soyJson.indexOf("\"outputs\"")), "count"), 1e-9);
+
+        String soupJson = readText("/data/ashen_frontier/recipe/agriculture/vegetable_soup.json");
+        assertEquals(90.0, extractDouble(soupJson, "duration_seconds"), 1e-9);
+
         String soakJson = readText("/data/ashen_frontier/recipe/agriculture/soak_soybean.json");
         assertTrue(soakJson.contains("\"type\": \"ashen_frontier:food_soaking\""), "soak uses food_soaking type");
         assertEquals(43200.0, extractDouble(soakJson, "duration_seconds"), 1e-9);
@@ -101,7 +112,10 @@ class CookingModelTest {
         String tempBlock = extractObjectBlock(dryVegJson, "temperature_k");
         assertEquals(323.15, extractDouble(tempBlock, "min"), 1e-9);
         assertEquals(333.15, extractDouble(tempBlock, "max"), 1e-9);
-        assertEquals(86400.0, extractDouble(dryVegJson, "duration_seconds"), 1e-9);
+        assertEquals(21600.0, extractDouble(dryVegJson, "duration_seconds"), 1e-9);
+
+        String dryMushJson = readText("/data/ashen_frontier/recipe/agriculture/dried_mushrooms.json");
+        assertEquals(21600.0, extractDouble(dryMushJson, "duration_seconds"), 1e-9);
     }
 
     @Test
@@ -148,14 +162,16 @@ class CookingModelTest {
 
     @Test
     void hearthSideRackTempWorksAcrossSeasonsAndStopsWhenCooled() {
-        // 外気 5C(278.15K)〜30C(303.15K) で稼働中炉(973〜1123K)の横は 323.15〜333.15K に収まる
+        // 外気 5C(278.15K)〜30C(303.15K) で稼働中炉(弱火450 K〜焼成1123 K)の横は 323.15〜333.15 K に収まる
         for (double ambient : new double[]{278.15, 288.15, 293.15, 303.15}) {
+            double simmer = HearthHeat.hearthSideRackTempK(ambient, 450.0);
+            assertTrue(simmer >= 323.15 && simmer <= 333.15, "ambient=" + ambient + " simmer=" + simmer);
             double hot = HearthHeat.hearthSideRackTempK(ambient, 1000.0);
             assertTrue(hot >= 323.15 && hot <= 333.15, "ambient=" + ambient + " hot=" + hot);
             double maxHearth = HearthHeat.hearthSideRackTempK(ambient, 1123.15);
             assertTrue(maxHearth >= 323.15 && maxHearth <= 333.15, "ambient=" + ambient + " max=" + maxHearth);
-            // 炉が 600 K まで冷えると 323.15 K を下回って停止
-            double cooled = HearthHeat.hearthSideRackTempK(ambient, 600.0);
+            // 炉が 400 K（423.15 K未満）まで冷えると 323.15 K を下回って停止
+            double cooled = HearthHeat.hearthSideRackTempK(ambient, 400.0);
             assertTrue(cooled < 323.15, "ambient=" + ambient + " cooled=" + cooled);
         }
         // 氷点下(270K)では乾燥開始しない

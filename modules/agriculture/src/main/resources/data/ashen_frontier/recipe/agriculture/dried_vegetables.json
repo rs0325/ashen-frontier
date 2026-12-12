@@ -17,7 +17,7 @@
       "min": 323.15,
       "max": 333.15
     },
-    "duration_seconds": 86400,
+    "duration_seconds": 21600,
     "research": "ashen_frontier:t0/cooking_storage"
   },
   "processing": {

@@ -8,7 +8,7 @@
   "outputs": [
     {
       "id": "ashen_frontier:cooked_staple",
-      "count": 1
+      "count": 2
     }
   ],
   "conditions": {
@@ -24,14 +24,14 @@
     "inputs": [
       {
         "ingredient": 0,
-        "count": 1
+        "count": 2
       }
     ],
     "water": {
       "quality": "ashen_frontier:clean_water",
-      "mass_kg": 0.5
+      "mass_kg": 1.0
     },
-    "loss_kg": 0.1,
+    "loss_kg": 0.2,
     "requires_environment": true,
     "inheritance": [
       {

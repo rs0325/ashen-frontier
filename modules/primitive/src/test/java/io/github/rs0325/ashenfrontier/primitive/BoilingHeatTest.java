@@ -71,4 +71,29 @@ class BoilingHeatTest {
         assertEquals(451400, step.absorbedJoules(), 1e-6);
         assertEquals(628600, 1_080_000 - step.absorbedJoules(), 1e-6);
     }
+
+    @Test
+    void boilingMode72kW25PercentDelivers18kWAndCompletesBatchIn150Seconds() {
+        var hearth = new HearthHeat();
+        hearth.restore(16_000_000, 16_000_000, 500.0);
+        var water = new BoilingHeat();
+        double held = 0;
+        double vaporJ = 0;
+        double burnedKg = 0;
+        int seconds = 0;
+        for (; seconds < 300 && (held < 60.0 || vaporJ < BoilingHeat.EVAPORATION_J - 1e-6); seconds++) {
+            var hStep = hearth.advance(1.0, 72.0, 293.15, true, true, 373.15, 0.0, HearthHeat.BurnMode.BOILING);
+            assertEquals(18_000.0, hStep.processJoules(), 1e-6);
+            var bStep = water.advance(hStep.processSeconds(), 72.0, 293.15, 101325, hStep.processJoules());
+            if (bStep.interrupted()) {
+                held = 0;
+                vaporJ = 0;
+            }
+            held += bStep.hotSeconds();
+            vaporJ += bStep.vaporJoules();
+            burnedKg += hStep.burnedKg();
+        }
+        assertEquals(150, seconds);
+        assertEquals(0.675, burnedKg, 1e-6);
+    }
 }
