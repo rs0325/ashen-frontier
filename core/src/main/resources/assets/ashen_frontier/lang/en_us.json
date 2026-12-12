@@ -260,6 +260,10 @@
   "terminal.ashen_frontier.status.stage.1": "Warning",
   "terminal.ashen_frontier.status.stage.2": "Worsening",
   "terminal.ashen_frontier.status.stage.3": "Danger",
+  "terminal.ashen_frontier.status.stage.corrupted": "Stopped",
+  "terminal.ashen_frontier.status.stage.disabled": "Disabled",
+  "terminal.ashen_frontier.status.stage.pending": "Pending",
+  "terminal.ashen_frontier.status.stage.unassessed": "Unassessed",
   "terminal.ashen_frontier.status.section.remedy": "Selected Remedy",
   "terminal.ashen_frontier.status.select_hint": "Select an item on the left to read its remedy.",
   "terminal.ashen_frontier.status.heavy_injury_remedy": "Heavy injury: Will not heal naturally. Both clean-water washing and bandaging are required.",
@@ -268,5 +272,10 @@
   "terminal.ashen_frontier.status.memo.wind_calm": "Wind Vane: %s (variable)",
   "terminal.ashen_frontier.status.memo.wind": "Wind Vane: %s (%s°) / %s",
   "terminal.ashen_frontier.status.memo.rain": "Rain Gauge: %s kg/m² (%s mm) / %s",
+  "terminal.ashen_frontier.status.memo.time_tick": "Observed: tick %s",
+  "terminal.ashen_frontier.status.memo.time_just_now": "Observed: just now",
+  "terminal.ashen_frontier.status.memo.time_seconds_ago": "Observed: %s s ago",
+  "terminal.ashen_frontier.status.memo.time_minutes_ago": "Observed: %s min ago",
+  "terminal.ashen_frontier.status.memo.rain_span": "Span: %s min (%s)",
   "terminal.ashen_frontier.status.memo.signs": "Subjective weather signs:"
 }

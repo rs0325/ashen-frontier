@@ -18,8 +18,8 @@ public final class FixedMapClouds extends DimensionSpecialEffects {
         boolean renderSky(ClientLevel level, int ticks, float partialTick, Matrix4f modelViewMatrix,
                           Camera camera, Matrix4f projectionMatrix, boolean isFoggy, Runnable setupFog);
 
-        default Vec3 adjustFogColor(Vec3 color, float sunHeight) {
-            return color;
+        default Vec3 computeFogColor(Vec3 rawColor, float sunHeight) {
+            return null;
         }
     }
 
@@ -49,9 +49,12 @@ public final class FixedMapClouds extends DimensionSpecialEffects {
 
     @Override
     public Vec3 getBrightnessDependentFogColor(Vec3 color, float sunHeight) {
-        Vec3 base = delegate.getBrightnessDependentFogColor(color, sunHeight);
         SkyExtension ext = extension;
-        return ext != null ? ext.adjustFogColor(base, sunHeight) : base;
+        if (ext != null) {
+            Vec3 computed = ext.computeFogColor(color, sunHeight);
+            if (computed != null) return computed;
+        }
+        return delegate.getBrightnessDependentFogColor(color, sunHeight);
     }
 
     @Override

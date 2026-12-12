@@ -260,6 +260,10 @@
   "terminal.ashen_frontier.status.stage.1": "予告",
   "terminal.ashen_frontier.status.stage.2": "悪化",
   "terminal.ashen_frontier.status.stage.3": "危険",
+  "terminal.ashen_frontier.status.stage.corrupted": "評価停止",
+  "terminal.ashen_frontier.status.stage.disabled": "判定無効",
+  "terminal.ashen_frontier.status.stage.pending": "確認中",
+  "terminal.ashen_frontier.status.stage.unassessed": "未評価あり",
   "terminal.ashen_frontier.status.section.remedy": "■ 選択項目の対処法",
   "terminal.ashen_frontier.status.select_hint": "左の一覧から項目を選ぶと対処法を確認できます。",
   "terminal.ashen_frontier.status.heavy_injury_remedy": "重傷状態: 自然回復しません。清浄水での洗浄と包帯処置の両方を行ってください。",
@@ -268,5 +272,10 @@
   "terminal.ashen_frontier.status.memo.wind_calm": "風向計: %s（風向不定）",
   "terminal.ashen_frontier.status.memo.wind": "風向計: %s（%s°） / %s",
   "terminal.ashen_frontier.status.memo.rain": "雨量計: 積算 %s kg/m²（%s mm） / %s",
+  "terminal.ashen_frontier.status.memo.time_tick": "観測時刻: tick %s",
+  "terminal.ashen_frontier.status.memo.time_just_now": "観測時刻: 直前",
+  "terminal.ashen_frontier.status.memo.time_seconds_ago": "観測時刻: 約 %s 秒前",
+  "terminal.ashen_frontier.status.memo.time_minutes_ago": "観測時刻: 約 %s 分前",
+  "terminal.ashen_frontier.status.memo.rain_span": "積算区間: %s 分（%s）",
   "terminal.ashen_frontier.status.memo.signs": "天候の主観兆候:"
 }

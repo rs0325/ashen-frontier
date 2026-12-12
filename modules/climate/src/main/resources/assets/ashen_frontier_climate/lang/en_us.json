@@ -67,7 +67,7 @@
   "guide.ashen_frontier.rain_gauge.step1.target": "Simple Rain Gauge",
   "guide.ashen_frontier.rain_gauge.step1.action": "Right-click",
   "guide.ashen_frontier.rain_gauge.step1.result": "Displays accumulated rainfall (0.5 mm steps) and rain quality, and logs a snapshot to the terminal Status tab.",
-  "guide.ashen_frontier.rain_gauge.step2.hold": "Empty hand (or any item)",
+  "guide.ashen_frontier.rain_gauge.step2.hold": "Empty hand",
   "guide.ashen_frontier.rain_gauge.step2.target": "Simple Rain Gauge",
   "guide.ashen_frontier.rain_gauge.step2.action": "Shift+Right-click",
   "guide.ashen_frontier.rain_gauge.step2.result": "Resets accumulation start time to now without altering water source ledgers.",

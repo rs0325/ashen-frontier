@@ -61,6 +61,7 @@ public record WeatherMemoUpdate(
     }
 
     static void send(ServerPlayer player, WeatherMemoData data) {
+        if (player instanceof net.neoforged.neoforge.common.util.FakePlayer) return;
         if (player.connection != null && player.connection.hasChannel(TYPE)) {
             PacketDistributor.sendToPlayer(player, data.toPayload());
         }

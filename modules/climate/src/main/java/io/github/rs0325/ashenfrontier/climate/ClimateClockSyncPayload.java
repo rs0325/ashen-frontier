@@ -54,6 +54,7 @@ public record ClimateClockSyncPayload(List<DayLengthHistory.Change> changes) imp
     }
 
     static void send(ServerPlayer player) {
+        if (player instanceof net.neoforged.neoforge.common.util.FakePlayer) return;
         ServerLevel overworld = player.server.overworld();
         if (ClimateQuery.mapVersion(overworld).isEmpty()) return;
         if (player.connection != null && player.connection.hasChannel(TYPE)) {
@@ -65,6 +66,7 @@ public record ClimateClockSyncPayload(List<DayLengthHistory.Change> changes) imp
         if (ClimateQuery.mapVersion(overworld).isEmpty()) return;
         var payload = new ClimateClockSyncPayload(ClimateClock.get(overworld).history().changes());
         for (ServerPlayer player : overworld.getServer().getPlayerList().getPlayers()) {
+            if (player instanceof net.neoforged.neoforge.common.util.FakePlayer) continue;
             if (player.connection != null && player.connection.hasChannel(TYPE)) {
                 PacketDistributor.sendToPlayer(player, payload);
             }

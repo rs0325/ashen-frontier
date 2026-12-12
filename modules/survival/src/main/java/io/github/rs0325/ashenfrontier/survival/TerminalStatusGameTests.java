@@ -15,7 +15,7 @@ import java.lang.reflect.RecordComponent;
 @PrefixGameTestTemplate(false)
 public final class TerminalStatusGameTests {
     @GameTest(template = "empty", templateNamespace = AshenFrontierSurvival.MOD_ID)
-    public static void physiologyUpdateCodecAndPrivacyAndStatusSummary(GameTestHelper helper) {
+    public static void physiologyUpdateCodecPrivacyStatusSummaryAndFaintReload(GameTestHelper helper) {
         // 未測定の精密数値フィールドがパケット・表示モデルに混入していないことを構造検査
         for (RecordComponent c : PhysiologyUpdate.class.getRecordComponents()) {
             String n = c.getName().toLowerCase();
@@ -64,8 +64,8 @@ public final class TerminalStatusGameTests {
         helper.assertTrue(decoded.stage(17) == 0, "潜伏感染は0");
         helper.assertTrue(decoded.stage(18) > 0, "発症感染は非ゼロ");
 
-        // 端末表示モデルへ変換したとき、基本生理13 + 曝露4 + 発症中感染1 = 18件（潜伏感染は非表示）
-        var summary = SurvivalClientEvents.toHealthSummary(decoded);
+        // 共通マッパー（Dist非依存）で端末表示モデルへ変換
+        var summary = SurvivalStatusMapper.toHealthSummary(decoded);
         helper.assertTrue(summary.available(), "HealthSummary available");
         helper.assertTrue(!summary.enabled() && summary.pending(), "OFF/pending フラグ維持");
         helper.assertTrue(summary.unassessed() && summary.approximate(), "unassessed/approximate フラグ維持");
@@ -73,6 +73,25 @@ public final class TerminalStatusGameTests {
         helper.assertTrue(summary.entries().size() == 18, "基本13+曝露4+発症感染1=18件");
         helper.assertTrue(summary.entries().stream().noneMatch(e -> e.id() == 17), "潜伏中の感染は一覧に表示しない");
         helper.assertTrue(summary.entries().stream().anyMatch(e -> e.id() == 18 && e.stage() > 0), "発症中の感染は一覧に表示する");
+
+        // 気絶復帰・保存復元後も感染・重傷・曝露フラグが端末同期用スナップショットへ維持されること
+        PhysiologyData data = new PhysiologyData();
+        data.body.injury = 50.0;
+        Physiology.refresh(data.body);
+        data.exposure.unassessedReasons = 1;
+        data.infection.track(Infection.Type.WOUND).phase = Infection.Phase.ACTIVE;
+        data.infection.washRemainingGameSeconds = 5000.0;
+        data.infection.bandageRemainingGameSeconds = 5000.0;
+        Infection.refresh(data.infection, true);
+
+        var serializer = new PhysiologyAttachment();
+        var tag = serializer.write(data, level.registryAccess());
+        PhysiologyData restored = serializer.read(null, tag, level.registryAccess());
+        restored.prepareFainting();
+        PhysiologyUpdate afterFaint = PhysiologyUpdate.snapshot(restored.body, restored.exposure, restored.infection, false, true);
+        helper.assertTrue(afterFaint.heavyInjury(), "気絶復帰・復元後も重傷維持");
+        helper.assertTrue(afterFaint.stage(18) > 0, "気絶復帰・復元後も発症中感染維持");
+        helper.assertTrue(afterFaint.unassessed(), "気絶復帰・復元後も未評価フラグ維持");
         helper.succeed();
     }
 }

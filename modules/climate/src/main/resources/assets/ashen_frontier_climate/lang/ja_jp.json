@@ -67,7 +67,7 @@
   "guide.ashen_frontier.rain_gauge.step1.target": "簡易雨量計（本体）",
   "guide.ashen_frontier.rain_gauge.step1.action": "右クリック",
   "guide.ashen_frontier.rain_gauge.step1.result": "設置・リセット時からの積算降水量（0.5 mm刻み）と雨質を表示し、個人端末の気象観測メモへ記録する。",
-  "guide.ashen_frontier.rain_gauge.step2.hold": "空手（または任意の品）",
+  "guide.ashen_frontier.rain_gauge.step2.hold": "空手",
   "guide.ashen_frontier.rain_gauge.step2.target": "簡易雨量計（本体）",
   "guide.ashen_frontier.rain_gauge.step2.action": "Shift+右クリック",
   "guide.ashen_frontier.rain_gauge.step2.result": "積算開始時刻を現在時刻へリセットする（水源台帳へは戻さない）。",

@@ -15,7 +15,7 @@ import java.util.function.Consumer;
 /**
  * 個人端末「状態」タブの実装。
  * 基本生理13項目・曝露4主観項目・発症中の感染・重傷/包帯処置・判定状態（無効/確認中/未評価/近似）
- * および自製観測器の気象観測メモを2ペイン構成でスクロール表示する。
+ * および自製観測器の気象観測メモ（観測時刻・積算期間付き）を2ペイン構成でスクロール表示する。
  */
 final class StatusTabView implements TerminalTabs.TabView {
     private static final int COLOR_PANE_BG = 0xFF141B26;
@@ -53,6 +53,8 @@ final class StatusTabView implements TerminalTabs.TabView {
 
     private int bannerY;
     private int bannerHeight;
+    private int panesTop;
+    private int panesH;
     private int leftX;
     private int leftY;
     private int leftW;
@@ -83,8 +85,8 @@ final class StatusTabView implements TerminalTabs.TabView {
 
         this.bannerY = y;
         this.bannerHeight = 28;
-        int panesTop = bannerY + bannerHeight + 4;
-        int panesH = Math.max(80, height - bannerHeight - 4);
+        this.panesTop = bannerY + bannerHeight + 4;
+        this.panesH = Math.max(80, height - bannerHeight - 4);
         int gap = 6;
         this.leftW = Math.max(170, (int) ((width - gap) * 0.56));
         this.rightW = Math.max(130, width - gap - leftW);
@@ -92,27 +94,46 @@ final class StatusTabView implements TerminalTabs.TabView {
         this.rightX = x + leftW + gap;
 
         int filterBtnH = 16;
-        int btnW = Math.min(78, (leftW - 10) / 2);
-        Button allBtn = Button.builder(Component.translatable("terminal.ashen_frontier.status.filter.all"), btn -> {
-            symptomsOnly = false;
-            leftScroll = 0;
-            screen.rebuildCurrentTab();
-        }).bounds(leftX + 4, panesTop + 4, btnW, filterBtnH).build();
-        allBtn.active = symptomsOnly;
-        addWidget.accept(allBtn);
+        if (TerminalStatusRegistry.health().available()) {
+            int btnW = Math.min(78, (leftW - 10) / 2);
+            Button allBtn = Button.builder(Component.translatable("terminal.ashen_frontier.status.filter.all"), btn -> {
+                symptomsOnly = false;
+                leftScroll = 0;
+                screen.rebuildCurrentTab();
+            }).bounds(leftX + 4, panesTop + 4, btnW, filterBtnH).build();
+            allBtn.active = symptomsOnly;
+            addWidget.accept(allBtn);
 
-        Button activeBtn = Button.builder(Component.translatable("terminal.ashen_frontier.status.filter.active"), btn -> {
-            symptomsOnly = true;
-            leftScroll = 0;
-            screen.rebuildCurrentTab();
-        }).bounds(leftX + 4 + btnW + 3, panesTop + 4, btnW, filterBtnH).build();
-        activeBtn.active = !symptomsOnly;
-        addWidget.accept(activeBtn);
+            Button activeBtn = Button.builder(Component.translatable("terminal.ashen_frontier.status.filter.active"), btn -> {
+                symptomsOnly = true;
+                leftScroll = 0;
+                screen.rebuildCurrentTab();
+            }).bounds(leftX + 4 + btnW + 3, panesTop + 4, btnW, filterBtnH).build();
+            activeBtn.active = !symptomsOnly;
+            addWidget.accept(activeBtn);
+        }
 
         this.leftY = panesTop + filterBtnH + 8;
         this.leftH = Math.max(56, panesH - filterBtnH - 8);
         this.rightY = panesTop;
         this.rightH = panesH;
+    }
+
+    @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        TerminalStatusRegistry.HealthSummary health = TerminalStatusRegistry.health();
+        TerminalStatusRegistry.WeatherMemoSummary memo = TerminalStatusRegistry.weatherMemo();
+        if (!health.available() && !memo.available()) return;
+
+        // ウィジェット（フィルタボタン）の背面にバナーと左右ペインの背景・枠を描画する
+        graphics.fill(x, bannerY, x + width, bannerY + bannerHeight, COLOR_PANE_BG);
+        TerminalUiHelper.drawBorder(graphics, x, bannerY, width, bannerHeight, COLOR_PANE_BORDER);
+
+        graphics.fill(leftX, panesTop, leftX + leftW, panesTop + panesH, COLOR_PANE_BG);
+        TerminalUiHelper.drawBorder(graphics, leftX, panesTop, leftW, panesH, COLOR_PANE_BORDER);
+
+        graphics.fill(rightX, rightY, rightX + rightW, rightY + rightH, COLOR_PANE_BG);
+        TerminalUiHelper.drawBorder(graphics, rightX, rightY, rightW, rightH, COLOR_PANE_BORDER);
     }
 
     @Override
@@ -127,15 +148,12 @@ final class StatusTabView implements TerminalTabs.TabView {
             return;
         }
 
-        renderBanner(graphics, font, health);
+        renderBannerText(graphics, font, health);
         renderLeftPane(graphics, font, health, mouseX, mouseY);
         renderRightPane(graphics, font, health, memo);
     }
 
-    private void renderBanner(GuiGraphics graphics, Font font, TerminalStatusRegistry.HealthSummary health) {
-        graphics.fill(x, bannerY, x + width, bannerY + bannerHeight, COLOR_PANE_BG);
-        TerminalUiHelper.drawBorder(graphics, x, bannerY, width, bannerHeight, COLOR_PANE_BORDER);
-
+    private void renderBannerText(GuiGraphics graphics, Font font, TerminalStatusRegistry.HealthSummary health) {
         int bx = x + 6;
         int by = bannerY + 4;
         Component mainNotice;
@@ -169,7 +187,6 @@ final class StatusTabView implements TerminalTabs.TabView {
         String trimmedMain = TerminalUiHelper.ellipsize(font, mainNotice.getString(), width - 12);
         graphics.drawString(font, trimmedMain, bx, by, mainColor, false);
 
-        // 2行目: 補助状態チップ（近似・重傷・洗浄・包帯・疲労困憊）
         int chipX = bx;
         int chipY = bannerY + 15;
         List<Chip> chips = new ArrayList<>();
@@ -209,11 +226,6 @@ final class StatusTabView implements TerminalTabs.TabView {
 
     private void renderLeftPane(GuiGraphics graphics, Font font,
                                 TerminalStatusRegistry.HealthSummary health, int mouseX, int mouseY) {
-        int outerTop = leftY - 24;
-        int outerH = leftH + 24;
-        graphics.fill(leftX, outerTop, leftX + leftW, outerTop + outerH, COLOR_PANE_BG);
-        TerminalUiHelper.drawBorder(graphics, leftX, outerTop, leftW, outerH, COLOR_PANE_BORDER);
-
         rowHits.clear();
         List<TerminalStatusRegistry.SymptomEntry> entries = filteredEntries(health);
         ensureSelection(entries);
@@ -255,14 +267,14 @@ final class StatusTabView implements TerminalTabs.TabView {
                 if (rowY + ROW_HEIGHT >= clipTop && rowY <= clipBottom) {
                     int bg = selected ? COLOR_CARD_SELECTED : (hovered ? 0xFF1F2B3D : COLOR_CARD_BG);
                     graphics.fill(innerX, rowY, innerX + innerW, rowY + ROW_HEIGHT, bg);
+                    int badgeColor = entryBadgeColor(health, entry);
                     int border = selected ? COLOR_SELECTED_BORDER
                             : (entry.stage() > 0 ? stageColor(entry.stage()) : COLOR_CARD_BORDER);
                     TerminalUiHelper.drawBorder(graphics, innerX, rowY, innerW, ROW_HEIGHT, border);
 
-                    Component badge = stageBadge(entry.stage());
+                    Component badge = entryBadge(health, entry);
                     int badgeW = font.width(badge);
                     int badgeX = innerX + innerW - badgeW - 5;
-                    int badgeColor = stageColor(entry.stage());
                     graphics.drawString(font, badge, badgeX, rowY + 6, badgeColor, false);
 
                     int labelW = Math.max(24, badgeX - (innerX + 6) - 4);
@@ -298,9 +310,6 @@ final class StatusTabView implements TerminalTabs.TabView {
     private void renderRightPane(GuiGraphics graphics, Font font,
                                  TerminalStatusRegistry.HealthSummary health,
                                  TerminalStatusRegistry.WeatherMemoSummary memo) {
-        graphics.fill(rightX, rightY, rightX + rightW, rightY + rightH, COLOR_PANE_BG);
-        TerminalUiHelper.drawBorder(graphics, rightX, rightY, rightW, rightH, COLOR_PANE_BORDER);
-
         int innerX = rightX + 6;
         int innerW = rightW - 14;
         int clipTop = rightY + 4;
@@ -321,7 +330,7 @@ final class StatusTabView implements TerminalTabs.TabView {
         TerminalStatusRegistry.SymptomEntry selected = findEntry(health, selectedEntryId);
         if (selected != null) {
             Component title = selected.stage() > 0 ? selected.symptomText() : selected.name();
-            cy = TerminalUiHelper.drawWrapped(graphics, font, title, innerX, cy, innerW, stageColor(selected.stage()));
+            cy = TerminalUiHelper.drawWrapped(graphics, font, title, innerX, cy, innerW, entryBadgeColor(health, selected));
             cy += 2;
             cy = TerminalUiHelper.drawWrapped(graphics, font, selected.remedy(), innerX, cy, innerW, COLOR_TEXT);
             if (selected.id() == 12 && health.heavyInjury()) {
@@ -340,10 +349,12 @@ final class StatusTabView implements TerminalTabs.TabView {
         graphics.hLine(innerX, innerX + innerW, cy, COLOR_PANE_BORDER);
         cy += 6;
 
-        // セクション2: 気象観測メモ
+        // セクション2: 気象観測メモ（観測時刻・積算期間付き）
         graphics.drawString(font, Component.translatable("terminal.ashen_frontier.status.section.weather_memo"),
                 innerX, cy, COLOR_SECTION, false);
         cy += 12;
+
+        long nowTick = screen.getMinecraft().level != null ? screen.getMinecraft().level.getGameTime() : -1L;
 
         if (!memo.available() || (!memo.hasWind() && !memo.hasRain())) {
             cy = TerminalUiHelper.drawWrapped(graphics, font,
@@ -356,6 +367,8 @@ final class StatusTabView implements TerminalTabs.TabView {
                         : Component.translatable("terminal.ashen_frontier.status.memo.wind",
                                 memo.windDirection(), memo.windAngleDeg(), memo.windClass());
                 cy = TerminalUiHelper.drawWrapped(graphics, font, windLine, innerX, cy, innerW, COLOR_TEXT);
+                cy = TerminalUiHelper.drawWrapped(graphics, font, formatObservedTime(memo.windTick(), nowTick),
+                        innerX + 2, cy, innerW - 2, COLOR_MUTED);
                 cy += 2;
             }
             if (memo.hasRain()) {
@@ -364,6 +377,8 @@ final class StatusTabView implements TerminalTabs.TabView {
                         mm, mm, memo.rainQuality());
                 cy = TerminalUiHelper.drawWrapped(graphics, font, rainLine, innerX, cy, innerW,
                         memo.rainContaminated() ? COLOR_WARN : COLOR_TEXT);
+                Component rainTime = formatRainSpan(memo.rainFromTick(), memo.rainToTick(), nowTick);
+                cy = TerminalUiHelper.drawWrapped(graphics, font, rainTime, innerX + 2, cy, innerW - 2, COLOR_MUTED);
                 cy += 2;
             }
             if (!memo.eventSigns().isEmpty()) {
@@ -380,6 +395,28 @@ final class StatusTabView implements TerminalTabs.TabView {
         rightContentHeight = Math.max(0, cy - (clipTop - (int) rightScroll) + 4);
         graphics.disableScissor();
         drawScrollbar(graphics, rightX + rightW - 5, clipTop, visibleH, rightContentHeight, rightScroll);
+    }
+
+    private static Component formatObservedTime(long observedTick, long nowTick) {
+        if (nowTick < 0L || observedTick > nowTick) {
+            return Component.translatable("terminal.ashen_frontier.status.memo.time_tick", observedTick);
+        }
+        long elapsedSec = (nowTick - observedTick) / 20L;
+        if (elapsedSec < 5L) {
+            return Component.translatable("terminal.ashen_frontier.status.memo.time_just_now");
+        }
+        if (elapsedSec < 60L) {
+            return Component.translatable("terminal.ashen_frontier.status.memo.time_seconds_ago", elapsedSec);
+        }
+        long minutes = elapsedSec / 60L;
+        return Component.translatable("terminal.ashen_frontier.status.memo.time_minutes_ago", minutes);
+    }
+
+    private static Component formatRainSpan(long fromTick, long toTick, long nowTick) {
+        double spanMin = Math.max(0L, toTick - fromTick) / 1200.0;
+        String spanStr = String.format(Locale.ROOT, "%.1f", spanMin);
+        return Component.translatable("terminal.ashen_frontier.status.memo.rain_span",
+                spanStr, formatObservedTime(toTick, nowTick));
     }
 
     private List<TerminalStatusRegistry.SymptomEntry> filteredEntries(TerminalStatusRegistry.HealthSummary health) {
@@ -417,6 +454,30 @@ final class StatusTabView implements TerminalTabs.TabView {
             case EXPOSURE -> Component.translatable("terminal.ashen_frontier.status.category.exposure");
             case INFECTION -> Component.translatable("terminal.ashen_frontier.status.category.infection");
         };
+    }
+
+    private static Component entryBadge(TerminalStatusRegistry.HealthSummary health,
+                                        TerminalStatusRegistry.SymptomEntry entry) {
+        if (entry.stage() > 0) return stageBadge(entry.stage());
+        if (health.corrupted()) return Component.translatable("terminal.ashen_frontier.status.stage.corrupted");
+        if (!health.enabled()) return Component.translatable("terminal.ashen_frontier.status.stage.disabled");
+        if (health.pending()) return Component.translatable("terminal.ashen_frontier.status.stage.pending");
+        if (health.unassessed() && entry.category() == TerminalStatusRegistry.Category.EXPOSURE) {
+            return Component.translatable("terminal.ashen_frontier.status.stage.unassessed");
+        }
+        return stageBadge(0);
+    }
+
+    private static int entryBadgeColor(TerminalStatusRegistry.HealthSummary health,
+                                       TerminalStatusRegistry.SymptomEntry entry) {
+        if (entry.stage() > 0) return stageColor(entry.stage());
+        if (health.corrupted()) return COLOR_MUTED;
+        if (!health.enabled()) return COLOR_WARN;
+        if (health.pending()) return COLOR_INFO;
+        if (health.unassessed() && entry.category() == TerminalStatusRegistry.Category.EXPOSURE) {
+            return COLOR_WARN;
+        }
+        return COLOR_OK;
     }
 
     private static Component stageBadge(int stage) {

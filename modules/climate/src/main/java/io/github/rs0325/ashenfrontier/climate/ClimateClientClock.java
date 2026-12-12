@@ -27,7 +27,7 @@ public final class ClimateClientClock {
         DayLengthHistory current = history;
         if (current == null || gameTime < 0L) return OptionalDouble.empty();
         double base = GameTime.gameSeconds(0L, gameTime, current);
-        long ticksPerDay = current.changes().getLast().ticksPerDay();
+        long ticksPerDay = current.intervals(0L, gameTime).getLast().ticksPerDay();
         double frac = Math.clamp(partialTick, 0.0f, 1.0f) * 86400.0 / ticksPerDay;
         return OptionalDouble.of(base + frac);
     }

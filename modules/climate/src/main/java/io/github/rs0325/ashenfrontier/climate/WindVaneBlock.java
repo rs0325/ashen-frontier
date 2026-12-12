@@ -17,6 +17,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -57,9 +58,16 @@ public final class WindVaneBlock extends Block {
             return InteractionResult.CONSUME;
         }
         long now = serverLevel.getGameTime();
-        if (!isOutdoor(serverLevel, pos, now)) {
-            serverPlayer.displayClientMessage(Component.translatable("climate.ashen_frontier.wind_vane.indoor"), false);
-            return InteractionResult.CONSUME;
+        if (!isOpenSky(serverLevel, pos)) {
+            var roomSample = RoomAir.get(serverLevel).sample(pos.above(), now);
+            if (roomSample.status() == RoomAir.Status.SCANNING) {
+                serverPlayer.displayClientMessage(roomSample.reason(), false);
+                return InteractionResult.CONSUME;
+            }
+            if (roomSample.status() != RoomAir.Status.OUTDOOR) {
+                serverPlayer.displayClientMessage(Component.translatable("climate.ashen_frontier.wind_vane.indoor"), false);
+                return InteractionResult.CONSUME;
+            }
         }
         WeatherStore store = WeatherStore.get(serverLevel);
         WeatherState weather = WeatherReplay.spatial(store.current, pos.getX(), pos.getZ());
@@ -82,9 +90,7 @@ public final class WindVaneBlock extends Block {
         return InteractionResult.CONSUME;
     }
 
-    static boolean isOutdoor(ServerLevel level, BlockPos pos, long tick) {
-        if (level.canSeeSky(pos) || level.canSeeSky(pos.above())) return true;
-        var sample = RoomAir.get(level).sample(pos.above(), tick);
-        return sample.status() == RoomAir.Status.OUTDOOR;
+    static boolean isOpenSky(ServerLevel level, BlockPos pos) {
+        return pos.getY() + 1 >= level.getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ());
     }
 }

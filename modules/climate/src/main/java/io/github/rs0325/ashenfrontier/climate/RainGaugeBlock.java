@@ -27,12 +27,11 @@ import java.util.Locale;
 
 /**
  * 自製簡易雨量計ブロック（サーバー定期tickゼロ）。
- * 露天設置で fromTick を保持し、右クリック時に WeatherQuery 遅延積算から
- * 0.5 mm 刻みの積算降水量と直近雨質警告を表示。Shift＋右クリックで積算リセット。
+ * 露天設置で fromTick を保持し、右クリック時に予算内遅延積算から
+ * 0.5 mm 刻みの積算降水量と直近雨質警告を表示。空手Shift＋右クリックで積算リセット。
  */
 public final class RainGaugeBlock extends Block implements EntityBlock {
     private static final VoxelShape SHAPE = Block.box(3.0, 0.0, 3.0, 13.0, 12.0, 13.0);
-    private static final int MAX_REPLAY_STEPS = 32;
 
     public RainGaugeBlock(Properties properties) {
         super(properties);
@@ -53,7 +52,7 @@ public final class RainGaugeBlock extends Block implements EntityBlock {
         super.onPlace(state, level, pos, oldState, movedByPiston);
         if (!level.isClientSide && !oldState.is(this)
                 && level.getBlockEntity(pos) instanceof RainGaugeEntity entity && entity.fromTick() < 0L) {
-            entity.setFromTick(level.getGameTime());
+            entity.reset(level.getGameTime());
         }
     }
 
@@ -61,7 +60,7 @@ public final class RainGaugeBlock extends Block implements EntityBlock {
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof RainGaugeEntity entity) {
-            entity.setFromTick(level.getGameTime());
+            entity.reset(level.getGameTime());
         }
     }
 
@@ -83,7 +82,7 @@ public final class RainGaugeBlock extends Block implements EntityBlock {
         }
         long now = serverLevel.getGameTime();
         if (player.isShiftKeyDown()) {
-            entity.setFromTick(now);
+            entity.reset(now);
             serverPlayer.displayClientMessage(Component.translatable("climate.ashen_frontier.rain_gauge.reset"), false);
             return InteractionResult.CONSUME;
         }
@@ -91,57 +90,30 @@ public final class RainGaugeBlock extends Block implements EntityBlock {
             serverPlayer.displayClientMessage(Component.translatable("climate.ashen_frontier.observation.unavailable"), false);
             return InteractionResult.CONSUME;
         }
-        if (!serverLevel.canSeeSky(pos)) {
+        if (!WindVaneBlock.isOpenSky(serverLevel, pos)) {
             serverPlayer.displayClientMessage(Component.translatable("climate.ashen_frontier.rain_gauge.covered"), false);
             return InteractionResult.CONSUME;
         }
 
-        long fromTick = entity.fromTick();
-        if (fromTick < 0L || fromTick > now) {
-            fromTick = now;
-            entity.setFromTick(now);
-        }
-
-        var replayOpt = WeatherQuery.begin(serverLevel, pos, fromTick, now);
-        if (replayOpt.isEmpty()) {
+        RainGaugeEntity.AdvanceResult result = entity.advanceObservation(serverLevel, now);
+        if (!result.available()) {
             serverPlayer.displayClientMessage(Component.translatable("climate.ashen_frontier.observation.unavailable"), false);
             return InteractionResult.CONSUME;
         }
-
-        WeatherReplay replay = replayOpt.get();
-        double totalRainKgM2 = 0.0;
-        boolean contaminated = false;
-        int latestEvents = 0;
-
-        for (int step = 0; step < MAX_REPLAY_STEPS && !replay.complete(); step++) {
-            replay.advance(8192);
-            var pageOpt = replay.page();
-            if (pageOpt.isPresent()) {
-                var intervals = pageOpt.get().intervals();
-                for (var interval : intervals) {
-                    totalRainKgM2 += interval.rainKgM2();
-                    if (interval.rainKgM2() > 0.0 && interval.state().contaminatedRain()) {
-                        contaminated = true;
-                    }
-                    latestEvents = interval.state().events();
-                }
-                replay.acknowledge(intervals.getLast().endTick());
-            }
-        }
-        if (!replay.complete()) {
+        if (!result.completed()) {
             serverPlayer.displayClientMessage(Component.translatable("environment.ashen_frontier_climate.replaying"), false);
             return InteractionResult.CONSUME;
         }
 
-        double roundedMm = WeatherObservationModel.roundRainMm(totalRainKgM2);
+        double roundedMm = WeatherObservationModel.roundRainMm(result.totalRainKgM2());
         WeatherMemoData memo = serverPlayer.getData(ClimateContent.WEATHER_MEMO);
-        memo.recordRain(fromTick, now, roundedMm, contaminated, latestEvents);
+        memo.recordRain(result.fromTick(), result.throughTick(), roundedMm, result.contaminated(), result.latestEvents());
         WeatherMemoUpdate.send(serverPlayer, memo);
 
         ResearchManager.report(serverPlayer, AshenFrontierCore.id("weather_observation"), "rain_gauge");
 
         String formattedMm = String.format(Locale.ROOT, "%.1f", roundedMm);
-        Component quality = Component.translatable(contaminated
+        Component quality = Component.translatable(result.contaminated()
                 ? "climate.ashen_frontier.rain_gauge.quality.contaminated"
                 : "climate.ashen_frontier.rain_gauge.quality.raw");
         serverPlayer.displayClientMessage(Component.translatable(
