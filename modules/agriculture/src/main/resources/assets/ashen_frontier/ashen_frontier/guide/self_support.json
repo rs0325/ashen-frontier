@@ -1,0 +1,44 @@
+{
+  "category": "agriculture",
+  "order": 50,
+  "icon": "ashen_frontier:vegetable_soup",
+  "items": [
+    "ashen_frontier:cooked_staple",
+    "ashen_frontier:cooked_soy",
+    "ashen_frontier:vegetable_soup"
+  ],
+  "research": "ashen_frontier:t0/self_support",
+  "title": "guide.ashen_frontier.self_support.title",
+  "summary": "guide.ashen_frontier.self_support.summary",
+  "placement": "guide.ashen_frontier.self_support.placement",
+  "steps": [
+    {
+      "hold": "guide.ashen_frontier.self_support.step1.hold",
+      "target": "guide.ashen_frontier.self_support.step1.target",
+      "action": "guide.ashen_frontier.self_support.step1.action",
+      "result": "guide.ashen_frontier.self_support.step1.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.self_support.step2.hold",
+      "target": "guide.ashen_frontier.self_support.step2.target",
+      "action": "guide.ashen_frontier.self_support.step2.action",
+      "result": "guide.ashen_frontier.self_support.step2.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.self_support.step3.hold",
+      "target": "guide.ashen_frontier.self_support.step3.target",
+      "action": "guide.ashen_frontier.self_support.step3.action",
+      "result": "guide.ashen_frontier.self_support.step3.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.self_support.step4.hold",
+      "target": "guide.ashen_frontier.self_support.step4.target",
+      "action": "guide.ashen_frontier.self_support.step4.action",
+      "result": "guide.ashen_frontier.self_support.step4.result"
+    }
+  ],
+  "troubleshooting": [
+    "guide.ashen_frontier.self_support.trouble1",
+    "guide.ashen_frontier.self_support.trouble2"
+  ]
+}

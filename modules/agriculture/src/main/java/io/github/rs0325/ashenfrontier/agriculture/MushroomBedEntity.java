@@ -389,6 +389,7 @@ public final class MushroomBedEntity extends BlockEntity {
             spawn.set(FoodProperties.CROP_SPECIES.get(), AshenFrontierCore.id(CropSpecies.OYSTER_MUSHROOM.id));
             if (substrateOrigin != null) spawn.set(FoodProperties.ORIGIN, substrateOrigin);
             giveOrDrop(player, spawn);
+            ResearchManager.report(player, AshenFrontierCore.id("agriculture_event"), "mushroom_spawn");
 
             aging = null;
             phase = Phase.SPENT;

@@ -1270,8 +1270,74 @@ public class AgricultureGameTests {
         ResearchGameTests.assertLoadedResearchDisplayMetadataValid(
                 helper, List.of(
                         "ashen_frontier:t0/cultivation",
-                        "ashen_frontier:t0/cooking_storage"
+                        "ashen_frontier:t0/cooking_storage",
+                        "ashen_frontier:t0/self_support"
                 ));
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", templateNamespace = AshenFrontierAgriculture.MOD_ID, batch = "self_support_113")
+    public static void selfSupportResearchUnlocksFromRealProductionAndReseeding(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var levelData = (net.minecraft.world.level.storage.ServerLevelData) level.getLevelData();
+        long savedTime = level.getGameTime();
+        try (var fx = new Fixture(level)) {
+            var player = makePlayer(level, "self_support_113");
+            var selfSupportId = AshenFrontierCore.id("t0/self_support");
+            helper.assertTrue(!ResearchManager.isUnlocked(player, selfSupportId), "未達成でt0/self_supportが解放されている");
+
+            // 前提3研究を解放（drinking_water, water_supply, cooking_storage）
+            ResearchManager.reportKnowledge(player, AshenFrontierCore.id("field_manual"));
+            ResearchManager.report(player, AshenFrontierCore.id("agriculture_event"), "sowed_crop");
+            ResearchManager.report(player, AshenFrontierCore.id("primitive_event"), "friction_ignition");
+            ResearchManager.report(player, AshenFrontierCore.id("primitive_event"), "ceramic_pot");
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(NatureContent.item("plant_fiber")));
+            ResearchManager.report(player, AshenFrontierCore.id("primitive_observation"), "fiber");
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            ResearchManager.report(player, AshenFrontierCore.id("primitive_crafting"), "cordage");
+            ResearchManager.report(player, AshenFrontierCore.id("water_event"), "filtered_water");
+            ResearchManager.report(player, AshenFrontierCore.id("water_event"), "boiled_water");
+            ResearchManager.report(player, AshenFrontierCore.id("water_event"), "water_source_observed");
+            ResearchManager.report(player, AshenFrontierCore.id("agriculture_event"), "cooked_staple");
+            helper.assertTrue(!ResearchManager.isUnlocked(player, selfSupportId), "前提と粥だけではt0/self_supportは解放されない");
+
+            // 煮大豆・野菜汁の調理完了イベント
+            ResearchManager.report(player, AshenFrontierCore.id("agriculture_event"), "cooked_soy");
+            ResearchManager.report(player, AshenFrontierCore.id("agriculture_event"), "vegetable_soup");
+            helper.assertTrue(!ResearchManager.isUnlocked(player, selfSupportId), "再播種・菌種未確保では解放されない");
+
+            // 再播種クラフトイベント（ItemCraftedEvent経由でreseeded_cropが報告されること）
+            var reseeded = seed(CropSpecies.BARLEY);
+            NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerEvent.ItemCraftedEvent(
+                    player, reseeded, new net.minecraft.world.SimpleContainer(1)));
+            helper.assertTrue(!ResearchManager.isUnlocked(player, selfSupportId), "菌種未確保では解放されない");
+
+            // 実菌床の成熟収穫で継代菌種回収→mushroom_spawn報告→t0/self_support解放（24日待機不要）
+            var bedPos = helper.absolutePos(new BlockPos(2, 2, 2));
+            level.setBlock(bedPos, AgricultureContent.MUSHROOM_BED.get().defaultBlockState(), 3);
+            var bed = (MushroomBedEntity) level.getBlockEntity(bedPos);
+            var bedHit = new net.minecraft.world.phys.BlockHitResult(
+                    net.minecraft.world.phys.Vec3.atCenterOf(bedPos), Direction.UP, bedPos, false);
+            var certRes = AgricultureOriginHelper.deriveCertifiedResidue(CONFIRMED_BED);
+            var heatedSub = new ItemStack(AgricultureContent.item("crop_residue"), 1);
+            heatedSub.set(AgricultureContent.SUBSTRATE_STATE.get(), "heated");
+            heatedSub.set(FoodProperties.ORIGIN, certRes);
+            heatedSub.set(FoodProperties.WATER_ORIGIN, CONFIRMED_WATER);
+            heatedSub.set(ItemProperties.TEMPERATURE.get(), new ItemProperties.Temperature(295.0, savedTime));
+            player.setItemInHand(InteractionHand.MAIN_HAND, heatedSub);
+            level.getBlockState(bedPos).useItemOn(player.getMainHandItem(), level, player, InteractionHand.MAIN_HAND, bedHit);
+            player.setItemInHand(InteractionHand.MAIN_HAND, fungus(CONFIRMED_FUNGUS));
+            level.getBlockState(bedPos).useItemOn(player.getMainHandItem(), level, player, InteractionHand.MAIN_HAND, bedHit);
+            levelData.setGameTime(savedTime + 72_000L);
+            bed.work();
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            level.getBlockState(bedPos).useWithoutItem(level, player, bedHit);
+
+            helper.assertTrue(ResearchManager.isUnlocked(player, selfSupportId),
+                    "自製水・全調理・再播種・菌種継代でt0/self_supportが解放されない");
+        } finally {
+            levelData.setGameTime(savedTime);
+        }
         helper.succeed();
     }
 }

@@ -666,6 +666,8 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
                 boolean advanced = station.advanceInterval(serverPlayer, facility(), sample, recipeJ, processTemperature, processSeconds);
                 if (boiling() || advanced) suppliedProcessJ = retainedJ;
                 int stapleBefore = countOutputByPath("cooked_staple");
+                int soyBefore = countOutputByPath("cooked_soy");
+                int soupBefore = countOutputByPath("vegetable_soup");
                 if (foodAging.finalizeInput(serverLevel, station, reference(), 0, sample.endTick()).isEmpty()
                         && station.finish(serverPlayer, facility(), environment, processTemperature, Optional.ofNullable(tankWaterOrigin))) {
                     foodAging.onFinished(station);
@@ -683,6 +685,12 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
                     }
                     if (countOutputByPath("cooked_staple") > stapleBefore) {
                         ResearchManager.report(serverPlayer, AshenFrontierCore.id("agriculture_event"), "cooked_staple");
+                    }
+                    if (countOutputByPath("cooked_soy") > soyBefore) {
+                        ResearchManager.report(serverPlayer, AshenFrontierCore.id("agriculture_event"), "cooked_soy");
+                    }
+                    if (countOutputByPath("vegetable_soup") > soupBefore) {
+                        ResearchManager.report(serverPlayer, AshenFrontierCore.id("agriculture_event"), "vegetable_soup");
                     }
                     serverPlayer.sendSystemMessage(Component.translatable("primitive.ashen_frontier.finished"));
                 }

@@ -33,6 +33,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 
@@ -63,6 +64,15 @@ public final class CropController {
         NeoForge.EVENT_BUS.addListener(CropController::onRightClickItem);
         NeoForge.EVENT_BUS.addListener(CropController::onBreakBlock);
         NeoForge.EVENT_BUS.addListener(CropController::onTooltip);
+        NeoForge.EVENT_BUS.addListener(CropController::onItemCrafted);
+    }
+
+    private static void onItemCrafted(PlayerEvent.ItemCraftedEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        ItemStack crafted = event.getCrafting();
+        if (crafted.is(NatureContent.item("preserved_seed")) && crafted.has(FoodProperties.CROP_SPECIES.get())) {
+            ResearchManager.report(player, AshenFrontierCore.id("agriculture_event"), "reseeded_crop");
+        }
     }
 
     /** GameTest fixtureや保全区配置用に母株を初期化する。 */
@@ -492,10 +502,12 @@ public final class CropController {
             var seeds = new ItemStack(NatureContent.item("preserved_seed"), CropSpecies.LEAFY_SEED_MODE_YIELD);
             seeds.set(FoodProperties.CROP_SPECIES.get(), AshenFrontierCore.id(species.id));
             giveOrDrop(player, seeds);
+            ResearchManager.report(player, AshenFrontierCore.id("agriculture_event"), "reseeded_crop");
         } else if (species == CropSpecies.COPPICE_WILLOW && seedMode) {
             var cuttings = new ItemStack(NatureContent.item("preserved_seed"), CropSpecies.WILLOW_CUTTING_YIELD);
             cuttings.set(FoodProperties.CROP_SPECIES.get(), AshenFrontierCore.id(species.id));
             giveOrDrop(player, cuttings);
+            ResearchManager.report(player, AshenFrontierCore.id("agriculture_event"), "reseeded_crop");
         } else if (species == CropSpecies.COPPICE_WILLOW) {
             var wood = new ItemStack(AgricultureContent.item("fuelwood"), species.yieldCount);
             wood.set(NatureProperties.MOISTURE.get(), 0.5);
@@ -505,6 +517,7 @@ public final class CropController {
             var seeds = new ItemStack(NatureContent.item("preserved_seed"), CropSpecies.FLAX_SEED_YIELD);
             seeds.set(FoodProperties.CROP_SPECIES.get(), AshenFrontierCore.id(species.id));
             giveOrDrop(player, seeds);
+            ResearchManager.report(player, AshenFrontierCore.id("agriculture_event"), "reseeded_crop");
         } else {
             var harvest = new ItemStack(NatureContent.item(species.harvestItemId), species.yieldCount);
             AgricultureOriginHelper.attachHarvestEvidence(harvest, liveConfirmedOrigin, species, freshRot);

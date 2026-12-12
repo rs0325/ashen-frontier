@@ -7,6 +7,8 @@
     {"key":"barley","item":"preserved_seed","count":8,"species":"barley"},
     {"key":"soybean","item":"preserved_seed","count":4,"species":"soybean"},
     {"key":"greens","item":"preserved_seed","count":4,"species":"leafy_greens"},
+    {"key":"flax","item":"preserved_seed","count":4,"species":"flax"},
+    {"key":"willow","item":"preserved_seed","count":6,"species":"coppice_willow"},
     {"key":"fungus","item":"preserved_fungus","count":1,"species":"oyster_mushroom"},
     {"key":"cloth","item":"salvaged_cloth","count":4},
     {"key":"hammer","item":"stone_hammer","count":1},
