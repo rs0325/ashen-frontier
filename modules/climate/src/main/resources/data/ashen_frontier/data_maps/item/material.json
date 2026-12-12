@@ -1,0 +1,10 @@
+{
+  "values": {
+    "ashen_frontier:wind_vane": {
+      "mass_kg": 1.2
+    },
+    "ashen_frontier:rain_gauge": {
+      "mass_kg": 3.1
+    }
+  }
+}

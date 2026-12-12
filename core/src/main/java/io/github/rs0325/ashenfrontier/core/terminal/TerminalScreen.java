@@ -235,28 +235,6 @@ public final class TerminalScreen extends Screen {
         return false;
     }
 
-    private static final class StatusTabView implements TerminalTabs.TabView {
-        private final TerminalScreen screen;
-        private int x;
-        private int y;
-
-        StatusTabView(TerminalScreen screen) {
-            this.screen = screen;
-        }
-
-        @Override
-        public void init(int x, int y, int width, int height, Consumer<AbstractWidget> addWidget) {
-            this.x = x;
-            this.y = y;
-        }
-
-        @Override
-        public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-            graphics.drawString(screen.font, Component.translatable("terminal.ashen_frontier.status.empty"),
-                    x + 4, y + 6, 0xFFE2E8F0, false);
-        }
-    }
-
     private static final class ModulesTabView implements TerminalTabs.TabView {
         private final TerminalScreen screen;
         private Set<ResourceLocation> shownModules = Set.of();
