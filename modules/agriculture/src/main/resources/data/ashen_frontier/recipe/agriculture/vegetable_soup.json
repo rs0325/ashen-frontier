@@ -17,7 +17,7 @@
       "min": 373.15,
       "max": 1123.15
     },
-    "duration_seconds": 120,
+    "duration_seconds": 90,
     "research": "ashen_frontier:t0/fire"
   },
   "processing": {

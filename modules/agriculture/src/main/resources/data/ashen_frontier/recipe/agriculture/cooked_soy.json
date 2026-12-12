@@ -13,7 +13,7 @@
   "outputs": [
     {
       "id": "ashen_frontier:cooked_soy",
-      "count": 1
+      "count": 2
     }
   ],
   "conditions": {
@@ -22,21 +22,21 @@
       "min": 373.15,
       "max": 1123.15
     },
-    "duration_seconds": 300,
+    "duration_seconds": 180,
     "research": "ashen_frontier:t0/cooking_storage"
   },
   "processing": {
     "inputs": [
       {
         "ingredient": 0,
-        "count": 4
+        "count": 8
       }
     ],
     "water": {
       "quality": "ashen_frontier:clean_water",
-      "mass_kg": 0.25
+      "mass_kg": 0.5
     },
-    "loss_kg": 0.05,
+    "loss_kg": 0.1,
     "requires_environment": true,
     "inheritance": [
       {

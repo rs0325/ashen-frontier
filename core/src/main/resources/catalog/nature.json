@@ -1844,7 +1844,7 @@
       "recovery": "preserved_seed",
       "behavior": "栽培・収穫・再採種",
       "domain": "agriculture",
-      "mass_kg": 0.2,
+      "mass_kg": 0.25,
       "color": "6f8a48"
     },
     {

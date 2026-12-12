@@ -66,8 +66,8 @@ class CultivationModelTest {
     void yieldAndReseedConservationMatchesDesignSpec() {
         assertEquals(0.40, CropSpecies.BARLEY.grossYieldKg(), 1e-9);
         assertTrue(CropSpecies.BARLEY.reseedMassKg() >= 0.025);
-        assertEquals(0.20, CropSpecies.SOYBEAN.grossYieldKg(), 1e-9);
-        assertEquals(1.0 / 8.0, CropSpecies.SOYBEAN.reseedMassKg() / CropSpecies.SOYBEAN.grossYieldKg(), 1e-9);
+        assertEquals(0.25, CropSpecies.SOYBEAN.grossYieldKg(), 1e-9);
+        assertEquals(0.1, CropSpecies.SOYBEAN.reseedMassKg() / CropSpecies.SOYBEAN.grossYieldKg(), 1e-9);
         assertEquals(0.25, CropSpecies.LEAFY_GREENS.grossYieldKg(), 1e-9);
         assertEquals(4, CropSpecies.LEAFY_SEED_MODE_YIELD);
         assertEquals(6.0, CropSpecies.COPPICE_WILLOW.cycleGameDays, 1e-9);
@@ -103,7 +103,7 @@ class CultivationModelTest {
         assertTrue(one.reseedSustainable());
         assertTrue(one.residueBalanced());
         assertTrue(one.netBarleyKgPerDay() >= 0.50);
-        assertTrue(one.netSoybeanKgPerDay() > 0.15);
+        assertTrue(one.netSoybeanKgPerDay() >= 0.225 - 1e-9);
         assertTrue(one.netLeafyKgPerDay() >= 0.25);
         assertEquals(2.40, one.foodWaterKgPerDay(), 1e-6);
         assertTrue(one.fiberKgPerDay() > 0);

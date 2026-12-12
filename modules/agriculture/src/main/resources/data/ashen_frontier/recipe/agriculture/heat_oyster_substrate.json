@@ -20,7 +20,7 @@
       "min": 343.15,
       "max": 1273.15
     },
-    "duration_seconds": 120,
+    "duration_seconds": 60,
     "research": "ashen_frontier:t0/cultivation"
   },
   "processing": {

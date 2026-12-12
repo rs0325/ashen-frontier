@@ -165,6 +165,30 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
                 .isPresent();
     }
 
+    /** 選択中レシピの開始炉温下限K。煮沸は373.15 K、それ以外はレシピ定義のmin（未指定時は焼成973 K）。 */
+    private double minProcessTempK(Optional<CommonRecipe> recipe) {
+        if (boiling()) return 373.15;
+        return recipe
+                .flatMap(r -> r.conditions().temperatureK())
+                .map(t -> t.min())
+                .orElse(973.0);
+    }
+
+    /** 選択中レシピと送風状態に応じた燃焼モード。バッチ間・予熱・空焚きも選択モードで燃やす（無燃焼浸漬は弱火扱い）。 */
+    private HearthHeat.BurnMode burnMode(double forcedDraft, Optional<CommonRecipe> recipe, double minTempK) {
+        if (forcedDraft > 0) return HearthHeat.BurnMode.FIRING;
+        if (boiling()) return HearthHeat.BurnMode.BOILING;
+        if (recipe.isPresent()) {
+            var typeId = recipe.get().typeId();
+            if (typeId.equals(AshenFrontierCore.id("food_soaking"))
+                    || typeId.equals(AshenFrontierCore.id("food_preparation"))) {
+                return HearthHeat.BurnMode.SIMMER;
+            }
+        }
+        if (minTempK < 900.0) return HearthHeat.BurnMode.SIMMER;
+        return HearthHeat.BurnMode.FIRING;
+    }
+
     private boolean foodDryingRecipe() {
         return !hearth() && selectedRecipe()
                 .filter(r -> r.typeId().equals(AshenFrontierCore.id("food_drying")))
@@ -618,7 +642,10 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
             double forcedDraft = (!newlyLit && lit && suitable(environment))
                     ? ForcedDraftQuery.queryAirflow(serverLevel, worldPosition)
                     : 0.0;
-            double effectivePowerW = HearthHeat.effectivePowerW(forcedDraft);
+            var currentRecipe = selectedRecipe();
+            double minTempK = minProcessTempK(currentRecipe);
+            HearthHeat.BurnMode mode = burnMode(forcedDraft, currentRecipe, minTempK);
+            double effectivePowerW = HearthHeat.effectivePowerW(mode, forcedDraft);
             boolean fuelConsumed = false;
             while (!newlyLit && lit && suitable(environment) && heat.fuelJoules() < effectivePowerW * seconds && !fuel.isEmpty()) {
                 var properties = fuelData(fuel);
@@ -634,7 +661,7 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
             }
             var step = heat.advance(newlyLit ? 0 : seconds, GameTime.gameSeconds(Math.max(0, now - from), sample.ticksPerDay()),
                     sample.temperatureK(), !newlyLit && lit && suitable(environment), station.active(),
-                    cookingRecipe() ? 373.15 : 973.0, forcedDraft);
+                    minTempK, forcedDraft, mode);
             lastTick = now;
             evaluatedHeat = step;
             processJ = step.processJoules();
@@ -675,6 +702,8 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
                 boolean advanced = station.advanceInterval(serverPlayer, facility(), sample, recipeJ, processTemperature, processSeconds);
                 if (boiling() || advanced) suppliedProcessJ = retainedJ;
                 int stapleBefore = countOutputByPath("cooked_staple");
+                int soyBefore = countOutputByPath("cooked_soy");
+                int soupBefore = countOutputByPath("vegetable_soup");
                 if (foodAging.finalizeInput(serverLevel, station, reference(), 0, sample.endTick()).isEmpty()
                         && station.finish(serverPlayer, facility(), environment, processTemperature, Optional.ofNullable(tankWaterOrigin))) {
                     foodAging.onFinished(station);
@@ -692,6 +721,12 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
                     }
                     if (countOutputByPath("cooked_staple") > stapleBefore) {
                         ResearchManager.report(serverPlayer, AshenFrontierCore.id("agriculture_event"), "cooked_staple");
+                    }
+                    if (countOutputByPath("cooked_soy") > soyBefore) {
+                        ResearchManager.report(serverPlayer, AshenFrontierCore.id("agriculture_event"), "cooked_soy");
+                    }
+                    if (countOutputByPath("vegetable_soup") > soupBefore) {
+                        ResearchManager.report(serverPlayer, AshenFrontierCore.id("agriculture_event"), "vegetable_soup");
                     }
                     LogisticsEndpoint.Registry.notifyChanged(serverLevel, worldPosition);
                     serverPlayer.sendSystemMessage(Component.translatable("primitive.ashen_frontier.finished"));
@@ -823,8 +858,9 @@ public final class ThermalStationEntity extends BlockEntity implements WaterTank
         if (environment.isEmpty()) player.sendSystemMessage(Component.translatable("primitive.ashen_frontier.environment_missing"));
         else if (!suitable(environment)) player.sendSystemMessage(Component.translatable("primitive.ashen_frontier.unsuitable_environment"));
         if (hearth()) {
+            double minK = minProcessTempK(selectedRecipe());
             String state = !Double.isFinite(heat.temperatureK()) ? "unknown"
-                    : heat.temperatureK() < 973 ? "cold" : heat.temperatureK() > 1123 ? "hot" : "suitable";
+                    : heat.temperatureK() < minK ? "cold" : heat.temperatureK() > 1123 ? "hot" : "suitable";
             player.sendSystemMessage(Component.translatable("primitive.ashen_frontier.heat_" + state));
         } else player.sendSystemMessage(Component.translatable("primitive.ashen_frontier.drying_conditions"));
 

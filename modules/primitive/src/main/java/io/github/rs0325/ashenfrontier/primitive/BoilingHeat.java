@@ -3,23 +3,23 @@ package io.github.rs0325.ashenfrontier.primitive;
 import io.github.rs0325.ashenfrontier.core.ItemPropertyMath;
 
 /** 水4 kgの集中定数モデル。比熱・潜熱は代表値、沸点は一定潜熱のClausius–Clapeyron近似。 */
-final class BoilingHeat {
-    static final double CAPACITY_J_K = 4 * 4180;
-    static final double LATENT_J_KG = 2_257_000;
-    static final double EVAPORATION_J = 0.2 * LATENT_J_KG;
+public final class BoilingHeat {
+    public static final double CAPACITY_J_K = 4 * 4180;
+    public static final double LATENT_J_KG = 2_257_000;
+    public static final double EVAPORATION_J = 0.2 * LATENT_J_KG;
     private double temperatureK = Double.NaN;
     private double reservedJoules;
     private double sensibleJoules;
 
-    record Step(double hotSeconds, double vaporJoules, double absorbedJoules, double temperatureK,
+    public record Step(double hotSeconds, double vaporJoules, double absorbedJoules, double temperatureK,
                 boolean interrupted) {}
 
-    static double boilingK(double pressurePa) {
+    public static double boilingK(double pressurePa) {
         if (!Double.isFinite(pressurePa) || pressurePa <= 0) throw new IllegalArgumentException("気圧は有限の正のPaが必要です");
         return 1 / (1 / 373.15 - 461.526 / LATENT_J_KG * Math.log(pressurePa / 101325));
     }
 
-    static double holdSeconds(double virtualElevationM) { return virtualElevationM > 2000 ? 180 : 60; }
+    public static double holdSeconds(double virtualElevationM) { return virtualElevationM > 2000 ? 180 : 60; }
 
     double temperatureK() { return temperatureK; }
     double reservedJoules() { return reservedJoules; }
@@ -56,7 +56,7 @@ final class BoilingHeat {
     }
 
     /** 実供給Jの予熱分を引いてから連続保持秒と未留保分の潜熱を返す。余剰熱は留保しない。 */
-    Step advance(double seconds, double gameSeconds, double ambientK, double pressurePa, double suppliedJ) {
+    public Step advance(double seconds, double gameSeconds, double ambientK, double pressurePa, double suppliedJ) {
         if (Double.isNaN(temperatureK)) temperatureK = ambientK;
         double before = temperatureK;
         double boiling = boilingK(pressurePa);
