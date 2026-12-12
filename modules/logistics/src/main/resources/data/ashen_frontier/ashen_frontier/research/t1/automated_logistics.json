@@ -1,0 +1,26 @@
+{
+  "name": "research.ashen_frontier.t1.automated_logistics",
+  "description": "research.ashen_frontier.t1.automated_logistics.description",
+  "icon": "ashen_frontier:belt_conveyor",
+  "frame": "task",
+  "prerequisites": [
+    "ashen_frontier:t1/power_transmission"
+  ],
+  "conditions": [
+    {
+      "type": "ashen_frontier:logistics_crafting",
+      "id": "wooden_chute"
+    },
+    {
+      "type": "ashen_frontier:logistics_crafting",
+      "id": "woven_belt"
+    }
+  ],
+  "unlocks": [
+    "ashen_frontier:logistics/belt_conveyor",
+    "ashen_frontier:logistics/mechanical_sorter"
+  ],
+  "unlock_items": [
+    "ashen_frontier:damaged_storage_crate"
+  ]
+}

@@ -2,7 +2,10 @@ package io.github.rs0325.ashenfrontier.survival;
 
 import io.github.rs0325.ashenfrontier.core.ItemProperties;
 import io.github.rs0325.ashenfrontier.core.SoilContamination;
+import io.github.rs0325.ashenfrontier.core.equipment.HandEquipment;
+import io.github.rs0325.ashenfrontier.core.equipment.HandEquipmentChangedEvent;
 import io.github.rs0325.ashenfrontier.core.food.FoodProperties;
+import io.github.rs0325.ashenfrontier.core.logistics.PortableItemContents;
 import io.github.rs0325.ashenfrontier.world.BlockContamination;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -54,6 +57,11 @@ final class ExposureSources {
         });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerRespawnEvent e)->{
             if(e.getEntity() instanceof ServerPlayer p)watch(p);
+        });
+        NeoForge.EVENT_BUS.addListener((HandEquipmentChangedEvent e)->{
+            if(!sameRadiationSource(e.previous(),e.current())&&(relevant(e.previous())||relevant(e.current()))) {
+                changed(e.player().serverLevel(),e.player().getEyePosition());
+            }
         });
         NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e)->{
             if(e.getEntity() instanceof ServerPlayer p){var watch=PLAYERS.get(p);if(watch!=null)watch.tick();}
@@ -110,7 +118,28 @@ final class ExposureSources {
     }
     static void observed(ItemEntity item) { ITEMS.putIfAbsent(item,stamp(item)); }
     static boolean relevant(ItemStack stack) {
-        return !stack.isEmpty()&&(stack.has(ItemProperties.RADIOACTIVITY)||stack.has(ItemProperties.SOIL_CONTAMINATION)||BlockContamination.isTarget(Block.byItem(stack.getItem()).defaultBlockState()));
+        if (stack.isEmpty()) return false;
+        if (stack.has(ItemProperties.RADIOACTIVITY) || stack.has(ItemProperties.SOIL_CONTAMINATION)
+                || BlockContamination.isTarget(Block.byItem(stack.getItem()).defaultBlockState())) {
+            return true;
+        }
+        for (ItemStack inner : PortableItemContents.contents(stack)) {
+            if (inner.has(ItemProperties.RADIOACTIVITY) || inner.has(ItemProperties.SOIL_CONTAMINATION)
+                    || BlockContamination.isTarget(Block.byItem(inner.getItem()).defaultBlockState())) {
+                return true;
+            }
+        }
+        return false;
+    }
+    private static boolean sameRadiationSource(ItemStack a,ItemStack b) {
+        if(a.isEmpty()&&b.isEmpty())return true;
+        if(a.isEmpty()!=b.isEmpty()||a.getCount()!=b.getCount())return false;
+        return java.util.Objects.equals(a.get(ItemProperties.RADIOACTIVITY),b.get(ItemProperties.RADIOACTIVITY))
+                &&Double.compare(a.getOrDefault(FoodProperties.ACTIVITY_UNCERTAINTY,ItemProperties.ACTIVITY_STEP_BQ),
+                        b.getOrDefault(FoodProperties.ACTIVITY_UNCERTAINTY,ItemProperties.ACTIVITY_STEP_BQ))==0
+                &&java.util.Objects.equals(a.get(ItemProperties.SOIL_CONTAMINATION),b.get(ItemProperties.SOIL_CONTAMINATION))
+                &&BlockContamination.isTarget(Block.byItem(a.getItem()).defaultBlockState())
+                        ==BlockContamination.isTarget(Block.byItem(b.getItem()).defaultBlockState());
     }
     private static ItemStamp stamp(ItemEntity item) {
         var stack=item.getItem();return new ItemStamp(item.position(),stack.getCount(),stack.get(ItemProperties.RADIOACTIVITY),
@@ -161,7 +190,8 @@ final class ExposureSources {
             }
             var now=player.getEyePosition();
             if(level!=player.serverLevel()||!position.equals(now)) {
-                boolean source=relevant(carried)||slots.values().stream().anyMatch(s->!s.isEmpty());
+                boolean source=relevant(carried)||relevant(player.getData(HandEquipment.ATTACHMENT.get()))
+                        ||slots.values().stream().anyMatch(s->!s.isEmpty());
                 if(source){changed(level,position,true);changed(player.serverLevel(),now,true);}
                 for(var point:List.copyOf(OWNED.getOrDefault(player,Set.of())))point.moved();
                 level=player.serverLevel();position=now;

@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BFB",
+    "FCF"
+  ],
+  "key": {
+    "B": {
+      "item": "ashen_frontier:timber_board"
+    },
+    "F": {
+      "item": "ashen_frontier:stone_flake"
+    },
+    "C": {
+      "item": "ashen_frontier:cordage"
+    }
+  },
+  "result": {
+    "id": "ashen_frontier:flint_saw_blade",
+    "count": 1
+  }
+}

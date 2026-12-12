@@ -1,0 +1,16 @@
+{
+  "values": {
+    "ashen_frontier:wooden_crate": {
+      "mass_kg": 2.6
+    },
+    "ashen_frontier:wooden_chute": {
+      "mass_kg": 1.3
+    },
+    "ashen_frontier:belt_conveyor": {
+      "mass_kg": 1.4
+    },
+    "ashen_frontier:mechanical_sorter": {
+      "mass_kg": 4.0
+    }
+  }
+}

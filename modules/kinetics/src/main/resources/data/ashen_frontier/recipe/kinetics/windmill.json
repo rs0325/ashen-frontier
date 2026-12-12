@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FBF",
+    "BSB",
+    "FBF"
+  ],
+  "key": {
+    "F": {
+      "item": "ashen_frontier:fiber_cloth"
+    },
+    "B": {
+      "item": "ashen_frontier:timber_board"
+    },
+    "S": {
+      "item": "ashen_frontier:wooden_shaft"
+    }
+  },
+  "result": {
+    "id": "ashen_frontier:windmill",
+    "count": 1
+  }
+}

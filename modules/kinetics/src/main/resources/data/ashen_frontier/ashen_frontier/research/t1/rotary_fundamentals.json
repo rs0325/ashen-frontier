@@ -21,6 +21,8 @@
     "ashen_frontier:kinetics/salvaged_bearing_block",
     "ashen_frontier:kinetics/small_wooden_gear",
     "ashen_frontier:kinetics/large_wooden_gear",
-    "ashen_frontier:kinetics/wooden_clutch"
+    "ashen_frontier:kinetics/wooden_clutch",
+    "ashen_frontier:logistics/wooden_crate",
+    "ashen_frontier:logistics/wooden_chute"
   ]
 }

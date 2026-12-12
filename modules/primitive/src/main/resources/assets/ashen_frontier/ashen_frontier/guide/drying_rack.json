@@ -1,0 +1,36 @@
+{
+  "category": "basics_fire",
+  "order": 60,
+  "icon": "ashen_frontier:drying_rack",
+  "items": [
+    "ashen_frontier:drying_rack"
+  ],
+  "research": "ashen_frontier:t0/pottery",
+  "title": "guide.ashen_frontier.drying_rack.title",
+  "summary": "guide.ashen_frontier.drying_rack.summary",
+  "placement": "guide.ashen_frontier.drying_rack.placement",
+  "steps": [
+    {
+      "hold": "guide.ashen_frontier.drying_rack.step1.hold",
+      "target": "guide.ashen_frontier.drying_rack.step1.target",
+      "action": "guide.ashen_frontier.drying_rack.step1.action",
+      "result": "guide.ashen_frontier.drying_rack.step1.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.drying_rack.step2.hold",
+      "target": "guide.ashen_frontier.drying_rack.step2.target",
+      "action": "guide.ashen_frontier.drying_rack.step2.action",
+      "result": "guide.ashen_frontier.drying_rack.step2.result"
+    },
+    {
+      "hold": "guide.ashen_frontier.drying_rack.step3.hold",
+      "target": "guide.ashen_frontier.drying_rack.step3.target",
+      "action": "guide.ashen_frontier.drying_rack.step3.action",
+      "result": "guide.ashen_frontier.drying_rack.step3.result"
+    }
+  ],
+  "troubleshooting": [
+    "guide.ashen_frontier.drying_rack.trouble1",
+    "guide.ashen_frontier.drying_rack.trouble2"
+  ]
+}

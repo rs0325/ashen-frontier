@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north,slope=flat": { "model": "ashen_frontier:block/belt_conveyor_flat" },
+    "facing=east,slope=flat": { "model": "ashen_frontier:block/belt_conveyor_flat", "y": 90 },
+    "facing=south,slope=flat": { "model": "ashen_frontier:block/belt_conveyor_flat", "y": 180 },
+    "facing=west,slope=flat": { "model": "ashen_frontier:block/belt_conveyor_flat", "y": 270 },
+    "facing=north,slope=ascending": { "model": "ashen_frontier:block/belt_conveyor_ascending" },
+    "facing=east,slope=ascending": { "model": "ashen_frontier:block/belt_conveyor_ascending", "y": 90 },
+    "facing=south,slope=ascending": { "model": "ashen_frontier:block/belt_conveyor_ascending", "y": 180 },
+    "facing=west,slope=ascending": { "model": "ashen_frontier:block/belt_conveyor_ascending", "y": 270 },
+    "facing=north,slope=descending": { "model": "ashen_frontier:block/belt_conveyor_descending" },
+    "facing=east,slope=descending": { "model": "ashen_frontier:block/belt_conveyor_descending", "y": 90 },
+    "facing=south,slope=descending": { "model": "ashen_frontier:block/belt_conveyor_descending", "y": 180 },
+    "facing=west,slope=descending": { "model": "ashen_frontier:block/belt_conveyor_descending", "y": 270 }
+  }
+}

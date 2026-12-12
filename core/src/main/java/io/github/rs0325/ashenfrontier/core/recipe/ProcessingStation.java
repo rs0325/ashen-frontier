@@ -28,6 +28,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.crafting.DataComponentIngredient;
 
 import java.util.ArrayList;
@@ -432,6 +433,9 @@ public final class ProcessingStation {
         for (int slot = 0; slot < outputs.size(); slot++) outputs.set(slot, plannedOutputs.get(slot));
         tool = wornTool;
         cancel(level);
+        if (player != null) {
+            NeoForge.EVENT_BUS.post(new ProcessingCompletedEvent(player, facility, typeId, recipe.processing().toolWear()));
+        }
         return true;
     }
 

@@ -13,9 +13,14 @@ neoForge.mods.register("ashen_frontier_primitive") { sourceSet(project(primitive
 val agricultureFixtureProject = ":agriculture:${project.name}"
 evaluationDependsOn(agricultureFixtureProject)
 neoForge.mods.register("ashen_frontier_agriculture") { sourceSet(project(agricultureFixtureProject).sourceSets.main.get()) }
+val armoryFixtureProject = ":armory:${project.name}"
+evaluationDependsOn(armoryFixtureProject)
+neoForge.mods.register("ashen_frontier_armory") { sourceSet(project(armoryFixtureProject).sourceSets.main.get()) }
 neoForge.runs.configureEach {
     if (name == "gameTestServer" || name == "majorMaterialCheck") loadedMods.set(neoForge.mods)
-    else loadedMods.set(neoForge.mods.filter { it.name != "ashen_frontier_primitive" && it.name != "ashen_frontier_agriculture" })
+    else loadedMods.set(neoForge.mods.filter {
+        it.name != "ashen_frontier_primitive" && it.name != "ashen_frontier_agriculture" && it.name != "ashen_frontier_armory"
+    })
 }
 
 neoForge.runs.named("gameTestServer") {

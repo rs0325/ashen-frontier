@@ -1,0 +1,33 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "ashen_frontier:block/wooden_chute_side",
+    "side": "ashen_frontier:block/wooden_chute_side",
+    "top": "ashen_frontier:block/wooden_chute_top"
+  },
+  "elements": [
+    {
+      "from": [2, 8, 2],
+      "to": [14, 16, 14],
+      "faces": {
+        "north": { "texture": "#side" },
+        "south": { "texture": "#side" },
+        "east": { "texture": "#side" },
+        "west": { "texture": "#side" },
+        "up": { "texture": "#top" },
+        "down": { "texture": "#side" }
+      }
+    },
+    {
+      "from": [4, 0, 0],
+      "to": [12, 8, 10],
+      "faces": {
+        "north": { "texture": "#top" },
+        "south": { "texture": "#side" },
+        "east": { "texture": "#side" },
+        "west": { "texture": "#side" },
+        "down": { "texture": "#top" }
+      }
+    }
+  ]
+}

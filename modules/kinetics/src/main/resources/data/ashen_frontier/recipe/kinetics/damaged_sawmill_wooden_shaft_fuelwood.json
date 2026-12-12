@@ -1,0 +1,40 @@
+{
+  "type": "ashen_frontier:sawmilling",
+  "inputs": [
+    {
+      "item": "ashen_frontier:fuelwood"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "ashen_frontier:wooden_shaft",
+      "count": 2
+    },
+    {
+      "id": "ashen_frontier:tinder",
+      "count": 1
+    }
+  ],
+  "conditions": {
+    "facility": "ashen_frontier:damaged_sawmill",
+    "duration_seconds": 4,
+    "energy_joules": 6000,
+    "research": "ashen_frontier:t1/rotary_processing"
+  },
+  "processing": {
+    "inputs": [
+      {
+        "ingredient": 0,
+        "count": 1
+      }
+    ],
+    "loss_kg": 0.1,
+    "require_dry_inputs": true
+  },
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "ashen_frontier_agriculture"
+    }
+  ]
+}
