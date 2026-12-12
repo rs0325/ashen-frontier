@@ -465,13 +465,6 @@ public final class RotaryMachinesGameTests {
         level.setBlock(waterPos, NatureContent.fluids().get("raw_water").block().get().defaultBlockState(), Block.UPDATE_ALL);
         level.setBlock(pumpPos, KineticsContent.MECHANICAL_PUMP.get().defaultBlockState().setValue(MechanicalPumpBlock.FACING, Direction.NORTH), Block.UPDATE_ALL);
 
-        var mapRef = new WaterSourceKey.MapRef("kinetics_fixture", 1, "c".repeat(64));
-        WaterSourceKey key = new WaterSourceKey(mapRef, WaterSourceKey.Kind.SURFACE, "pump_test_pool");
-        WaterSourceDefinition def = new WaterSourceDefinition(
-                key,
-                AshenFrontierCore.id("raw_water"),
-                Optional.of(new WaterSourceDefinition.Stock(10_000_000L, 10_000_000L))
-        );
         AtomicReference<Double> tempK = new AtomicReference<>(293.15);
         AtomicReference<Double> pressurePa = new AtomicReference<>(101_325.0);
 
@@ -482,18 +475,9 @@ public final class RotaryMachinesGameTests {
             }
         };
         NeoForge.EVENT_BUS.addListener(envListener);
-        WaterSourceAccessProvider provider = (l, pos, kind) ->
-                (pos.equals(waterPos) && kind == WaterSourceKey.Kind.SURFACE)
-                        ? Optional.of(new WaterSourceAccessProvider.Access(key, false))
-                        : Optional.empty();
-        var file = net.minecraft.world.level.dimension.DimensionType.getStorageFolder(level.dimension(),
-                level.getServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT))
-                .resolve("data").resolve(WaterSources.ID + ".dat");
-        if (java.nio.file.Files.notExists(file)) {
-            WaterSources.initializeNewWorld(level, mapRef, List.of(def), provider);
-        } else {
-            WaterSources.bindDefinitions(level, mapRef, List.of(def), provider);
-        }
+        KineticsWaterFixture.bind(level);
+        KineticsWaterFixture.clear();
+        KineticsWaterFixture.put(waterPos, KineticsWaterFixture.PUMP_POOL);
 
         try (var ignored = attachTestMotor(level, motorPos, Direction.NORTH, 400.0, 10.0)) {
             KineticNetworkManager.get(level).markTopologyDirty(pumpPos);

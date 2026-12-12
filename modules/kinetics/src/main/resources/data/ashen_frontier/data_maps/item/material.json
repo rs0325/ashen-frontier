@@ -39,6 +39,12 @@
     "ashen_frontier:wooden_clutch": {
       "mass_kg": 2.1
     },
+    "ashen_frontier:waterwheel": {
+      "mass_kg": 4.2
+    },
+    "ashen_frontier:windmill": {
+      "mass_kg": 5.6
+    },
     "ashen_frontier:millstone_disc": {
       "mass_kg": 3.5
     },

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "ashen_frontier:block/waterwheel"
+    },
+    "facing=south": {
+      "model": "ashen_frontier:block/waterwheel",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "ashen_frontier:block/waterwheel",
+      "y": 90
+    },
+    "facing=west": {
+      "model": "ashen_frontier:block/waterwheel",
+      "y": 270
+    }
+  }
+}

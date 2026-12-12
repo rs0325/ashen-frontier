@@ -5,7 +5,9 @@ import io.github.rs0325.ashenfrontier.climate.room.RoomAir;
 import io.github.rs0325.ashenfrontier.core.ItemProperties;
 import io.github.rs0325.ashenfrontier.core.NbtLists;
 import io.github.rs0325.ashenfrontier.core.catalog.NatureCatalog;
+import io.github.rs0325.ashenfrontier.core.equipment.HandEquipment;
 import io.github.rs0325.ashenfrontier.core.food.FoodProperties;
+import io.github.rs0325.ashenfrontier.core.logistics.PortableItemContents;
 import io.github.rs0325.ashenfrontier.core.time.GameTime;
 import io.github.rs0325.ashenfrontier.world.BlockContamination;
 import net.minecraft.core.BlockPos;
@@ -92,8 +94,13 @@ final class RadiationField {
                     var stack=holder.getInventory().getItem(slotIndex++);
                     if(IntakeService.unresolvedSource(holder,stack)&&stack.has(ItemProperties.RADIOACTIVITY))known=false;
                     else add(stack,holder.getEyePosition(),holder==owner);
-                } else {
+                } else if(slotIndex==size) {
+                    slotIndex++;
                     var stack=holder.containerMenu.getCarried();
+                    if(IntakeService.unresolvedSource(holder,stack)&&stack.has(ItemProperties.RADIOACTIVITY))known=false;
+                    else add(stack,holder.getEyePosition(),holder==owner);
+                } else {
+                    var stack=holder.getData(HandEquipment.ATTACHMENT.get());
                     if(IntakeService.unresolvedSource(holder,stack)&&stack.has(ItemProperties.RADIOACTIVITY))known=false;
                     else add(stack,holder.getEyePosition(),holder==owner);
                     holderIndex++;slotIndex=0;
@@ -109,6 +116,11 @@ final class RadiationField {
             holders=null;entities=null;return true;
         }
         private void add(ItemStack stack,Vec3 pos,boolean own) {
+            if(stack.isEmpty())return;
+            addDirect(stack,pos,own);
+            for(ItemStack inner:PortableItemContents.contents(stack))addDirect(inner,pos,own);
+        }
+        private void addDirect(ItemStack stack,Vec3 pos,boolean own) {
             if(stack.isEmpty())return;
             var activity=stack.get(ItemProperties.RADIOACTIVITY);
             if(activity==null) {

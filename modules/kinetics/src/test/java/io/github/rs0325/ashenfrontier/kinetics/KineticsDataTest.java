@@ -149,6 +149,7 @@ class KineticsDataTest {
         assertTrue(res.invalid().isEmpty(), "無効な研究定義がないこと: " + res.invalid());
         assertTrue(res.order().contains("ashen_frontier:t1/rotary_fundamentals"));
         assertTrue(res.order().contains("ashen_frontier:t1/power_transmission"));
+        assertTrue(res.order().contains("ashen_frontier:t1/natural_prime_movers"));
         assertTrue(res.order().contains("ashen_frontier:t1/rotary_processing"));
     }
 
@@ -174,7 +175,8 @@ class KineticsDataTest {
         Path texDir = root.resolve("modules/kinetics/src/main/resources/assets/ashen_frontier/textures/item");
         List<String> expected = List.of(
                 "timber_board", "woven_belt", "millstone_disc", "plant_oil", "flint_saw_blade", "wooden_mallet",
-                "hand_crank", "wooden_shaft", "small_wooden_gear", "large_wooden_gear", "wooden_pulley"
+                "hand_crank", "wooden_shaft", "small_wooden_gear", "large_wooden_gear", "wooden_pulley",
+                "waterwheel", "windmill"
         );
         for (String name : expected) {
             Path file = texDir.resolve(name + ".png");
@@ -230,6 +232,30 @@ class KineticsDataTest {
             assertFalse(input0.has("type"), name + " はneoforge:componentsを要求しないこと");
             assertTrue(json.getAsJsonObject("processing").get("require_dry_inputs").getAsBoolean(),
                     name + " はrequire_dry_inputs=trueであること");
+        }
+    }
+
+    @Test
+    void oversizedBlockModelElementsDeclareExplicitClampedUvs() throws IOException {
+        Path root = repoRoot();
+        Path modelDir = root.resolve("modules/kinetics/src/main/resources/assets/ashen_frontier/models/block");
+        for (String name : List.of("waterwheel", "windmill")) {
+            Path file = modelDir.resolve(name + ".json");
+            JsonObject obj = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+            for (JsonElement el : obj.getAsJsonArray("elements")) {
+                JsonObject elem = el.getAsJsonObject();
+                JsonObject faces = elem.getAsJsonObject("faces");
+                for (var entry : faces.entrySet()) {
+                    JsonObject face = entry.getValue().getAsJsonObject();
+                    assertTrue(face.has("uv"), name + " の全面に明示uvが必要: " + entry.getKey());
+                    var uv = face.getAsJsonArray("uv");
+                    assertEquals(4, uv.size());
+                    for (int i = 0; i < 4; i++) {
+                        double v = uv.get(i).getAsDouble();
+                        assertTrue(v >= 0.0 && v <= 16.0, name + " uv範囲[0,16]: " + v);
+                    }
+                }
+            }
         }
     }
 }

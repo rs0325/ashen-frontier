@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "ashen_frontier:block/wooden_crate_top",
+    "bottom": "ashen_frontier:block/wooden_crate_top",
+    "side": "ashen_frontier:block/wooden_crate_side"
+  }
+}

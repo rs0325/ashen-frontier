@@ -138,6 +138,8 @@ JA_NAMES: Dict[str, str] = {
     "small_wooden_gear": "木製小歯車",
     "large_wooden_gear": "木製大歯車",
     "wooden_pulley": "木製プーリー",
+    "waterwheel": "木製水車",
+    "windmill": "帆布風車",
 }
 
 
@@ -301,6 +303,77 @@ def make_wooden_pulley_icon() -> Image.Image:
         decorator=lambda x, y, dist, ch: "1" if 4.0 <= dist <= 5.0 else ch,
     )
     return render_grid(grid, WOOD_PAL)
+
+
+def make_waterwheel_icon() -> Image.Image:
+    # 8-paddle wooden waterwheel silhouette (1px transparent margin)
+    grid = [
+        "................",
+        "......oooo......",
+        "....oo5432kk....",
+        "...o44332211k...",
+        "..o54o3221k21k..",
+        "..o432o43k111k..",
+        ".o543o4321k111k.",
+        ".o43223kk11111k.",
+        ".o33212kk11111k.",
+        ".o321k2111k111k.",
+        "..o211k11k111k..",
+        "..o21k1111k11k..",
+        "...k11111111k...",
+        "....kk1111kk....",
+        "......kkkk......",
+        "................",
+    ]
+    return render_grid(grid, WOOD_PAL)
+
+
+def make_windmill_icon() -> Image.Image:
+    # 4-blade canvas sail windmill on wooden spars (1px transparent margin)
+    grid = [
+        "................",
+        ".oooo...........",
+        ".o443o.....ooo..",
+        "..o433o...o432k.",
+        "..o3322o.o432k..",
+        "...o3221o332k...",
+        "....oo2132kk....",
+        ".....o3221k.....",
+        ".....o2111k.....",
+        "....oo2112kk....",
+        "...o432o1211k...",
+        "..o432o.o1111k..",
+        ".o432o...o1111k.",
+        "..ooo.....k111k.",
+        "...........kkkk.",
+        "................",
+    ]
+    sail_pal: Dict[str, RGB] = {
+        "k": (0x32, 0x26, 0x1A),
+        "o": (0x54, 0x43, 0x2E),
+        "1": (0x78, 0x62, 0x44),
+        "2": (0x9C, 0x86, 0x62),
+        "3": (0xBE, 0xAA, 0x84),
+        "4": (0xD8, 0xC8, 0xA6),
+    }
+    return render_grid(grid, sail_pal)
+
+
+def make_block_windmill_sail() -> Image.Image:
+    img = Image.new("RGBA", (16, 16), (*CLOTH_BELT_PAL["3"], 255))
+    px = img.load()
+    for y in range(16):
+        for x in range(16):
+            if x == 0 or y == 0 or x == 15 or y == 15:
+                col = WOOD_PAL["o"] if (x == 0 or y == 0) else WOOD_PAL["k"]
+            elif x % 5 == 0 or y % 5 == 0:
+                col = CLOTH_BELT_PAL["2"]
+            elif (x + y) % 3 == 0:
+                col = CLOTH_BELT_PAL["4"]
+            else:
+                col = CLOTH_BELT_PAL["3"]
+            px[x, y] = (*col, 255)
+    return img
 
 
 def make_millstone_disc_icon() -> Image.Image:
@@ -548,6 +621,8 @@ def generate_all(sheet_out: Path | None) -> None:
         "small_wooden_gear": make_small_wooden_gear_icon(),
         "large_wooden_gear": make_large_wooden_gear_icon(),
         "wooden_pulley": make_wooden_pulley_icon(),
+        "waterwheel": make_waterwheel_icon(),
+        "windmill": make_windmill_icon(),
     }
 
     stats: Dict[str, Tuple[int, int, str]] = {}
@@ -572,6 +647,8 @@ def generate_all(sheet_out: Path | None) -> None:
         "wooden_pulley_side": make_block_wood_plank(LIGHT_WOOD_PAL, accent=CLOTH_BELT_PAL["3"], border=True, hole=False),
         "wooden_pulley_end": make_block_shaft_end(),
         "wooden_gear_side": make_block_wood_plank(LIGHT_WOOD_PAL, accent=WOOD_PAL["k"], border=True, hole=False),
+        "waterwheel_paddle": make_block_wood_plank(WOOD_PAL, accent=LIGHT_WOOD_PAL["4"], border=True, hole=False),
+        "windmill_sail": make_block_windmill_sail(),
         "millstone_top": make_block_millstone_top(),
         "millstone_bottom": make_block_millstone_top(),
         "millstone_side": make_block_millstone_side(),
@@ -593,7 +670,7 @@ def generate_all(sheet_out: Path | None) -> None:
         item_sprites,
         stats,
         PREVIEW_PATH,
-        title="Ashen Frontier Kinetics (#249/#253) 16x16 Item Icons",
+        title="Ashen Frontier Kinetics (#249/#252/#253) 16x16 Item Icons",
         cols=4,
         ja_names=JA_NAMES,
     )

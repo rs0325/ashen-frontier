@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BLB",
+    "CSC",
+    "BLB"
+  ],
+  "key": {
+    "B": {
+      "item": "ashen_frontier:timber_board"
+    },
+    "L": {
+      "item": "minecraft:oak_log"
+    },
+    "C": {
+      "item": "ashen_frontier:cordage"
+    },
+    "S": {
+      "item": "ashen_frontier:wooden_shaft"
+    }
+  },
+  "result": {
+    "id": "ashen_frontier:waterwheel",
+    "count": 1
+  }
+}

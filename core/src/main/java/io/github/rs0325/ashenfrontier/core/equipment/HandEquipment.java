@@ -70,9 +70,13 @@ public final class HandEquipment {
 
     /** サーバー権威で手部位装備を設定し、本人クライアントへ同期する。 */
     public static void set(ServerPlayer player, ItemStack stack) {
+        ItemStack previous = player.getData(ATTACHMENT.get()).copy();
         ItemStack stored = stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1);
         player.setData(ATTACHMENT.get(), stored);
         sync(player);
+        if (!ItemStack.isSameItemSameComponents(previous, stored)) {
+            NeoForge.EVENT_BUS.post(new HandEquipmentChangedEvent(player, previous, stored.copy()));
+        }
     }
 
     /** サーバー権威で手部位装備を空にする。 */

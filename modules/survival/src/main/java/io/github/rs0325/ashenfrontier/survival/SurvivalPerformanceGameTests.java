@@ -1,8 +1,13 @@
 package io.github.rs0325.ashenfrontier.survival;
 
+import io.github.rs0325.ashenfrontier.core.AshenFrontierCore;
+import io.github.rs0325.ashenfrontier.core.equipment.HandEquipment;
 import java.util.ArrayList;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -15,7 +20,16 @@ public final class SurvivalPerformanceGameTests {
         String measurement="physiology_weather_rooms_stations";
         try {
             io.github.rs0325.ashenfrontier.climate.EnvironmentPerformanceGameTests.runWorkload(h,(level,players)->{
-                if(people.isEmpty())for(int n=0;n<4;n++)people.add(new SurvivalGameTests.Person(level,players.get(n).blockPosition(),"load124_"+n));
+                if(people.isEmpty())for(int n=0;n<4;n++) {
+                    var person=new SurvivalGameTests.Person(level,players.get(n).blockPosition(),"load124_"+n);
+                    person.player.setItemSlot(EquipmentSlot.HEAD,new ItemStack(BuiltInRegistries.ITEM.get(AshenFrontierCore.id("padded_hood"))));
+                    person.player.setItemSlot(EquipmentSlot.CHEST,new ItemStack(BuiltInRegistries.ITEM.get(AshenFrontierCore.id("padded_work_coat"))));
+                    person.player.setItemSlot(EquipmentSlot.LEGS,new ItemStack(BuiltInRegistries.ITEM.get(AshenFrontierCore.id("padded_trousers"))));
+                    person.player.setItemSlot(EquipmentSlot.FEET,new ItemStack(BuiltInRegistries.ITEM.get(AshenFrontierCore.id("work_boots"))));
+                    HandEquipment.set(person.player,new ItemStack(BuiltInRegistries.ITEM.get(AshenFrontierCore.id("protective_gloves"))));
+                    person.runtime.onEquipmentChanged();
+                    people.add(person);
+                }
                 long bodyStart=System.nanoTime();
                 long deadline=bodyStart+Math.min(100_000,io.github.rs0325.ashenfrontier.core.environment.EnvironmentBudget.remaining(level));
                 if(level.getGameTime()==2500)for(var person:people) {
