@@ -1,8 +1,9 @@
 package io.github.rs0325.ashenfrontier.survival;
 
+import io.github.rs0325.ashenfrontier.core.equipment.EquipmentProtection;
+import io.github.rs0325.ashenfrontier.core.equipment.EquipmentProtection.Piece;
+import io.github.rs0325.ashenfrontier.core.equipment.EquipmentProtection.Slot;
 import io.github.rs0325.ashenfrontier.core.equipment.EquipmentWear;
-import io.github.rs0325.ashenfrontier.survival.EquipmentProtection.Piece;
-import io.github.rs0325.ashenfrontier.survival.EquipmentProtection.Slot;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

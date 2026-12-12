@@ -9,7 +9,12 @@ import io.github.rs0325.ashenfrontier.core.catalog.NatureContent;
 import io.github.rs0325.ashenfrontier.core.catalog.NatureProperties;
 import io.github.rs0325.ashenfrontier.core.catalog.RelicContent;
 import io.github.rs0325.ashenfrontier.core.equipment.EquipmentProfile;
+import io.github.rs0325.ashenfrontier.core.equipment.EquipmentProtection;
 import io.github.rs0325.ashenfrontier.core.equipment.HandEquipment;
+import io.github.rs0325.ashenfrontier.core.equipment.HandEquipmentAction;
+import io.netty.buffer.Unpooled;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.neoforged.neoforge.network.connection.ConnectionType;
 import io.github.rs0325.ashenfrontier.core.recipe.CommonRecipe;
 import io.github.rs0325.ashenfrontier.core.recipe.ProcessingStation;
 import io.github.rs0325.ashenfrontier.core.research.ResearchManager;
@@ -27,6 +32,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.CreativeModeTab;
@@ -521,6 +527,121 @@ public class ArmoryGameTests {
             if (stack.is(item)) return stack;
         }
         return ItemStack.EMPTY;
+    }
+
+    @GameTest(template = "empty", templateNamespace = AshenFrontierArmory.MOD_ID)
+    public static void handEquipmentActionEquipSwapUnequipFullRejectAndSync(GameTestHelper helper) {
+        var level = helper.getLevel();
+        // パケット STREAM_CODEC 往復確認（装着スロット・取り外しスロット）
+        for (int slot : new int[]{0, 12, 40, HandEquipmentAction.UNEQUIP_SLOT}) {
+            var buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), level.registryAccess(), ConnectionType.NEOFORGE);
+            HandEquipmentAction original = new HandEquipmentAction(slot);
+            HandEquipmentAction.STREAM_CODEC.encode(buf, original);
+            HandEquipmentAction decoded = HandEquipmentAction.STREAM_CODEC.decode(buf);
+            check(original.equals(decoded), "HandEquipmentAction STREAM_CODEC 往復一致: slot=" + slot);
+        }
+
+        ServerPlayer player = fakePlayer(helper, "armory_hand_action");
+        // 1. 非手袋アイテム・不正スロットはサーバー側で拒否される
+        player.getInventory().setItem(0, RelicContent.item("work_jacket").getDefaultInstance());
+        player.getInventory().setItem(1, new ItemStack(Items.STICK));
+        check(HandEquipmentAction.apply(player, 0) == HandEquipmentAction.ActionResult.REJECTED_INVALID,
+                "胴装備（非手袋）のHANDS装着要求は拒否される");
+        check(HandEquipmentAction.apply(player, 1) == HandEquipmentAction.ActionResult.REJECTED_INVALID,
+                "バニラアイテムのHANDS装着要求は拒否される");
+        check(HandEquipmentAction.apply(player, -2) == HandEquipmentAction.ActionResult.REJECTED_INVALID,
+                "不正な負スロット番号は拒否される");
+        check(HandEquipmentAction.apply(player, 99) == HandEquipmentAction.ActionResult.REJECTED_INVALID,
+                "範囲外スロット番号は拒否される");
+        check(HandEquipment.get(player).isEmpty(), "拒否後にHANDS枠は空のまま");
+
+        // 2. インベントリ内手袋のサーバー権威装着と防護サマリ反映
+        player.getInventory().setItem(2, ArmoryContent.item("fiber_gloves").getDefaultInstance());
+        check(HandEquipmentAction.apply(player, 2) == HandEquipmentAction.ActionResult.EQUIPPED,
+                "インベントリ内手袋の装着が成功する");
+        check(HandEquipment.get(player).is(ArmoryContent.item("fiber_gloves")), "HANDS枠へ繊維の手袋が装着される");
+        check(player.getInventory().getItem(2).isEmpty(), "装着元スロットが空になる");
+        EquipmentProtection afterEquip = EquipmentProtection.fromPlayer(player);
+        check(Math.abs(afterEquip.handContactReduction() - 0.60) < 1e-6, "手接触感染軽減60%が反映される");
+        check(Math.abs(afterEquip.totalClo(false) - 1.03) < 1e-6, "常着1.00 + 繊維手袋0.03 = 1.03 clo");
+
+        // 3. インベントリ満杯時の取り外し拒否（アイテム保全）
+        for (int i = 0; i < player.getInventory().items.size(); i++) {
+            player.getInventory().setItem(i, new ItemStack(Items.COBBLESTONE, 1));
+        }
+        check(HandEquipmentAction.apply(player, HandEquipmentAction.UNEQUIP_SLOT) == HandEquipmentAction.ActionResult.REJECTED_FULL,
+                "インベントリ満杯時の取り外しは拒否される");
+        check(HandEquipment.get(player).is(ArmoryContent.item("fiber_gloves")),
+                "満杯拒否時にHANDS装備が消失せず保持される");
+
+        // 4. インベントリ満杯時でも別手袋との交換は安全に成立しアイテム消失しない
+        ItemStack relicGloves = RelicContent.item("protective_gloves").getDefaultInstance();
+        relicGloves.set(ItemProperties.WEAR, ItemProperties.Wear.of(180, 240)); // 75%損耗（性能50%）
+        player.getInventory().setItem(5, relicGloves);
+        check(HandEquipmentAction.apply(player, 5) == HandEquipmentAction.ActionResult.SWAPPED,
+                "満杯時でも別手袋との交換が成功する");
+        check(HandEquipment.get(player).is(RelicContent.item("protective_gloves")), "HANDS枠が保護手袋へ切り替わる");
+        check(player.getInventory().getItem(5).is(ArmoryContent.item("fiber_gloves")),
+                "元の繊維の手袋が交換元スロットへ安全に戻る");
+        EquipmentProtection wornProtection = EquipmentProtection.fromPlayer(player);
+        check(Math.abs(wornProtection.handContactReduction() - 0.45) < 1e-6,
+                "75%損耗の保護手袋は手接触軽減が50%の45%へ低下する");
+
+        // 5. 空き枠を作ってからの取り外し成功
+        player.getInventory().setItem(0, ItemStack.EMPTY);
+        check(HandEquipmentAction.apply(player, HandEquipmentAction.UNEQUIP_SLOT) == HandEquipmentAction.ActionResult.UNEQUIPPED,
+                "空き枠があれば取り外しが成功する");
+        check(HandEquipment.get(player).isEmpty(), "取り外し後にHANDS枠が空になる");
+        check(player.getInventory().getItem(0).is(RelicContent.item("protective_gloves")),
+                "取り外した保護手袋が空き枠へ戻る");
+        EquipmentProtection afterUnequip = EquipmentProtection.fromPlayer(player);
+        check(Math.abs(afterUnequip.totalClo(false) - 1.00) < 1e-6 && afterUnequip.handContactReduction() == 0.0,
+                "取り外し後は常着1.00 clo・手接触軽減0%へ戻る");
+
+        // 6. オフハンド（SLOT_OFFHAND=40）からの装着および交換
+        int offhandSlot = Inventory.SLOT_OFFHAND;
+        player.getInventory().setItem(offhandSlot, ArmoryContent.item("fiber_gloves").getDefaultInstance());
+        check(HandEquipmentAction.apply(player, offhandSlot) == HandEquipmentAction.ActionResult.EQUIPPED,
+                "オフハンドの手袋装着が成功する");
+        check(HandEquipment.get(player).is(ArmoryContent.item("fiber_gloves"))
+                && player.getInventory().getItem(offhandSlot).isEmpty(),
+                "オフハンド装着後はHANDS枠に入りオフハンドは空になる");
+
+        player.getInventory().setItem(offhandSlot, RelicContent.item("protective_gloves").getDefaultInstance());
+        check(HandEquipmentAction.apply(player, offhandSlot) == HandEquipmentAction.ActionResult.SWAPPED,
+                "オフハンドの手袋との交換が成功する");
+        check(HandEquipment.get(player).is(RelicContent.item("protective_gloves"))
+                && player.getInventory().getItem(offhandSlot).is(ArmoryContent.item("fiber_gloves")),
+                "オフハンド交換後に元の手袋がオフハンドへ戻る");
+
+        // 7. 複数スタック手袋（コマンド等）装着時は1個だけ消費して残りを維持
+        HandEquipment.clear(player);
+        ItemStack stackedGloves = ArmoryContent.item("fiber_gloves").getDefaultInstance();
+        stackedGloves.setCount(2);
+        player.getInventory().setItem(3, stackedGloves);
+        check(HandEquipmentAction.apply(player, 3) == HandEquipmentAction.ActionResult.EQUIPPED,
+                "複数スタック手袋の装着が成功する");
+        check(HandEquipment.get(player).is(ArmoryContent.item("fiber_gloves"))
+                && player.getInventory().getItem(3).getCount() == 1,
+                "複数スタック手袋は1個だけ装着され残り1個が維持される");
+
+        // 8. スペクテイター・死亡中はサーバー側で拒否される
+        player.setGameMode(GameType.SPECTATOR);
+        check(HandEquipmentAction.apply(player, HandEquipmentAction.UNEQUIP_SLOT) == HandEquipmentAction.ActionResult.REJECTED_INVALID,
+                "スペクテイター中の取り外し要求は拒否される");
+        check(HandEquipmentAction.apply(player, 3) == HandEquipmentAction.ActionResult.REJECTED_INVALID,
+                "スペクテイター中の交換要求は拒否される");
+        player.setGameMode(GameType.SURVIVAL);
+
+        player.setHealth(0.0f);
+        check(HandEquipmentAction.apply(player, HandEquipmentAction.UNEQUIP_SLOT) == HandEquipmentAction.ActionResult.REJECTED_INVALID,
+                "死亡中（!isAlive）の取り外し要求は拒否される");
+        check(HandEquipmentAction.apply(player, 3) == HandEquipmentAction.ActionResult.REJECTED_INVALID,
+                "死亡中（!isAlive）の交換要求は拒否される");
+        check(HandEquipment.get(player).is(ArmoryContent.item("fiber_gloves")),
+                "拒否後もHANDS枠の手袋が保持される");
+
+        helper.succeed();
     }
 
     private static void check(boolean value, String message) {

@@ -41,6 +41,7 @@ final class SurvivalStatusMapper {
                 update.heavyInjury(),
                 update.washed(),
                 update.bandaged(),
+                update.wet(),
                 entries);
     }
 

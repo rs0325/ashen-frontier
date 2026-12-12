@@ -1,9 +1,6 @@
-package io.github.rs0325.ashenfrontier.survival;
+package io.github.rs0325.ashenfrontier.core.equipment;
 
 import io.github.rs0325.ashenfrontier.core.ItemProperties;
-import io.github.rs0325.ashenfrontier.core.equipment.EquipmentProfile;
-import io.github.rs0325.ashenfrontier.core.equipment.EquipmentWear;
-import io.github.rs0325.ashenfrontier.core.equipment.HandEquipment;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -15,7 +12,7 @@ import java.util.List;
 
 /**
  * 5部位（HEAD/CHEST/LEGS/FEET/HANDS）の有効防護値を集約した不変スナップショット（SI単位）。
- * 装備変更・HANDS着脱・摩耗段階境界通過・ログイン時のみ再計算し、毎tick走査を避ける。
+ * 装備変更・HANDS着脱・摩耗段階境界通過・ログイン時および端末表示時のみ再計算し、毎tick走査を避ける。
  */
 public record EquipmentProtection(
         double extraThermalResistanceM2KW,
@@ -166,7 +163,7 @@ public record EquipmentProtection(
         );
     }
 
-    /** プレイヤーの現在5部位装備から集約防護値を計算する（イベント駆動時のみ呼ぶ）。 */
+    /** プレイヤーの現在5部位装備から集約防護値を計算する（イベント駆動時・端末描画時のみ呼ぶ）。 */
     public static EquipmentProtection fromPlayer(Player player) {
         var pieces = new ArrayList<Piece>(5);
         addSlotPiece(pieces, player.getItemBySlot(EquipmentSlot.HEAD), EquipmentProfile.Slot.HEAD);
@@ -190,12 +187,22 @@ public record EquipmentProtection(
         return Math.min(MAX_TOTAL_THERMAL_RESISTANCE, raw);
     }
 
+    /** 乾燥時の全身合計断熱値 [clo]（常着 1.00 clo を含む）。 */
+    public double totalClo(boolean sleeping) {
+        return dryThermalResistance(sleeping) / BASE_THERMAL_RESISTANCE;
+    }
+
     /** 熱抵抗重み付き直列和による合成水蒸気透過指数 i_m,eff ∈ (0, 0.45]。 */
     public double effectiveVaporPermeability(boolean sleeping) {
         double base = BASE_THERMAL_RESISTANCE + (sleeping ? BED_THERMAL_RESISTANCE : 0.0);
         double rawR = base + extraThermalResistanceM2KW;
         double vaporSum = base / BASE_VAPOR_PERMEABILITY + extraVaporResistanceTerm;
         return vaporSum <= 0.0 ? BASE_VAPOR_PERMEABILITY : rawR / vaporSum;
+    }
+
+    /** 直達日射遮蔽率（1 - s_solar）。 */
+    public double solarReduction() {
+        return Math.max(0.0, 1.0 - solarTransmittance);
     }
 
     /** 呼吸器粉じん・微粒子吸入の透過率 P_dust = 1 - η_dust。 */
@@ -215,7 +222,7 @@ public record EquipmentProtection(
         return Math.max(0.0, rawHp - reduced);
     }
 
-    CompoundTag save() {
+    public CompoundTag save() {
         var tag = new CompoundTag();
         tag.putDouble("thermal", extraThermalResistanceM2KW);
         tag.putDouble("vapor", extraVaporResistanceTerm);
@@ -231,7 +238,7 @@ public record EquipmentProtection(
         return tag;
     }
 
-    static EquipmentProtection load(CompoundTag tag) {
+    public static EquipmentProtection load(CompoundTag tag) {
         for (String key : new String[]{"thermal", "vapor", "rain", "solar", "dust", "cut", "fall", "fall_max", "wound", "bite", "hand"}) {
             if (!tag.contains(key, Tag.TAG_DOUBLE)) {
                 throw new IllegalArgumentException("装備防護保存の必須項目がありません: " + key);
