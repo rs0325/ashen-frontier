@@ -30,6 +30,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import java.util.HashSet;
@@ -242,8 +243,42 @@ class StructureConverterTest {
             }
         }
         if (lanterns < 20) return "シェルター照明数不足: " + lanterns;
-        // 経路の3B頭上と支持（全4回転）
+        // d5_exit気密扉（閉状態・素手開閉可能・上部閉塞）の回転後検証
+        var airlockDoors = new HashSet<BlockPos>();
+        var airlockLintels = new HashSet<BlockPos>();
+        var doorEntries = shelterJson.getAsJsonArray("d5_airlock_doors_xyz");
+        if (doorEntries == null || doorEntries.size() < 4) return "d5_exit気密扉定義が不足";
+        for (var entry : doorEntries) {
+            var p = entry.getAsJsonArray();
+            var worldLower = new BlockPos(p.get(0).getAsInt(), p.get(1).getAsInt(), p.get(2).getAsInt());
+            var lowerPos = net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.transform(
+                    worldLower.subtract(origin), net.minecraft.world.level.block.Mirror.NONE, rotation, BlockPos.ZERO);
+            var upperPos = lowerPos.above();
+            var lintelPos = lowerPos.above(2);
+            var lower = rotated.get(lowerPos);
+            var upper = rotated.get(upperPos);
+            var lintel = rotated.get(lintelPos);
+            if (lower == null || !(lower.getBlock() instanceof DoorBlock door) || !door.type().canOpenByHand()
+                    || lower.getValue(DoorBlock.OPEN) || lower.getValue(DoorBlock.HALF) != DoubleBlockHalf.LOWER) {
+                return "d5_exit気密扉の下段が不正: " + lowerPos + " " + lower;
+            }
+            if (upper == null || upper.getBlock() != lower.getBlock()
+                    || upper.getValue(DoorBlock.OPEN) || upper.getValue(DoorBlock.HALF) != DoubleBlockHalf.UPPER
+                    || upper.getValue(DoorBlock.FACING) != lower.getValue(DoorBlock.FACING)
+                    || upper.getValue(DoorBlock.HINGE) != lower.getValue(DoorBlock.HINGE)) {
+                return "d5_exit気密扉の上段が不正: " + upperPos + " " + upper;
+            }
+            if (lintel == null || lintel.isAir()
+                    || lintel.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, lintelPos).isEmpty()) {
+                return "d5_exit気密扉の上部隙間が未閉塞: " + lintelPos + " " + lintel;
+            }
+            airlockDoors.add(lowerPos);
+            airlockDoors.add(upperPos);
+            airlockLintels.add(lintelPos);
+        }
+        // 経路の3B頭上と支持（全4回転、d5_exit気密扉は素手開閉可能・頭上2.0B例外）
         for (var route : shelterJson.getAsJsonObject("routes_x_z_support_y").entrySet()) {
+            boolean isD5Exit = route.getKey().equals("d5_exit");
             for (var row : route.getValue().getAsJsonArray()) {
                 var pt = row.getAsJsonArray();
                 int rx = pt.get(0).getAsInt(), rz = pt.get(1).getAsInt();
@@ -280,6 +315,8 @@ class StructureConverterTest {
                                     var bp = new BlockPos(bx, by, bz);
                                     var st = rotated.get(bp);
                                     if (st == null) return "頭上3B空間に未内装地形: " + route.getKey() + " " + bp;
+                                    if (isD5Exit && airlockDoors.contains(bp) && st.getBlock() instanceof DoorBlock door && door.type().canOpenByHand()) continue;
+                                    if (isD5Exit && airlockLintels.contains(bp) && by >= sup + 2.0 - 1e-5) continue;
                                     for (var box : st.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, bp).toAabbs()) {
                                         if (box.move(bx, by, bz).intersects(body)) {
                                             return "頭上3B未満(" + st + "): " + route.getKey() + " " + bp + " sup=" + sup;

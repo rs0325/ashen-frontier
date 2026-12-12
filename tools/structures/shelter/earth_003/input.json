@@ -3,8 +3,8 @@
   "map_version": "earth_003",
   "facility": "ashen_frontier:facilities/spawn",
   "source_index": "../../../../modules/world/src/main/resources/data/ashen_frontier/structures/earth_002/index.json",
-  "source_index_sha256": "a1fb03ee6de5ca75d9bb6a54dce96bda82d2f3c11db8b1a9b02d2f5fffd31c1e",
-  "source_protection_sha256": "e27cb8255a73caa2de75c9204af9eac347e0678e124b49260d921ede62559619",
+  "source_index_sha256": "c556f481e8d5fef7ad2716fb62bcccb22c4fafd11fbf823f02feee1ed3a46345",
+  "source_protection_sha256": "59aa1ea0c58f425d60bad12f0cd7541f25e1154f7cb481de64c37fc426574e58",
   "terrain_manifest_sha256": "d57e28b44157ee120005419c84496922ee9b6e8028fbcaa5dc8a3487b3beb7a4",
   "shelter_bounds": [
     -6695,
@@ -68,33 +68,33 @@
     "earth_002_blocks": {
       "ashen_frontier:concrete_floor": 683,
       "ashen_frontier:reinforced_concrete_floor": 881,
-      "ashen_frontier:reinforced_concrete_wall": 457,
+      "ashen_frontier:reinforced_concrete_wall": 461,
       "ashen_frontier:weathered_concrete_slab": 256
     },
     "earth_003_blocks": {
       "ashen_frontier:concrete_floor": 637,
       "ashen_frontier:concrete_slab": 256,
       "ashen_frontier:reinforced_concrete_floor": 682,
-      "ashen_frontier:reinforced_concrete_wall": 1851
+      "ashen_frontier:reinforced_concrete_wall": 1843
     },
     "earth_002_recovery_items": {
       "ashen_frontier:concrete_floor": 683,
-      "ashen_frontier:reinforced_concrete_floor": 1338,
+      "ashen_frontier:reinforced_concrete_floor": 1342,
       "ashen_frontier:weathered_concrete_slab": 256
     },
     "earth_003_recovery_items": {
       "ashen_frontier:concrete_floor": 637,
       "ashen_frontier:concrete_slab": 256,
-      "ashen_frontier:reinforced_concrete_floor": 2533
+      "ashen_frontier:reinforced_concrete_floor": 2525
     },
     "delta_recovery_items": {
       "ashen_frontier:concrete_floor": -46,
       "ashen_frontier:concrete_slab": 256,
-      "ashen_frontier:reinforced_concrete_floor": 1195,
+      "ashen_frontier:reinforced_concrete_floor": 1183,
       "ashen_frontier:weathered_concrete_slab": -256
     },
-    "total_earth_002_items": 2277,
-    "total_earth_003_items": 3426
+    "total_earth_002_items": 2281,
+    "total_earth_003_items": 3418
   },
   "replacements": [
     {
@@ -14604,23 +14604,7 @@
       "xyz": [
         -6690,
         83,
-        -8219
-      ],
-      "to": "ashen_frontier:reinforced_concrete_wall"
-    },
-    {
-      "xyz": [
-        -6690,
-        83,
         -8218
-      ],
-      "to": "ashen_frontier:reinforced_concrete_wall"
-    },
-    {
-      "xyz": [
-        -6690,
-        83,
-        -8217
       ],
       "to": "ashen_frontier:reinforced_concrete_wall"
     },
@@ -14732,23 +14716,7 @@
       "xyz": [
         -6690,
         84,
-        -8219
-      ],
-      "to": "ashen_frontier:reinforced_concrete_wall"
-    },
-    {
-      "xyz": [
-        -6690,
-        84,
         -8218
-      ],
-      "to": "ashen_frontier:reinforced_concrete_wall"
-    },
-    {
-      "xyz": [
-        -6690,
-        84,
-        -8217
       ],
       "to": "ashen_frontier:reinforced_concrete_wall"
     },
@@ -14844,23 +14812,7 @@
       "xyz": [
         -6690,
         85,
-        -8219
-      ],
-      "to": "ashen_frontier:reinforced_concrete_wall"
-    },
-    {
-      "xyz": [
-        -6690,
-        85,
         -8218
-      ],
-      "to": "ashen_frontier:reinforced_concrete_wall"
-    },
-    {
-      "xyz": [
-        -6690,
-        85,
-        -8217
       ],
       "to": "ashen_frontier:reinforced_concrete_wall"
     },
@@ -17620,23 +17572,7 @@
       "xyz": [
         -6687,
         83,
-        -8219
-      ],
-      "to": "ashen_frontier:reinforced_concrete_wall"
-    },
-    {
-      "xyz": [
-        -6687,
-        83,
         -8218
-      ],
-      "to": "ashen_frontier:reinforced_concrete_wall"
-    },
-    {
-      "xyz": [
-        -6687,
-        83,
-        -8217
       ],
       "to": "ashen_frontier:reinforced_concrete_wall"
     },
@@ -17732,23 +17668,7 @@
       "xyz": [
         -6687,
         84,
-        -8219
-      ],
-      "to": "ashen_frontier:reinforced_concrete_wall"
-    },
-    {
-      "xyz": [
-        -6687,
-        84,
         -8218
-      ],
-      "to": "ashen_frontier:reinforced_concrete_wall"
-    },
-    {
-      "xyz": [
-        -6687,
-        84,
-        -8217
       ],
       "to": "ashen_frontier:reinforced_concrete_wall"
     },
@@ -17852,23 +17772,7 @@
       "xyz": [
         -6687,
         85,
-        -8219
-      ],
-      "to": "ashen_frontier:reinforced_concrete_wall"
-    },
-    {
-      "xyz": [
-        -6687,
-        85,
         -8218
-      ],
-      "to": "ashen_frontier:reinforced_concrete_wall"
-    },
-    {
-      "xyz": [
-        -6687,
-        85,
-        -8217
       ],
       "to": "ashen_frontier:reinforced_concrete_wall"
     },

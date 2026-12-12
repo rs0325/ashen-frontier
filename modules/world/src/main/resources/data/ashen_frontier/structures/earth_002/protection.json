@@ -23917,6 +23917,28 @@
           -6688,
           82,
           -8228
+        ],
+        "d5_airlock_doors_xyz": [
+          [
+            -6689,
+            83,
+            -8217
+          ],
+          [
+            -6688,
+            83,
+            -8217
+          ],
+          [
+            -6689,
+            83,
+            -8219
+          ],
+          [
+            -6688,
+            83,
+            -8219
+          ]
         ]
       }
     }
@@ -24059,8 +24081,8 @@
       ],
       "block": "ashen_frontier:loose_pebble",
       "aim_xyz": [
-        -6668.8749,
-        105.4999,
+        -6668.6874,
+        105.0624,
         -8191.65
       ]
     },
@@ -24082,9 +24104,9 @@
       ],
       "block": "ashen_frontier:loose_pebble",
       "aim_xyz": [
-        -6666.3125,
-        104.4999,
-        -8188.5
+        -6666.40625,
+        104.0624,
+        -8188.40625
       ]
     },
     {
@@ -24105,9 +24127,9 @@
       ],
       "block": "ashen_frontier:loose_pebble",
       "aim_xyz": [
-        -6691.1251,
-        105.4999,
-        -8181.8749
+        -6691.3126,
+        105.0624,
+        -8181.6874
       ]
     },
     {
@@ -24118,19 +24140,19 @@
       ],
       "standing_x_z_support_y": [
         -6666.0,
-        -8192.0,
+        -8191.0,
         102.5
       ],
       "eye_xyz": [
         -6665.0,
         105.12,
-        -8190.35
+        -8189.35
       ],
       "block": "ashen_frontier:loose_pebble",
       "aim_xyz": [
-        -6661.6875,
-        103.4999,
-        -8188.3125
+        -6661.6874,
+        103.0624,
+        -8188.6874
       ]
     },
     {
@@ -24147,13 +24169,13 @@
       "eye_xyz": [
         -6689.65,
         105.62,
-        -8185.0
+        -8184.35
       ],
       "block": "ashen_frontier:loose_pebble",
       "aim_xyz": [
-        -6692.1251,
-        105.4999,
-        -8181.8749
+        -6692.3126,
+        105.0624,
+        -8181.6874
       ]
     },
     {
@@ -24163,20 +24185,20 @@
         -8182
       ],
       "standing_x_z_support_y": [
-        -6689.0,
+        -6690.0,
         -8187.0,
         103.0
       ],
       "eye_xyz": [
-        -6688.65,
+        -6689.65,
         105.62,
         -8185.35
       ],
       "block": "ashen_frontier:loose_pebble",
       "aim_xyz": [
-        -6690.1251,
-        105.4999,
-        -8181.8749
+        -6690.3126,
+        105.0624,
+        -8181.6874
       ]
     },
     {
@@ -24197,9 +24219,9 @@
       ],
       "block": "ashen_frontier:loose_pebble",
       "aim_xyz": [
-        -6674.1251,
-        105.4999,
-        -8188.8749
+        -6674.3126,
+        105.0624,
+        -8188.6874
       ]
     },
     {
@@ -24210,42 +24232,19 @@
       ],
       "standing_x_z_support_y": [
         -6666.0,
-        -8194.0,
-        103.0
+        -8193.0,
+        102.5
       ],
       "eye_xyz": [
         -6665.65,
-        105.62,
-        -8192.35
+        105.12,
+        -8191.35
       ],
       "block": "ashen_frontier:loose_pebble",
       "aim_xyz": [
-        -6662.8749,
-        104.4999,
-        -8189.8749
-      ]
-    },
-    {
-      "xyz": [
-        -6695,
-        105,
-        -8182
-      ],
-      "standing_x_z_support_y": [
-        -6691.0,
-        -8185.0,
-        103.0
-      ],
-      "eye_xyz": [
-        -6690.65,
-        105.62,
-        -8184.0
-      ],
-      "block": "ashen_frontier:loose_pebble",
-      "aim_xyz": [
-        -6694.1251,
-        105.4999,
-        -8181.8749
+        -6662.6874,
+        104.0624,
+        -8189.6874
       ]
     },
     {
@@ -24266,9 +24265,9 @@
       ],
       "block": "ashen_frontier:loose_pebble",
       "aim_xyz": [
-        -6661.6875,
-        104.4999,
-        -8189.6875
+        -6661.6874,
+        104.0624,
+        -8189.6874
       ]
     },
     {
@@ -24289,9 +24288,9 @@
       ],
       "block": "ashen_frontier:loose_pebble",
       "aim_xyz": [
-        -6673.1251,
-        105.4999,
-        -8188.8749
+        -6673.3126,
+        105.0624,
+        -8188.6874
       ]
     },
     {
@@ -24306,15 +24305,15 @@
         102.5
       ],
       "eye_xyz": [
-        -6665.65,
+        -6665.0,
         105.12,
         -8191.35
       ],
       "block": "ashen_frontier:loose_pebble",
       "aim_xyz": [
-        -6666.1251,
-        104.4999,
-        -8187.8749
+        -6666.3126,
+        104.0624,
+        -8187.6874
       ]
     },
     {
@@ -24335,9 +24334,9 @@
       ],
       "block": "ashen_frontier:loose_pebble",
       "aim_xyz": [
-        -6668.8749,
-        105.4999,
-        -8190.8749
+        -6668.6874,
+        105.0624,
+        -8190.6874
       ]
     },
     {
@@ -24358,9 +24357,9 @@
       ],
       "block": "ashen_frontier:loose_pebble",
       "aim_xyz": [
-        -6655.8749,
-        102.4999,
-        -8190.1251
+        -6655.6874,
+        102.0624,
+        -8190.3126
       ]
     },
     {
@@ -24381,9 +24380,9 @@
       ],
       "block": "ashen_frontier:loose_pebble",
       "aim_xyz": [
-        -6674.1251,
-        106.4999,
-        -8206.1251
+        -6674.3126,
+        106.0624,
+        -8206.3126
       ]
     },
     {
@@ -24393,20 +24392,20 @@
         -8186
       ],
       "standing_x_z_support_y": [
-        -6666.0,
-        -8191.0,
-        102.5
+        -6665.0,
+        -8190.0,
+        102.0
       ],
       "eye_xyz": [
-        -6665.0,
-        105.12,
-        -8189.35
+        -6664.0,
+        104.62,
+        -8188.35
       ],
       "block": "ashen_frontier:loose_pebble",
       "aim_xyz": [
-        -6665.1251,
-        103.4999,
-        -8185.8749
+        -6665.3126,
+        103.0624,
+        -8185.6874
       ]
     },
     {
@@ -25465,6 +25464,29 @@
         -6688.9999,
         104.9999,
         -8179.9999
+      ]
+    },
+    {
+      "xyz": [
+        -6695,
+        105,
+        -8182
+      ],
+      "standing_x_z_support_y": [
+        -6691.0,
+        -8185.0,
+        103.0
+      ],
+      "eye_xyz": [
+        -6690.65,
+        105.62,
+        -8183.35
+      ],
+      "block": "ashen_frontier:loose_pebble",
+      "aim_xyz": [
+        -6694.3126,
+        105.0624,
+        -8181.6874
       ]
     }
   ],
@@ -26758,7 +26780,7 @@
       ]
     }
   ],
-  "structures_index_sha256": "a1fb03ee6de5ca75d9bb6a54dce96bda82d2f3c11db8b1a9b02d2f5fffd31c1e",
+  "structures_index_sha256": "c556f481e8d5fef7ad2716fb62bcccb22c4fafd11fbf823f02feee1ed3a46345",
   "templates_sha256": {
     "ashen_frontier/structure/facilities/agriculture/0_0_0.nbt": "2514f100900e7e24c99d3b3b1123d1f8668a867c957c922b14f779dcbd31223a",
     "ashen_frontier/structure/facilities/agriculture/48_0_0.nbt": "85d5cce23573e705da89502a7dae7f33b08f598f670b5e4fb72cba3e61ef8422",
@@ -26775,7 +26797,7 @@
     "ashen_frontier/structure/facilities/industry/48_0_48.nbt": "d377dc344c3a08b7ba08a5b1075afa0b35d7f385928e1996ae574734ab0b21d2",
     "ashen_frontier/structure/facilities/mining/0_0_0.nbt": "8d429c8944703e139a2da643a0a75ece9ea0a4cb4ca70246026ad3bdd42b65c6",
     "ashen_frontier/structure/facilities/mining/48_0_0.nbt": "963d53f8d61cb15c04979a5040a810227c310251e86cc022a334491182a1c1c5",
-    "ashen_frontier/structure/facilities/spawn/0_0_0.nbt": "4005c60f003303b2386a4bf11e0ffb57b2533c4cde8f06fbb86750c3cba5780a",
+    "ashen_frontier/structure/facilities/spawn/0_0_0.nbt": "abb0310f7e43ed0f98c521453d154275021dfb6b0500e716f3187eae4437968a",
     "ashen_frontier/structure/facilities/spawn/0_0_48.nbt": "275fb90b17fd13b6ac47605afaf08b0d34cedd05434b7617afc8b6acc69a8cf0",
     "ashen_frontier_world/structure/ruins/apartment/side_collapse/0_0_0.nbt": "0649d0398aaf669e0d5009d0670679b9cc59f0f81e5fca2cac4205ac5d6aaa8f",
     "ashen_frontier_world/structure/ruins/barn/roof_floor_break/0_0_0.nbt": "934b50bbca5a6c109b5b0bcba991cf01d1256bd3a93b848d0769f025b9b30690",
