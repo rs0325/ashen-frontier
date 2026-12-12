@@ -11,15 +11,28 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.Level;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.DoubleSummaryStatistics;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /** 固定気候だけの読取りAPI。降水・屋内・換気を仮定したEnvironmentSampleは提供しない。 */
 public final class ClimateQuery {
     public record Interval(long startTick, long endTick, long ticksPerDay,
                            FixedClimate.Baseline endState) {}
+    private static final Set<ServerLevel> ISOLATED_TEST_LEVELS = Collections.newSetFromMap(new IdentityHashMap<>());
+
     private ClimateQuery() {}
+
+    static void registerTestLevel(ServerLevel level) {
+        ISOLATED_TEST_LEVELS.add(level);
+    }
+
+    static void unregisterTestLevel(ServerLevel level) {
+        ISOLATED_TEST_LEVELS.remove(level);
+    }
     /** 登録期限等へ既存の保存時計を渡す。未対応ワールドは空。 */
     public static java.util.OptionalDouble elapsedGameSeconds(ServerLevel level,long tick) {
         if(mapVersion(level).isEmpty())return java.util.OptionalDouble.empty();
@@ -30,6 +43,10 @@ public final class ClimateQuery {
 
     /** 固定マップoverworldだけに対応する。別次元・別生成器は空を返す。 */
     public static Optional<MapVersion> mapVersion(ServerLevel level) {
+        if (ISOLATED_TEST_LEVELS.contains(level)
+                && level.getChunkSource().getGenerator() instanceof FixedMapChunkGenerator generator) {
+            return Optional.of(generator.mapVersion());
+        }
         return mapVersion(level.dimension(), level.getChunkSource().getGenerator());
     }
 
