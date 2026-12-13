@@ -87,7 +87,10 @@ public final class RoomAir extends SavedData {
     private final ServerLevel level;
     private Outside outside;
     private java.util.function.LongSupplier outsideRevision;
-    private long sampleTick=-1,sampleOutsideRevision=-1;
+    private long sampleTick=-1,sampleOutsideRevision=-1,replayOutsideRevision=Long.MIN_VALUE;
+    private static final int REPLAY_CHECKPOINT_LIMIT=16;
+    private static final int COMPACTION_DEFER_LIMIT=RoomHistory.LIMIT*2;
+    private static final int REPLAY_FOCUS_BUDGET_CAP=1<<29;
     private record ReplayKey(int region,long tick) {}
     private final Map<ReplayKey,Snapshot> sampleMemo=new HashMap<>();
     private final Map<Long,List<Region>> dependents=new HashMap<>();
@@ -100,7 +103,14 @@ public final class RoomAir extends SavedData {
     private void invalidate(long anchor,long from,boolean instant,boolean changedAmount) {
         for(var r:dependents(anchor)) {
             r.inputRevision=-1;r.invalidations++;
-            if(changedAmount)r.checkpoints.tailMap(from,instant).clear();
+            if(changedAmount) {
+                if(!r.checkpoints.isEmpty())r.checkpoints.tailMap(from,instant).clear();
+                invalidateReplayCheckpoints(r,from,instant);
+                if(r.compactionSplitStalled&&r.compactionSplitTarget>=0&&from>=r.compactionSplitTarget)
+                    r.compactionSplitStalled=false;
+                if(r.compactionAnchor!=null&&(instant?r.compactionAnchor.getKey()>=from:r.compactionAnchor.getKey()>from))
+                    r.compactionAnchor=null;
+            }
             sampleMemo.keySet().removeIf(k->k.region==r.id&&(instant?k.tick>=from:k.tick>from));
             sampleCache.keySet().removeIf(k->(instant?k.tick>=from:k.tick>from)&&r.contains(k.position));
         }
@@ -160,8 +170,115 @@ public final class RoomAir extends SavedData {
     private record Stored(RoomPhysics.Amount amount, RoomPhysics.Amount exchange, Origin origin) {}
     private final Map<Long, Stored> displaced = new HashMap<>();
     private RoomHistory pending = new RoomHistory();
+    private static void clearReplayFocus(Region r) {
+        r.replayFocusTarget=Long.MAX_VALUE;
+        r.replayFocusCursor=-1;
+        r.replayFocusCurrent=false;
+        r.replayFocusIdle=0;
+        r.replayFocusMaxIdle=0;
+    }
+    private void completeReplayFocus(Region r,long tick) {
+        if(r.replayFocusCursor<0)return;
+        boolean exact=tick==r.replayFocusTarget;
+        boolean advancingNow=r.replayFocusCurrent&&tick==level.getGameTime()&&tick>=r.replayFocusTarget;
+        if(!exact&&!advancingNow)return;
+        int observedIdle=Math.max(r.replayFocusMaxIdle,r.replayFocusIdle);
+        int doubled=observedIdle>=REPLAY_FOCUS_BUDGET_CAP/2?REPLAY_FOCUS_BUDGET_CAP:observedIdle*2;
+        r.replayFocusBudget=Math.max(REPLAY_CHECKPOINT_LIMIT,Math.max(r.replayFocusBudget/2,doubled));
+        clearReplayFocus(r);
+    }
+    private void putReplayCheckpoint(Region r,long base,long cursor,long target,Snapshot snapshot) {
+        r.replaySplits++;
+        r.replayCheckpoints.put(cursor,snapshot);
+        if(r.replayOrder==null)r.replayOrder=new LinkedHashMap<>(32,0.75f,true);
+        r.replayOrder.put(cursor,Boolean.TRUE);
+        boolean isCurrent=target==level.getGameTime();
+        if(r.replayFocusCursor<0) {
+            r.replayFocusTarget=target;r.replayFocusCursor=cursor;r.replayFocusCurrent=isCurrent;
+            r.replayFocusIdle=0;r.replayFocusMaxIdle=0;
+        } else if((base==r.replayFocusCursor&&cursor<=r.replayFocusTarget)
+                ||(target==r.replayFocusTarget&&cursor>r.replayFocusCursor)
+                ||(r.replayFocusCurrent&&isCurrent&&base>=r.replayFocusCursor)) {
+            r.replayFocusCursor=cursor;
+            if(target<r.replayFocusTarget) { r.replayFocusTarget=target;r.replayFocusCurrent=isCurrent; }
+            else if(r.replayFocusCurrent&&isCurrent)r.replayFocusTarget=target;
+            if(r.replayFocusIdle>r.replayFocusMaxIdle)r.replayFocusMaxIdle=r.replayFocusIdle;
+            r.replayFocusIdle=0;
+        } else if(target<r.replayFocusTarget) {
+            r.replayFocusTarget=target;r.replayFocusCursor=cursor;r.replayFocusCurrent=isCurrent;
+            r.replayFocusIdle=0;r.replayFocusMaxIdle=0;
+        } else {
+            r.replayFocusIdle++;
+            if(r.replayFocusIdle>=r.replayFocusBudget) {
+                if(r.replayFocusBudget<REPLAY_FOCUS_BUDGET_CAP)r.replayFocusBudget*=2;
+                r.replayFocusTarget=target;r.replayFocusCursor=cursor;r.replayFocusCurrent=isCurrent;
+                r.replayFocusIdle=0;r.replayFocusMaxIdle=0;
+            }
+        }
+        while(r.replayCheckpoints.size()>REPLAY_CHECKPOINT_LIMIT) {
+            Long victim=null;
+            for(var key:r.replayOrder.keySet()) {
+                if(key!=cursor&&key!=r.replayFocusCursor) { victim=key;break; }
+            }
+            if(victim==null)break;
+            r.replayOrder.remove(victim);
+            r.replayCheckpoints.remove(victim);
+        }
+    }
+    private static void invalidateReplayCheckpoints(Region r,long from,boolean instant) {
+        if(r.compactionSplitCursor>=0&&(instant?r.compactionSplitCursor>=from:r.compactionSplitCursor>from)) {
+            r.compactionSplitCursor=-1;
+            r.compactionSplitStalled=true;
+        }
+        if(r.replayCheckpoints.isEmpty())return;
+        var stale=r.replayCheckpoints.tailMap(from,instant);
+        if(stale.isEmpty())return;
+        if(r.replayOrder!=null)for(var key:stale.keySet())r.replayOrder.remove(key);
+        if(r.replayFocusCursor>=0&&(instant?r.replayFocusCursor>=from:r.replayFocusCursor>from))clearReplayFocus(r);
+        stale.clear();
+    }
+    private static void invalidateBefore(Region r,long boundary) {
+        if(!r.checkpoints.isEmpty())r.checkpoints.headMap(boundary,false).clear();
+        if(!r.replayCheckpoints.isEmpty()) {
+            var stale=r.replayCheckpoints.headMap(boundary,false);
+            if(!stale.isEmpty()) {
+                if(r.replayOrder!=null)for(var key:stale.keySet())r.replayOrder.remove(key);
+                if(r.replayFocusCursor>=0&&r.replayFocusCursor<boundary)clearReplayFocus(r);
+                stale.clear();
+            }
+        }
+        if(r.compactionSplitCursor>=0&&r.compactionSplitCursor<boundary) {
+            r.compactionSplitCursor=-1;
+            r.compactionSplitTarget=-1;
+            r.compactionSplitStalled=false;
+        }
+        if(r.compactionAnchor!=null&&r.compactionAnchor.getKey()<boundary)r.compactionAnchor=null;
+    }
+    private static void clearReplayCheckpoints(Region r) {
+        if(!r.replayCheckpoints.isEmpty())r.replayCheckpoints.clear();
+        if(r.replayOrder!=null)r.replayOrder.clear();
+        clearReplayFocus(r);
+        r.replayFocusBudget=REPLAY_CHECKPOINT_LIMIT;
+        r.compactionSplitCursor=-1;
+        r.compactionSplitTarget=-1;
+        r.compactionSplitStalled=false;
+    }
+    private static void clearCheckpoints(Region r) {
+        r.checkpoints.clear();
+        clearReplayCheckpoints(r);
+        r.compactionAnchor=null;
+    }
+    private void syncOutsideRevision() {
+        if(outsideRevision==null)return;
+        long version=outsideRevision.getAsLong();
+        if(replayOutsideRevision!=version) {
+            if(replayOutsideRevision!=Long.MIN_VALUE)for(var r:regions)clearReplayCheckpoints(r);
+            replayOutsideRevision=version;
+        }
+    }
+
     private boolean flattening;
-    private long compactingAt=-1,compactingBoundary=-1;
+    private long compactingAt=-1;
     private final Map<Long,Long> generalSearches=new HashMap<>();
     private long preparingBytes;
     private final java.util.ArrayDeque<RoomRetention.Key> releases=new java.util.ArrayDeque<>();
@@ -189,6 +306,19 @@ public final class RoomAir extends SavedData {
         final Set<Long> retainedPositions = new HashSet<>();
         final Set<ChunkPos> chunks;
         final NavigableMap<Long, Snapshot> checkpoints = new TreeMap<>();
+        final NavigableMap<Long, Snapshot> replayCheckpoints = new TreeMap<>();
+        LinkedHashMap<Long, Boolean> replayOrder;
+        long replayFocusTarget = Long.MAX_VALUE;
+        long replayFocusCursor = -1;
+        boolean replayFocusCurrent;
+        int replayFocusIdle;
+        int replayFocusMaxIdle;
+        int replayFocusBudget = REPLAY_CHECKPOINT_LIMIT;
+        int replaySplits;
+        long compactionSplitCursor = -1;
+        long compactionSplitTarget = -1;
+        boolean compactionSplitStalled;
+        Map.Entry<Long, Snapshot> compactionAnchor;
         final long[] portals;
         boolean ready;
         RoomPast.Model pastModel;
@@ -265,8 +395,14 @@ public final class RoomAir extends SavedData {
 
     /** 確定済み屋外応答の破棄・変更で進む版がある場合だけ、同tickの純再生を再利用する。追記は既存値を変えない。 */
     public void outside(Outside provider,java.util.function.LongSupplier revision) {
-        clearSamples();outsideRevision=revision;
-        if (outside != null) regions.forEach(r -> r.checkpoints.clear());
+        clearSamples();outsideRevision=revision;replayOutsideRevision=Long.MIN_VALUE;
+        for(var r:regions) {
+            clearReplayCheckpoints(r);
+            if(outside!=null) {
+                r.checkpoints.clear();
+                r.compactionAnchor=null;
+            }
+        }
         outside = provider;
         if (provider != null) { refreshPast(); flushPending(); }
     }
@@ -294,8 +430,11 @@ public final class RoomAir extends SavedData {
                 if(created&&retention.leases.size()==16385)com.mojang.logging.LogUtils.getLogger().warn("C06の保持登録が注意目安16384件を超えました。受付は継続します");
                 if(created) {
                     sample(event.position(),level.getGameTime());
-                    var region=latest(event.position().asLong());
-                    if(region!=null&&region.to==Long.MAX_VALUE)region.retainedPositions.add(event.position().asLong());
+                    long cell=event.position().asLong();
+                    for(var region:byChunk.getOrDefault(chunk(cell),List.of())) {
+                        if(region.ready&&region.contains(cell)&&(region.to==Long.MAX_VALUE||region.to>event.from()))
+                            region.retainedPositions.add(cell);
+                    }
                 }
                 event.provide(true);
             }
@@ -681,35 +820,109 @@ public final class RoomAir extends SavedData {
             } else {
                 invalidate(owner.anchor,a,a==b,part.heatJ()!=0||part.coMol()!=0||part.co2Mol()!=0||part.oxygenMol()!=0);
                 history.append(new RoomHistory.Entry(owner.anchor, a, b, part));
-                if (history.retainedCount() > RoomHistory.LIMIT) {
-                    if(compactingAt<0)compactingAt=level.getGameTime();
-                    compactingBoundary=history.compactionBoundary();
-                    var positions=new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
-                    for(var entry:history.entries())positions.add(entry.position());
-                    var affectedRooms=regions.stream().filter(r->r.from<=retentionFrontier(r)
-                            &&positions.longStream().anyMatch(r::receives)).toList();
-                    var observed = new HashMap<Integer, Snapshot>();
-                    var memo = new HashMap<ReplayKey, Snapshot>();
-                    for (var r : affectedRooms)
-                        simulate(r,retentionFrontier(r),memo).ifPresent(value->observed.put(r.id,value));
-                    if(observed.size()!=affectedRooms.size())continue;
-                    clearSamples();history.compactIfNeeded();
-                    for (var r : regions) {
-                        r.checkpoints.clear();
-                        var value = observed.get(r.id);
-                        if (value != null) commit(r,retentionFrontier(r),value);
-                    }
-                    compactingAt=-1;compactingBoundary=-1;
-                }
+                if (history.retainedCount() > RoomHistory.LIMIT) compactHistory(false);
             }
+        }
+    }
+
+    private void compactHistory(boolean force) {
+        boolean forcing=force||history.retainedCount()>=COMPACTION_DEFER_LIMIT;
+        boolean previousFlattening=flattening;
+        if(forcing)flattening=true;
+        try {
+            while(history.retainedCount()>RoomHistory.LIMIT) {
+                if(!forcing&&history.retainedCount()>=COMPACTION_DEFER_LIMIT) {
+                    forcing=true;
+                    flattening=true;
+                }
+                if(compactingAt<0)compactingAt=level.getGameTime();
+                long cut=history.compactionBoundary();
+                var compactedPositions=new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+                for(var entry:history.cumulative())compactedPositions.add(entry.position());
+                for(var entry:history.recent())if(entry.from()<cut||entry.to()<=cut)compactedPositions.add(entry.position());
+                var affected=new ArrayList<Region>();
+                var toObserve=new ArrayList<Region>();
+                var targets=new HashMap<Integer,Long>();
+                long now=level.getGameTime();
+                for(var r:regions) {
+                    if(!compactedPositions.longStream().anyMatch(r::receives))continue;
+                    affected.add(r);
+                    if(r.committed!=null&&r.committed.getKey()>=cut)continue;
+                    long cap=Math.min(now,r.to);
+                    long frontier=retentionFrontier(r);
+                    long anchorTick=Math.min(cut,cap);
+                    long target;
+                    if(r.from>anchorTick) {
+                        if(r.replayFrom>=cut||r.from>cap)continue;
+                        target=frontier>=r.from?frontier:r.from;
+                    } else {
+                        target=frontier>=cut&&frontier>=r.from?frontier:anchorTick;
+                    }
+                    targets.put(r.id,target);
+                    toObserve.add(r);
+                }
+                if(!forcing&&outside!=null) {
+                    boolean anyStalled=false;
+                    for(var r:toObserve) {
+                        if(r.compactionSplitStalled) { anyStalled=true;break; }
+                    }
+                    if(anyStalled)return;
+                }
+                var observed=new HashMap<Integer,Snapshot>();
+                var memo=new HashMap<ReplayKey,Snapshot>();
+                if(outside!=null) {
+                    for(var r:toObserve) {
+                        long target=targets.get(r.id);
+                        int beforeSplits=r.replaySplits;
+                        var value=simulate(r,target,memo);
+                        if(value.isPresent()) {
+                            observed.put(r.id,value.get());
+                            r.compactionSplitCursor=-1;
+                            r.compactionSplitTarget=-1;
+                            r.compactionSplitStalled=false;
+                        } else if(r.replaySplits!=beforeSplits) {
+                            var floor=r.replayCheckpoints.floorKey(target);
+                            r.compactionSplitCursor=floor!=null?floor:-1;
+                            r.compactionSplitTarget=target;
+                            r.compactionSplitStalled=false;
+                        }
+                    }
+                }
+                if(observed.size()!=toObserve.size()&&!forcing) {
+                    if(outside!=null)return;
+                }
+                clearSamples();history.compactIfNeeded();
+                for(var r:affected) {
+                    r.compactionSplitCursor=-1;
+                    r.compactionSplitTarget=-1;
+                    r.compactionSplitStalled=false;
+                    var value=observed.get(r.id);
+                    if(value!=null) {
+                        long frontier=retentionFrontier(r);
+                        long target=targets.get(r.id);
+                        if(frontier>=cut&&frontier>=target&&frontier>=r.from
+                                &&(r.committed==null||frontier>=r.committed.getKey())) {
+                            commit(r,frontier,value);
+                        } else {
+                            invalidateBefore(r,target);
+                            r.compactionAnchor=Map.entry(target,value);
+                            if(r.checkpoints.isEmpty())r.checkpoints.put(target,value);
+                        }
+                    } else {
+                        invalidateBefore(r,cut);
+                    }
+                }
+                compactingAt=-1;
+            }
+        } finally {
+            flattening=previousFlattening;
         }
     }
 
     private long retentionFrontier(Region room) {
         long through=Math.min(compactingAt>=0?compactingAt:level.getGameTime(),room.to);
         for(long cell:room.retainedPositions)through=Math.min(through,retention.minimum(cell));
-        long compacted=Math.min(compactingBoundary,Math.min(level.getGameTime(),room.to));
-        return Math.max(room.from,Math.max(through,compacted));
+        return through;
     }
 
     private boolean projectPast(BlockPos pos, long from, long to, RoomPhysics.Amount input) {
@@ -779,7 +992,7 @@ public final class RoomAir extends SavedData {
 
     private void commit(Region r, long tick, Snapshot snapshot) {
         r.committed = Map.entry(tick, snapshot);
-        r.checkpoints.clear();
+        clearCheckpoints(r);
     }
 
     private void refreshPast() {
@@ -823,13 +1036,32 @@ public final class RoomAir extends SavedData {
         var key = new ReplayKey(r.id,tick);
         if (memo.containsKey(key)) {r.memoHits++;return Optional.of(memo.get(key));}
         r.memoMisses++;
+        syncOutsideRevision();
         var checkpoint = r.checkpoints.floorEntry(tick);
+        boolean usedReplayCheckpoint = false;
+        if (!r.replayCheckpoints.isEmpty()) {
+            var replayCheckpoint = r.replayCheckpoints.floorEntry(tick);
+            if (replayCheckpoint != null && (checkpoint == null || replayCheckpoint.getKey() > checkpoint.getKey())) {
+                checkpoint = replayCheckpoint;
+                usedReplayCheckpoint = true;
+            }
+        }
+        if (r.compactionAnchor != null && r.compactionAnchor.getKey() <= tick
+                && (checkpoint == null || r.compactionAnchor.getKey() >= checkpoint.getKey())) {
+            checkpoint = r.compactionAnchor;
+            usedReplayCheckpoint = false;
+        }
         if (r.committed != null && r.committed.getKey() <= tick
-                && (checkpoint == null || checkpoint.getKey() <= r.committed.getKey())) checkpoint = r.committed;
+                && (checkpoint == null || checkpoint.getKey() <= r.committed.getKey())) {
+            checkpoint = r.committed;
+            usedReplayCheckpoint = false;
+        }
+        if (usedReplayCheckpoint && r.replayOrder != null) r.replayOrder.get(checkpoint.getKey());
         long base = checkpoint == null ? r.replayFrom : checkpoint.getKey();
         var rows = boundary(BlockPos.of(r.cells[0]), base, tick);
         if (rows.isEmpty()) return Optional.empty();
         if(replayEnabled&&checkpoint!=null&&base==tick) {
+            completeReplayFocus(r,tick);
             memo.put(key,checkpoint.getValue());return Optional.of(checkpoint.getValue());
         }
         RoomPhysics.State state;
@@ -908,7 +1140,7 @@ public final class RoomAir extends SavedData {
                 if(instant!=null)state=RoomPhysics.inject(state,out,r.cells.length,r.walls,instant);
                 if(recovered!=null)exchanged=RoomHistory.plus(exchanged,recovered);
                 if(terminal)break;
-                r.checkpoints.put(a,new Snapshot(state,exchanged));while(r.checkpoints.size()>2)r.checkpoints.pollFirstEntry();
+                putReplayCheckpoint(r,base,a,tick,new Snapshot(state,exchanged));
                 return Optional.empty();
             }
             source=source.plus(deltas.getOrDefault(a,RoomPhysics.Rate.ZERO));
@@ -938,6 +1170,7 @@ public final class RoomAir extends SavedData {
             r.checkpoints.put(a,edge.start);while(r.checkpoints.size()>2)r.checkpoints.pollFirstEntry();
             state=edge.end.state;exchanged=edge.end.exchange;
         }
+        completeReplayFocus(r,tick);
         var result = new Snapshot(state, exchanged);
         memo.put(key, result);
         return Optional.of(result);
@@ -1312,7 +1545,7 @@ public final class RoomAir extends SavedData {
             var recipients = new HashMap<Long, Double>();
             for (var child : children) recipients.put(child.anchor, (double) child.parents.get(old.id) / old.cells.length);
             history.transfer(old.anchor, recipients);dependents.clear();
-            for (var retained : regions) { retained.groups.remove(old.anchor); retained.inputRevision=-1;retained.checkpoints.clear(); }
+            for (var retained : regions) { retained.groups.remove(old.anchor); retained.inputRevision=-1;clearCheckpoints(retained); }
             for (var child : children) {
                 long beginning = child.replayFrom;
                 for (int parent : child.parents.keySet()) beginning = Math.min(beginning, regionIds.get(parent).replayFrom);
@@ -1327,7 +1560,7 @@ public final class RoomAir extends SavedData {
                         RoomHistory.scale(RoomPhysics.amount(replay.state, r.cells.length, r.walls), -1)));
                 r.adjustmentExchange = RoomHistory.plus(r.adjustmentExchange,
                         RoomHistory.plus(target.exchange, RoomHistory.scale(replay.exchange, -1)));
-                for (var retained : regions) retained.checkpoints.clear();
+                for (var retained : regions) clearCheckpoints(retained);
             }
             regions.remove(old); regionIds.remove(old.id);dependents.clear();
             for (var r : regions) {
@@ -1398,6 +1631,7 @@ public final class RoomAir extends SavedData {
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         clearSamples();
+        if (history.retainedCount() > RoomHistory.LIMIT) compactHistory(true);
         tag.putInt("format", 10);tag.put("retention",RoomRetentionCodec.save(retention));
         past.save(tag);
         tag.putInt("next_region", nextRegionId);
@@ -1412,12 +1646,33 @@ public final class RoomAir extends SavedData {
         var geometryIds = new HashMap<String, Integer>();
         var regionRows = new ListTag();
         var checkpointMemo = new HashMap<ReplayKey, Snapshot>();
+        var cumulativePositions = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+        for (var entry : history.cumulative()) cumulativePositions.add(entry.position());
+        boolean previousFlattening = flattening;
+        flattening = true;
+        try {
         for (var r : regions) {
-            long cut = Math.min(history.checkpoint(), r.to);
-            if (outside != null && cut >= r.replayFrom && cut >= r.from) {
-                var state = simulate(r, cut, checkpointMemo);
-                state.ifPresent(value -> r.checkpoints.put(cut, value));
-                while (r.checkpoints.size() > 2) r.checkpoints.pollFirstEntry();
+            Map.Entry<Long, Snapshot> anchor = null;
+            long checkpointTick = history.checkpoint();
+            if (checkpointTick >= 0) {
+                long cut = Math.min(checkpointTick, r.to);
+                long anchorTick = cut >= r.from ? cut : (r.replayFrom < checkpointTick ? r.from : -1);
+                if (anchorTick >= 0 && anchorTick <= level.getGameTime()
+                        && (r.committed == null || r.committed.getKey() < anchorTick)) {
+                    if (r.compactionAnchor != null && r.compactionAnchor.getKey() == anchorTick) {
+                        anchor = r.compactionAnchor;
+                    } else if (r.checkpoints.containsKey(anchorTick)) {
+                        anchor = Map.entry(anchorTick, r.checkpoints.get(anchorTick));
+                        r.compactionAnchor = anchor;
+                    } else if (outside != null && anchorTick >= r.replayFrom
+                            && cumulativePositions.longStream().anyMatch(r::receives)) {
+                        var state = simulate(r, anchorTick, checkpointMemo);
+                        if (state.isPresent()) {
+                            anchor = Map.entry(anchorTick, state.get());
+                            r.compactionAnchor = anchor;
+                        }
+                    }
+                }
             }
             String key = Arrays.toString(r.cells) + "/" + Arrays.toString(r.portals) + "/" + r.walls + "/" + r.openings + "/" + r.height;
             int id = geometryIds.computeIfAbsent(key, k -> {
@@ -1440,21 +1695,25 @@ public final class RoomAir extends SavedData {
             r.parents.forEach((parent, count) -> { var entry = new CompoundTag(); entry.putInt("id", parent); entry.putInt("count", count); parents.add(entry); });
             row.put("parents", parents);
             var checkpoints = new ListTag();
-            r.checkpoints.forEach((tick, snapshot) -> {
-                var state = snapshot.state;
-                var entry = new CompoundTag(); entry.putLong("tick", tick);
-                entry.putDouble("temperature", state.temperatureK()); entry.putDouble("co", state.co());
-                entry.putDouble("co2", state.co2()); entry.putDouble("oxygen", state.oxygen());
-                entry.put("exchange", saveAmount(snapshot.exchange)); checkpoints.add(entry);
-            });
-            row.put("checkpoints", checkpoints);
-            if (r.committed != null) {
-                var point = new CompoundTag(); var state = r.committed.getValue().state;
-                point.putLong("tick", r.committed.getKey()); point.putDouble("temperature", state.temperatureK());
-                point.putDouble("co", state.co()); point.putDouble("co2", state.co2()); point.putDouble("oxygen", state.oxygen());
-                point.put("exchange", saveAmount(r.committed.getValue().exchange)); row.put("committed", point);
+            if (anchor != null) {
+                var latest = r.checkpoints.lastEntry();
+                if (latest != null && latest.getKey().equals(anchor.getKey())) latest = r.checkpoints.lowerEntry(anchor.getKey());
+                if (latest != null && latest.getKey() < anchor.getKey()) {
+                    checkpoints.add(saveCheckpoint(latest.getKey(), latest.getValue()));
+                    checkpoints.add(saveCheckpoint(anchor.getKey(), anchor.getValue()));
+                } else {
+                    checkpoints.add(saveCheckpoint(anchor.getKey(), anchor.getValue()));
+                    if (latest != null) checkpoints.add(saveCheckpoint(latest.getKey(), latest.getValue()));
+                }
+            } else {
+                r.checkpoints.forEach((tick, snapshot) -> checkpoints.add(saveCheckpoint(tick, snapshot)));
             }
+            row.put("checkpoints", checkpoints);
+            if (r.committed != null) row.put("committed", saveCheckpoint(r.committed.getKey(), r.committed.getValue()));
             regionRows.add(row);
+        }
+        } finally {
+            flattening = previousFlattening;
         }
         tag.put("geometries", geometryRows); tag.put("regions", regionRows);
         var displacedRows = new ListTag();
@@ -1475,6 +1734,18 @@ public final class RoomAir extends SavedData {
         tag.putDouble("archived_heat", archivedInput.heatJ()); tag.putDouble("archived_co", archivedInput.coMol());
         tag.putDouble("archived_co2", archivedInput.co2Mol()); tag.putDouble("archived_oxygen", archivedInput.oxygenMol());
         return tag;
+    }
+
+    private static CompoundTag saveCheckpoint(long tick, Snapshot snapshot) {
+        var state = snapshot.state;
+        var entry = new CompoundTag();
+        entry.putLong("tick", tick);
+        entry.putDouble("temperature", state.temperatureK());
+        entry.putDouble("co", state.co());
+        entry.putDouble("co2", state.co2());
+        entry.putDouble("oxygen", state.oxygen());
+        entry.put("exchange", saveAmount(snapshot.exchange));
+        return entry;
     }
 
     private static CompoundTag saveOrigin(Origin origin) {
@@ -1604,6 +1875,17 @@ public final class RoomAir extends SavedData {
         }
         data.history.restore(tag.getLong("checkpoint_tick"), loadEntries(NbtLists.read(tag,"cumulative",Tag.TAG_LONG_ARRAY)),
                 loadEntries(NbtLists.read(tag,"emissions",Tag.TAG_LONG_ARRAY)));
+        long checkpointTick = data.history.checkpoint();
+        if (checkpointTick >= 0) {
+            for (var r : data.regions) {
+                long cut = Math.min(checkpointTick, r.to);
+                long anchorTick = cut >= r.from ? cut : (r.replayFrom < checkpointTick ? r.from : -1);
+                if (anchorTick >= 0) {
+                    var anchor = r.checkpoints.get(anchorTick);
+                    if (anchor != null) r.compactionAnchor = Map.entry(anchorTick, anchor);
+                }
+            }
+        }
         data.inputs.restore(tag.getLong("input_checkpoint"), loadEntries(NbtLists.read(tag,"input_cumulative",Tag.TAG_LONG_ARRAY)),
                 loadEntries(NbtLists.read(tag,"input_recent",Tag.TAG_LONG_ARRAY)));
         data.pending.restore(tag.getLong("pending_checkpoint"), loadEntries(NbtLists.read(tag,"pending_cumulative",Tag.TAG_LONG_ARRAY)),
@@ -1611,8 +1893,11 @@ public final class RoomAir extends SavedData {
         data.history.restoreArchivedInput(new RoomPhysics.Amount(tag.getDouble("archived_heat"), tag.getDouble("archived_co"),
                 tag.getDouble("archived_co2"), tag.getDouble("archived_oxygen")));
         for(long cell:data.retention.owners.keySet()) {
-            var region=data.latest(cell);
-            if(region!=null&&region.to==Long.MAX_VALUE)region.retainedPositions.add(cell);
+            long minCommitted=data.retention.minimum(cell);
+            for(var region:data.byChunk.getOrDefault(chunk(cell),List.of())) {
+                if(region.contains(cell)&&(region.to==Long.MAX_VALUE||region.to>minCommitted))
+                    region.retainedPositions.add(cell);
+            }
         }
         for (var model : data.past.outdoors(level.getGameTime())) data.watchOutdoor(model);
         return data;
