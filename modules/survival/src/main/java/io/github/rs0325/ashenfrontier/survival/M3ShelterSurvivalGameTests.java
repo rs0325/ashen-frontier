@@ -48,6 +48,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
@@ -91,9 +92,6 @@ import java.util.function.Function;
 @PrefixGameTestTemplate(false)
 public final class M3ShelterSurvivalGameTests {
     private static final Logger LOGGER = LogUtils.getLogger();
-    // 一時回避（#292修正・merge後に削除）: 4人同室で6,000 tick一括前進するとRoomAir圧縮のr.checkpoints競合で
-    // replaying停滞が起きるため、時刻短縮の1刻みを2,400 tick以下に制限する。
-    private static final long MAX_CLOCK_STEP_TICKS = 2_400L;
 
     /**
      * 本番M2（earth_002 FixedShelter・初期個別配布）/ M3（実気象・RoomAir・生理）/ M4（シェルター内実石囲い炉・通常播種灌水栽培）を接続し、
@@ -325,6 +323,25 @@ public final class M3ShelterSurvivalGameTests {
                     h.assertTrue(ex.severity() == 0, "5日通常生活でCO/CO2/O2曝露症状が発生: " + Arrays.toString(ex.stages));
                     h.assertTrue(inf.severity() == 0 && !inf.hasActiveInfection(), "5日通常生活で感染症が発生");
                 }
+
+                // Day 0夕方以降tickされていない実石囲い炉を5日後に復帰させ、大刻み経過後もreplaying停滞なくlast_tick>=cursorまで追いつくことを確認
+                var hearthBe = level.getBlockEntity(hearthPos);
+                h.assertTrue(hearthBe != null, "シェルター内の実石囲い炉BlockEntityが存在する");
+                long hearthLastTick = hearthBe.saveWithoutMetadata(level.registryAccess()).getLong("last_tick");
+                h.assertTrue(hearthLastTick < cursor - 50_000L,
+                        "5日経過時点で実石囲い炉が休止状態(Day 0付近)である: last_tick=" + hearthLastTick);
+                var resumedHearthAir = rooms.sample(hearthPos.above(), cursor);
+                for (int n = 0; n < 4096 && (hearthLastTick < cursor || !resumedHearthAir.confirmed()); n++) {
+                    EnvironmentBudget.beginTick(level.getServer());
+                    EnvironmentProvider.get(level).work(Long.MAX_VALUE, 8192);
+                    rooms.work();
+                    level.getBlockState(hearthPos).tick(level, hearthPos, level.random);
+                    hearthLastTick = hearthBe.saveWithoutMetadata(level.registryAccess()).getLong("last_tick");
+                    resumedHearthAir = rooms.sample(hearthPos.above(), cursor);
+                }
+                h.assertTrue(hearthLastTick >= cursor && resumedHearthAir.confirmed(),
+                        "5日大刻み経過後の休止設備復帰でreplaying停滞せずlast_tick>=cursorへ追いつく: last_tick="
+                                + hearthLastTick + " cursor=" + cursor + " status=" + resumedHearthAir.status());
 
                 // シェルター確認済み栽培床も5日間通して同一時計系で生育前進していることを確認
                 var cropBe = (CultivatedCropEntity) level.getBlockEntity(shelterCropPos);
@@ -669,8 +686,20 @@ public final class M3ShelterSurvivalGameTests {
                         && Math.abs(gameSeconds(ClimateQuery.dayLengthHistory(level).orElseThrow(), 48_000L) - 2 * 86_400.0) < 1e-6,
                         "後入りで全球時計・気象を巻き戻さない");
 
+                // 後入りプレイヤーの配布食品をFoodStorageへ実登録し、保存往復で実エントリが保持されることを確認する
+                FoodStorageService.remember(late2.player);
+                int observedFoods = 0;
+                for (var s : late2.player.getInventory().items) {
+                    if (!s.isEmpty() && s.has(FoodProperties.EVIDENCE)) {
+                        FoodStorage.observe(level, late2.player.getUUID(), loc.spawn(), s);
+                        observedFoods++;
+                    }
+                }
+                h.assertTrue(observedFoods > 0, "後入りプレイヤーの配布食品をFoodStorageへ実登録");
+
                 // 全ロスト後に少し経過して渇きが生じた状態で共有水チェストから1本取り出して実飲水でき、再起動後も再補充されないことを確認
                 ExposureGameTests.settle(h, fixture.inner, List.of(late2), 50_400L);
+                FoodStorageService.player(new PlayerTickEvent.Post(late2.player));
                 var takenWater = sharedChest.getItem(0).split(1);
                 sharedChest.setChanged();
                 late2.player.getInventory().clearContent();
@@ -689,9 +718,28 @@ public final class M3ShelterSurvivalGameTests {
                 h.assertTrue(restoredSoil.initialized(), "ShelterSoil保存往復で初期化済み状態を保持");
 
                 var foodTag = FoodStorageData.get(level).save(new CompoundTag(), level.registryAccess());
+                int savedFoodsCount = foodTag.getList("foods", Tag.TAG_COMPOUND).size();
                 var restoredFood = FoodStorageData.load(level.getServer(), foodTag, level.registryAccess());
-                h.assertTrue(restoredFood.save(new CompoundTag(), level.registryAccess()).getInt("format") == 2,
-                        "FoodStorageData保存往復が正常");
+                var restoredFoodTag = restoredFood.save(new CompoundTag(), level.registryAccess());
+                var restoredHolders = restoredFoodTag.getList("holders", Tag.TAG_COMPOUND);
+                var restoredFoods = restoredFoodTag.getList("foods", Tag.TAG_COMPOUND);
+                boolean hasLateHolder = false;
+                for (int i = 0; i < restoredHolders.size(); i++) {
+                    if (late2.player.getUUID().equals(restoredHolders.getCompound(i).getUUID("id"))) {
+                        hasLateHolder = true;
+                        break;
+                    }
+                }
+                int lateFoodCount = 0;
+                for (int i = 0; i < restoredFoods.size(); i++) {
+                    if (late2.player.getUUID().equals(restoredFoods.getCompound(i).getUUID("holder"))) {
+                        lateFoodCount++;
+                    }
+                }
+                h.assertTrue(restoredFoodTag.getInt("format") == 2 && savedFoodsCount > 0
+                                && restoredFoods.size() == savedFoodsCount && hasLateHolder && lateFoodCount > 0,
+                        "FoodStorageData保存往復でobserve済み実エントリを保持: holders=" + restoredHolders.size()
+                                + " foods=" + restoredFoods.size() + "/" + savedFoodsCount + " lateFoods=" + lateFoodCount);
 
                 FixedShelter.initialize(level);
                 h.assertTrue(countWaterKg(sharedChest) == 335.0, "再起動後のFixedShelter.initializeで共有水を再補充しない");
@@ -1197,29 +1245,24 @@ public final class M3ShelterSurvivalGameTests {
         var storage = FoodStorageData.get(level);
         var provider = EnvironmentProvider.get(level);
         var rooms = RoomAir.get(level);
-        long now = level.getGameTime();
-        while (now < tick) {
-            long step = Math.min(tick, now + MAX_CLOCK_STEP_TICKS);
-            EnvironmentBudget.beginTick(level.getServer());
-            ExposureGameTests.settle(h, fixture, people, step);
-            for (var person : people) {
-                FoodStorageService.player(new PlayerTickEvent.Post(person.player));
-            }
-            for (int n = 0; n < 64; n++) {
-                EnvironmentBudget.beginTick(level.getServer());
-                provider.work(Long.MAX_VALUE, 8192);
-                rooms.work();
-                storage.work();
-            }
-            var cropState = level.getBlockState(cropPos);
-            cropState.tick(level, cropPos, level.random);
-            for (int n = 0; n < 8; n++) {
-                rooms.work();
-                provider.work(Long.MAX_VALUE, 8192);
-            }
-            cropState.tick(level, cropPos, level.random);
-            now = step;
+        EnvironmentBudget.beginTick(level.getServer());
+        ExposureGameTests.settle(h, fixture, people, tick);
+        for (var person : people) {
+            FoodStorageService.player(new PlayerTickEvent.Post(person.player));
         }
+        for (int n = 0; n < 64; n++) {
+            EnvironmentBudget.beginTick(level.getServer());
+            provider.work(Long.MAX_VALUE, 8192);
+            rooms.work();
+            storage.work();
+        }
+        var cropState = level.getBlockState(cropPos);
+        cropState.tick(level, cropPos, level.random);
+        for (int n = 0; n < 8; n++) {
+            rooms.work();
+            provider.work(Long.MAX_VALUE, 8192);
+        }
+        cropState.tick(level, cropPos, level.random);
     }
 
     private static void eatStarterFood(GameTestHelper h, SurvivalGameTests.Person person) {
