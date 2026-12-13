@@ -20,6 +20,7 @@ import io.github.rs0325.ashenfrontier.core.equipment.HandEquipment;
 import io.github.rs0325.ashenfrontier.core.food.FoodEvidence;
 import io.github.rs0325.ashenfrontier.core.food.FoodOrigin;
 import io.github.rs0325.ashenfrontier.core.food.FoodProperties;
+import io.github.rs0325.ashenfrontier.core.food.FoodStorage;
 import io.github.rs0325.ashenfrontier.core.food.FoodUse;
 import io.github.rs0325.ashenfrontier.core.food.NutritionData;
 import io.github.rs0325.ashenfrontier.core.food.SoilBedQuery;
@@ -55,6 +56,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.slf4j.Logger;
@@ -520,6 +522,12 @@ public final class Tier0IntegrationGameTests {
                     for (int n = 0; n < 4; n++) {
                         var person = new SurvivalGameTests.Person(level, players.get(n).blockPosition(), "load113_" + n);
                         equipStandardClothing(person);
+                        // 保管期間を置いた複数区間評価(FoodStorageData.work)の負荷を計測に乗せるため初期所持食品を登録
+                        var storedMeals = confirmedCookedFood("cooked_staple", tick);
+                        storedMeals.setCount(16);
+                        person.player.setItemInHand(InteractionHand.MAIN_HAND, storedMeals);
+                        FoodStorageService.remember(person.player);
+                        FoodStorage.observe(level, person.player.getUUID(), person.player.blockPosition(), storedMeals);
                         people.add(person);
                     }
                     // 128栽培面（食料64: 大麦32・大豆16・葉菜16 ＋ 補助64: 亜麻16・ヤナギ24・菌床24）を
@@ -617,28 +625,50 @@ public final class Tier0IntegrationGameTests {
                     passPlotUpdates[0]++;
                 }
 
-                // 4人の生理更新・実調理食品摂取
+                // 4人の生理更新・保管経過済みの実調理食品摂取（520〜640 tick保管後のFoodStorageData複数区間評価を含む）
                 long workStart = System.nanoTime();
                 long deadline = workStart + Math.min(100_000, EnvironmentBudget.remaining(level));
                 int start = (int) (tick % 4);
+                boolean foodTick = false;
                 for (int k = 0; k < 4; k++) {
                     int n = (start + k) % 4;
                     var person = people.get(n);
-                    if (tick % 200 == 100 && person.runtime.data.body.energy < 20e6) {
-                        person.player.setItemInHand(InteractionHand.MAIN_HAND, confirmedCookedFood("cooked_staple", tick));
-                        if (IntakeGameTests.action(person, FoodUse.Action.START)
-                                && IntakeGameTests.action(person, FoodUse.Action.FINISH)) {
-                            intakes[0]++;
-                            if (tick > 500) measuredIntakes[0]++;
+                    int countBefore = person.player.getMainHandItem().getCount();
+                    if (tick == 520 + n * 40 && countBefore > 0 && person.runtime.data.body.energy < 20e6) {
+                        FoodStorageService.player(new PlayerTickEvent.Post(person.player));
+                        foodTick = true;
+                        if (IntakeGameTests.action(person, FoodUse.Action.START)) {
+                            IntakeGameTests.action(person, FoodUse.Action.FINISH);
                         }
                     }
                     if (tick >= due[n]) {
                         person.runtime.work(deadline, 8);
                         due[n] = tick + (person.runtime.pending ? 1 : 20);
                     }
+                    if (person.player.getMainHandItem().getCount() < countBefore) {
+                        intakes[0]++;
+                        if (tick > 500) measuredIntakes[0]++;
+                    }
+                }
+                long runtimeNanos = System.nanoTime() - workStart;
+                if (foodTick || (tick >= 520 && tick <= 680 && tick % 20 <= 2)) {
+                    FoodStorageData.get(level).work();
+                    int[] beforeRetry = {
+                            people.get(0).player.getMainHandItem().getCount(),
+                            people.get(1).player.getMainHandItem().getCount(),
+                            people.get(2).player.getMainHandItem().getCount(),
+                            people.get(3).player.getMainHandItem().getCount()
+                    };
+                    IntakeService.retry();
+                    for (int n = 0; n < 4; n++) {
+                        if (people.get(n).player.getMainHandItem().getCount() < beforeRetry[n]) {
+                            intakes[0]++;
+                            if (tick > 500) measuredIntakes[0]++;
+                        }
+                    }
                 }
                 if (tick > 100) {
-                    EnvironmentBudget.charge(level, System.nanoTime() - workStart);
+                    EnvironmentBudget.charge(level, runtimeNanos);
                 }
             }, measurement, () -> {
                 try {

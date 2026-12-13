@@ -84,11 +84,22 @@ public final class DynamicWaterSources implements WaterSourceAccessProvider {
         });
     }
 
-    static void newWorld(ServerLevel level) {
+    /**
+     * 新規ワールド生成時に対象 {@link ServerLevel} を初回初期化対象として登録する。
+     * <p>副作用: 静的集合 {@code NEW} へ {@code level} への強参照を保持し、後続の
+     * {@link #connect(ServerLevel, FixedMapChunkGenerator)} 呼び出し時に取り出して消費する。
+     * 呼び出し元は必ず同一 {@code level} に対して {@code connect} を続けて実行すること。
+     */
+    public static void newWorld(ServerLevel level) {
         NEW.add(level);
     }
 
-    static void connect(ServerLevel level, FixedMapChunkGenerator generator) {
+    /**
+     * 固定マップ（プレビュー版）の動的有限水源プロバイダを {@link WaterSources} へ接続する。
+     * <p>前提: {@code generator.mapVersion().isPreview()} が真であること（それ以外は何もしない）。
+     * {@link #newWorld(ServerLevel)} で登録済みの場合は新規ワールド初期化を行い、未登録なら定義のみ再接続する。
+     */
+    public static void connect(ServerLevel level, FixedMapChunkGenerator generator) {
         if (!generator.mapVersion().isPreview()) return;
         var base = new FixedWaterSources(generator.mapVersion(), generator.terrain());
         var provider = new DynamicWaterSources(generator.mapVersion(), base);

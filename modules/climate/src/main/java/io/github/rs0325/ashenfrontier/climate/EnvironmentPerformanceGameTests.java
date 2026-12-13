@@ -149,7 +149,7 @@ public final class EnvironmentPerformanceGameTests {
             var recording=new jdk.jfr.Recording();
             recording.enable("jdk.ExecutionSample").withPeriod(java.time.Duration.ofMillis(1));
             recording.enable("jdk.GarbageCollection");recording.start();
-            try {
+            try (var budgetScope=useCpu?EnvironmentBudget.clampToClockForTest(cpu::now):null) {
                 for(int tick=1;tick<=2500;tick++) {
                     f.clock.setGameTime(tick);
                     EnvironmentBudget.beginTick(f.level.getServer());

@@ -62,7 +62,17 @@ public final class FixedShelter {
         return dx * dx + dz * dz <= radius * radius;
     }
 
-    static void initialize(ServerLevel level) {
+    /** 固定シェルターの地上入口座標（earth_002 正本定義）を返す。 */
+    public static BlockPos surfaceEntrance() { return position(data(), "surface_entrance_xyz"); }
+    /** 固定シェルターの共有水チェスト座標（earth_002 正本定義）を返す。 */
+    public static BlockPos sharedWater() { return position(data(), "shared_water_xyz"); }
+
+    /**
+     * 固定シェルターの共有水在庫（336 kg）と確認済み初期栽培床（16面）を初回のみ初期化する。
+     * <p>前提: {@code level} が {@code earth_002} 固定マップであること（それ以外は何もしない）。
+     * 副作用: {@link ShelterSoil} に初期化済み印と栽培床の根由来を記録し、共有水チェストへ配布物を配置する（冪等）。
+     */
+    public static void initialize(ServerLevel level) {
         var location = location(level);
         if (location == null) return;
         var saved = ShelterSoil.get(level);
