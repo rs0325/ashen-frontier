@@ -91,7 +91,7 @@ import java.util.function.Function;
 @PrefixGameTestTemplate(false)
 public final class M3ShelterSurvivalGameTests {
     private static final Logger LOGGER = LogUtils.getLogger();
-    // 一時回避（別Issue修正後に削除）: 4人同室で6,000 tick一括前進するとRoomAir圧縮のr.checkpoints競合で
+    // 一時回避（#292修正・merge後に削除）: 4人同室で6,000 tick一括前進するとRoomAir圧縮のr.checkpoints競合で
     // replaying停滞が起きるため、時刻短縮の1刻みを2,400 tick以下に制限する。
     private static final long MAX_CLOCK_STEP_TICKS = 2_400L;
 
@@ -133,7 +133,6 @@ public final class M3ShelterSurvivalGameTests {
             var loc = FixedShelter.location(level);
             h.assertTrue(loc != null, "earth_002のFixedShelter位置が取得できる");
             preloadShelterChunks(level, loc.spawn());
-            sealD5PassageTemporary(level);
 
             var rooms = RoomAir.get(level);
             var shelterAir = rooms.sample(loc.spawn().above(), 0L);
@@ -146,7 +145,7 @@ public final class M3ShelterSurvivalGameTests {
             LOGGER.info("M3-131 shelter_spawn_room_air status={} ventilated={} volume={} flow={}",
                     shelterAir.status(), shelterAir.ventilated(), shelterAir.volumeM3(), shelterAir.flowM3S());
             h.assertTrue(shelterAir.confirmed(),
-                    "D5連絡路区画後のFixedShelter.spawnのRoomAirが確定しない: status=" + shelterAir.status()
+                    "本番FixedShelter.spawnのRoomAirが確定しない: status=" + shelterAir.status()
                             + " volume=" + shelterAir.volumeM3());
             h.assertTrue(WorldRegionQuery.isProtectedSafeZone(level, loc.spawn()), "シェルター初期位置が安全保護域に含まれる");
 
@@ -653,7 +652,6 @@ public final class M3ShelterSurvivalGameTests {
             var loc = FixedShelter.location(level);
             h.assertTrue(loc != null, "FixedShelter位置を取得");
             preloadShelterChunks(level, loc.spawn());
-            sealD5PassageTemporary(level);
             var sharedChest = (Container) level.getBlockEntity(FixedShelter.sharedWater());
             h.assertTrue(sharedChest != null && countWaterKg(sharedChest) == 336.0, "共有水在庫が利用可能");
 
@@ -714,7 +712,6 @@ public final class M3ShelterSurvivalGameTests {
             FixedShelter.initialize(level);
             var loc = FixedShelter.location(level);
             preloadShelterChunks(level, loc.spawn());
-            sealD5PassageTemporary(level);
             var soilPos = new BlockPos(-6680, 83, -8198);
             var cropPos = soilPos.above();
 
@@ -881,24 +878,6 @@ public final class M3ShelterSurvivalGameTests {
             }
         }
         h.succeed();
-    }
-
-    /**
-     * 一時回避（別Issue修正後に削除）:
-     * 本番earth_002のFixedShelterはD5地下連絡路へ仕切りなしで開放されておりRoomAirがUNLOADED/LIMITとなるため、
-     * 連絡路境界面（z=-8212）を一時封鎖してシェルター本体を有限室として検証する。
-     */
-    private static void sealD5PassageTemporary(ServerLevel level) {
-        var rooms = RoomAir.get(level);
-        for (int x = -6700; x <= -6665; x++) {
-            for (int y = 78; y <= 92; y++) {
-                var p = new BlockPos(x, y, -8212);
-                if (level.getBlockState(p).isAir()) {
-                    level.setBlock(p, Blocks.STONE.defaultBlockState(), 3);
-                    rooms.changed(p);
-                }
-            }
-        }
     }
 
     /** シェルター周囲(9x9チャンク)を事前読込し、階段・D5接続・地上入口境界の未読込によるRoomAir停止を防ぐ。 */
