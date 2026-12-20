@@ -25,6 +25,9 @@ final class KineticsWaterFixture {
     static final WaterSourceKey PUMP_POOL = new WaterSourceKey(MAP, WaterSourceKey.Kind.SURFACE, "pump_test_pool");
     static final WaterSourceKey ACTIVE_RIVER = new WaterSourceKey(MAP, WaterSourceKey.Kind.SURFACE, "active_river");
     static final WaterSourceKey DEPLETED_RIVER = new WaterSourceKey(MAP, WaterSourceKey.Kind.SURFACE, "depleted_river");
+    static final WaterSourceKey STILL_LAKE = new WaterSourceKey(MAP, WaterSourceKey.Kind.SURFACE, "still_lake");
+    static final WaterSourceKey DEPLETED_STILL_LAKE = new WaterSourceKey(MAP, WaterSourceKey.Kind.SURFACE, "depleted_still_lake");
+    static final WaterSourceKey STILL_OCEAN = new WaterSourceKey(MAP, WaterSourceKey.Kind.SURFACE, "ocean");
 
     private static final Map<BlockPos, WaterSourceKey> SURFACE_ACCESS = new HashMap<>();
     private static boolean initialized;
@@ -38,10 +41,21 @@ final class KineticsWaterFixture {
                 new WaterSourceDefinition(ACTIVE_RIVER, AshenFrontierCore.id("raw_water"),
                         Optional.of(new WaterSourceDefinition.Stock(10_000_000L, 5_000_000L))),
                 new WaterSourceDefinition(DEPLETED_RIVER, AshenFrontierCore.id("raw_water"),
-                        Optional.of(new WaterSourceDefinition.Stock(10_000_000L, 0L)))
+                        Optional.of(new WaterSourceDefinition.Stock(10_000_000L, 0L))),
+                new WaterSourceDefinition(STILL_LAKE, AshenFrontierCore.id("raw_water"),
+                        Optional.of(new WaterSourceDefinition.Stock(10_000_000L, 5_000_000L))),
+                new WaterSourceDefinition(DEPLETED_STILL_LAKE, AshenFrontierCore.id("raw_water"),
+                        Optional.of(new WaterSourceDefinition.Stock(10_000_000L, 0L))),
+                new WaterSourceDefinition(STILL_OCEAN, AshenFrontierCore.id("polluted_seawater"),
+                        Optional.empty())
         );
         WaterSourceAccessProvider provider = (lvl, pos, kind) -> kind == WaterSourceKey.Kind.SURFACE
-                ? Optional.ofNullable(SURFACE_ACCESS.get(pos)).map(k -> new WaterSourceAccessProvider.Access(k, false))
+                ? Optional.ofNullable(SURFACE_ACCESS.get(pos)).map(k -> new WaterSourceAccessProvider.Access(
+                        k,
+                        k.equals(STILL_OCEAN),
+                        Integer.MAX_VALUE,
+                        Double.POSITIVE_INFINITY,
+                        k.equals(ACTIVE_RIVER) || k.equals(DEPLETED_RIVER)))
                 : Optional.empty();
         var file = DimensionType.getStorageFolder(level.dimension(),
                         level.getServer().getWorldPath(LevelResource.ROOT))

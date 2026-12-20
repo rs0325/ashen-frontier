@@ -32,7 +32,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * 木製水車ブロック（軸直交3×3 B包絡、水平軸）。
- * 100 tick周期のスケジュール評価で有限表流水・段差・凍結・同軸干渉を判定する。
+ * 100 tick周期のスケジュール評価で流れのある河川表流水（静水は {@code NO_FLOW} 停止）・段差・凍結・同軸干渉を判定する。
  */
 public final class WaterwheelBlock extends Block implements EntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;

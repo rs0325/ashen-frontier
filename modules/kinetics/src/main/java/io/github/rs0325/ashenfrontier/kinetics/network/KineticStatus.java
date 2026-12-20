@@ -11,6 +11,7 @@ public enum KineticStatus {
     UNDERSPEED,
     FROZEN,
     DEPLETED,
+    NO_FLOW,
     OBSTRUCTED,
     WORN_OUT;
 

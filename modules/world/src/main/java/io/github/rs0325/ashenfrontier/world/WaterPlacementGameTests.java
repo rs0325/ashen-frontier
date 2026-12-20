@@ -299,15 +299,26 @@ public final class WaterPlacementGameTests {
         h.succeed();
     }
 
-    @GameTest(batch="water_placement",template="empty",timeoutTicks=1200)
-    public static void dynamicWaterSourcesRejectDriedHighIntakeAndAllowRaisedHead(GameTestHelper h) throws Exception {
-        var ver=version();
-        var terrain=new FixedTerrain(ver);
-        var base=new FixedWaterSources(ver,terrain);
-        var dynamic=new DynamicWaterSources(ver,base);
+    private record IsolatedWorld(
+            ServerLevel level,
+            net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess access,
+            Path tempDir,
+            net.minecraft.world.level.storage.PrimaryLevelData clock
+    ) implements AutoCloseable {
+        @Override
+        public void close() throws Exception {
+            level.close();
+            access.close();
+            try(var walk=Files.walk(tempDir)) {
+                walk.sorted(Comparator.reverseOrder()).forEach(path->{ try { Files.deleteIfExists(path); } catch(Exception ignored) {} });
+            }
+        }
+    }
+
+    private static IsolatedWorld openIsolatedWorld(GameTestHelper h, String prefix, String dimPrefix) throws Exception {
         var level=h.getLevel();
         var server=level.getServer();
-        var tempDir=Files.createTempDirectory(Path.of("."),"dynamic-water-136-");
+        var tempDir=Files.createTempDirectory(Path.of("."),prefix);
         var preset=net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.WORLD_PRESET,AshenFrontierCore.id("fixed_map"));
         var generator=(FixedMapChunkGenerator)level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.WORLD_PRESET)
                 .getHolderOrThrow(preset).value().createWorldDimensions().overworld();
@@ -317,14 +328,25 @@ public final class WaterPlacementGameTests {
                 new net.minecraft.world.level.levelgen.WorldOptions(47,false,false),
                 net.minecraft.world.level.storage.PrimaryLevelData.SpecialWorldProperty.NONE,com.mojang.serialization.Lifecycle.stable());
         clock.setGameTime(0);
-        var access=net.minecraft.world.level.storage.LevelStorageSource.createDefault(tempDir).createAccess("dynamic");
+        var access=net.minecraft.world.level.storage.LevelStorageSource.createDefault(tempDir).createAccess(dimPrefix);
         // WaterSources.dataFileはserverのROOT+dimension()を参照するため、メインOVERWORLDの保存ファイルと衝突しない独立ディメンションキーを使う。
         var isolatedDim=net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
-                AshenFrontierCore.id("dynamic_water_test_"+UUID.randomUUID().toString().replace("-","")));
+                AshenFrontierCore.id(dimPrefix+"_"+UUID.randomUUID().toString().replace("-","")));
         var iso=new ServerLevel(server,net.minecraft.Util.backgroundExecutor(),access,clock,isolatedDim,
                 new net.minecraft.world.level.dimension.LevelStem(type,generator),
                 net.minecraft.server.level.progress.LoggerChunkProgressListener.createCompleted(),false,47,List.of(),false,null);
-        try {
+        return new IsolatedWorld(iso,access,tempDir,clock);
+    }
+
+    @GameTest(batch="water_placement",template="empty",timeoutTicks=1200)
+    public static void dynamicWaterSourcesRejectDriedHighIntakeAndAllowRaisedHead(GameTestHelper h) throws Exception {
+        var ver=version();
+        var terrain=new FixedTerrain(ver);
+        var base=new FixedWaterSources(ver,terrain);
+        var dynamic=new DynamicWaterSources(ver,base);
+        try(var world=openIsolatedWorld(h,"dynamic-water-136-","dynamic_water_test")) {
+            var iso=world.level();
+            var clock=world.clock();
             // A1の初期残量を低水位(headY=69 < 71)で初期化し、高所取水面が拒否されること・涵養回復で再開・満水上昇帯の解決を検証
             var a1Key=base.catalogue.key(WaterSourceKey.Kind.AQUIFER,"a01_central");
             var a1Def=base.catalogue.definitions.stream().filter(d->d.key().equals(a1Key)).findFirst().orElseThrow();
@@ -343,11 +365,13 @@ public final class WaterPlacementGameTests {
             h.assertTrue(dynamic.resolve(iso,intake,WaterSourceKey.Kind.AQUIFER).isEmpty(),"動的水位69ではy=71の高所取水面を解決しない");
             h.assertTrue(WaterTransfers.inspect(iso,intake,WaterSourceKey.Kind.AQUIFER).status()==WaterTransfers.Status.NO_SOURCE,"WaterTransfers.inspectもNO_SOURCE");
 
-            // 2) 初期水準へ回復(h=72.0): y=71が再び解決される
+            // 2) 初期水準へ回復(h=72.0): y=71が再び解決され、AQUIFERは常にflowing=false
             clock.setGameTime(600);
             WaterSources.applyRecharge(iso,a1Key,a1Def.quality(),0,600,a1Def.stock().orElseThrow().initialMg()-lowRem);
             var atInit=dynamic.resolve(iso,intake,WaterSourceKey.Kind.AQUIFER);
-            h.assertTrue(atInit.isPresent() && atInit.get().headY()==72,"初期水準回復でy=71がheadY=72で解決");
+            h.assertTrue(atInit.isPresent() && atInit.get().headY()==72 && !atInit.get().flowing(),"初期水準回復でy=71がheadY=72かつflowing=falseで解決");
+            var aqInitSnap=WaterTransfers.inspect(iso,intake,WaterSourceKey.Kind.AQUIFER);
+            h.assertTrue(aqInitSnap.status()==WaterTransfers.Status.SUCCESS && !aqInitSnap.flowing(),"AQUIFERのWaterTransfers.inspectは常にflowing=false");
 
             // 3) 満水側へ上昇(h=78.0): 初期水頭以上(y=72..77)の自然透水母岩が解決される
             var raised=new BlockPos(-6460,72,-8175);
@@ -360,14 +384,179 @@ public final class WaterPlacementGameTests {
                 clock.setGameTime(1200);
                 WaterSources.applyRecharge(iso,a1Key,a1Def.quality(),600,1200,a1Cap-a1Def.stock().orElseThrow().initialMg());
                 var atFull=dynamic.resolve(iso,raised,WaterSourceKey.Kind.AQUIFER);
-                h.assertTrue(atFull.isPresent() && atFull.get().headY()==78,"満水上昇後はy=72がheadY=78で解決");
+                h.assertTrue(atFull.isPresent() && atFull.get().headY()==78 && !atFull.get().flowing(),"満水上昇後はy=72がheadY=78かつflowing=falseで解決");
             }
-        } finally {
-            iso.close();
-            access.close();
-            try(var walk=Files.walk(tempDir)) {
-                walk.sorted(Comparator.reverseOrder()).forEach(path->{ try { Files.deleteIfExists(path); } catch(Exception ignored) {} });
+        }
+        h.succeed();
+    }
+
+    @GameTest(batch="water_placement",template="empty",timeoutTicks=1200)
+    public static void dynamicWaterSourcesDistinguishFlowingRiversFromLakeAndOcean(GameTestHelper h) throws Exception {
+        var ver=version();
+        var terrain=new FixedTerrain(ver);
+        var base=new FixedWaterSources(ver,terrain);
+        var dynamic=new DynamicWaterSources(ver,base);
+        var layout=BundledMaps.hydrology(ver);
+
+        // 湖 L10 の所有列を hydrology().owner(x, z) == 9 で直接選出（waterMask による事前除外をしない）
+        var lake=layout.lakes().get("L10");
+        double sumX=0,sumZ=0;
+        for(var pt:lake.outline()) { sumX+=pt.x(); sumZ+=pt.z(); }
+        int cx=(int)Math.round(sumX/lake.outline().size());
+        int cz=(int)Math.round(sumZ/lake.outline().size());
+        BlockPos lakePos=null;
+        outerLake:for(int r=0;r<=32;r+=4)for(int dz=-r;dz<=r;dz+=4)for(int dx=-r;dx<=r;dx+=4) {
+            int x=cx+dx,z=cz+dz;
+            if(terrain.map().hydrology().owner(x,z)==9) {
+                var state=terrain.column(x,z).state(lake.surfaceY());
+                if(state.getFluidState().isSource()) { lakePos=new BlockPos(x,lake.surfaceY(),z); break outerLake; }
             }
+        }
+        h.assertTrue(lakePos!=null,"湖L10(owner=9)の内部source列が見つかること");
+
+        try(var world=openIsolatedWorld(h,"dynamic-water-297-","dynamic_water_flowing")) {
+            var iso=world.level();
+            WaterSources.initializeNewWorld(iso,base.catalogue.map,base.catalogue.definitions,dynamic);
+
+            // 1) 実座標の主要河道ノード (S05, S06, S16, J15) および全8河道区間が flowing == true を返す
+            for(var name:List.of("S05","S06","S16","J15")) {
+                var node=layout.nodes().get(name);
+                var at=new BlockPos(node.x(),node.waterY(),node.z());
+                iso.setBlock(at,terrain.column(at.getX(),at.getZ()).state(at.getY()),Block.UPDATE_CLIENTS);
+                var snap=WaterTransfers.inspect(iso,at,WaterSourceKey.Kind.SURFACE);
+                h.assertTrue(snap.status()==WaterTransfers.Status.SUCCESS && snap.flowing(),
+                        "実河道ノードはflowing=true: "+name);
+            }
+            h.assertTrue(layout.reaches().size()==8,"earth_002は8河道区間を持つ");
+            for(var reach:layout.reaches().values()) {
+                var mid=reach.profile().get(reach.profile().size()/2);
+                var at=new BlockPos(mid.x(),mid.waterY(),mid.z());
+                iso.setBlock(at,terrain.column(at.getX(),at.getZ()).state(at.getY()),Block.UPDATE_CLIENTS);
+                var snap=WaterTransfers.inspect(iso,at,WaterSourceKey.Kind.SURFACE);
+                h.assertTrue(snap.status()==WaterTransfers.Status.SUCCESS && snap.flowing(),
+                        "全河道区間の中点はflowing=true: "+reach.id());
+            }
+
+            // 2) 湖 L10 の内部水面は flowing == false
+            iso.setBlock(lakePos,terrain.column(lakePos.getX(),lakePos.getZ()).state(lakePos.getY()),Block.UPDATE_CLIENTS);
+            var lakeSnap=WaterTransfers.inspect(iso,lakePos,WaterSourceKey.Kind.SURFACE);
+            h.assertTrue(lakeSnap.status()==WaterTransfers.Status.SUCCESS && !lakeSnap.flowing(),
+                    "湖L10は静水のためflowing=false");
+
+            // 3) 凍結しない海域の海面 (y=63) は flowing == false
+            BlockPos oceanSurfacePos=null;
+            outerSea:for(int z=-8000;z<=8000;z+=256)for(int x=-15000;x<=15000;x+=256) {
+                if(terrain.map().waterInventoryId(x,z)==1 && terrain.column(x,z).state(63).getFluidState().isSource()) {
+                    oceanSurfacePos=new BlockPos(x,63,z); break outerSea;
+                }
+            }
+            h.assertTrue(oceanSurfacePos!=null,"凍結しない海域の海面(y=63)source列が見つかること");
+            iso.setBlock(oceanSurfacePos,terrain.column(oceanSurfacePos.getX(),oceanSurfacePos.getZ()).state(63),Block.UPDATE_CLIENTS);
+            var oceanSnap=WaterTransfers.inspect(iso,oceanSurfacePos,WaterSourceKey.Kind.SURFACE);
+            h.assertTrue(oceanSnap.status()==WaterTransfers.Status.SUCCESS && oceanSnap.remainingMg().isEmpty() && !oceanSnap.flowing(),
+                    "凍結しない海域の海面(y=63)は静水のためflowing=false");
+
+            // 3b) 湖 L10 と流入河道 R05U (owner=4)・流出河道 R05A (owner=1) の境界で、湖側は false・河道側は true
+            int[][] dirs={{1,0},{-1,0},{0,1},{0,-1}};
+            for(var pair:List.of(Map.entry("R05U",4),Map.entry("R05A",1))) {
+                String reachId=pair.getKey();
+                int expectedOwner=pair.getValue();
+                BlockPos bRiver=null,bLake=null;
+                var profile=layout.reaches().get(reachId).profile();
+                outerBoundary:for(var pt:profile) {
+                    int x=pt.x(),z=pt.z(),wy=pt.waterY();
+                    for(int dz=-16;dz<=16;dz++)for(int dx=-16;dx<=16;dx++) {
+                        int rx=x+dx,rz=z+dz;
+                        if(terrain.map().hydrology().owner(rx,rz)!=expectedOwner)continue;
+                        for(var d:dirs) {
+                            int lx=rx+d[0],lz=rz+d[1];
+                            if(terrain.map().hydrology().owner(lx,lz)==9
+                                    && terrain.column(rx,rz).state(wy).getFluidState().isSource()
+                                    && terrain.column(lx,lz).state(lake.surfaceY()).getFluidState().isSource()) {
+                                bRiver=new BlockPos(rx,wy,rz);
+                                bLake=new BlockPos(lx,lake.surfaceY(),lz);
+                                break outerBoundary;
+                            }
+                        }
+                    }
+                }
+                h.assertTrue(bRiver!=null && bLake!=null,"湖L10と"+reachId+"の隣接境界が見つかること");
+                iso.setBlock(bRiver,terrain.column(bRiver.getX(),bRiver.getZ()).state(bRiver.getY()),Block.UPDATE_CLIENTS);
+                iso.setBlock(bLake,terrain.column(bLake.getX(),bLake.getZ()).state(bLake.getY()),Block.UPDATE_CLIENTS);
+                var rSnap=WaterTransfers.inspect(iso,bRiver,WaterSourceKey.Kind.SURFACE);
+                var lSnap=WaterTransfers.inspect(iso,bLake,WaterSourceKey.Kind.SURFACE);
+                h.assertTrue(rSnap.status()==WaterTransfers.Status.SUCCESS && rSnap.flowing(),
+                        "L10境界の河道側("+reachId+")はflowing=true");
+                h.assertTrue(lSnap.status()==WaterTransfers.Status.SUCCESS && !lSnap.flowing(),
+                        "L10境界の湖側("+reachId+"隣接)はflowing=false");
+            }
+
+            // 3c) 河口で、河道側は true・海側は false
+            BlockPos estuaryRiver=null,estuarySea=null;
+            outerEstuary:for(var reachId:List.of("R05C","R06","R16")) {
+                var profile=layout.reaches().get(reachId).profile();
+                for(int i=profile.size()-1;i>=Math.max(0,profile.size()-80);i--) {
+                    var pt=profile.get(i);
+                    for(int dz=-16;dz<=16;dz++)for(int dx=-16;dx<=16;dx++) {
+                        int rx=pt.x()+dx,rz=pt.z()+dz;
+                        int own=terrain.map().hydrology().owner(rx,rz);
+                        if(own<1 || own>8 || terrain.map().coastDistance(rx,rz)<0)continue;
+                        for(var d:dirs) {
+                            int sx=rx+d[0],sz=rz+d[1];
+                            if(terrain.map().coastDistance(sx,sz)<0
+                                    && terrain.column(rx,rz).state(63).getFluidState().isSource()
+                                    && terrain.column(sx,sz).state(63).getFluidState().isSource()) {
+                                estuaryRiver=new BlockPos(rx,63,rz);
+                                estuarySea=new BlockPos(sx,63,sz);
+                                break outerEstuary;
+                            }
+                        }
+                    }
+                }
+            }
+            h.assertTrue(estuaryRiver!=null && estuarySea!=null,"河口の河道側/海側の隣接境界(y=63)が見つかること");
+            iso.setBlock(estuaryRiver,terrain.column(estuaryRiver.getX(),estuaryRiver.getZ()).state(63),Block.UPDATE_CLIENTS);
+            iso.setBlock(estuarySea,terrain.column(estuarySea.getX(),estuarySea.getZ()).state(63),Block.UPDATE_CLIENTS);
+            var estRiverSnap=WaterTransfers.inspect(iso,estuaryRiver,WaterSourceKey.Kind.SURFACE);
+            var estSeaSnap=WaterTransfers.inspect(iso,estuarySea,WaterSourceKey.Kind.SURFACE);
+            h.assertTrue(estRiverSnap.status()==WaterTransfers.Status.SUCCESS && estRiverSnap.remainingMg().isPresent() && estRiverSnap.flowing(),
+                    "河口の河道側はflowing=true");
+            h.assertTrue(estSeaSnap.status()==WaterTransfers.Status.SUCCESS && estSeaSnap.remainingMg().isEmpty() && !estSeaSnap.flowing(),
+                    "河口の海側はflowing=false");
+
+            // 3d) AQUIFER の照会では常に flowing == false
+            var aqPos=new BlockPos(-6460,71,-8175);
+            columnPatch(iso,terrain,-6461,-8175,3,69,78);
+            var aqSnap=WaterTransfers.inspect(iso,aqPos,WaterSourceKey.Kind.AQUIFER);
+            h.assertTrue(aqSnap.status()==WaterTransfers.Status.SUCCESS && !aqSnap.flowing(),
+                    "AQUIFER照会は常にflowing=false");
+        }
+
+        // 4) 流域 nw05 枯渇時（DEPLETED）でも河道は flowing=true、同一台帳共有の湖 L10 は flowing=false を維持
+        var nw05Key=base.catalogue.key(WaterSourceKey.Kind.SURFACE,"nw05");
+        var depletedDefs=new ArrayList<WaterSourceDefinition>();
+        for(var d:base.catalogue.definitions) {
+            if(d.key().equals(nw05Key)) {
+                depletedDefs.add(new WaterSourceDefinition(nw05Key,d.quality(),
+                        Optional.of(new WaterSourceDefinition.Stock(d.stock().orElseThrow().capacityMg(),0L))));
+            } else {
+                depletedDefs.add(d);
+            }
+        }
+        try(var world=openIsolatedWorld(h,"dynamic-water-297-dep-","dynamic_water_depleted")) {
+            var iso=world.level();
+            WaterSources.initializeNewWorld(iso,base.catalogue.map,depletedDefs,dynamic);
+            var s05=layout.nodes().get("S05");
+            var riverPos=new BlockPos(s05.x(),s05.waterY(),s05.z());
+            iso.setBlock(riverPos,terrain.column(riverPos.getX(),riverPos.getZ()).state(riverPos.getY()),Block.UPDATE_CLIENTS);
+            var depletedRiver=WaterTransfers.inspect(iso,riverPos,WaterSourceKey.Kind.SURFACE);
+            h.assertTrue(depletedRiver.status()==WaterTransfers.Status.DEPLETED && depletedRiver.flowing(),
+                    "nw05枯渇時の河道S05はDEPLETEDかつflowing=true");
+
+            iso.setBlock(lakePos,terrain.column(lakePos.getX(),lakePos.getZ()).state(lakePos.getY()),Block.UPDATE_CLIENTS);
+            var depletedLake=WaterTransfers.inspect(iso,lakePos,WaterSourceKey.Kind.SURFACE);
+            h.assertTrue(depletedLake.status()==WaterTransfers.Status.DEPLETED && !depletedLake.flowing(),
+                    "nw05枯渇時の湖L10はDEPLETEDかつflowing=false");
         }
         h.succeed();
     }

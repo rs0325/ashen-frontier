@@ -85,13 +85,16 @@ public final class NaturalPrimeMoverModel {
 
     /**
      * 木製水車の稼働条件と下掛け/段差出力を評価する。
-     * - 同軸3 B以内重複または上半分水没は OBSTRUCTED（τ=0）
-     * - 気温 <= 273.15 K は FROZEN
-     * - 下半分に非枯渇自Mod表流水が無く枯渇水源のみ接する場合は DEPLETED
-     * - 非枯渇表流水が接し、横/斜め上落差 ΔH >= 1 m がある場合は段差 480 W、それ以外は下掛け 240 W
+     * 優先順:
+     * 1. 同軸3 B以内重複または上半分水没は {@link KineticStatus#OBSTRUCTED}（τ=0）
+     * 2. 下半分に流れのある非枯渇河川表流水がある場合: 気温 <= 273.15 K は {@link KineticStatus#FROZEN}、
+     *    横/斜め上落差 ΔH >= 1 m がある場合は段差 480 W、それ以外は下掛け 240 W
+     * 3. 流れのある河川表流水が無い場合: 枯渇した河川表流水があれば {@link KineticStatus#DEPLETED}、
+     *    静水（海・湖・池、枯渇した静水を含む）があれば {@link KineticStatus#NO_FLOW}、それ以外は {@link KineticStatus#IDLE}
      */
     public static WaterwheelEvaluation evaluateWaterwheel(
-            boolean lowerHasActiveSurfaceWater,
+            boolean lowerHasFlowingSurfaceWater,
+            boolean lowerHasStillSurfaceWater,
             boolean lowerHasDepletedSurfaceWater,
             boolean hasHeadDropWater,
             boolean upperSubmerged,
@@ -101,27 +104,30 @@ public final class NaturalPrimeMoverModel {
         if (interfered || upperSubmerged) {
             return new WaterwheelEvaluation(KineticStatus.OBSTRUCTED, KineticSolver.SourceSpec.NONE, WaterwheelMode.NONE);
         }
-        if (!lowerHasActiveSurfaceWater) {
-            if (lowerHasDepletedSurfaceWater) {
-                return new WaterwheelEvaluation(KineticStatus.DEPLETED, KineticSolver.SourceSpec.NONE, WaterwheelMode.NONE);
+        if (lowerHasFlowingSurfaceWater) {
+            if (temperatureK <= FREEZING_TEMP_K) {
+                return new WaterwheelEvaluation(KineticStatus.FROZEN, KineticSolver.SourceSpec.NONE, WaterwheelMode.NONE);
             }
-            return WaterwheelEvaluation.IDLE;
-        }
-        if (temperatureK <= FREEZING_TEMP_K) {
-            return new WaterwheelEvaluation(KineticStatus.FROZEN, KineticSolver.SourceSpec.NONE, WaterwheelMode.NONE);
-        }
-        if (hasHeadDropWater) {
+            if (hasHeadDropWater) {
+                return new WaterwheelEvaluation(
+                        KineticStatus.RUNNING,
+                        new KineticSolver.SourceSpec(WATERWHEEL_BREASTSHOT_STALL_NM, WATERWHEEL_BREASTSHOT_MAX_OMEGA, 1),
+                        WaterwheelMode.BREASTSHOT
+                );
+            }
             return new WaterwheelEvaluation(
                     KineticStatus.RUNNING,
-                    new KineticSolver.SourceSpec(WATERWHEEL_BREASTSHOT_STALL_NM, WATERWHEEL_BREASTSHOT_MAX_OMEGA, 1),
-                    WaterwheelMode.BREASTSHOT
+                    new KineticSolver.SourceSpec(WATERWHEEL_UNDERSHOT_STALL_NM, WATERWHEEL_UNDERSHOT_MAX_OMEGA, 1),
+                    WaterwheelMode.UNDERSHOT
             );
         }
-        return new WaterwheelEvaluation(
-                KineticStatus.RUNNING,
-                new KineticSolver.SourceSpec(WATERWHEEL_UNDERSHOT_STALL_NM, WATERWHEEL_UNDERSHOT_MAX_OMEGA, 1),
-                WaterwheelMode.UNDERSHOT
-        );
+        if (lowerHasDepletedSurfaceWater) {
+            return new WaterwheelEvaluation(KineticStatus.DEPLETED, KineticSolver.SourceSpec.NONE, WaterwheelMode.NONE);
+        }
+        if (lowerHasStillSurfaceWater) {
+            return new WaterwheelEvaluation(KineticStatus.NO_FLOW, KineticSolver.SourceSpec.NONE, WaterwheelMode.NONE);
+        }
+        return WaterwheelEvaluation.IDLE;
     }
 
     /**

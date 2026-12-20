@@ -32,6 +32,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -54,6 +56,9 @@ import java.util.function.Consumer;
 public final class NaturalPrimeMoverGameTests {
     private static final WaterSourceKey ACTIVE_RIVER = KineticsWaterFixture.ACTIVE_RIVER;
     private static final WaterSourceKey DEPLETED_RIVER = KineticsWaterFixture.DEPLETED_RIVER;
+    private static final WaterSourceKey STILL_LAKE = KineticsWaterFixture.STILL_LAKE;
+    private static final WaterSourceKey DEPLETED_STILL_LAKE = KineticsWaterFixture.DEPLETED_STILL_LAKE;
+    private static final WaterSourceKey STILL_OCEAN = KineticsWaterFixture.STILL_OCEAN;
 
     private static void bindSurfaceWater(ServerLevel level) {
         KineticsWaterFixture.bind(level);
@@ -154,6 +159,61 @@ public final class NaturalPrimeMoverGameTests {
             helper.assertTrue(wheelBe.mode() == NaturalPrimeMoverModel.WaterwheelMode.BREASTSHOT, "片側高水位・反対側非水没の落差で段差モードへ移行");
             helper.assertTrue(Math.abs(shaftBe.omegaRadS()) > undershotOmega, "段差モードは下掛けより高速・高出力");
 
+            // 3b. 河川段差の生成落水（LiquidBlock.LEVEL=8、直下が同流体系統の非枯渇流水源）でも段差モードへ昇格すること
+            BlockPos sideDropLower = sideDropWater.below();
+            level.setBlock(sideDropLower, rawFluidBlock, Block.UPDATE_ALL);
+            KineticsWaterFixture.put(sideDropLower.immutable(), ACTIVE_RIVER);
+            KineticsWaterFixture.remove(sideDropWater);
+            level.setBlock(sideDropWater, rawFluidBlock.setValue(LiquidBlock.LEVEL, 8), Block.UPDATE_CLIENTS);
+            wheelBe.evaluateNow(level);
+            KineticNetworkManager.get(level).flushNow();
+            helper.assertTrue(wheelBe.mode() == NaturalPrimeMoverModel.WaterwheelMode.BREASTSHOT
+                            && Math.abs(shaftBe.omegaRadS()) > undershotOmega,
+                    "直下が同流体系統の非枯渇流水源である生成落水(LEVEL=8)でも段差モード稼働");
+
+            // 直下が静水湖の落水(LEVEL=8)やバニラ落水(LEVEL=8)では段差モードへ昇格しないこと
+            KineticsWaterFixture.put(sideDropLower.immutable(), STILL_LAKE);
+            wheelBe.evaluateNow(level);
+            KineticNetworkManager.get(level).flushNow();
+            helper.assertTrue(wheelBe.mode() == NaturalPrimeMoverModel.WaterwheelMode.UNDERSHOT,
+                    "静水源上の落水では段差モードへ昇格しないこと");
+
+            KineticsWaterFixture.put(sideDropLower.immutable(), ACTIVE_RIVER);
+            level.setBlock(sideDropWater, Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 8), Block.UPDATE_CLIENTS);
+            wheelBe.evaluateNow(level);
+            KineticNetworkManager.get(level).flushNow();
+            helper.assertTrue(wheelBe.mode() == NaturalPrimeMoverModel.WaterwheelMode.UNDERSHOT,
+                    "バニラ落水では段差モードへ昇格しないこと");
+
+            // 別系統の自Mod落水（polluted_seawater[LEVEL=8] が raw_water 流水源の上）では昇格しないこと
+            var seaFluidBlockForDrop = NatureContent.fluids().get("polluted_seawater").block().get().defaultBlockState();
+            level.setBlock(sideDropWater, seaFluidBlockForDrop.setValue(LiquidBlock.LEVEL, 8), Block.UPDATE_CLIENTS);
+            wheelBe.evaluateNow(level);
+            KineticNetworkManager.get(level).flushNow();
+            helper.assertTrue(wheelBe.mode() == NaturalPrimeMoverModel.WaterwheelMode.UNDERSHOT,
+                    "別系統の自Mod落水(polluted_seawater LEVEL=8)では段差モードへ昇格しないこと");
+
+            // 枯渇流水源（DEPLETED_RIVER）上の raw_water[LEVEL=8] では昇格しないこと
+            KineticsWaterFixture.put(sideDropLower.immutable(), DEPLETED_RIVER);
+            level.setBlock(sideDropWater, rawFluidBlock.setValue(LiquidBlock.LEVEL, 8), Block.UPDATE_CLIENTS);
+            wheelBe.evaluateNow(level);
+            KineticNetworkManager.get(level).flushNow();
+            helper.assertTrue(wheelBe.mode() == NaturalPrimeMoverModel.WaterwheelMode.UNDERSHOT,
+                    "枯渇流水源上の落水(LEVEL=8)では段差モードへ昇格しないこと");
+
+            // 非落下の水平流水（LEVEL=1, FALLING=false）では昇格しないこと
+            KineticsWaterFixture.put(sideDropLower.immutable(), ACTIVE_RIVER);
+            level.setBlock(sideDropWater, rawFluidBlock.setValue(LiquidBlock.LEVEL, 1), Block.UPDATE_CLIENTS);
+            wheelBe.evaluateNow(level);
+            KineticNetworkManager.get(level).flushNow();
+            helper.assertTrue(wheelBe.mode() == NaturalPrimeMoverModel.WaterwheelMode.UNDERSHOT,
+                    "非落下の水平流水(LEVEL=1, FALLING=false)では段差モードへ昇格しないこと");
+
+            level.setBlock(sideDropLower, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            KineticsWaterFixture.remove(sideDropLower);
+            level.setBlock(sideDropWater, rawFluidBlock, Block.UPDATE_ALL);
+            KineticsWaterFixture.put(sideDropWater.immutable(), ACTIVE_RIVER);
+
             // 4. 上半分水没時は OBSTRUCTED（τ=0）で停止すること
             level.setBlock(upperCenter, rawFluidBlock, Block.UPDATE_ALL);
             wheelBe.evaluateNow(level);
@@ -212,15 +272,96 @@ public final class NaturalPrimeMoverGameTests {
             helper.assertTrue(wheelBe.status() == KineticStatus.DEPLETED && shaftBe.omegaRadS() == 0.0,
                     "水源枯渇でDEPLETED停止");
 
-            // 8. 保存復元と右クリック点検
+            // 8. 保存復元と右クリック点検（新規BEインスタンスへの loadStatic で復元を検証）
             KineticsWaterFixture.put(lowerWater.immutable(), ACTIVE_RIVER);
             wheelBe.evaluateNow(level);
-            CompoundTag saved = wheelBe.saveWithoutMetadata(level.registryAccess());
-            wheelBe.loadWithComponents(saved, level.registryAccess());
-            helper.assertTrue(wheelBe.mode() == NaturalPrimeMoverModel.WaterwheelMode.UNDERSHOT, "NBT保存復元でモード保持");
+            CompoundTag saved = wheelBe.saveWithFullMetadata(level.registryAccess());
+            var restoredRunning = (WaterwheelBlockEntity) BlockEntity.loadStatic(
+                    wheelPos, wheelBe.getBlockState(), saved, level.registryAccess());
+            helper.assertTrue(restoredRunning != null
+                            && restoredRunning.mode() == NaturalPrimeMoverModel.WaterwheelMode.UNDERSHOT,
+                    "NBT保存復元でモード保持");
             ServerPlayer player = playerNear(level, wheelPos, true);
             rightClickBlock(level, player, wheelPos, Direction.NORTH, ItemStack.EMPTY);
             helper.assertTrue(wheelBe.status() == KineticStatus.RUNNING, "空手右クリック点検後も稼働維持");
+
+            // 9. 静水湖・枯渇静水湖・静水海・静水脇段差では NO_FLOW 停止（ω=0）となり、空手右クリック点検と保存復元を維持すること
+            KineticsWaterFixture.put(lowerWater.immutable(), STILL_LAKE);
+            wheelBe.evaluateNow(level);
+            KineticNetworkManager.get(level).flushNow();
+            helper.assertTrue(wheelBe.status() == KineticStatus.NO_FLOW && shaftBe.omegaRadS() == 0.0,
+                    "静水湖ではNO_FLOW停止");
+
+            // 枯渇した静水湖（remaining=0, flowing=false）でも DEPLETED ではなく NO_FLOW で停止すること
+            KineticsWaterFixture.put(lowerWater.immutable(), DEPLETED_STILL_LAKE);
+            wheelBe.evaluateNow(level);
+            KineticNetworkManager.get(level).flushNow();
+            helper.assertTrue(wheelBe.status() == KineticStatus.NO_FLOW && shaftBe.omegaRadS() == 0.0,
+                    "枯渇した静水湖でもDEPLETEDではなくNO_FLOW停止");
+
+            // 枯渇静水湖と枯渇河川が混在する場合は枯渇河川側（DEPLETED）を優先すること
+            BlockPos lowerEastDepleted = lowerWater.east();
+            level.setBlock(lowerEastDepleted, rawFluidBlock, Block.UPDATE_ALL);
+            KineticsWaterFixture.put(lowerEastDepleted.immutable(), DEPLETED_RIVER);
+            wheelBe.evaluateNow(level);
+            KineticNetworkManager.get(level).flushNow();
+            helper.assertTrue(wheelBe.status() == KineticStatus.DEPLETED && shaftBe.omegaRadS() == 0.0,
+                    "枯渇静水湖と枯渇河川の混在ではDEPLETED優先");
+            level.setBlock(lowerEastDepleted, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            KineticsWaterFixture.remove(lowerEastDepleted);
+
+            // 静水湖の脇に高水位の静水段差を作っても NO_FLOW のまま停止すること
+            KineticsWaterFixture.put(lowerWater.immutable(), STILL_LAKE);
+            level.setBlock(sideDropWater, rawFluidBlock, Block.UPDATE_ALL);
+            KineticsWaterFixture.put(sideDropWater.immutable(), STILL_LAKE);
+            wheelBe.evaluateNow(level);
+            KineticNetworkManager.get(level).flushNow();
+            helper.assertTrue(wheelBe.status() == KineticStatus.NO_FLOW && shaftBe.omegaRadS() == 0.0,
+                    "静水湖脇の掘削段差でもNO_FLOW停止");
+            level.setBlock(sideDropWater, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            KineticsWaterFixture.remove(sideDropWater);
+
+            // 静水海（polluted_seawater）平坦および海脇段差でも NO_FLOW 停止
+            var seaFluidBlock = NatureContent.fluids().get("polluted_seawater").block().get().defaultBlockState();
+            level.setBlock(lowerWater, seaFluidBlock, Block.UPDATE_ALL);
+            KineticsWaterFixture.put(lowerWater.immutable(), STILL_OCEAN);
+            wheelBe.evaluateNow(level);
+            KineticNetworkManager.get(level).flushNow();
+            helper.assertTrue(wheelBe.status() == KineticStatus.NO_FLOW && shaftBe.omegaRadS() == 0.0,
+                    "静水海ではNO_FLOW停止");
+
+            level.setBlock(sideDropWater, seaFluidBlock, Block.UPDATE_ALL);
+            KineticsWaterFixture.put(sideDropWater.immutable(), STILL_OCEAN);
+            wheelBe.evaluateNow(level);
+            KineticNetworkManager.get(level).flushNow();
+            helper.assertTrue(wheelBe.status() == KineticStatus.NO_FLOW && shaftBe.omegaRadS() == 0.0,
+                    "静水海脇の掘削段差でもNO_FLOW停止");
+
+            // NO_FLOW 状態の空手右クリック点検および新規BEインスタンスでの NBT 保存復元
+            rightClickBlock(level, player, wheelPos, Direction.NORTH, ItemStack.EMPTY);
+            helper.assertTrue(wheelBe.status() == KineticStatus.NO_FLOW
+                            && KineticStatus.NO_FLOW.translationKey().equals("kinetics.ashen_frontier.status.no_flow"),
+                    "静水時の空手右クリック点検でNO_FLOW状態と翻訳キーを維持");
+            CompoundTag savedNoFlow = wheelBe.saveWithFullMetadata(level.registryAccess());
+            var restoredNoFlow = (WaterwheelBlockEntity) BlockEntity.loadStatic(
+                    wheelPos, wheelBe.getBlockState(), savedNoFlow, level.registryAccess());
+            helper.assertTrue(restoredNoFlow != null
+                            && restoredNoFlow.status() == KineticStatus.NO_FLOW
+                            && restoredNoFlow.mode() == NaturalPrimeMoverModel.WaterwheelMode.NONE,
+                    "NO_FLOW状態のNBT保存復元");
+
+            // 下部3マスに静水と流水が混在する場合は流水側を優先して稼働すること
+            level.setBlock(sideDropWater, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            KineticsWaterFixture.remove(sideDropWater);
+            BlockPos lowerEast = lowerWater.east();
+            level.setBlock(lowerEast, rawFluidBlock, Block.UPDATE_ALL);
+            KineticsWaterFixture.put(lowerEast.immutable(), ACTIVE_RIVER);
+            wheelBe.evaluateNow(level);
+            KineticNetworkManager.get(level).flushNow();
+            helper.assertTrue(wheelBe.status() == KineticStatus.RUNNING
+                            && wheelBe.mode() == NaturalPrimeMoverModel.WaterwheelMode.UNDERSHOT
+                            && Math.abs(shaftBe.omegaRadS()) > 1.5,
+                    "下部3マスに静水と流水が混在する場合は流水側を優先して稼働");
         } finally {
             NeoForge.EVENT_BUS.unregister(envListener);
             KineticsWaterFixture.clear();
