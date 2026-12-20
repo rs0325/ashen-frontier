@@ -4,6 +4,8 @@ import io.github.rs0325.ashenfrontier.world.MapCoordinates;
 import io.github.rs0325.ashenfrontier.core.time.DayLengthHistory;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.NavigableMap;
 import java.util.Optional;
 
 /**
@@ -13,6 +15,7 @@ import java.util.Optional;
 public final class WeatherReplay {
     public record Interval(long startTick,long endTick,WeatherState state,WeatherSettings settings,double rainKgM2,double snowKgM2,double solarJM2) {}
     public record Page(List<Interval> intervals,boolean last) { public Page { intervals=List.copyOf(intervals); } }
+    private static final int MAX_SHARED_STEPS=16;
     final WeatherModel model;
     final WeatherTimeline timeline;
     final WeatherTime time;
@@ -24,12 +27,21 @@ public final class WeatherReplay {
     long through,acknowledged;
     boolean finished;
     final List<Interval> rows=new ArrayList<>();
+    private final List<WeatherFrame> rowFrames=new ArrayList<>();
+    private Map<Long,WeatherFrame> sharedCheckpoints;
+    private Map<Long,WeatherModel.Step> sharedSteps;
     WeatherReplay(WeatherModel model,WeatherTimeline timeline,WeatherTime time,double graceEnd,
                   WeatherFrame checkpoint,int x,int z,long from,long to) {
         if(from<0||to<from||checkpoint.tick()>to||!MapCoordinates.contains(x,z))
             throw new IllegalArgumentException("気象再生の要求範囲が不正です");
         this.model=model;this.timeline=timeline;this.time=time;this.graceEnd=graceEnd;frame=checkpoint;
         this.x=x;this.z=z;this.from=from;this.to=to;through=acknowledged=from;
+    }
+    void share(Map<Long,WeatherFrame> checkpoints,Map<Long,WeatherModel.Step> steps) {
+        this.sharedCheckpoints=checkpoints;this.sharedSteps=steps;
+    }
+    WeatherFrame frameAt(int index) {
+        return index<rowFrames.size()?rowFrames.get(index):frame;
     }
     /** 完成したページはacknowledgeされるまで保持する。戻り値は実際に評価したセル数。 */
     public int advance(int maximumCells) {
@@ -38,23 +50,66 @@ public final class WeatherReplay {
         int used=0;
         while(used<maximumCells&&rows.size()<128&&!finished) {
             if(work!=null) {
+                if(sharedCheckpoints!=null) {
+                    var cached=sharedCheckpoints.get(work.end);
+                    if(cached!=null) {
+                        if(sharedSteps!=null)sharedSteps.remove(work.end,work);
+                        frame=cached;work=null;
+                    }
+                }
+            }
+            if(work!=null) {
                 int before=work.cursor;
                 boolean complete=work.advance(maximumCells-used);
                 used+=work.cursor-before;
                 if(!complete)break;
-                frame=work.result();work=null;
+                WeatherFrame completed=sharedCheckpoints!=null?sharedCheckpoints.get(work.end):null;
+                if(completed==null) {
+                    completed=work.result();
+                    if(sharedCheckpoints!=null) {
+                        sharedCheckpoints.put(completed.tick(),completed);
+                        if(sharedCheckpoints instanceof NavigableMap<Long,WeatherFrame> nav) {
+                            while(nav.size()>64)nav.pollFirstEntry();
+                        }
+                    }
+                }
+                if(sharedSteps!=null)sharedSteps.remove(work.end,work);
+                frame=completed;work=null;
             }
             long end=timeline.next(frame.tick(),time);
             if(from==to&&end>to) {
-                rows.add(observation(to,to));finished=true;break;
+                rows.add(observation(to,to));rowFrames.add(frame);finished=true;break;
             }
             if(from!=to&&end>through) {
                 long start=Math.max(through,frame.tick()),stop=Math.min(to,end);
-                if(stop>start) { rows.add(observation(start,stop));through=stop; }
+                if(stop>start) { rows.add(observation(start,stop));rowFrames.add(frame);through=stop; }
                 if(through==to) { finished=true;break; }
             }
             if(rows.size()==128)break;
-            work=model.step(frame,end,timeline.at(end),time,graceEnd);
+            if(sharedCheckpoints!=null) {
+                var cached=sharedCheckpoints.get(end);
+                if(cached!=null) {
+                    frame=cached;continue;
+                }
+            }
+            var nextSettings=timeline.at(end);
+            if(sharedSteps!=null) {
+                var existing=sharedSteps.get(end);
+                if(existing!=null&&existing.old.tick()==frame.tick()&&existing.old.step()==frame.step()
+                        &&(existing.time==time||existing.time.changes().equals(time.changes()))
+                        &&existing.settings.equals(nextSettings)) {
+                    work=existing;
+                } else {
+                    work=model.step(frame,end,nextSettings,time,graceEnd);
+                    sharedSteps.put(end,work);
+                    if(sharedSteps.size()>MAX_SHARED_STEPS) {
+                        var oldest=sharedSteps.keySet().iterator().next();
+                        if(!oldest.equals(end))sharedSteps.remove(oldest);
+                    }
+                }
+            } else {
+                work=model.step(frame,end,nextSettings,time,graceEnd);
+            }
         }
         return used;
     }
@@ -71,7 +126,7 @@ public final class WeatherReplay {
     public Optional<Page> page() { return rows.isEmpty()?Optional.empty():Optional.of(new Page(rows,finished)); }
     public void acknowledge(long endTick) {
         if(!rows.isEmpty()&&rows.getLast().endTick()==endTick) {
-            rows.clear();acknowledged=endTick;return;
+            rows.clear();rowFrames.clear();acknowledged=endTick;return;
         }
         if(endTick!=acknowledged)throw new IllegalArgumentException("未提供の気象ページを確定できません");
     }

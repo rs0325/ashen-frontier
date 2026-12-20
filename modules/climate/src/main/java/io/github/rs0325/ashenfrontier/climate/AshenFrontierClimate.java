@@ -80,7 +80,7 @@ public final class AshenFrontierClimate {
             }
         });
         NeoForge.EVENT_BUS.addListener(WeatherService::started);
-        NeoForge.EVENT_BUS.addListener(WeatherService::tick);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGH,WeatherService::tick);
         SeasonalSnowService.install(bus);
         HydrologyService.install();
     }
