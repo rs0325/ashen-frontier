@@ -35,7 +35,9 @@ public final class EnvironmentProvider {
     private final java.util.ArrayDeque<Job> activeJobs=new java.util.ArrayDeque<>();
     private final java.util.Set<Job> pendingJobs=new java.util.LinkedHashSet<>();
     private final java.util.TreeMap<Long,WeatherFrame> checkpoints=new java.util.TreeMap<>();
-    private long clockRevision=-1,settingsTick=-1;
+    private final Map<Long,WeatherModel.Step> steps=new LinkedHashMap<>(16,.75f,true);
+    private long clockRevision=-1,storeClockRevision=-1,settingsTick=-1,syncedWeatherStep;
+    private int clockChangeCount,storeClockChangeCount,settingsChangeCount;
     private WeatherTimeline frameTimeline;
     private WeatherTime frameTime;
     private String reason="environment.ashen_frontier_climate.replaying";
@@ -61,37 +63,49 @@ public final class EnvironmentProvider {
         Job(Range range,BlockPos pos) { this.range=range;add(pos);queue(); }
         void queue() { if(!queued) { queued=true;activeJobs.addLast(this); } }
         void add(BlockPos pos) {
+            var key=pos.immutable();
             if(done)queue();
-            rows.put(pos.immutable(),new ArrayList<>());
-            byPosition.computeIfAbsent(pos.immutable(),p->new ArrayList<>()).add(this);
-            terminal=false;done=false;
+            var list=new ArrayList<OutdoorRow>();
+            rows.put(key,list);
+            byPosition.computeIfAbsent(key,p->new ArrayList<>()).add(this);
             pendingJobs.add(this);
-            cursor=WeatherQuery.begin(level,pos,range.from,range.to).orElseThrow();
+            if(cursor!=null&&!done) {
+                if(!terminal&&cursor.acknowledged==range.from)return;
+                long coveredEnd=terminal?range.to:cursor.acknowledged;
+                if(coveredEnd>range.from) {
+                    var prefix=fromFrames(key,range.from,coveredEnd);
+                    if(prefix.isPresent()) { list.addAll(prefix.get());return; }
+                }
+            }
+            terminal=false;done=false;
+            cursor=WeatherQuery.begin(level,key,range.from,range.to).orElseThrow();
             frameTimeline=cursor.timeline;frameTime=cursor.time;
             var cached=checkpoints.floorEntry(range.from);
             if(cached!=null&&cached.getKey()>cursor.frame.tick())
                 cursor=new WeatherReplay(cursor.model,cursor.timeline,cursor.time,cursor.graceEnd,cached.getValue(),
-                        pos.getX(),pos.getZ(),range.from,range.to);
+                        key.getX(),key.getZ(),range.from,range.to);
+            cursor.share(checkpoints,steps);
         }
         void advance() {
-            if(cursor.work!=null) {
-                var cached=checkpoints.get(cursor.work.end);
-                if(cached!=null) { cursor.frame=cached;cursor.work=null; }
-            }
             cursor.advance(32);
             checkpoints.put(cursor.frame.tick(),cursor.frame);
             while(checkpoints.size()>64)checkpoints.pollFirstEntry();
             var page=cursor.page();
             if(page.isPresent()) {
-                for(var interval:page.get().intervals())for(var target:rows.entrySet()) {
-                    var values=target.getValue();
-                    if(!values.isEmpty()) {
-                        var last=values.getLast();
-                        if(last.to>interval.startTick()||last.from==interval.startTick()&&last.to==interval.endTick())continue;
+                var intervals=page.get().intervals();
+                for(int i=0;i<intervals.size();i++) {
+                    var interval=intervals.get(i);
+                    var intervalFrame=cursor.frameAt(i);
+                    for(var target:rows.entrySet()) {
+                        var values=target.getValue();
+                        if(!values.isEmpty()) {
+                            var last=values.getLast();
+                            if(last.to>interval.startTick()||last.from==interval.startTick()&&last.to==interval.endTick())continue;
+                        }
+                        values.add(row(intervalFrame,cursor.timeline,cursor.time,target.getKey(),interval.startTick(),interval.endTick()));
                     }
-                    values.add(row(cursor,target.getKey(),interval.startTick(),interval.endTick()));
                 }
-                cursor.acknowledge(page.get().intervals().getLast().endTick());
+                cursor.acknowledge(intervals.getLast().endTick());
             }
             if(cursor.complete()) {
                 if(terminal||range.from==range.to) {
@@ -101,6 +115,7 @@ public final class EnvironmentProvider {
                     terminal=true;
                     cursor=new WeatherReplay(cursor.model,cursor.timeline,cursor.time,cursor.graceEnd,cursor.frame,
                             cursor.x,cursor.z,range.to,range.to);
+                    cursor.share(checkpoints,steps);
                 }
             }
             if(done)pendingJobs.remove(this);
@@ -144,6 +159,7 @@ public final class EnvironmentProvider {
     }
     /** 実サーバーとGameTestが使う同じ有限作業。deadlineはnanoTimeの期限。 */
     public int work(long deadline,int maximumCells) {
+        refreshVersions();
         int calls=0;
         var oldest=jobs.entrySet().iterator();
         for(int n=0;n<64&&oldest.hasNext()&&System.nanoTime()<deadline;n++) {
@@ -161,6 +177,7 @@ public final class EnvironmentProvider {
             job.advance();calls++;
             if(!job.done)job.queue();else job.touched=level.getGameTime();
         }
+        if(activeJobs.isEmpty()&&pendingJobs.isEmpty())steps.clear();
         return calls*32;
     }
 
@@ -194,14 +211,61 @@ public final class EnvironmentProvider {
     }
     private long boundaryVersion() { refreshVersions();return boundaryRevision; }
     private void refreshVersions() {
-        long revision=ClimateClock.get(level).revision();
-        long setting=WeatherStore.get(level).timeline.at(level.getGameTime()).tick();
-        if(revision!=clockRevision||setting!=settingsTick) {
+        if(ClimateQuery.mapVersion(level).isEmpty())return;
+        var clock=ClimateClock.get(level);
+        var store=WeatherStore.get(level);
+        long revision=clock.revision();
+        long storeRevision=store.clockRevision;
+        long setting=store.timeline.at(level.getGameTime()).tick();
+        var clockChanges=clock.history().changes();
+        var storeClockChanges=store.time.changes();
+        var settingsChanges=store.timeline.changes();
+        boolean clockChanged=revision!=clockRevision||clockChanges.size()!=clockChangeCount;
+        boolean storeClockChanged=storeRevision!=storeClockRevision||storeClockChanges.size()!=storeClockChangeCount;
+        boolean settingsChanged=setting!=settingsTick||settingsChanges.size()!=settingsChangeCount;
+        if(clockChanged||storeClockChanged||settingsChanged) {
             long boundary=Long.MAX_VALUE;
-            if(revision!=clockRevision)boundary=Math.min(boundary,ClimateClock.get(level).history().changes().getLast().tick());
-            if(setting!=settingsTick)boundary=Math.min(boundary,setting);
+            if(clockChanged) {
+                if(clockRevision==-1||clockChanges.size()<clockChangeCount)boundary=0;
+                else {
+                    int start=Math.min(clockChangeCount,clockChanges.size());
+                    for(int i=start;i<clockChanges.size();i++)boundary=Math.min(boundary,clockChanges.get(i).tick());
+                    if(start==clockChanges.size()&&!clockChanges.isEmpty())boundary=Math.min(boundary,clockChanges.getLast().tick());
+                }
+            }
+            if(storeClockChanged) {
+                if(storeClockRevision==-1||storeClockChanges.size()<storeClockChangeCount)boundary=0;
+                else {
+                    int start=Math.min(storeClockChangeCount,storeClockChanges.size());
+                    for(int i=start;i<storeClockChanges.size();i++)boundary=Math.min(boundary,storeClockChanges.get(i).tick());
+                    if(start==storeClockChanges.size()&&!storeClockChanges.isEmpty())boundary=Math.min(boundary,storeClockChanges.getLast().tick());
+                }
+            }
+            if(settingsChanged) {
+                if(settingsTick==-1||settingsChanges.size()<settingsChangeCount)boundary=0;
+                else {
+                    int start=Math.min(settingsChangeCount,settingsChanges.size());
+                    for(int i=start;i<settingsChanges.size();i++)boundary=Math.min(boundary,settingsChanges.get(i).tick());
+                    if(setting!=settingsTick)boundary=Math.min(boundary,setting);
+                }
+            }
             checkpoints.tailMap(boundary,true).clear();
-            jobs.clear();byPosition.clear();observations.clear();frameRows.clear();activeJobs.clear();pendingJobs.clear();frameTimeline=null;frameTime=null;boundaryRevision++;clockRevision=revision;settingsTick=setting;
+            steps.clear();
+            syncedWeatherStep=0;
+            jobs.clear();byPosition.clear();observations.clear();frameRows.clear();activeJobs.clear();pendingJobs.clear();frameTimeline=null;frameTime=null;boundaryRevision++;
+            clockRevision=revision;storeClockRevision=storeRevision;settingsTick=setting;
+            clockChangeCount=clockChanges.size();storeClockChangeCount=storeClockChanges.size();settingsChangeCount=settingsChanges.size();
+        }
+        if(storeRevision==revision&&store.current.step()>0&&store.current.step()!=syncedWeatherStep) {
+            checkpoints.put(store.current.tick(),store.current);
+            if(store.previous!=null)checkpoints.put(store.previous.tick(),store.previous);
+            for(var frame:store.recentFrames.values())checkpoints.put(frame.tick(),frame);
+            for(var frame:store.checkpoints.values())checkpoints.put(frame.tick(),frame);
+            while(checkpoints.size()>64)checkpoints.pollFirstEntry();
+            steps.keySet().removeIf(checkpoints::containsKey);
+            frameTimeline=new WeatherTimeline(store.timeline.changes());
+            frameTime=store.time;
+            syncedWeatherStep=store.current.step();
         }
     }
     private Optional<List<OutdoorRow>> data(BlockPos pos,long from,long to) { return data(pos,from,to,false); }
