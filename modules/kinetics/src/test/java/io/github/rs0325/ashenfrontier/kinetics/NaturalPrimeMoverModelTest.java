@@ -126,9 +126,9 @@ class NaturalPrimeMoverModelTest {
     }
 
     @Test
-    void waterwheelModesFreezeDepletedSubmergedAndInterference() {
+    void waterwheelModesFreezeDepletedStillWaterSubmergedAndInterference() {
         // 下掛け 240 W (τ_stall=480, ω_max=2.0)
-        var undershot = NaturalPrimeMoverModel.evaluateWaterwheel(true, false, false, false, 285.0, false);
+        var undershot = NaturalPrimeMoverModel.evaluateWaterwheel(true, false, false, false, false, 285.0, false);
         assertEquals(KineticStatus.RUNNING, undershot.status());
         assertEquals(NaturalPrimeMoverModel.WaterwheelMode.UNDERSHOT, undershot.mode());
         assertEquals(480.0, undershot.source().stallTorqueNm(), 1e-9);
@@ -136,34 +136,59 @@ class NaturalPrimeMoverModelTest {
         assertEquals(240.0, 0.25 * undershot.source().stallTorqueNm() * undershot.source().maxOmegaRadS(), 1e-9);
 
         // 段差・胸掛け 480 W (τ_stall=800, ω_max=2.4)
-        var breastshot = NaturalPrimeMoverModel.evaluateWaterwheel(true, false, true, false, 285.0, false);
+        var breastshot = NaturalPrimeMoverModel.evaluateWaterwheel(true, false, false, true, false, 285.0, false);
         assertEquals(KineticStatus.RUNNING, breastshot.status());
         assertEquals(NaturalPrimeMoverModel.WaterwheelMode.BREASTSHOT, breastshot.mode());
         assertEquals(800.0, breastshot.source().stallTorqueNm(), 1e-9);
         assertEquals(2.4, breastshot.source().maxOmegaRadS(), 1e-9);
         assertEquals(480.0, 0.25 * breastshot.source().stallTorqueNm() * breastshot.source().maxOmegaRadS(), 1e-9);
 
-        // 凍結停止 (T <= 273.15 K、水源あり)
-        var frozen = NaturalPrimeMoverModel.evaluateWaterwheel(true, false, false, false, 273.15, false);
+        // 静水接触（海・湖）は NO_FLOW 停止、落差形状や氷点下でも NO_FLOW
+        var stillFlat = NaturalPrimeMoverModel.evaluateWaterwheel(false, true, false, false, false, 285.0, false);
+        assertEquals(KineticStatus.NO_FLOW, stillFlat.status());
+        assertEquals(NaturalPrimeMoverModel.WaterwheelMode.NONE, stillFlat.mode());
+        assertFalse(stillFlat.source().isActive());
+
+        var stillWithDrop = NaturalPrimeMoverModel.evaluateWaterwheel(false, true, false, true, false, 285.0, false);
+        assertEquals(KineticStatus.NO_FLOW, stillWithDrop.status());
+        assertFalse(stillWithDrop.source().isActive());
+
+        var stillCold = NaturalPrimeMoverModel.evaluateWaterwheel(false, true, false, false, false, 260.0, false);
+        assertEquals(KineticStatus.NO_FLOW, stillCold.status());
+        assertFalse(stillCold.source().isActive());
+
+        // 優先順: 流水+静水混在は稼働優先、枯渇+静水は DEPLETED 優先、上半分水没/干渉は OBSTRUCTED 最優先
+        var flowingOverStill = NaturalPrimeMoverModel.evaluateWaterwheel(true, true, false, false, false, 285.0, false);
+        assertEquals(KineticStatus.RUNNING, flowingOverStill.status());
+        assertEquals(NaturalPrimeMoverModel.WaterwheelMode.UNDERSHOT, flowingOverStill.mode());
+
+        var depletedOverStill = NaturalPrimeMoverModel.evaluateWaterwheel(false, true, true, false, false, 285.0, false);
+        assertEquals(KineticStatus.DEPLETED, depletedOverStill.status());
+
+        var obstructedOverStill = NaturalPrimeMoverModel.evaluateWaterwheel(false, true, false, false, true, 285.0, false);
+        assertEquals(KineticStatus.OBSTRUCTED, obstructedOverStill.status());
+
+        // 凍結停止 (T <= 273.15 K、流水源あり)
+        var frozen = NaturalPrimeMoverModel.evaluateWaterwheel(true, false, false, false, false, 273.15, false);
         assertEquals(KineticStatus.FROZEN, frozen.status());
         assertFalse(frozen.source().isActive());
 
         // 水のない陸上は氷点下でも IDLE（FROZEN 誤表示しない）
-        var dryCold = NaturalPrimeMoverModel.evaluateWaterwheel(false, false, false, false, 260.0, false);
+        var dryCold = NaturalPrimeMoverModel.evaluateWaterwheel(false, false, false, false, false, 260.0, false);
         assertEquals(KineticStatus.IDLE, dryCold.status());
         assertFalse(dryCold.source().isActive());
 
         // 枯渇停止
-        var depleted = NaturalPrimeMoverModel.evaluateWaterwheel(false, true, false, false, 285.0, false);
+        var depleted = NaturalPrimeMoverModel.evaluateWaterwheel(false, false, true, false, false, 285.0, false);
         assertEquals(KineticStatus.DEPLETED, depleted.status());
         assertFalse(depleted.source().isActive());
 
         // 完全水没・同軸3B以内干渉は OBSTRUCTED (τ=0)
-        var submerged = NaturalPrimeMoverModel.evaluateWaterwheel(true, false, false, true, 285.0, false);
+        var submerged = NaturalPrimeMoverModel.evaluateWaterwheel(true, false, false, false, true, 285.0, false);
         assertEquals(KineticStatus.OBSTRUCTED, submerged.status());
         assertFalse(submerged.source().isActive());
 
-        var interfered = NaturalPrimeMoverModel.evaluateWaterwheel(true, false, false, false, 285.0, true);
+        var interfered = NaturalPrimeMoverModel.evaluateWaterwheel(true, false, false, false, false, 285.0, true);
         assertEquals(KineticStatus.OBSTRUCTED, interfered.status());
         assertFalse(interfered.source().isActive());
     }

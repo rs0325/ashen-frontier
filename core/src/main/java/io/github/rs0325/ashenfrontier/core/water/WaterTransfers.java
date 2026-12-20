@@ -29,7 +29,19 @@ public final class WaterTransfers {
                     WaterMass.toKg(movedMg));
         }
     }
-    public record Snapshot(Status status, Optional<WaterSourceDefinition> definition, OptionalLong remainingMg) {}
+    /**
+     * 水源照会の結果スナップショット。
+     *
+     * @param status 照会結果
+     * @param definition 解決された水源定義
+     * @param remainingMg 残量 [mg]（無限海水源では空）
+     * @param flowing 流れのある河川表流水かどうか（表流水解決時のみ {@code true} になり得る）
+     */
+    public record Snapshot(Status status, Optional<WaterSourceDefinition> definition, OptionalLong remainingMg, boolean flowing) {
+        public Snapshot(Status status, Optional<WaterSourceDefinition> definition, OptionalLong remainingMg) {
+            this(status, definition, remainingMg, false);
+        }
+    }
     private WaterTransfers() {}
 
     /** 読み取りで初期化・補給・チャンク生成をしない。精密残量はサーバー内向け。 */
@@ -49,8 +61,9 @@ public final class WaterTransfers {
         }
         if (definition.stock().isEmpty() && !access.get().designatedOceanSource()) return snapshot(Status.NO_SOURCE);
         WaterBudget budget = data.budget(key);
+        boolean flowing = kind == WaterSourceKey.Kind.SURFACE && access.get().flowing();
         return new Snapshot(budget != null && budget.remaining() == 0 ? Status.DEPLETED : Status.SUCCESS,
-                Optional.of(definition), budget == null ? OptionalLong.empty() : OptionalLong.of(budget.remaining()));
+                Optional.of(definition), budget == null ? OptionalLong.empty() : OptionalLong.of(budget.remaining()), flowing);
     }
 
     /** 未搬出の自然氷の現在量を読む。回収済み位置やタグなし設置氷からは解決しない。 */

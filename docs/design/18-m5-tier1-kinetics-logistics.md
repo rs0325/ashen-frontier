@@ -1,6 +1,6 @@
 # M5（Tier 1）：回転動力と初期搬送の設計（確定）
 
-状態：**確定**。承認日：2026-12-11（M5 Tier 1 回転動力と初期搬送提案パッケージ Q1〜Q5すべて推奨案で承認）。
+状態：**確定**。承認日：2026-12-11（M5 Tier 1 回転動力と初期搬送提案パッケージ Q1〜Q5すべて推奨案で承認）、追補承認日：2026-12-20（木製水車を流れのある河川表流水でのみ稼働させ、静かな海・湖では `NO_FLOW` 停止とする仕様を確定、#297）。
 
 ## 1. 目的と対象範囲
 
@@ -16,7 +16,7 @@
 - **リポジトリ内基盤の最小拡張（登録ID・既存保存形式の不変維持）**:
   1. **`ProcessingStation`（`core.recipe`）**: 設置/レシピ選択時に保存した `Optional<UUID> operatorTeamId` と `ServerLevel` で研究解放を照合する無人バッチ運転・搬入出オーバーロードを後方互換で追加する。
   2. **`EnvironmentSample`（`core.environment`）と `EnvironmentProvider`（`modules/climate`）**: `EnvironmentSample` に水平風ベクトル `windXMps`, `windZMps`（単位 $\mathrm{m/s}$、既存コンストラクタは `0.0, 0.0` 委譲）を追加し、`EnvironmentProvider` が露天時は屋外風ベクトル、屋内（`RoomAir.Status.INDOOR`）時は `0.0` を渡す。これにより `kinetics` は `climate`・`world` へ直接依存しない。
-  3. **`WaterTransfers`（`core.water`）**: 水車は `WaterTransfers.inspect(level, pos, SURFACE)` で非枯渇を確認するのみで台帳水量を消費しない。無人動力ポンプ向けに既存の原子性と台帳減算を共有する `WaterTransfers.sourceToMachineTank(ServerLevel, BlockPos, Kind, BlockEntity, double)` を追加する。
+  3. **`WaterTransfers`（`core.water`）**: `WaterSourceAccessProvider.Access` と `WaterTransfers.Snapshot` に実行時の水流有無フラグ `flowing`（既存コンストラクタ互換、`WaterSources` の台帳保存形式・`definition_hash` は不変）を追加し、`DynamicWaterSources` が固定マップの河道ビット（`(waterMask & 2) != 0`）を返す。水車は `WaterTransfers.inspect(level, pos, SURFACE)` で非枯渇の河川表流水（`status == SUCCESS && flowing`）を確認するのみで台帳水量を消費しない。無人動力ポンプ向けに既存の原子性と台帳減算を共有する `WaterTransfers.sourceToMachineTank(ServerLevel, BlockPos, Kind, BlockEntity, double)` を追加する。
   4. **`RelicEquipmentBlock` / `RelicEquipmentEntity`（`core.catalog`）**: `#110` の `damaged_hand_pump` 修復と同じ `registerTickHandler`・`domainData()`（`"repaired": true` 状態保持回収）で `core:damaged_sawmill` と `core:damaged_storage_crate` を同ID修復する。
   5. **岩石採掘と建築板材の保護**: 硬岩採掘ツルハシが未登場のTier 1で詰まないよう、石臼の臼石は素手採取可能な `pebble`（礫）の打製成形で作る。バニラ建築板材（`minecraft:oak_planks`）レシピは削除せず、機械部材には整材板 `timber_board` を使用する。
 
@@ -69,9 +69,9 @@ $$\tau_{\mathrm{src},k}(\omega_k) = \tau_{\mathrm{stall},k}\left(1 - \frac{|\ome
    - $\tau_{\mathrm{stall}} = 32.0\,\mathrm{N\cdot m}$、$\omega_{\max} = 10.0\,\mathrm{rad/s}$（最適点 $5.0\,\mathrm{rad/s}$, $16.0\,\mathrm{N\cdot m}$ で **$P_{\max} = 80.0\,\mathrm{W}$**）。
    - プレイヤーが距離 $4\,\mathrm{m}$ 以内で操作継続中のみ駆動。無風・渇水・凍結・地下での確実な代替動力源。
 2. **木製水車（`waterwheel`：軸直交 3×3 B包絡）**:
-   - **稼働条件**: 3×3下半分の少なくとも1ブロックが自Modの非枯渇表流水（`WaterTransfers.inspect(level, pos, SURFACE).status() == SUCCESS`）に接し、上半分が非水没（完全水没時は $\tau = 0$）、かつ局所気温 `temperatureK > 273.15 K`（非凍結）。バニラ水では稼働せず（バニラ水稼働案は不採用）、通過水のため水源台帳残量は消費しない。同軸3ブロック以内の重複水車は乱流干渉として2台目以降の出力を `0` にする。
+   - **稼働条件**: 3×3下半分の少なくとも1ブロックが自Modの非枯渇な流れのある河川表流水（`WaterTransfers.inspect(level, pos, SURFACE)` が `status == SUCCESS && flowing`）に接し、上半分が非水没（完全水没時は `OBSTRUCTED`, $\tau = 0$）、かつ局所気温 `temperatureK > 273.15 K`（非凍結）。静かな海（`ocean`）・湖（`L10` 等、流域枯渇時を含む）・静水プールおよびそれらの脇に掘削した段差では出力 `0 W`・状態 `NO_FLOW` で停止し、枯渇した河川表流水（`status == DEPLETED && flowing`）に接する場合は `DEPLETED` で停止する。バニラ水では稼働せず（`IDLE`）、通過水のため水源台帳残量は消費しない。同軸3ブロック以内および同一平面3×3重複の2台目以降は乱流干渉として `OBSTRUCTED`（出力 `0`）にする。
    - **下掛けモード（平坦河川、$\eta \approx 0.30$）**: $\tau_{\mathrm{stall}} = 480\,\mathrm{N\cdot m}$、$\omega_{\max} = 2.0\,\mathrm{rad/s}$（最適 $1.0\,\mathrm{rad/s}$, $240\,\mathrm{N\cdot m}$ で **$P_{\max} = 240\,\mathrm{W}$**）。
-   - **段差・胸掛けモード（落差 $\Delta H \ge 1\,\mathrm{m}$ の早瀬地点、$\eta \approx 0.65$）**: $\tau_{\mathrm{stall}} = 800\,\mathrm{N\cdot m}$、$\omega_{\max} = 2.4\,\mathrm{rad/s}$（最適 $1.2\,\mathrm{rad/s}$, $400\,\mathrm{N\cdot m}$ で **$P_{\max} = 480\,\mathrm{W}$**）。
+   - **段差・胸掛けモード（落差 $\Delta H \ge 1\,\mathrm{m}$ の早瀬地点、$\eta \approx 0.65$）**: 下部3マスに非枯渇の河川流水源があり、かつ片側の横（`dy = 0`）または斜め上（`dy = +1`）が高水位の河川流水（非枯渇の流水源、または直下が同流体系統の非枯渇流水源である生成落水 `FlowingFluid` / `LiquidBlock.LEVEL=8`）で反対側が非水没の場合のみ稼働する。$\tau_{\mathrm{stall}} = 800\,\mathrm{N\cdot m}$、$\omega_{\max} = 2.4\,\mathrm{rad/s}$（最適 $1.2\,\mathrm{rad/s}$, $400\,\mathrm{N\cdot m}$ で **$P_{\max} = 480\,\mathrm{W}$**）。
 3. **帆布風車（`windmill`：軸直交 5×5 B包絡、半径 $R = 2.5\,\mathrm{m}$, $A = 19.635\,\mathrm{m^2}$）**:
    - **稼働条件**: 露天（`!sample.covered()`）、5×5回転面および前方4ブロックに固体障害物なし、他風車ローターと前後6ブロック以上の離隔。
    - **Betz風力式**: 軸方向単位ベクトル $\hat{n}$ と屋外風ベクトル $\vec{v} = (v_x, v_z)$ から有効風速 $v_{\mathrm{eff}} = |\vec{v}\cdot\hat{n}|$（カットイン $v_{\mathrm{eff}} < 2.0\,\mathrm{m/s}$ で停止）、空気密度 $\rho_{\mathrm{air}} = \frac{p}{287.05\,T}$、実用出力係数 $C_{p,\max} = 0.20$、無負荷周速比 $\lambda_{\max} = 2.5$ により：
@@ -88,7 +88,7 @@ $$\tau_{\mathrm{src},k}(\omega_k) = \tau_{\mathrm{stall},k}\left(1 - \frac{|\ome
 
 ### 2.5 現実の出典と簡略化
 
-- [Smeaton, J. (1759), Phil. Trans. R. Soc. Lond. 51:100–174](https://doi.org/10.1098/rstl.1759.0019) / [Müller, G. & Kauppert, K. (2004), J. Hydraul. Res. 42(5):451–460](https://doi.org/10.1080/00221686.2004.9641215)：下掛け水車（$\eta \approx 0.30$）と落差水車（$\eta \approx 0.65$）の効率・低回転高トルク特性の根拠。3次元流体計算は行わず非枯渇表流水接触と段差有無の2モードへ集約した。
+- [Smeaton, J. (1759), Phil. Trans. R. Soc. Lond. 51:100–174](https://doi.org/10.1098/rstl.1759.0019) / [Müller, G. & Kauppert, K. (2004), J. Hydraul. Res. 42(5):451–460](https://doi.org/10.1080/00221686.2004.9641215)：下掛け水車（$\eta \approx 0.30$）と落差水車（$\eta \approx 0.65$）の効率・低回転高トルク特性の根拠。3次元流体計算や区間別瞬時流量計算は行わず、固定マップの既存河道区分（`FixedMapData.waterMask` の河道ビット）の非枯渇・非凍結表流水でのみ稼働し、流れのない静かな海・湖では動力を得ない（`NO_FLOW`）簡略化として、平坦河川と段差有無の2モードへ集約した。
 - [Manwell, J. F. et al. (2009), Wind Energy Explained, 2nd ed., Wiley](https://doi.org/10.1002/9781119994367)：風力出力式、伝統的4枚帆布風車の実用 $C_p \approx 0.20$・周速比の根拠。
 - [NASA-STD-3000 Man-Systems Integration Standards](https://msis.jsc.nasa.gov/)：成人手回しクランク持続出力約 $80\,\mathrm{W}$・最適約 $50\,\mathrm{rpm}$ の根拠。
 - [Budynas, R. G. & Nisbett, J. K., Shigley's Mechanical Engineering Design](https://www.mheducation.com/)：乾燥木製すべり軸受・油潤滑すべり軸受・鋼球転がり軸受の摩擦損失比、平歯車同一モジュール噛み合い条件の根拠。過渡慣性 $J\dot{\omega}$ は省き準定常釣り合い解とした。
@@ -141,7 +141,7 @@ $$\tau_{\mathrm{src},k}(\omega_k) = \tau_{\mathrm{stall},k}\left(1 - \frac{|\ome
 | `flint_saw_blade` | 火打石の鋸刃 / Flint-toothed Saw Blade | `kinetics` | `tools` | `1.20` | 自製 `sawmill` 用触媒鋸刃（`WEAR` 上限 `128`） |
 | `wooden_mallet` | 木槌 / Wooden Mallet | `kinetics` | `tools` | `1.30` | レンチ代替の自製向き調整・クラッチピン整備具（`WEAR` 上限 `96`） |
 | `hand_crank` | 人力クランク / Hand Crank | `kinetics` | `functional_blocks` | `1.70` | 原動機：$\tau_{\mathrm{stall}}=32$, $\omega_{\max}=10.0$, $P_{\max}=80\,\mathrm{W}$（手動操作中のみ） |
-| `waterwheel` | 木製水車 / Wooden Waterwheel | `kinetics` | `functional_blocks` | `4.20` | 原動機（3×3）：下掛け $\tau_{\mathrm{stall}}=480, \omega_{\max}=2.0, P_{\max}=240\,\mathrm{W}$／段差 $\tau_{\mathrm{stall}}=800, \omega_{\max}=2.4, P_{\max}=480\,\mathrm{W}$ |
+| `waterwheel` | 木製水車 / Wooden Waterwheel | `kinetics` | `functional_blocks` | `4.20` | 原動機（3×3・河川流水限定、静水は `NO_FLOW`）：下掛け $\tau_{\mathrm{stall}}=480, \omega_{\max}=2.0, P_{\max}=240\,\mathrm{W}$／段差 $\tau_{\mathrm{stall}}=800, \omega_{\max}=2.4, P_{\max}=480\,\mathrm{W}$ |
 | `windmill` | 帆布風車 / Sail Windmill | `kinetics` | `functional_blocks` | `5.60` | 原動機（5×5）：$R=2.5\,\mathrm{m}, C_p=0.20$（`6 m/s` で $519\,\mathrm{W}$、定格上限 $1.2\,\mathrm{kW}$、`spring` で暴風自動保護） |
 | `wooden_shaft` | 木製軸 / Wooden Shaft | `kinetics` | `functional_blocks` | `0.40` | 同軸伝動：定格 $300\,\mathrm{N\cdot m}$, $16\,\mathrm{rad/s}$、損失 $0.15\,\mathrm{N\cdot m}$/B |
 | `wooden_bearing_block` | 木製軸受台 / Wooden Bearing Block | `kinetics` | `functional_blocks` | `1.90` | 壁貫通支持：定格 $400\,\mathrm{N\cdot m}$, $16\,\mathrm{rad/s}$、摩擦 乾燥 $1.80$ / 油潤滑 $0.60\,\mathrm{N\cdot m}$ |
@@ -213,7 +213,7 @@ $$\tau_{\mathrm{src},k}(\omega_k) = \tau_{\mathrm{stall},k}\left(1 - \frac{|\ome
 - 遺物ゼロでも木・亜麻・礫・粘土・大豆だけで全設備・工具（`wooden_mallet`）・潤滑油（`plant_oil`）を100%自給できる。
 - 倒木（`oak_log`）枯渇後も萌芽ヤナギ（`coppice_willow` → 乾燥 `fuelwood`）、亜麻（`flax_crop`）、大豆（`soybean`）により部材・ベルト・潤滑油を永久再生産できる。
 - 水辺なしでは風車、無風・暴風・冬季凍結・地下では `hand_crank`（＋1:2減速歯車）で初期加工を継続できる。
-- 停止理由（`OVERLOADED` / `UNDERSPEED` / `JAMMED` / `FROZEN` / `DEPLETED` / `OBSTRUCTED`）を日英両言語で明示する。
+- 停止理由（`OVERLOADED` / `UNDERSPEED` / `JAMMED` / `FROZEN` / `DEPLETED` / `NO_FLOW` / `OBSTRUCTED`）を日英両言語で明示する。
 
 ### 5.3 性能予算と削減設定
 - **定常時の再解析ゼロ**: `KineticNetwork` の BFS 再構築は設置・破壊・クラッチ操作・チャンク境界変化時のみ実行し、定常回転中のグラフ走査は `0` 回（$\omega_0$ 一次式評価 `< 0.5 µs / 網`）。
@@ -223,7 +223,7 @@ $$\tau_{\mathrm{src},k}(\omega_k) = \tau_{\mathrm{stall},k}\left(1 - \frac{|\ome
 
 ### 5.4 実装分割と検証要件
 - **#249（共有契約・回転動力網基盤・伝動機構・人力クランク）**: 一次式エネルギー保存・歯車/ベルト比・奇数歯車閉路 `JAMMED`・過負荷非破壊・全レシピkg収支・テクスチャ規約の単体テスト、クランク＋変速・クラッチ断続とシャーピン保護・保存復元・共通タブ整列のGameTest、共有契約の重点反証。
-- **#252（木製水車・帆布風車と気象風速・有限表流水接続、`#249` 後・`#253`/`#254` と並列）**: Betz出力・空気密度・風向内積・カットイン/暴風摩耗式・水車2モード出力の単体テスト、実 `EnvironmentProvider` 風速変化・屋内遮蔽停止・凍結停止・`DEPLETED` 停止・水源残量非減算のGameTest。
+- **#252（木製水車・帆布風車と気象風速・有限表流水接続、`#249` 後・`#253`/`#254` と並列）＋ #297（河川流水限定・静水 `NO_FLOW` 停止）**: Betz出力・空気密度・風向内積・カットイン/暴風摩耗式・水車2モード出力・静水 `NO_FLOW` 優先順の単体テスト、実 `EnvironmentProvider` 風速変化・屋内遮蔽停止・凍結停止・`DEPLETED` 停止・静水（海・湖・静水脇段差）での `NO_FLOW` 停止・河川段差の生成落水（`LEVEL=8`）対応・水源残量非減算および `DynamicWaterSources` の河道8区間 vs 湖 `L10`/海の `flowing` 判定GameTest。
 - **#253（石臼・製材機・箱ふいご・動力ポンプと `damaged_sawmill` 修復、`#249` 後・`#252`/`#254` と並列）**: 加工レシピkg収支・大豆18%搾油・ポンプ揚程トルク/吸上げ限界・ふいご送風炉温収支の単体テスト、無人製粉/製材・`damaged_sawmill` 修復と状態保持回収・ポンプ原子的採水・`hearth` 送風昇温のGameTest。
 - **#254（運搬箱・シュート・ベルトコンベア・仕分け器と `damaged_storage_crate` 修復、`#249` 後・`#252`/`#253` と並列）**: 32 kg積載検査・コンベアトルク式・仕分け判定・レシピkg収支の単体テスト、45°シュート滑落と水平非移動・16 Bコンベア一体駆動と満杯停止・2分岐選別・スリープ・箱運搬と放射線透過・保存復元のGameTest。
 - **#255（Tier 0〜1設備の自動搬入出統合と一貫ライン・性能検証、`#252`/`#253`/`#254` 後）**: 原木→製材→仕分け→炉燃料供給、大麦/大豆→製粉/搾油の一貫無人ライン、アンロード/再起動での質量・水量保存、および `ThreadCpuClock` 較正付き 200ノード＋16機械＋32搬送の `p95 < 1 ms/tick`, `p99 < 3 ms/tick` 統合性能GameTestとマイルストーン反証。

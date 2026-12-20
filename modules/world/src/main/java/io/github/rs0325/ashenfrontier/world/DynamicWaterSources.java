@@ -125,7 +125,13 @@ public final class DynamicWaterSources implements WaterSourceAccessProvider {
             if (resolved.isEmpty()) return Optional.empty();
             var access = resolved.get();
             int surfaceY = base.terrain.map().waterSurface(pos.getX(), pos.getZ());
-            return Optional.of(new Access(access.key(), access.designatedOceanSource(), surfaceY));
+            boolean flowing = (base.terrain.map().waterMask(pos.getX(), pos.getZ()) & 2) != 0;
+            return Optional.of(new Access(
+                    access.key(),
+                    access.designatedOceanSource(),
+                    surfaceY,
+                    surfaceY,
+                    flowing));
         }
         if (!level.hasChunkAt(pos)) return Optional.empty();
         int x = pos.getX(), z = pos.getZ(), y = pos.getY();

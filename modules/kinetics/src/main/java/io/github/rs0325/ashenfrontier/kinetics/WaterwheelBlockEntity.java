@@ -20,13 +20,15 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FlowingFluid;
+import net.minecraft.world.level.material.FluidState;
 
 import java.util.List;
 import java.util.Locale;
 
 /**
  * 木製水車のBlockEntity。
- * 100 tick（5 REAL秒）周期で有限表流水・非対称落差・完全水没・凍結・同軸/同一平面3B干渉を評価し、
+ * 100 tick（5 REAL秒）周期で流れのある河川表流水（静水は {@code NO_FLOW} 停止）・非対称落差・完全水没・凍結・同軸/同一平面3B干渉を評価し、
  * 水源台帳の残量を一切消費せずに動力網へ出力を供給する。
  */
 public final class WaterwheelBlockEntity extends BlockEntity implements KineticNode {
@@ -89,15 +91,24 @@ public final class WaterwheelBlockEntity extends BlockEntity implements KineticN
         int perpX = myAxis == Direction.Axis.X ? 0 : 1;
         int perpZ = myAxis == Direction.Axis.X ? 1 : 0;
 
-        boolean lowerActive = false;
+        boolean lowerFlowing = false;
+        boolean lowerStill = false;
         boolean lowerDepleted = false;
         for (int du = -1; du <= 1; du++) {
             BlockPos p = worldPosition.offset(du * perpX, -1, du * perpZ);
             var snap = WaterTransfers.inspect(level, p, WaterSourceKey.Kind.SURFACE);
             if (snap.status() == WaterTransfers.Status.SUCCESS) {
-                lowerActive = true;
+                if (snap.flowing()) {
+                    lowerFlowing = true;
+                } else {
+                    lowerStill = true;
+                }
             } else if (snap.status() == WaterTransfers.Status.DEPLETED) {
-                lowerDepleted = true;
+                if (snap.flowing()) {
+                    lowerDepleted = true;
+                } else {
+                    lowerStill = true;
+                }
             }
         }
 
@@ -107,16 +118,17 @@ public final class WaterwheelBlockEntity extends BlockEntity implements KineticN
         boolean upperPosFluid = hasFluid(level, worldPosition.offset(perpX, 1, perpZ));
         boolean upperSubmerged = upperCenterFluid || (upperNegFluid && upperPosFluid);
 
-        // 非対称落差（ΔH >= 1 m）判定：片側の横(dy=0)または斜め上(dy=1)に非枯渇表流水があり、
+        // 非対称落差（ΔH >= 1 m）判定：片側の横(dy=0)または斜め上(dy=1)に高水位の河川流水
+        // （非枯渇の流水源、または直下が同流体系統の非枯渇流水源である生成落水）があり、
         // 反対側の同高度(dy=0, dy=1)が非水没（空気側へ抜ける落差がある）場合のみ段差モード
         boolean hasHeadDrop = false;
-        if (lowerActive && !upperSubmerged) {
+        if (lowerFlowing && !upperSubmerged) {
             boolean negMidFluid = hasFluid(level, worldPosition.offset(-perpX, 0, -perpZ));
             boolean posMidFluid = hasFluid(level, worldPosition.offset(perpX, 0, perpZ));
-            boolean negHighWater = isActiveSurface(level, worldPosition.offset(-perpX, 0, -perpZ))
-                    || isActiveSurface(level, worldPosition.offset(-perpX, 1, -perpZ));
-            boolean posHighWater = isActiveSurface(level, worldPosition.offset(perpX, 0, perpZ))
-                    || isActiveSurface(level, worldPosition.offset(perpX, 1, perpZ));
+            boolean negHighWater = isFlowingHighWater(level, worldPosition.offset(-perpX, 0, -perpZ))
+                    || isFlowingHighWater(level, worldPosition.offset(-perpX, 1, -perpZ));
+            boolean posHighWater = isFlowingHighWater(level, worldPosition.offset(perpX, 0, perpZ))
+                    || isFlowingHighWater(level, worldPosition.offset(perpX, 1, perpZ));
             boolean negSideClear = !negMidFluid && !upperNegFluid;
             boolean posSideClear = !posMidFluid && !upperPosFluid;
             hasHeadDrop = (negHighWater && posSideClear) || (posHighWater && negSideClear);
@@ -125,28 +137,26 @@ public final class WaterwheelBlockEntity extends BlockEntity implements KineticN
         // 同軸3B以内および同一平面3x3重複の干渉（座標が小さい側を1台目とし、2台目以降を停止）
         boolean interfered = hasCoaxialInterference(level, myAxis);
 
-        // 物理的障害（完全水没・重複干渉）および水源不在/枯渇は気候照会(BLOCKED/再生待ち)より先に確定する
+        // 物理的障害（完全水没・重複干渉）および流水不在（枯渇・静水・陸上）は気候照会(BLOCKED/再生待ち)より先に確定する
         NaturalPrimeMoverModel.WaterwheelEvaluation next;
         if (interfered || upperSubmerged) {
             next = new NaturalPrimeMoverModel.WaterwheelEvaluation(
                     KineticStatus.OBSTRUCTED, KineticSolver.SourceSpec.NONE, NaturalPrimeMoverModel.WaterwheelMode.NONE);
-        } else if (!lowerActive) {
-            next = lowerDepleted
-                    ? new NaturalPrimeMoverModel.WaterwheelEvaluation(
-                    KineticStatus.DEPLETED, KineticSolver.SourceSpec.NONE, NaturalPrimeMoverModel.WaterwheelMode.NONE)
-                    : NaturalPrimeMoverModel.WaterwheelEvaluation.IDLE;
+        } else if (!lowerFlowing) {
+            next = NaturalPrimeMoverModel.evaluateWaterwheel(
+                    false, lowerStill, lowerDepleted, false, false, DEFAULT_UNCONNECTED_TEMP_K, false);
         } else {
             long now = level.getGameTime();
             var query = EnvironmentQuery.queryFirst(level, worldPosition, now, now);
             if (query.values().isPresent() && !query.values().get().isEmpty()) {
                 double tempK = query.values().get().getFirst().temperatureK();
                 next = NaturalPrimeMoverModel.evaluateWaterwheel(
-                        true, false, hasHeadDrop, false, tempK, false);
+                        true, lowerStill, lowerDepleted, hasHeadDrop, false, tempK, false);
             } else if (query.reason().isPresent()) {
                 next = NaturalPrimeMoverModel.WaterwheelEvaluation.IDLE;
             } else {
                 next = NaturalPrimeMoverModel.evaluateWaterwheel(
-                        true, false, hasHeadDrop, false, DEFAULT_UNCONNECTED_TEMP_K, false);
+                        true, lowerStill, lowerDepleted, hasHeadDrop, false, DEFAULT_UNCONNECTED_TEMP_K, false);
             }
         }
 
@@ -162,8 +172,24 @@ public final class WaterwheelBlockEntity extends BlockEntity implements KineticN
         return level.hasChunkAt(pos) && !level.getFluidState(pos).isEmpty();
     }
 
-    private static boolean isActiveSurface(ServerLevel level, BlockPos pos) {
-        return WaterTransfers.inspect(level, pos, WaterSourceKey.Kind.SURFACE).status() == WaterTransfers.Status.SUCCESS;
+    private static boolean isFlowingHighWater(ServerLevel level, BlockPos pos) {
+        var snap = WaterTransfers.inspect(level, pos, WaterSourceKey.Kind.SURFACE);
+        if (snap.status() == WaterTransfers.Status.SUCCESS && snap.flowing()) {
+            return true;
+        }
+        if (!level.hasChunkAt(pos)) return false;
+        FluidState fluid = level.getFluidState(pos);
+        if (fluid.isEmpty() || fluid.isSource()
+                || !fluid.hasProperty(FlowingFluid.FALLING)
+                || !fluid.getValue(FlowingFluid.FALLING)) {
+            return false;
+        }
+        BlockPos below = pos.below();
+        var belowSnap = WaterTransfers.inspect(level, below, WaterSourceKey.Kind.SURFACE);
+        if (belowSnap.status() != WaterTransfers.Status.SUCCESS || !belowSnap.flowing()) {
+            return false;
+        }
+        return level.getFluidState(below).getType().isSame(fluid.getType());
     }
 
     /** チャンクのBlockEntity一覧を直接走査し、同軸3B以内または同一平面3x3重複の水車干渉を低コストで検出する。 */

@@ -99,7 +99,8 @@ public final class M5IntegrationGameTests {
                         Optional.of(new WaterSourceDefinition.Stock(50_000_000L, 50_000_000L)))
         );
         WaterSourceAccessProvider provider = (lvl, pos, kind) -> kind == WaterSourceKey.Kind.SURFACE
-                ? Optional.ofNullable(SURFACE_ACCESS.get(pos)).map(k -> new WaterSourceAccessProvider.Access(k, false))
+                ? Optional.ofNullable(SURFACE_ACCESS.get(pos)).map(k -> new WaterSourceAccessProvider.Access(
+                        k, false, Integer.MAX_VALUE, Double.POSITIVE_INFINITY, true))
                 : Optional.empty();
         var file = DimensionType.getStorageFolder(level.dimension(),
                         level.getServer().getWorldPath(LevelResource.ROOT))
